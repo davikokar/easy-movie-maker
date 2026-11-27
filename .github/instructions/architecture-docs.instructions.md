@@ -25,7 +25,7 @@ and Designer report drift rather than editing them.
 When any two disagree, the **ADR wins**. The architecture is a map; a design document is a plan.
 
 > **The architecture currently describes the intended system.** Only the workspace scaffold and the
-> timing functions in `core` exist as code (AGENTS.md *Current phase*).
+> timing functions and model types in `core` exist as code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 

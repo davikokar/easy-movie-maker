@@ -7,7 +7,8 @@
 Build `packages/audio`: audio preparation, the shared mixer, the `AudioWorklet` host for preview,
 and the preview clock ([ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md)).
 
-**In scope:** one music track, and embedded video audio at speed 1 if Phase 1 Q1.3 says so. Gain
+**In scope:** one music track, and embedded video audio at speed 1 (Phase 1 Q1.3, accepted
+2026-11-27). Gain
 envelopes for fades, volume, and the transition crossfade.
 
 **Out of scope:** speed changes, pitch modes and time-stretch, narration, ducking, and waveforms
@@ -97,6 +98,7 @@ envelopes for fades, volume, and the transition crossfade.
 |---|---|
 | 2026-11-24 | Document created. |
 | 2026-11-26 | Q4.5 resolved through Phase 0 Q0.8. |
+| 2026-11-27 | Phase 1 Q1.3 accepted: embedded video audio at speed 1 is in scope. |
 
 ## 7. Handoff
 

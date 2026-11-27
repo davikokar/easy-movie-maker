@@ -278,9 +278,10 @@ interface PresetRef { id: string; params?: Record<string, number | string | bool
 
 ### 5.3 Validation and migrations
 
-- A runtime schema (for example Zod) validates every file on load.
-- `schemaVersion` increases with every model change, and an ordered chain of migration functions upgrades older files.
-- A file with a newer major version than the app supports opens read-only and the app explains why.
+[ADR-0010](adrs/0010-project-file-versioning-and-validation.md) records how project files are versioned and validated: `schemaVersion` is one integer with no minor part, and an app edits files up to its own version, validated strictly, so a field it does not know is an error naming its path rather than being dropped on the next save. A file with a greater version opens read-only, its unknown fields ignored and the reason shown, and is never written back.
+
+- A runtime schema in `core`, written with Zod, validates every file on load, together with the model's invariants, and reports each failure with its JSON path.
+- An ordered chain of migration functions upgrades older files to the app's version, each migration tested from a stored fixture of the version before it.
 
 ## 6. Commands, history, and persistence
 
@@ -297,7 +298,7 @@ interface PresetRef { id: string; params?: Record<string, number | string | bool
 
 Fingerprint references and the Android app media folder are recorded in [ADR-0005](adrs/0005-fingerprint-asset-references-and-android-media-folder.md).
 
-- **Project file (`.mmproj`).** A single UTF-8 JSON file contains the project model. It references assets and does not contain them.
+- **Project file (`.mmproj`).** A single UTF-8 JSON file contains the project model. It references assets and does not contain them. Its version, its validation, and which apps may edit it follow section 5.3 ([ADR-0010](adrs/0010-project-file-versioning-and-validation.md)).
 - **Asset reference.** Each reference stores:
   - the content fingerprint (section 9)
   - the original file name

@@ -7,7 +7,10 @@ Use these terms in the product documentation, editor, and project model. The glo
 | Term | Definition |
 |---|---|
 | **Project** | A saved, editable montage with media references, a timeline, and output settings. |
+| **Project file** | The saved form of a project (`.mmproj`): one JSON file that references its assets by fingerprint and location and does not contain them. A **packaged project** (`.mmpack`) adds copies of the assets, for moving a project between devices. |
+| **Project revision** | An immutable snapshot of a project. Every edit produces a new revision, undo returns to an earlier one, and preview and export use the edit plan derived from the current revision. |
 | **Asset** | An imported photo, video, or audio file referenced by a project. The same asset can appear in several clips. |
+| **Fingerprint** | An identifier computed from an asset file's size and samples of its content. It finds the file again after it moves or is copied to another device (relink), and media shared by several projects is stored and cached once under it. |
 | **Clip** | One use of an asset on the timeline, with its own duration and settings. Use **photo clip**, **video clip**, **audio clip** or **text clip** when the distinction matters. |
 | **Frame** | A single image in a video stream. Use **clip** for a timeline item with a duration. A four-second photo clip in a 30 fps export contributes 120 output frames. |
 | **Frame rate (fps)** | The number of video frames per second. Source frame rate and export frame rate can differ. |
@@ -31,6 +34,8 @@ Use these terms in the product documentation, editor, and project model. The glo
 | **Movie duration** | The length of the finished movie, from the start of the timeline to the end of the last clip in the sequence. Each transition shortens it by overlapping the end of the preceding clip; a transition on the first clip does not. |
 | **Split** | Divide a clip into two clips at a chosen point, preserving their references to the same source asset. |
 | **Anchor** | The visual clip that a caption or narration clip is attached to. The item stores an offset from the anchor clip's start and moves with the anchor when the sequence changes. |
+| **Caption** | Text shown over the pictures on the single caption track. A caption is anchored to the visual clip where it starts, can span several clips, and never overlaps another caption. A standalone title or credit is a **text clip** instead. |
+| **Narration** | Spoken audio, recorded or imported, on the single narration track. Each narration clip is anchored to the visual clip where it starts, so it follows the pictures; narration clips never overlap. |
 | **Hard cut** | An immediate change from one clip to the next. |
 | **Background music** | Songs on one or more music tracks that play over the visual sequence and its original clip audio. Songs on different music tracks can overlap. |
 | **Ducking** | Automatically lowering the music volume while narration plays. |
@@ -40,6 +45,8 @@ Use these terms in the product documentation, editor, and project model. The glo
 | Term | Definition |
 |---|---|
 | **Transition** | A timed change at the edit point between two adjacent clips. A cross dissolve blends the outgoing clip into the incoming clip. The transition describes the relationship between the two clips. In MovieMaker, it is assigned to the incoming clip and overlaps the end of the outgoing clip, which keeps playing. |
+| **Preset** | A ready-made look or motion from the app's catalog that the user applies to a clip or text: a transition, visual effect, Pan & Zoom, clip fade, or text entry or exit preset. A project refers to a preset by a stable, versioned ID; a preset whose look changes gets a new version, so existing projects keep their look. Not to be confused with an **export preset**. |
+| **Media fit** | How a photo or video whose proportions differ from the output canvas is placed. **Fit** shows the whole picture with black bars; **Crop to Fill** fills the canvas and crops the rest. A clip uses its own media fit or the project's default media fit. |
 | **Visual effect** | In MovieMaker, an appearance setting applied throughout one clip. Examples include black and white, a color filter, color inversion, and horizontal mirroring. |
 | **Ken Burns effect (Pan & Zoom)** | A change in framing over time, typically from the beginning to the end of a photo clip. It can pan across the photo, zoom in or out, or combine both. Different start and end crop rectangles define the motion. **Pan & Zoom** is a candidate UI label. |
 | **Keyframe** | A value assigned to a property at a specific time, such as a crop rectangle at the start or end of a photo clip. Intermediate values can be calculated between keyframes. |

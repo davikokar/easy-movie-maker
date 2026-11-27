@@ -21,8 +21,10 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; stage 1.2 waits for the
-user's answers to Phase 1 Q1.1, Q1.2, and Q1.4.**
+**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; stage 1.2 (project model,
+schema, and serialization) is in progress, with its version policy settled by
+[ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) and its project file code
+(sub-step C3) next.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -39,9 +41,16 @@ Phase 7, architecture §15).
   day, and the Phase 0 document is archived.
 - **Phase 1** (core model and edit plan) started on 2026-11-27. Stage 1.1 is Complete
   (2026-11-27): the timing functions of architecture §5.1 and §7 are in
-  `packages/core/src/timing/` and exported from `@moviemaker/core`. Its questions Q1.1 to Q1.6
-  await the user: Q1.1, Q1.2, and Q1.4 block stage 1.2, Q1.5 blocks 1.3, Q1.3 blocks 1.4, and
-  Q1.6 decides when the CI workflow is added.
+  `packages/core/src/timing/` and exported from `@moviemaker/core`. The user answered Q1.1 to Q1.6
+  on 2026-11-27 as recommended: Zod is approved, schema version 1 holds the full model, and the CI
+  workflow is a separate change under way. Stage 1.2 is In progress with a file-level plan; its
+  sub-steps C1 and C2 (Zod in `core`, the model types) are committed (`3f8ee52`). The user
+  answered Q1.7 and Q1.8 on 2026-11-27 as recommended, recorded in ADR-0010: one integer
+  `schemaVersion`, strict validation of editable files, newer files read-only and never written
+  back, and version 1 frozen once the user has reviewed the stage's decisions, at the latest before
+  Phase 6 saves the first real project file. The Planner's other stage 1.2 decisions (Phase 1 §4)
+  stay open to that review until the freeze; C3 is unblocked and builds on them, because changes
+  before the freeze are made in place.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -49,8 +58,8 @@ Start or resume work by naming a stage of a phase document; its *Handoff* sectio
 read first and do next. When a phase starts or finishes, the Planner updates this section.
 
 The architecture still describes the **intended** system. Only the workspace, the package layout,
-the dependency rules (architecture §2, §4), and `core`'s timing functions (§5.1, §7) exist as
-code. Do not read the rest as a description of code that exists.
+the dependency rules (architecture §2, §4), and `core`'s timing functions and model types (§5.1,
+§5.2, §7) exist as code. Do not read the rest as a description of code that exists.
 
 ## Documentation map
 
@@ -120,7 +129,8 @@ These hold everywhere and need no judgement. Each one cites where it comes from.
   changes gets a new version; old versions stay.
 - **Schema changes migrate.** Any change to the project model bumps `schemaVersion` and adds a
   migration (architecture §5.3). A wrong migration corrupts user projects instead of failing a
-  build.
+  build. The one exception: until schema version 1 is frozen, it changes in place, fixtures
+  included ([ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md)).
 - **Anchors.** Captions and narration are soft-anchored; music keeps absolute times
   ([ADR-0004](docs/adrs/0004-soft-anchors-for-captions-and-narration.md)).
 - **Electron security.** The rules in architecture §13.2 are not optional: context isolation,

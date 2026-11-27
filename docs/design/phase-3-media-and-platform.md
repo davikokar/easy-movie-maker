@@ -42,7 +42,9 @@ decoding and preparation belong to Phase 4.
 
 - **Outcome:** probing with Mediabunny (duration, tracks, codecs, dimensions, rotation, frame rate,
   audio presence) and the fingerprint: file size plus SHA-256 of the first, middle, and last 1 MiB
-  (architecture §9). Results fill the `Asset` fields from Phase 1.
+  (architecture §9). Results fill the `Asset` fields from Phase 1. *(Added 2026-11-27:* the
+  metadata per asset kind and the fingerprint's string form `fp1-<size>-<sha256 hex>` are Phase 1
+  stage 1.2's rules M8 and M9; this stage pins which bytes are sampled for files under 3 MiB.)
 - **Owner:** Coder.
 - **Depends on:** 3.1.
 - **Exit criteria:**
@@ -116,6 +118,7 @@ decoding and preparation belong to Phase 4.
 | 2026-11-27 | Q3.6 updated: Phase 0 Q0.13 resolved and implemented, closing the route through a file outside `src/`. |
 | 2026-11-27 | Phase 0 Complete. Q3.6 updated: Phase 0 Q0.15 opened on redirecting an entry point through configuration. |
 | 2026-11-27 | Q3.6 updated: Phase 0 Q0.15's test landed, closing redirection through `exports` and tsconfig `paths` or `baseUrl`; 3.1 needs no extra exit criterion. |
+| 2026-11-27 | Stage 3.2 notes that Phase 1 stage 1.2 fixes the `Asset` metadata and the fingerprint's string form. |
 
 ## 7. Handoff
 

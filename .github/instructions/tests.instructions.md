@@ -141,7 +141,9 @@ the behaviour.
 - **Every soft-anchor rule in architecture §5.2 is pinned by a unit test** — re-anchoring, clamping,
   caption shortening and removal, narration re-anchoring — because a reorder breaks them silently.
 - **Every migration is tested** from a stored fixture of the previous `schemaVersion`. Fixtures are
-  never edited after they are committed; they are what old project files look like.
+  never edited once their schema version is frozen; they are what old project files look like. Until
+  schema version 1 is frozen, its fixtures change in place with the schema
+  ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
 - **Unknown presets** are tested: an unrecognised ID survives load and save, and compiles to the
   neutral fallback with a diagnostic (architecture §5.2).
 - **Golden frames compare within a tolerance**, never exactly, because GPUs differ (architecture

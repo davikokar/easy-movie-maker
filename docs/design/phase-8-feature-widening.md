@@ -145,7 +145,13 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 
 - Tracks reuse the skeleton's architecture; none introduces a new pattern without an ADR.
 - Every schema change in any track bumps `schemaVersion` and adds a migration (AGENTS.md), unless
-  Phase 1 Q1.1 already put the field in schema version 1.
+  Phase 1 Q1.1 already put the field in schema version 1. It did (accepted 2026-11-27): version 1
+  holds the full model of architecture §5.2, so the tracks add commands, not migrations, for those
+  fields.
+- *Added 2026-11-27 (Phase 1 Q1.7,
+  [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)):* every `schemaVersion`
+  increase counts as major, so apps older than a track's schema change open files saved after it
+  read-only, and each migration is tested from a stored fixture of the version before it.
 - Each new preset kind or family needs approval; a changed look gets a new preset version.
 
 ## 5. Open questions
@@ -161,6 +167,8 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | Date | Change |
 |---|---|
 | 2026-11-24 | Document created. |
+| 2026-11-27 | Phase 1 Q1.1 accepted: schema version 1 holds the full model (§4). |
+| 2026-11-27 | Phase 1 Q1.7 accepted and recorded in ADR-0010: what a schema change means for older apps noted in §4. |
 
 ## 7. Handoff
 

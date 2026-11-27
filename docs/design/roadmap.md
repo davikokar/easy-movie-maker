@@ -105,7 +105,9 @@ against them.
   ([ADR-0003](../adrs/0003-integer-microsecond-time-and-derived-sequence-timing.md)).
 - Presets are versioned data with no JavaScript
   ([ADR-0007](../adrs/0007-webgl2-renderer-with-data-only-presets.md)).
-- A project model change bumps `schemaVersion` and adds a tested migration.
+- A project model change bumps `schemaVersion` and adds a tested migration; until schema version 1
+  is frozen, it changes in place
+  ([ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)).
 - No GPL; LGPL only as a separate process or replaceable module
   ([ADR-0006](../adrs/0006-licensing-policy-for-dependencies.md)).
 - A change that hits an architecture trigger updates the architecture in the same change.
@@ -120,7 +122,7 @@ app code imports is also added to that file group's import allowlist in `eslint.
 | Phase | Approval |
 |---|---|
 | 0 | Tooling dependencies: pnpm, TypeScript, Vite, Vitest, Playwright, a lint tool (ESLint with typescript-eslint, and Prettier), `@types/node`, and `@eslint/js`. All approved; `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7). |
-| 1 | Zod; the first project file schema (`schemaVersion` 1) |
+| 1 | Zod: approved 2026-11-27 (Phase 1 Q1.4). The first project file schema (`schemaVersion` 1): its scope approved 2026-11-27 (Q1.1, the full model; Q1.2, the `Asset` fields); its version policy approved 2026-11-27 (Q1.7, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)); its details await the user's review of the stage 1.2 decisions (Phase 1 §4), and the review's date freezes version 1, at the latest before Phase 6 saves the first real project file (Q1.8). Freeze date: not yet |
 | 2 | React (or none) for the playground UI |
 | 3 | TypeScript signatures of the platform adapter interfaces (Phase 3 Q3.2). Mediabunny approved on 2026-11-26 (Phase 3 Q3.1). |
 | 4 | A resampler (library or in-house) |
@@ -165,12 +167,16 @@ blocking open question.
 | 2026-11-27 | **Phase 1 In progress:** stage 1.1 (time and sequence timing) started with a file-level plan; Phase 1 Q1.1 to Q1.5 block stages 1.2 to 1.4, not 1.1, and await the user. Phase 1 Q1.6 opened on when CI is added. |
 | 2026-11-27 | Phase 0 Q0.15's test landed (`04c92c8`): package `exports`, package and app registration, and declared dependencies are checked against the tables in `eslint.config.js`, and no tsconfig may set `paths` or `baseUrl`. Phase 2 Q2.7 and Phase 3 Q3.6 need no extra exit criterion. **The Phase 0 document is archived**; Phase 0 stays Complete. |
 | 2026-11-27 | **Phase 1 stage 1.1 Complete:** the timing functions are in `packages/core/src/timing/`, every exit criterion checked on disk; the gate after the review fixes is the Coder's report. Stage 1.2 is next and waits for Phase 1 Q1.1, Q1.2, and Q1.4. |
+| 2026-11-27 | Phase 1 Q1.1 to Q1.6 answered by the user as recommended: Zod approved, schema version 1 holds the full model, CI added now as a separate change. **Phase 1 stage 1.2 In progress** with a file-level plan; Phase 1 Q1.7 (version policy) and Q1.8 (freeze of version 1) opened, and the stage's decisions await the user's review. Phase 4 and Phase 8 record the answers that concern them; Phase 6 Q6.5 opened on Zod under the strict CSP. |
+| 2026-11-27 | Phase 1 Q1.7 and Q1.8 answered by the user as recommended and recorded in [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md) (Active): one integer `schemaVersion`, strict validation of editable files, newer files read-only and never written back, and version 1 frozen after the user's review of the stage 1.2 decisions, at the latest before Phase 6 saves the first real project file. Architecture §5.3 and §6.1 link it, and §5 and §6 of this roadmap record it. Phase 1 stage 1.2 sub-steps C1 and C2 are committed (`3f8ee52`) and C3 is unblocked; the stage 1.2 decisions stay open to the user's review until the freeze. Phase 8 notes what the policy means for its schema changes. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 1](phase-1-core-model.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived.
-- **Do next:** the user answers Phase 1 Q1.1 to Q1.6; then the Planner plans stage 1.2, which
-  Q1.1, Q1.2, and Q1.4 block (Phase 1 handoff). If Q1.6 is accepted, its CI workflow can land
-  first. Phase 7 is under way: stage 7.1 passes on Windows, the Android gate has passed, and the
-  open items are listed in the Phase 7 handoff.
+- **Do next:** Phase 1 stage 1.2 (Phase 1 handoff): sub-steps C1 and C2 are committed, and
+  sub-step C3 follows [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md). The user
+  also reviews the stage's decisions (Phase 1 §4); that review freezes schema version 1 (Q1.8)
+  and must happen before Phase 6 saves the first real project file. Phase 7 is under way:
+  stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the
+  Phase 7 handoff.

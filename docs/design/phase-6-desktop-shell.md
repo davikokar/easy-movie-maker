@@ -102,12 +102,14 @@ not in the skeleton.
 | Q6.2 | Approve Electron and electron-builder (both MIT)? Which Electron version? | Yes, the current stable release at the start of the phase. Check its OS minimums against architecture §13.5. | 6.1 |
 | Q6.3 | Approve the IPC channel list? | Review it as one short change before 6.2: project file read and write, dialogs, export sink open, write, close, and abort, keep awake, and app paths. | 6.2 |
 | Q6.4 | Are menus in the skeleton? | Only File (New, Open, Save, Save As, Export) and Edit (Undo, Redo), with their shortcuts. | 6.3 |
+| Q6.5 | Zod, which `core` uses to validate project files (Phase 1 stage 1.2), probes `new Function` once at run time. Under the strict Content Security Policy of 6.1 the probe is caught, but the renderer reports it as a CSP violation. How is that handled? | Decide when 6.1's CSP test exists: either accept the one report, or switch Zod's code generation off at start-up (`jitless`), which needs a small `core` export or `zod` in the desktop app's allowlist. Never allow `unsafe-eval`. | 6.1 |
 
 ## 6. Stage log
 
 | Date | Change |
 |---|---|
 | 2026-11-24 | Document created. |
+| 2026-11-27 | Q6.5 opened from the Phase 1 stage 1.2 plan (Zod under the strict CSP). |
 
 ## 7. Handoff
 

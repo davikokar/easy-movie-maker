@@ -18,3 +18,4 @@ The seed records 0001–0009 were extracted from the
 | [0007](0007-webgl2-renderer-with-data-only-presets.md) | WebGL2 renderer with data-only presets | Active | 2026-11-24 |
 | [0008](0008-shared-audio-mixer-with-prepared-pcm.md) | Shared audio mixer with prepared PCM | Active | 2026-11-24 |
 | [0009](0009-desktop-ffmpeg-sidecar.md) | FFmpeg sidecar on desktop for unsupported codecs | Active | 2026-11-24 |
+| [0010](0010-project-file-versioning-and-validation.md) | Project file versioning and validation | Active | 2026-11-27 |
