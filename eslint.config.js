@@ -73,6 +73,9 @@ const apps = {
   },
 };
 
+// Read by tools/lint/workspace-configuration.test.ts; ESLint itself uses only the default export.
+export { entryPoints, allowedImports, entryIsolation, packageTestImports, apps };
+
 const tsExtensions = 'ts,tsx,mts,cts';
 const allExtensions = `${tsExtensions},js,jsx,mjs,cjs`;
 
