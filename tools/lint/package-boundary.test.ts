@@ -1403,3 +1403,60 @@ describe('Q0.13: the repository has no file that the new rules would reject', ()
     expect(errors).toEqual([]);
   });
 });
+
+describe('Phase 1 Q1.4: only core may import zod, and only by that exact name', () => {
+  const importForm = (specifier: string) => `import '${specifier}';`;
+  const accepted: Case[] = [
+    { name: "core source imports 'zod'", file: 'packages/core/src/x.ts', code: importForm('zod') },
+    {
+      name: "core source in a nested folder imports 'zod'",
+      file: 'packages/core/src/project-file/x.ts',
+      code: importForm('zod'),
+    },
+    {
+      name: "core test imports 'zod'",
+      file: 'packages/core/src/x.test.ts',
+      code: `${importForm('vitest')} ${importForm('zod')}`,
+    },
+    {
+      name: "core source imports 'zod' with import type",
+      file: 'packages/core/src/x.ts',
+      code: `import type { ZodType } from 'zod'; export type X = ZodType;`,
+    },
+  ];
+  const coreRefused = ['zod/v4', 'zod/mini', 'Zod', 'ZOD', 'zod/', 'zod/v4/core', 'zod@4'];
+  const refusedInCore = coreRefused.flatMap((specifier): Case[] => [
+    {
+      name: `core source imports '${specifier}'`,
+      file: 'packages/core/src/x.ts',
+      code: importForm(specifier),
+    },
+    {
+      name: `core test imports '${specifier}'`,
+      file: 'packages/core/src/x.test.ts',
+      code: importForm(specifier),
+    },
+  ]);
+  const refusedElsewhere = [
+    ...packageNames.filter((name) => name !== 'core').map((name) => `packages/${name}/src/x.ts`),
+    ...packageNames
+      .filter((name) => name !== 'core')
+      .map((name) => `packages/${name}/src/x.test.ts`),
+    'apps/playground/src/x.ts',
+    'apps/playground/src/x.test.ts',
+    'apps/playground/tests/golden/x.spec.ts',
+  ].map((file): Case => ({ name: `${file} imports 'zod'`, file, code: importForm('zod') }));
+  const importForms = (specifier: string): Case[] =>
+    [
+      `export { x } from '${specifier}';`,
+      `export * from '${specifier}';`,
+      `export const load = () => import('${specifier}');`,
+      `export type T = typeof import('${specifier}');`,
+      `const x = require('${specifier}'); export { x };`,
+    ].map((code) => ({ name: `${code}`, file: 'packages/media/src/x.ts', code }));
+
+  it.each(accepted)('accepts: $name', expectAccepted);
+  it.each(refusedInCore)('rejects: $name', expectRejected);
+  it.each(refusedElsewhere)('rejects: $name', expectRejected);
+  it.each(importForms('zod'))('rejects zod in media by every import form: $name', expectRejected);
+});

@@ -3,8 +3,14 @@ import { TimingError } from './errors';
 /** Integer microseconds (architecture §5.2). */
 export type Micros = number;
 
-/** Throws unless `value` is a safe integer that is not negative; `-0` passes. */
+/** True for a safe integer that is not negative; `-0` passes (R6). Internal: not exported from the package. */
+export function isMicros(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** Throws unless `isMicros(value)`, with the code that names the first rule broken: integer, safe range, sign. */
 export function assertNonNegativeSafeInteger(value: number, label: string): void {
+  if (isMicros(value)) return;
   if (!Number.isInteger(value)) {
     throw new TimingError('not-integer', `${label} must be an integer, got ${value}`);
   }

@@ -1,7 +1,73 @@
 import { describe, expect, it } from 'vitest';
 
 import { TimingError } from './errors';
-import { assertNonNegativeSafeInteger, assertWithinSafeRange, roundHalfUp } from './micros';
+import {
+  assertNonNegativeSafeInteger,
+  assertWithinSafeRange,
+  isMicros,
+  roundHalfUp,
+} from './micros';
+
+describe('isMicros', () => {
+  it.each([
+    ['0', 0],
+    ['1', 1],
+    ['−0', -0],
+    ['Number.MAX_SAFE_INTEGER', Number.MAX_SAFE_INTEGER],
+  ])('accepts %s', (_label, value) => {
+    const accepted = isMicros(value);
+
+    expect(accepted).toBe(true);
+  });
+
+  it.each([
+    ['a fraction', 1.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['−Infinity', Number.NEGATIVE_INFINITY],
+    ['2^53', 2 ** 53],
+    ['−1', -1],
+    ['−2^53', -(2 ** 53)],
+    ['the string "1"', '1'],
+    ['true', true],
+    ['null', null],
+    ['undefined', undefined],
+    ['the bigint 1n', 1n],
+    ['an object', {}],
+  ])('rejects %s', (_label, value) => {
+    const accepted = isMicros(value);
+
+    expect(accepted).toBe(false);
+  });
+
+  it('agrees with assertNonNegativeSafeInteger on every number (R6 in one place)', () => {
+    const values = [
+      0,
+      -0,
+      1,
+      1.5,
+      -1,
+      -1.5,
+      2 ** 53,
+      -(2 ** 53),
+      Number.MAX_SAFE_INTEGER,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ];
+    const disagreeing = values.filter((value) => {
+      let throws = false;
+      try {
+        assertNonNegativeSafeInteger(value, 'value');
+      } catch {
+        throws = true;
+      }
+      return throws === isMicros(value);
+    });
+
+    expect(disagreeing).toEqual([]);
+  });
+});
 
 describe('assertNonNegativeSafeInteger', () => {
   it('accepts 0, Number.MAX_SAFE_INTEGER and -0', () => {

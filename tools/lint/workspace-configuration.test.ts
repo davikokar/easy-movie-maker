@@ -212,7 +212,7 @@ const findDependencyProblems = (root: string, tables: LintTables): string[] => {
         readManifest(root, `packages/${name}`),
         rootNames,
         unique(allowed.filter(isWorkspaceName).map(packageOf)),
-        thirdParty(tables.packageTestImports),
+        thirdParty([...allowed, ...tables.packageTestImports]),
         false,
       ),
     );
@@ -443,6 +443,55 @@ describe('the checks on temporary trees', () => {
 
     expect(findDependencyProblems(root, tables)).toEqual([
       'packages/a/package.json declares @moviemaker/b, which its lint allowlist does not allow',
+    ]);
+  });
+
+  it('accepts a third-party package that the allowlist names and package.json declares', () => {
+    const root = makeTree(withPackage('a', { dependencies: { zod: '^4.0.0' } }));
+    const withZod: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['zod'] },
+    };
+
+    expect(findDependencyProblems(root, withZod)).toEqual([]);
+  });
+
+  it('reports a third-party package that the allowlist names but package.json does not declare', () => {
+    const root = makeTree();
+    const withZod: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['zod'] },
+    };
+
+    expect(findDependencyProblems(root, withZod)).toEqual([
+      'packages/a/package.json does not declare zod, which its lint allowlist allows',
+    ]);
+  });
+
+  it('counts the package of a third-party subpath in an allowlist', () => {
+    const root = makeTree(withPackage('a', { dependencies: { zod: '^4.0.0' } }));
+    const withSubpath: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['zod/v4'] },
+    };
+
+    expect(findDependencyProblems(root, withSubpath)).toEqual([]);
+  });
+
+  it('still reports a third-party package that the allowlist of that package does not name', () => {
+    const root = makeTree({
+      ...withPackage('a', { dependencies: { zod: '^4.0.0' } }),
+      ...withPackage('b', {
+        dependencies: { '@moviemaker/a': 'workspace:*', zod: '^4.0.0' },
+      }),
+    });
+    const withZod: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['zod'] },
+    };
+
+    expect(findDependencyProblems(root, withZod)).toEqual([
+      'packages/b/package.json declares zod, which its lint allowlist does not allow',
     ]);
   });
 

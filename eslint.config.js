@@ -21,9 +21,10 @@ const entryPoints = {
   'app-state': ['@moviemaker/app-state'],
   'ui-kit': ['@moviemaker/ui-kit'],
 };
-// Besides its own entry points, each package may import only these @moviemaker specifiers.
+// Besides its own entry points, each package may import only these specifiers: @moviemaker entry points of other packages
+// and the third-party packages approved for it ('zod' for core, Phase 1 Q1.4). Its package.json declares the third-party ones.
 const allowedImports = {
-  core: [],
+  core: ['zod'],
   platform: [],
   fonts: [],
   // Only the platform interfaces (package root), never '@moviemaker/platform/browser' or another implementation.
@@ -60,7 +61,7 @@ const entryIsolation = [
     reason: 'the engine catalog must not reach the renderer or the engine root (S1, Q0.12)',
   },
 ];
-// Package source imports no third-party or Node specifier; only tests import 'vitest'.
+// Package source imports no Node specifier and no third-party one that allowedImports does not list; only tests import 'vitest'.
 const packageTestImports = ['vitest'];
 
 // Apps may import every entry point of every package, and each lists its own third-party specifiers.
