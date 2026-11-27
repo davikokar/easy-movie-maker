@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TimingError } from './errors';
+import { TimingError } from './index';
 import {
   assertNonNegativeSafeInteger,
   assertWithinSafeRange,
