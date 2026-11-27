@@ -110,8 +110,8 @@ const clipId = stringWhere(ID_DESCRIPTION, (s) => ID_PATTERN.test(s), asClipId);
 const PRESET_ID_PATTERN =
   /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*@[1-9][0-9]*$/;
 const presetId = stringWhere(
-  'a versioned preset ID such as "transition.wipe.bow-tie-horizontal@1"',
-  (s) => PRESET_ID_PATTERN.test(s),
+  'a versioned preset ID of at most 64 characters, such as "transition.wipe.bow-tie-horizontal@1"',
+  (s) => s.length <= 64 && PRESET_ID_PATTERN.test(s),
   plain,
 );
 

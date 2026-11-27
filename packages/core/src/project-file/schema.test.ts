@@ -302,6 +302,89 @@ describe('S4 strings', () => {
     });
   });
 
+  // Every place a preset ID is accepted; each builds a raw project with the given ID there.
+  const presetIdPlaces: readonly (readonly [string, Path, (id: string) => unknown])[] = [
+    [
+      'an effect',
+      ['sequence', 0, 'effects', 0, 'id'],
+      (id) => edit(['sequence', 0, 'effects', 0, 'id'], id),
+    ],
+    [
+      'an entry fade',
+      ['sequence', 0, 'entryFade', 'id'],
+      (id) => edit(['sequence', 0, 'entryFade', 'id'], id),
+    ],
+    [
+      'an exit fade',
+      ['sequence', 0, 'exitFade', 'id'],
+      (id) => edit(['sequence', 0, 'exitFade', 'id'], id),
+    ],
+    [
+      'a transition',
+      ['sequence', 0, 'transitionIn', 'id'],
+      (id) => edit(['sequence', 0, 'transitionIn', 'id'], id),
+    ],
+    [
+      'a pan and zoom',
+      ['sequence', 0, 'panZoom', 'presetId'],
+      (id) => edit(['sequence', 0, 'panZoom', 'presetId'], id),
+    ],
+    [
+      'a text clip entry',
+      ['sequence', 3, 'text', 'entry', 'id'],
+      (id) => edit(['sequence', 3, 'text', 'entry', 'id'], id),
+    ],
+    [
+      'a text clip exit',
+      ['sequence', 3, 'text', 'exit', 'id'],
+      (id) => edit(['sequence', 3, 'text', 'exit', 'id'], id),
+    ],
+    [
+      'a caption entry',
+      ['captions', 0, 'text', 'entry', 'id'],
+      (id) => edit(['captions', 0, 'text', 'entry', 'id'], id),
+    ],
+    [
+      'a caption exit',
+      ['captions', 1, 'text', 'exit', 'id'],
+      (id) => edit(['captions', 1, 'text', 'exit'], { id }),
+    ],
+  ];
+  const presetIdOf64 = `${'a'.repeat(62)}@1`;
+  const presetIdOf65 = `${'a'.repeat(63)}@1`;
+
+  it.each(presetIdPlaces)('accepts a preset ID of 64 characters as %s', (_label, _path, build) => {
+    expect(presetIdOf64).toHaveLength(64);
+
+    const rejected = issuesOf(build(presetIdOf64));
+
+    expect(rejected).toEqual([]);
+  });
+
+  it.each(presetIdPlaces)('rejects a preset ID of 65 characters as %s', (_label, path, build) => {
+    expect(presetIdOf65).toHaveLength(65);
+
+    const rejected = issuesOf(build(presetIdOf65));
+
+    expect(summary(rejected)).toEqual([{ code: 'invalid-format', path }]);
+  });
+
+  it('counts the version suffix toward the 64 characters of a preset ID', () => {
+    const path = ['sequence', 0, 'effects', 0, 'id'];
+
+    const rejected = issuesOf(edit(path, `${'a'.repeat(60)}@1234`));
+
+    expect(summary(rejected)).toEqual([{ code: 'invalid-format', path }]);
+  });
+
+  it("names the 64-character limit in core's own message for a preset ID", () => {
+    const rejected = issuesOf(edit(['sequence', 0, 'effects', 0, 'id'], presetIdOf65));
+
+    expect(rejected[0]?.message).toBe(
+      'sequence[0].effects[0].id: expected a versioned preset ID of at most 64 characters, such as "transition.wipe.bow-tie-horizontal@1"',
+    );
+  });
+
   it.each([
     ['uppercase hex', '#FFFFFF'],
     ['short hex', '#fff'],

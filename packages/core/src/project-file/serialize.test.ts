@@ -127,6 +127,22 @@ describe('unknown presets survive load and save (exit criterion 2)', () => {
     });
     expect(text).toContain('"id": "effect.unknown-yet@7"');
   });
+
+  it('keeps an unknown preset ID of 64 characters through save, load, and save', () => {
+    const longId = `effect.${'a'.repeat(55)}@1`;
+    const first = loaded(
+      serializeProject({
+        ...builtProject,
+        sequence: [{ ...builtProject.sequence[0]!, effects: [{ id: longId }] }],
+      }),
+    );
+
+    const text = serializeProject(first);
+
+    expect(longId).toHaveLength(64);
+    expect(first.sequence[0]?.effects[0]).toEqual({ id: longId });
+    expect(serializeProject(loaded(text))).toBe(text);
+  });
 });
 
 describe('F6 format', () => {
