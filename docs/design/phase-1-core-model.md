@@ -1,6 +1,6 @@
 # Phase 1 — Core Model and Edit Plan
 
-**Status:** Not started · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (started 2026-11-27) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ clipboard, and relink. Phase 8 adds them. The schema may already describe them (
 
 | Stage | Title | Status |
 |---|---|---|
-| 1.1 | Time and sequence timing | Not started |
+| 1.1 | Time and sequence timing | In progress (2026-11-27) — planned below; not blocked by Q1.1 to Q1.5 |
 | 1.2 | Project model, schema, and serialization | Not started |
 | 1.3 | Commands and history | Not started |
 | 1.4 | Edit plan compiler | Not started |
@@ -32,12 +32,239 @@ clipboard, and relink. Phase 8 adds them. The schema may already describe them (
   mapping, derived clip starts and movie duration, and the minimum clip duration rule with its
   provisional 0.1 s margin (architecture §5.1, §5.2, §7;
   [ADR-0003](../adrs/0003-integer-microsecond-time-and-derived-sequence-timing.md)).
-- **Owner:** Coder.
+- **Owner:** Coder; Planner for the documents after it lands.
 - **Exit criteria:**
   - One function computes effective duration and one computes the source-time mapping. Every later
-    package uses them.
+    package uses them. (Checked in this stage: each exists once in `core` and is exported from
+    `@moviemaker/core`; no other file in `core` divides or multiplies a time by a speed. The
+    second sentence is checked by the reviews of later phases.)
   - Unit tests cover 30000/1001 frame times, rounding at speed ≠ 1, the first-clip transition not
     shifting timing, and transitions overlapping the outgoing clip.
+  - *Added 2026-11-27 with the plan below:* the rounding and validation rules R1 to R6 are each
+    pinned by at least one test, including a tie that tells half-up from half-even and a frame
+    time whose intermediate product exceeds `Number.MAX_SAFE_INTEGER`.
+  - *Added 2026-11-27:* the stage adds no model type, schema, dependency, or configuration change:
+    only the files listed under *Files*.
+  - *Added 2026-11-27:* the gate in AGENTS.md *Definition of done* passes, run once by the Coder
+    over the finished stage and reported with each command and its output.
+
+#### Plan (2026-11-27)
+
+**Why the stage is not blocked.** Checked against §5 and the sources, not assumed:
+
+- §5 gives Q1.1, Q1.2, and Q1.4 to stage 1.2, Q1.5 to 1.3, and Q1.3 to 1.4. None names 1.1.
+- Everything 1.1 computes is fixed by documents in force: `Micros` (architecture §5.2), rational
+  frame rates and the frame-time formula (§5.1), effective duration and the single function for it
+  and the source-time mapping (§5.1), the mapping formula `in + round((t − clipStart) × speed)`
+  (§7), derived starts and the end of the movie (§5.2), and the minimum clip duration with its
+  provisional 0.1 s margin (§5.2, specification §5.1), all as in
+  [ADR-0003](../adrs/0003-integer-microsecond-time-and-derived-sequence-timing.md).
+- 1.1 needs no project model type (the functions take small structural inputs, below), so the
+  answers to Q1.1 and Q1.2 cannot change it; no third-party import, so not Zod (Q1.4); no ID
+  (Q1.5); no audio (Q1.3).
+- What the documents leave open is local to the one function ADR-0003 requires: which rounding
+  `round` means, what happens at the exclusive out point, and how invalid input fails. Derived
+  times are never stored, so these choices change no file format. They are decided here (§4).
+- The margin is provisional, and confirming it is an open product decision (specification §9,
+  *Fit to Music*). It lives in one constant, so the answer changes one line; it does not block.
+
+**Files.** All new files are under `packages/core/src/timing/`; tests are colocated
+(test instructions). Kebab-case file names, like `tools/lint/`.
+
+| File | Contents |
+|---|---|
+| `packages/core/src/timing/errors.ts` | `TimingError`, `TimingErrorCode` |
+| `packages/core/src/timing/micros.ts` | `Micros`, and the internal checks that a value is a non-negative safe integer (not re-exported from the package) |
+| `packages/core/src/timing/frame-rate.ts` | `FrameRate`, `frameTime` |
+| `packages/core/src/timing/source-time.ts` | `SourceTimeMapping`, `effectiveDuration`, `toSourceTime` |
+| `packages/core/src/timing/sequence.ts` | `ClipTiming`, `SequenceTiming`, `sequenceTiming`, `MINIMUM_CLIP_MARGIN`, `minimumClipDuration`, `MinimumDurationViolation`, `minimumDurationViolations` |
+| `packages/core/src/timing/index.ts` | re-exports the public API below |
+| `packages/core/src/timing/frame-rate.test.ts`, `source-time.test.ts`, `sequence.test.ts`, `micros.test.ts` | the tests below |
+| `packages/core/src/index.ts` (modify) | also re-exports `./timing/index`; `PACKAGE_NAME` stays |
+| `packages/core/src/index.test.ts` (modify) | one added test: the entry point exposes the stage 1.1 functions |
+
+Constraints from Phase 0 (§4): source imports only relative paths inside `src/`, nothing else; no
+DOM, Node, `crypto`, `structuredClone`, or `TextEncoder` (none typechecks in `core` source).
+`BigInt` is part of the ES2023 library and needs no import, if the Coder wants it for R1. Tests
+import only `vitest` and relative paths inside `src/`, use integer microseconds, and assert one
+behaviour each. No change to any `package.json`, tsconfig, `eslint.config.js`, or
+`vitest.config.ts` is needed: `src/**/*.test.ts` already matches nested folders. Files created on
+Windows may get CRLF; `pnpm format` fixes them (AGENTS.md *Environment*).
+
+**Public API** of `@moviemaker/core` after this stage. Names follow the glossary (*Effective
+duration*, *Source time / timeline time*, *Transition*, and, added with this plan, *Movie
+duration* and *Minimum clip duration*). Signatures are the contract; the bodies are the Coder's.
+
+```ts
+type Micros = number;                                       // integer microseconds (architecture §5.2)
+interface FrameRate { readonly num: number; readonly den: number }
+function frameTime(frame: number, rate: FrameRate): Micros; // export frame n
+
+interface SourceTimeMapping { readonly in: Micros; readonly out: Micros; readonly speed: number }
+function effectiveDuration(mapping: SourceTimeMapping): Micros;
+function toSourceTime(mapping: SourceTimeMapping, clipStart: Micros, timelineTime: Micros): Micros;
+
+interface ClipTiming { readonly effectiveDuration: Micros; readonly transitionInDuration: Micros }
+interface SequenceTiming { readonly clipStarts: readonly Micros[]; readonly movieDuration: Micros }
+function sequenceTiming(clips: readonly ClipTiming[]): SequenceTiming;
+
+const MINIMUM_CLIP_MARGIN: Micros;                          // 100_000, provisional (spec §5.1, §9)
+function minimumClipDuration(transitionInDuration: Micros, nextTransitionInDuration: Micros): Micros;
+interface MinimumDurationViolation { readonly index: number; readonly effectiveDuration: Micros; readonly minimum: Micros }
+function minimumDurationViolations(clips: readonly ClipTiming[]): readonly MinimumDurationViolation[];
+
+class TimingError extends RangeError { readonly code: TimingErrorCode }
+type TimingErrorCode =
+  | 'not-integer' | 'negative' | 'unsafe-integer' | 'invalid-range'
+  | 'invalid-speed' | 'invalid-frame-rate' | 'outside-clip' | 'transition-exceeds-clip';
+```
+
+`transitionInDuration` is the duration of the clip's incoming transition, 0 without one. It is
+deliberately not called `transitionIn`, the model's name for the whole transition object, so a
+model clip cannot be passed where `ClipTiming` is expected by accident.
+
+**Rounding and validation rules.** Every rounded quantity in this stage is non-negative, so
+*half-up* (ties toward +∞) and half away from zero coincide; negative inputs never reach rounding.
+
+- **R1 — frame time.** `frameTime(n, { num, den })` is the exact rational
+  `n × 1 000 000 × den / num`, rounded to the nearest integer, ties up. Exact means no
+  floating-point error at any step, even when the intermediate product exceeds
+  `Number.MAX_SAFE_INTEGER`, as long as the result is a safe integer. `n` is a non-negative safe
+  integer; `num` and `den` are positive safe integers (`invalid-frame-rate` otherwise); a result
+  above `Number.MAX_SAFE_INTEGER` is `unsafe-integer`.
+- **R2 — effective duration.** `q = (out − in) / speed`, evaluated as one IEEE-754 double
+  division; the result is the nearest integer to `q`, ties up. Not an exact rational, because
+  `speed` is a `number` in the model (architecture §5.2); one correctly rounded division gives the
+  same value on every JavaScript engine, and at speed 1 it is `out − in` exactly. `in` and `out`
+  are non-negative safe integers with `out ≥ in` (`invalid-range` otherwise); `speed` is finite and
+  greater than 0 (`invalid-speed` otherwise); a result above `Number.MAX_SAFE_INTEGER`, including
+  an infinite `q`, is `unsafe-integer`. A result of 0 is valid here; the minimum clip duration
+  rule reports it.
+- **R3 — source-time mapping.** For `clipStart ≤ t < clipStart + effectiveDuration(mapping)`,
+  `p = (t − clipStart) × speed` as one double multiplication, `offset` = nearest integer to `p`,
+  ties up, and the result is `min(in + offset, out − 1)`. The clamp keeps the result inside
+  `[in, out)`: without it, at speeds below 1 the last microseconds of a clip can round to `out`,
+  which is outside the range. A `t` outside the clip is `outside-clip`, so a clip with effective
+  duration 0 maps no time. At speed 1 the result is `in + (t − clipStart)` exactly.
+- **R4 — sequence timing.** `clipStarts[0] = 0` and
+  `clipStarts[i] = clipStarts[i−1] + effectiveDuration[i−1] − transitionInDuration[i]`;
+  `movieDuration = clipStarts[last] + effectiveDuration[last]`, and 0 for an empty sequence. The
+  first clip's transition never enters the arithmetic. Integer arithmetic only, so exact; any
+  intermediate or result above `Number.MAX_SAFE_INTEGER` is `unsafe-integer`.
+  `transition-exceeds-clip` is thrown when a clip's transition is longer than the clip itself (the
+  first clip included) or, from the second clip on, longer than the preceding clip. That keeps
+  `clipStarts` non-decreasing and every clip ending by `movieDuration`. Equal is allowed.
+- **R5 — minimum clip duration.** `minimumClipDuration(a, b) = a + b + MINIMUM_CLIP_MARGIN`, with
+  `MINIMUM_CLIP_MARGIN = 100_000`. `minimumDurationViolations` reports, in index order, every clip
+  whose effective duration is below `minimumClipDuration(transitionInDuration[i],
+  transitionInDuration[i+1] or 0)`. The first clip's transition from the project background counts
+  as its incoming transition (specification §1.1, §5.1); the last clip has no following
+  transition. It returns data and never throws for a rule violation, even one that would make
+  `sequenceTiming` throw, because commands (1.3) scale transitions with a notice and the compiler
+  (1.4) clamps with a diagnostic. `sequenceTiming` does not apply this rule.
+- **R6 — validation.** Every `Micros` argument and field must be a safe integer (`not-integer` for
+  a fraction, `NaN`, or an infinity; `unsafe-integer` beyond `Number.MAX_SAFE_INTEGER`) and not
+  negative (`negative`). `-0` is accepted as 0, and no function returns `-0`. Errors are
+  `TimingError` instances with one of the codes above. They mark programming errors: by 1.2 the
+  schema validates loaded files, and from 1.3 commands keep the model valid.
+
+**Not in this stage.** Proportional scaling of transitions (1.3, which the compiler's clamp in 1.4
+reuses), conversions between seconds and microseconds (added with their first user, through these
+modules, as ADR-0003 requires), the inverse mapping from source to timeline time, audio clip
+timing, and any model type. The speed range the product allows is a Phase 8 decision (speed is
+outside the skeleton); 1.1 accepts any finite positive speed.
+
+**Unit tests** (Vitest, Node environment). Values are microseconds.
+
+- `frame-rate.test.ts`
+  1. 30000/1001: frames 0, 1, 2, 3 are 0, 33 367, 66 733, 100 100.
+  2. 30000/1001: frame 29 999 is 1 000 966 633 and frame 30 000 is 1 001 000 000.
+  3. 24000/1001 frame 1 is 41 708; 60000/1001 frame 1 is 16 683; 25/1 frame 7 is 280 000.
+  4. Tie, half-up (R1): 128/1 frame 1 is 7 813 (half-even would give 7 812).
+  5. Exact beyond 2^53 (R1): 30000/1001 frame 9 000 000 001 is 300 300 000 033 367.
+  6. Frames 0 to 10 000 at 30000/1001 are strictly increasing.
+  7. A result above `Number.MAX_SAFE_INTEGER` is `unsafe-integer`.
+  8. A negative or fractional frame, and `num` or `den` of 0, negative, or fractional, are rejected
+     with their codes.
+- `source-time.test.ts`
+  1. Speed 1: effective duration is `out − in`.
+  2. Speed 2: 6 000 000 of source is 3 000 000 (specification §1.1's example).
+  3. Tie, half-up (R2): 5 at speed 2 is 3.
+  4. Speed 1.5: 1 000 000 is 666 667; speed 0.5: 3 is 6.
+  5. Zero length (`in == out`) is 0, and `Object.is` with 0 holds.
+  6. Speed extremes: 2^20 on 1 000 000 is 1; `Number.MAX_VALUE` is 0; 2^−20 on 1 000 000 is
+     1 048 576 000 000; `Number.MIN_VALUE` on 1 is `unsafe-integer`.
+  7. Large: `in` 0, `out` `Number.MAX_SAFE_INTEGER`, speed 1 is `Number.MAX_SAFE_INTEGER`; the
+     same range at speed 0.5 is `unsafe-integer`.
+  8. `out < in` is `invalid-range`; a negative `in`, a fractional `out`, and an unsafe `out` are
+     rejected with their codes; speed 0, −1, `NaN`, and `Infinity` are `invalid-speed`.
+  9. Mapping at speed 1 is `in + (t − clipStart)` for every `t` of a short clip.
+  10. Mapping at speed 2: `in` 1 000, `clipStart` 500, `t` 503 is 1 006.
+  11. Tie, half-up (R3): speed 0.5, `in` 100, `out` 110, offset 5 is 103.
+  12. Clamp (R3): `in` 0, `out` 1, speed 0.5 (effective duration 2), offset 1 is 0.
+  13. For speeds 0.25, 0.5, 1/3, 1.5, 2, and 3, the last microsecond of the clip maps inside
+      `[in, out)`.
+  14. `t` one microsecond before the clip, `t` at its end, and any `t` on a zero-length clip are
+      `outside-clip`.
+- `sequence.test.ts`
+  1. An empty sequence: no starts, movie duration 0.
+  2. Hard cuts: 3 s, 2 s, 4 s start at 0, 3 s, 5 s; movie duration 9 s.
+  3. The first clip's transition does not shift timing: 3 s with a 1 s transition, then 2 s,
+     gives the same starts and movie duration as without it.
+  4. A transition overlaps the outgoing clip: 3 s, then 2 s with a 0.5 s transition, start at 0
+     and 2.5 s; movie duration 4.5 s.
+  5. Specification §1.1's example: four 3 s photos and one 4 s video with 1 s transitions at all
+     four edit points last 12 s.
+  6. A transition equal to the preceding clip is accepted; one microsecond longer, or longer than
+     its own clip (the first clip's too), is `transition-exceeds-clip`.
+  7. Durations summing to `Number.MAX_SAFE_INTEGER` are accepted; one more is `unsafe-integer`.
+  8. Negative and fractional durations are rejected with their codes.
+  9. `minimumClipDuration(1 500 000, 1 000 000)` is 2 600 000 (specification §1.1's example), and
+     with no transitions it is `MINIMUM_CLIP_MARGIN`, 100 000.
+  10. A clip exactly at its minimum is not reported; one microsecond shorter is reported with its
+      index, effective duration, and minimum.
+  11. The first clip's own transition counts as incoming; the last clip has no following
+      transition.
+  12. A zero-length clip is reported; an empty sequence reports nothing.
+  13. A transition longer than its clip is reported as a violation, not thrown.
+- `micros.test.ts`: the shared checks of R6, if the Coder keeps them in `micros.ts`
+  (`-0` accepted, `NaN`, `Infinity`, fractions, and unsafe integers rejected with their codes).
+- `index.test.ts`: the entry point exposes `frameTime`, `effectiveDuration`, `toSourceTime`,
+  `sequenceTiming`, `minimumClipDuration`, and `minimumDurationViolations`.
+
+**What stage 1.2 maps onto it** (so 1.1 does not decide the model):
+
+- A photo or text clip's `ClipTiming.effectiveDuration` is its `duration`; a video clip's is
+  `effectiveDuration(clip)`, since `in`, `out`, and `speed` match `SourceTimeMapping`
+  structurally. If `schemaVersion` 1 has no `speed` (Q1.1, skeleton subset), 1.2 passes
+  `{ in, out, speed: 1 }`.
+- `transitionInDuration` is `clip.transitionIn?.duration ?? 0`.
+- `Micros` moves nowhere: the model types of 1.2 import it from `timing/`.
+- Music and narration clips have no speed; their timing is 1.2's and 1.4's, from `in` and `out`.
+
+**Gate and review.** The Coder is the sole implementer and owns the whole gate: after the stage is
+finished, once, from the repository root, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`,
+`pnpm test`, `pnpm test:golden`, and `pnpm build`, each reported with its output. Its own
+intermediate runs of typecheck and unit tests are allowed. The gate must not run at the same time
+as the gate of Phase 0 Q0.15's change, which is in `tools/lint/` and `eslint.config.js`; stage 1.1
+starts after that change has landed, or its gate waits for it. The Reviewer then checks: that
+R1 to R6 are implemented as written and each is pinned by a test (the tie cases above tell
+half-up from half-even); that the frame-time test beyond 2^53 is exact; that effective duration
+and the mapping each exist once; that `core` source has no import but relative paths inside
+`src/` and no DOM, Node, `crypto`, `structuredClone`, or `TextEncoder`; that no model type,
+schema, or dependency was added; that names match the glossary; and the gate output.
+
+**Documents.** No architecture trigger fires: §5.1 already says one function computes effective
+duration and the mapping, and R1 to R6 refine `round` inside it without changing the model, the
+edit plan, or a file format. One clause was added to architecture §7 with this plan anyway: the
+mapping is limited to `out − 1`. The `[in, out)` convention of ADR-0003 implies it, and without
+the clause this plan would contradict the architecture's formula. No ADR: the choices are local
+to the function ADR-0003 requires and are reversible without touching stored data. The glossary
+gains *Movie duration* and *Minimum clip duration* with this plan. After the stage lands, the Planner checks the exit criteria on
+disk, marks it Complete, records the first real unit tests in the test instructions (their banner
+says only placeholder tests exist; naming and layout conventions are added by the change that
+writes the first real test), updates AGENTS.md *Current phase*, and notes the gate in repository
+memory.
 
 ### 1.2 Project model, schema, and serialization
 
@@ -110,7 +337,33 @@ Settled by Phase 0 (complete 2026-11-27) and binding here; see
   live under `src/`. `node:fs` is not on the test allowlist, and no tsconfig sets
   `resolveJsonModule`, so stage 1.2 decides how a test reads a fixture; allowing either is a
   configuration change named in that stage's plan.
-- No CI yet; the workflow is added once this phase has real tests (Phase 0 Q0.4).
+- No CI yet; the workflow is added once this phase has real tests (Phase 0 Q0.4). When exactly is
+  Q1.6.
+
+Taken by the Planner while planning stage 1.1 (2026-11-27); none changes the model, the edit
+plan, or a file format, so the user may revisit any of them without a migration:
+
+- **Timing functions take small structural inputs** (`SourceTimeMapping`, `ClipTiming`), not
+  model types. Why: Q1.1 and Q1.2 are open, and 1.1 must not decide the model; 1.2 maps the model
+  onto them (stage 1.1 *What stage 1.2 maps onto it*).
+- **`round` means half-up** (ties toward +∞) everywhere in timing. Why: every rounded quantity is
+  non-negative, so it equals the "round half away from zero" a reader expects from ADR-0003's
+  `round`, and it is what JavaScript's built-in rounding does for non-negative numbers, so a
+  hand-computed check agrees. Half-even avoids a bias of at most 0.5 µs per tie, which no timing
+  here accumulates enough to matter.
+- **Frame time is exact; effective duration and the mapping use one double operation each**
+  (R1 to R3). Why: a frame rate is a rational of integers, so exactness is possible and keeps long
+  exports drift-free; `speed` is a `number` in the model, so the closest reproducible definition is
+  one correctly rounded IEEE-754 operation.
+- **The mapping is clamped to `out − 1`** (R3). Why: `out` is exclusive, and without the clamp the
+  last microseconds of a clip below speed 1 can round to `out`, outside the range. Architecture §7
+  gave the unclamped formula and now names the limit (added with this plan).
+- **Invalid input throws a `TimingError` with a code; the minimum clip duration rule returns data**
+  (R4 to R6). Why: invalid input is a programming error once the schema (1.2) and commands (1.3)
+  exist, while a rule violation is an expected state that commands and the compiler handle
+  differently.
+- **The margin is one constant, `MINIMUM_CLIP_MARGIN`, 100 000 µs.** Why: it is provisional, and
+  confirming it is an open product decision (specification §9, *Fit to Music*).
 
 ## 5. Open questions
 
@@ -121,6 +374,7 @@ Settled by Phase 0 (complete 2026-11-27) and binding here; see
 | Q1.3 | Does the skeleton include embedded video audio, at speed 1 only? | Yes. It is cheap once the mixer exists, and it exercises the transition crossfade and A/V sync early. | 1.4 |
 | Q1.4 | Approve Zod (MIT)? | Yes. | 1.2 |
 | Q1.5 | How does `core` create IDs without a platform API? | Inject an ID generator. Apps pass `crypto.randomUUID`; tests pass a deterministic one. | 1.3 |
+| Q1.6 | When is the CI workflow accepted in Phase 0 Q0.4 added, and on which runner? Q0.4 says "once Phase 1 has real tests"; stage 1.1 writes the first ones. | Right after stage 1.1 lands, as a separate small Coder change: a GitHub Actions workflow on `ubuntu-latest` running `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test`. It would be the first POSIX run, so the lint-rules case that expects a different rule on POSIX (Phase 0 stage 0.3 *Known limits*) may need a fix in that change. It takes effect only when the branch is pushed. | — |
 
 ## 6. Stage log
 
@@ -128,10 +382,16 @@ Settled by Phase 0 (complete 2026-11-27) and binding here; see
 |---|---|
 | 2026-11-24 | Document created. |
 | 2026-11-27 | Phase 0 Complete. The constraints it settled for `core` recorded in §4. |
+| 2026-11-27 | **Phase 1 started; stage 1.1 In progress.** Checked against §5, architecture §5.1, §5.2, §7, and ADR-0003: Q1.1 to Q1.5 block 1.2 to 1.4, not 1.1, so 1.1 starts before they are answered (the handoff had said to answer them first, which the roadmap rule does not require). File-level plan, rounding rules R1 to R6, and test list in stage 1.1; three exit criteria added; the Planner's decisions in §4. Q1.6 opened on CI. The glossary gains *Movie duration* and *Minimum clip duration*. No ADR; architecture §7 gains one clause, the limit of the mapping to `out − 1`. |
 
 ## 7. Handoff
 
-- **Read first:** architecture §4–§7, ADR-0002, ADR-0003, ADR-0004, the test instructions, and §4
-  of this document.
-- **Do next:** Phase 0 is complete (2026-11-27). Answer Q1.1–Q1.5, then start stage 1.1. No open
-  Phase 0 question blocks this phase.
+- **Read first:** architecture §4–§7, ADR-0002, ADR-0003, ADR-0004, the test instructions, §4 of
+  this document, and stage 1.1 *Plan*.
+- **Do next:** the Coder implements stage 1.1 from its plan, in `packages/core/src/` only, after
+  Phase 0 Q0.15's change in `tools/lint/` has landed (or with its gate run after that one), and
+  runs the gate once at the end. Then the Reviewer checks it (stage 1.1 *Gate and review*), and the
+  Planner checks the exit criteria on disk and closes the stage.
+- **For the user, in one go:** Q1.1 to Q1.5 (§5). Q1.1, Q1.2, and Q1.4 block stage 1.2, Q1.5
+  blocks 1.3, and Q1.3 blocks 1.4; Q1.6 blocks nothing. Approving Zod (Q1.4) and the first
+  schema (Q1.1) are approvals AGENTS.md requires. None blocks stage 1.1.

@@ -27,6 +27,8 @@ Use these terms in the product documentation, editor, and project model. The glo
 | **In point / out point** | The start and end of the selected range within a source. The project model uses an inclusive in point and exclusive out point, written `[in, out)`. |
 | **Trim** | Shorten or extend the source range used by a video or audio clip, within available media. For a photo clip, use **change duration**. |
 | **Effective duration** | The time a clip occupies on the timeline. For a video clip, it is the trimmed source range divided by the playback speed. |
+| **Minimum clip duration** | The shortest effective duration a clip may have: its incoming transition plus the following clip's transition plus a short margin, provisionally 0.1 seconds. It keeps part of every clip free of transitions, so two transitions never run at the same time. The first clip's transition from the project background counts as its incoming transition. |
+| **Movie duration** | The length of the finished movie, from the start of the timeline to the end of the last clip in the sequence. Each transition shortens it by overlapping the end of the preceding clip; a transition on the first clip does not. |
 | **Split** | Divide a clip into two clips at a chosen point, preserving their references to the same source asset. |
 | **Anchor** | The visual clip that a caption or narration clip is attached to. The item stores an offset from the anchor clip's start and moves with the anchor when the sequence changes. |
 | **Hard cut** | An immediate change from one clip to the next. |

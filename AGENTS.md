@@ -21,7 +21,7 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Workspace scaffold complete (Phase 0). No product code yet.**
+**Phase 1 in progress (stage 1.1, time and sequence timing). No product code has landed yet.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -32,11 +32,13 @@ Phase 7, architecture §15).
   architecture §4 and `apps/playground` with placeholder entry points, the enforced dependency
   rules, and the gate commands below. The user settled the dependency rules and approved
   `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7 to Q0.13). The Reviewer ran
-  `pnpm install` and every gate command, all passing, in a real clone of commit `29483d4`. Phase 0
-  Q0.14 to Q0.16 and the agent-file correction in its Appendix A await the user; none blocks
-  Phase 1. Q0.15 is to be answered before Phase 2 stage 2.3 and Phase 3 stage 3.1.
-- **Phase 1** (core model and edit plan) is next: answer its questions Q1.1 to Q1.5, then start
-  stage 1.1.
+  `pnpm install` and every gate command, all passing, in a real clone of commit `29483d4`. On
+  2026-11-27 the user resolved Phase 0 Q0.14 and Q0.16 and approved the agent-file correction in
+  its Appendix A, which is applied. Q0.15 is accepted and its test is being implemented in
+  `tools/lint/`; it must land before Phase 2 stage 2.3 and Phase 3 stage 3.1.
+- **Phase 1** (core model and edit plan) started on 2026-11-27. Stage 1.1 is in progress from the
+  plan in its document. Its questions Q1.1 to Q1.5 await the user and block stages 1.2 to 1.4,
+  not 1.1.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

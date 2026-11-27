@@ -141,8 +141,8 @@ brief names who runs it; if it does not, ask rather than assume.
 
 - The terminal is Git Bash on Windows. Always prefix with `cd /c/git/easy-movie-maker &&`. Treat
   totally empty output from a check as suspicious, not as success.
-- The exact check commands are recorded in `AGENTS.md` once the workspace is scaffolded. Until then
-  there are no code checks to run, and you never report one as passed.
+- The exact check commands are in `AGENTS.md` *Definition of done*. Never report a check as passed
+  without the command that ran and what it printed.
 - Android device work needs a real device; emulators lack hardware codecs. Report which you used,
   and claim device-verified behaviour only for what you ran and observed.
 

@@ -15,8 +15,8 @@ implementation code.
 
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android. One
 TypeScript engine — project model, edit plan compiler, WebGL2 renderer, audio mixer, media layer —
-is shared by a desktop React + Electron app and a separate mobile React + Capacitor app. **The
-repository is documentation only so far.** Read these before planning:
+is shared by a desktop React + Electron app and a separate mobile React + Capacitor app. `AGENTS.md`
+*Current phase* says how much of it exists as code. Read these before planning:
 
 1. `AGENTS.md` — the current phase, the documentation map, the conventions, the definition of done,
    and *What to ask before doing*. A plan that silently includes one of those items is a broken

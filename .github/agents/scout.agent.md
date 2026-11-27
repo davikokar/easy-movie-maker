@@ -49,7 +49,7 @@ needed and why you stopped.
 
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android, built as
 a TypeScript monorepo with a desktop React + Electron app and a mobile React + Capacitor app.
-**The repository is documentation only so far.**
+`AGENTS.md` *Current phase* says how much of it exists as code.
 
 You are not required to read the whole standards set before answering — that is the Reviewer's
 overhead. Read what the question needs. These are where the answers usually are:

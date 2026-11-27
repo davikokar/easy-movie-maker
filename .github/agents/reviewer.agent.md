@@ -18,7 +18,7 @@ Coder, Designer, or Planner.
 
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android. One
 TypeScript engine is shared by a desktop React + Electron app and a separate mobile React +
-Capacitor app. **The repository is documentation only so far**, so many reviews are of documents.
+Capacitor app. `AGENTS.md` *Current phase* says how much of it exists as code; many reviews are of documents.
 The standards you review against are:
 
 1. `AGENTS.md` — the current phase, the documentation map, the conventions, the definition of done,

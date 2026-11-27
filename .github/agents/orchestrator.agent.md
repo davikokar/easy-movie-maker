@@ -16,7 +16,7 @@ This is **MovieMaker**, an offline photo-and-video montage editor for desktop an
 TypeScript engine — project model, edit plan compiler, WebGL2 renderer, audio mixer, media layer —
 is shared by a desktop React + Electron app and a separate mobile React + Capacitor app.
 
-**The repository is documentation only so far.** Read `AGENTS.md` before planning any delegation —
+`AGENTS.md` *Current phase* says how much of the system exists as code. Read `AGENTS.md` before planning any delegation —
 in particular *Current phase*, the documentation map, the definition of done for the current
 phase, and *What to ask before doing* (dependencies, open behaviour decisions, schema changes,
 adapter interfaces, preset families, new architectural patterns). If the Planner's plan contains
@@ -243,17 +243,25 @@ When delegating parallel tasks, you MUST explicitly scope each agent to specific
 ### Known shared-file hotspots
 
 These are touched by many otherwise-unrelated changes. Two tasks that both need one of them must be
-sequential. Package paths follow architecture §4 and do not exist yet; correct this list when the
-workspace is scaffolded.
+sequential. Package paths follow architecture §4.
 
 - `docs/moviemaker-glossary.md`, `docs/moviemaker-functional-specification.md`,
-  `docs/moviemaker-architecture.md` — in the documentation phase, nearly every change touches one
+  `docs/moviemaker-architecture.md` — any change to a term, behaviour, or structure
+- `AGENTS.md`, `docs/design/roadmap.md`, and the current phase document — every stage status change
 - `docs/adrs/README.md` — every ADR change
-- `packages/core/` model types, schema, and migration chain — any project model change
-- the preset catalog in `packages/engine/` — any preset
-- `packages/platform/` adapter interfaces — a signature change breaks every implementation
-- the Electron preload API in `apps/desktop/` — any new IPC channel
+- `packages/core/src/` model types, schema, and migration chain — any project model change
+- the preset catalog in `packages/engine/` (metadata entry point `src/catalog/`) — any preset
+- the adapter interfaces in `packages/platform/src/` (not `src/browser/`) — a signature change
+  breaks every implementation
+- the Electron preload API in `apps/desktop/` (from Phase 6) — any new IPC channel
 - root `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` — any dependency change
+- `eslint.config.js`, `vitest.config.ts`, root `tsconfig.json`,
+  `tools/lint/package-boundary.test.ts` — adding a package, an app, or a third-party import, or
+  changing a dependency rule
+- a package's `package.json` and `tsconfig.json` references — changing which packages it may import
+- the other tests in `tools/lint/` — changing `globalIgnores`, a package's `exports`, or a
+  tsconfig
+- `tsconfig.base.json` and `tsconfig.tools.json` — compiler settings shared by every project
 
 ### Strategy 1: Explicit File Assignment
 In your delegation prompt, tell each agent exactly which files to create or modify:
@@ -309,7 +317,7 @@ implementing. State the symptom and let the agent diagnose it.
 
 ## Example: "Let the user set a clip's media fit"
 
-The file paths are illustrative; the packages do not exist yet.
+The file paths are illustrative.
 
 ### First — Call Planner
 > "Create an implementation plan for letting the user choose Fit or Crop to Fill for a single photo

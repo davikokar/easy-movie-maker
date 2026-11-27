@@ -27,8 +27,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   exact. Colocated package tests may import `vitest`, the `@moviemaker` entry points their
   package may import, and, by relative path, only files inside their package's `src/`. A file of
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
-  relative path, and its own package only by name, never by a path into `src/` (interim until
-  Phase 0 Q0.14 is answered). The playground allows `vitest` in unit tests and
+  relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
+  confirmed 2026-11-27). The playground allows `vitest` in unit tests and
   `@playwright/test` in `tests/` and `*.spec.*` files. Any other specifier fails `pnpm lint`,
   including a Node built-in such as `node:path` and a subpath such as `vitest/config`, until it is
   added to that file group's list. A third-party package is a new dependency and needs approval

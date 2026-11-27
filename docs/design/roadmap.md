@@ -68,7 +68,7 @@ flowchart LR
 | Phase | Document | Status | Milestone |
 |---|---|---|---|
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
-| 1 | [Core model and edit plan](phase-1-core-model.md) | Not started | Walking skeleton |
+| 1 | [Core model and edit plan](phase-1-core-model.md) | In progress | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Not started | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
@@ -161,14 +161,16 @@ blocking open question.
 | 2026-11-26 | Phase 0 round 3 review: the Reviewer ran all six gate commands independently (all pass) and kept stage 0.3 Complete; the nested-configuration test was fixed for letter case (Coder's gate after the fix passes, not yet confirmed independently); Phase 0 Q0.13 reproduced on two routes and still open. Roadmap §6: Mediabunny marked approved (Phase 3 Q3.1). Phase 0 stays In progress for the commit and the clean-clone check. |
 | 2026-11-27 | Phase 0 Q0.13 resolved (accepted 2026-11-26) and implemented by the Coder, uncommitted: package source imports by path only inside its `src/`, closing the indirect routes around the entry-point check before Phase 2 stage 2.3 and Phase 3 stage 3.1 (Coder's gate passing, not yet confirmed independently). Phase 0 Q0.14 opened on the part of that change that goes beyond the recommendation; it blocks nothing. The scaffold is committed (`cf8b8e8`); Phase 0 stays In progress until the commit with the Q0.13 change passes the clean-clone check. |
 | 2026-11-27 | **Phase 0 Complete.** The Q0.13 change is committed (`dc5170a`), and the Reviewer's check from a real clone of `29483d4` passed: `pnpm install` and all six gate commands exit 0, which closes stage 0.1 and confirms the gate and Q0.13 independently. Phase 0 Q0.15 opened (configuration can redirect an entry point; recommended test before Phase 2 stage 2.3 and Phase 3 stage 3.1) and Q0.16 (dates in the records). Phase 0 Q0.14 to Q0.16 and its Appendix A await the user and do not block Phase 1. Phase 1 is next. |
+| 2026-11-27 | Phase 0 open items answered by the user, each as recommended: Q0.14 and Q0.16 resolved, Appendix A approved and applied to the agent files, Q0.15 accepted with its test being implemented (not yet landed). Phase 0 stays Complete; its document is archived once Q0.15's test has landed and been checked. |
+| 2026-11-27 | **Phase 1 In progress:** stage 1.1 (time and sequence timing) started with a file-level plan; Phase 1 Q1.1 to Q1.5 block stages 1.2 to 1.4, not 1.1, and await the user. Phase 1 Q1.6 opened on when CI is added. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 1](phase-1-core-model.md) and
-  [Phase 7](phase-7-platform-prototypes.md); [Phase 0](phase-0-workspace-scaffold.md) §5 and §7
-  for its open items.
-- **Do next:** Phase 0 is complete. Start Phase 1 from its handoff: answer Q1.1 to Q1.5, then
-  stage 1.1. Phase 0 Q0.14 to Q0.16 and the agent-file correction in its Appendix A await the
-  user and do not block Phase 1; Phase 0 Q0.15 is to be answered before Phase 2 stage 2.3 and
-  Phase 3 stage 3.1. Phase 7 is under way: stage 7.1 passes on Windows, the Android gate has
-  passed, and the open items are listed in the Phase 7 handoff.
+  [Phase 7](phase-7-platform-prototypes.md); [Phase 0](phase-0-workspace-scaffold.md) §7 for its
+  one remaining item.
+- **Do next:** Phase 1 stage 1.1 from its plan (Phase 1 handoff). The user answers Phase 1 Q1.1 to
+  Q1.5 before stages 1.2 to 1.4. Phase 0 Q0.15's test is being implemented; it must land before
+  Phase 2 stage 2.3 and Phase 3 stage 3.1, and then the Phase 0 document is archived. Phase 7 is
+  under way: stage 7.1 passes on Windows, the Android gate has passed, and the open items are
+  listed in the Phase 7 handoff.
