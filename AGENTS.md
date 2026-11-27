@@ -21,9 +21,10 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; stage 1.2 (project model,
-schema, and serialization) has its code, review, and documents done and awaits only the user's
-freeze review of schema version 1 (Phase 1 Q1.9), which marks it complete.**
+**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; schema version 1 was
+approved and frozen by the user on 2026-11-27 (Phase 1 Q1.9), and stage 1.2 (project model,
+schema, and serialization) waits only for an independent closing check of its final code; stage
+1.3 (commands and history) is planned.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -45,12 +46,14 @@ Phase 7, architecture §15).
   workflow was added as a separate change (`86af847`). Stage 1.2 is In progress; its version policy
   is [ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) (Q1.7, Q1.8): one
   integer `schemaVersion`, strict validation of editable files, newer files read-only and never
-  written back. Its code is in `packages/core/src/model/` and `packages/core/src/project-file/`:
-  sub-steps C1 and C2 committed (`3f8ee52`), C3 reviewed and fixed, and its documents (P2) done on
-  2026-11-27; every exit criterion holds on disk except the freeze. The user's freeze review
-  (Phase 1 Q1.9, the checklist in Phase 1 stage 1.2 *Freeze review*) approves the Planner's stage 1.2 decisions, freezes
-  version 1 and its fixtures, and completes the stage; it must happen before Phase 6 saves the
-  first real project file. Stage 1.3 may start before it.
+  written back. Its code is in `packages/core/src/model/` and `packages/core/src/project-file/`
+  (`3f8ee52`, `682dc6b`), reviewed by attack, with its documents. The user approved the freeze
+  review as written on 2026-11-27 (Phase 1 Q1.9): **schema version 1 and its fixtures are frozen
+  as of 2026-11-27**, preset IDs are capped at 64 characters (`25ed1b5`), and a read-only project
+  can be played and exported but not edited or saved (specification §1, Phase 6 Q6.6). Every
+  stage 1.2 exit criterion holds on disk; the stage closes after a Reviewer's independent check of
+  the final code and gate (Phase 1 stage 1.2 *Closing check*). Stage 1.3 (commands and history)
+  is In progress with a file-level plan; Phase 1 Q1.10 is open and blocks only its completion.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -129,9 +132,10 @@ These hold everywhere and need no judgement. Each one cites where it comes from.
   ([ADR-0007](docs/adrs/0007-webgl2-renderer-with-data-only-presets.md)). A preset whose look
   changes gets a new version; old versions stay.
 - **Schema changes migrate.** Any change to the project model bumps `schemaVersion` and adds a
-  migration (architecture §5.3). A wrong migration corrupts user projects instead of failing a
-  build. The one exception: until schema version 1 is frozen, it changes in place, fixtures
-  included ([ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md)).
+  migration tested from a stored fixture of the previous version (architecture §5.3,
+  [ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md)). A wrong migration
+  corrupts user projects instead of failing a build. Schema version 1 was frozen on 2026-11-27;
+  a stored fixture is never edited.
 - **Anchors.** Captions and narration are soft-anchored; music keeps absolute times
   ([ADR-0004](docs/adrs/0004-soft-anchors-for-captions-and-narration.md)).
 - **Electron security.** The rules in architecture §13.2 are not optional: context isolation,

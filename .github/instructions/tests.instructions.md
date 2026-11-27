@@ -133,8 +133,8 @@ rule F8). A stored fixture is what a real project file of its schema version loo
   and that each text declares the version it is registered under.
 - **Only tests import fixtures.** No `index` of the package exports them.
 - **A fixture is never edited once its schema version is frozen**; a later version adds its own
-  fixtures beside it. Until schema version 1 is frozen, its fixtures change in place with the
-  schema ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
+  fixtures beside it. Schema version 1 was frozen on 2026-11-27, so its fixtures are never edited
+  ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
 
 ## Test levels
 
@@ -164,8 +164,8 @@ the behaviour.
 - **Every soft-anchor rule in architecture §5.2 is pinned by a unit test** — re-anchoring, clamping,
   caption shortening and removal, narration re-anchoring — because a reorder breaks them silently.
 - **Every migration is tested** from a stored fixture of the previous `schemaVersion`. Fixtures are
-  never edited once their schema version is frozen; they are what old project files look like. Until
-  schema version 1 is frozen, its fixtures change in place with the schema
+  never edited once their schema version is frozen; they are what old project files look like.
+  Schema version 1 was frozen on 2026-11-27
   ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
 - **Unknown presets** are tested: an unrecognised ID survives load and save, and compiles to the
   neutral fallback with a diagnostic (architecture §5.2).

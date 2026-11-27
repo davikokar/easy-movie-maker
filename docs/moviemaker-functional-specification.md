@@ -8,6 +8,7 @@ This document describes the intended product capabilities for desktop and Androi
 
 - **New Project** creates an empty editable project. **Open Project** reopens an existing project with its timeline and settings.
 - **Save** updates the current project. **Save As** writes a separate editable project under a different name or location.
+- A project saved by a newer version of MovieMaker opens read-only, with an explanation; updating the app makes it editable. It can still be played and exported, but it cannot be edited or saved.
 - **Export Movie** produces a playable video file from the current edit and output settings.
 - **Aspect Ratio** sets the proportions of the output canvas. The choices are Widescreen (16:9), Standard (4:3), and Custom.
 - **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with black bars and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.

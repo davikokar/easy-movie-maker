@@ -21,8 +21,8 @@ commands, not migrations, for those fields.
 | Stage | Title | Status |
 |---|---|---|
 | 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; the gate run after the review fixes rests on the Coder's report (stage 1.1 *Check of the exit criteria*) |
-| 1.2 | Project model, schema, and serialization | In progress (2026-11-27) — C1 to C4, the review, its fixes, and P2 done; every exit criterion but the freeze checked on disk by the Planner (stage 1.2 *Check of the exit criteria*); awaiting the user's freeze review (Q1.9, *Freeze review* below), which freezes schema version 1 and completes the stage |
-| 1.3 | Commands and history | Not started |
+| 1.2 | Project model, schema, and serialization | In progress (2026-11-27) — schema version 1 approved and **frozen by the user on 2026-11-27** (Q1.9), the preset-ID cap applied (`25ed1b5`); every exit criterion, the freeze included, checked on disk by the Planner (stage 1.2 *Check after the freeze*); waits only for the independent *Closing check* there, because the final code and gate rest on the Coder's report |
+| 1.3 | Commands and history | In progress (2026-11-27) — file-level plan below; Q1.10 open (blocks Complete, not the start) |
 | 1.4 | Edit plan compiler | Not started |
 
 ## 3. Stages
@@ -374,7 +374,8 @@ run with Node outside any script (below).
     `core`'s public API, and the dependency and configuration changes are exactly those of
     sub-step C1.
   - *Added 2026-11-27:* every schema version up to the current one has at least one stored
-    fixture, and schema version 1 is frozen as Q1.8 decides.
+    fixture, and schema version 1 is frozen as Q1.8 decides. (*Met 2026-11-27:* frozen by the
+    user's answer to Q1.9.)
   - *Added 2026-11-27:* the gate in AGENTS.md *Definition of done* passes, run once by the Coder
     over the finished stage and reported with each command and its output; `pnpm test` still
     contains the 128 tests `core` had after stage 1.1.
@@ -906,7 +907,9 @@ ran no build or package script.
   message for each Zod issue code; tests import from `./index` except internal helpers; overlap
   tests for I9, I10, and I11 and an F2 order test, each shown by the Coder to fail under a
   mutation; the serialize test parses its output. The Reviewer's attack results apply to the code
-  before the fixes, which touched only issue messages (`describeIssue`) and tests.
+  before the fixes, which touched only issue messages (`describeIssue`) and tests. (*Corrected
+  2026-11-27 after the freeze:* `describeIssue` assigns each Zod issue its `ProjectIssueCode` as
+  well as its message, so the fixes also decide codes; see *Check after the freeze*.)
 - **The fixes, read by the Planner.** `describeIssue` reads no Zod message: it maps each Zod code
   to its own text, and uses an issue's message only for a `custom` issue carrying `core`'s own
   `projectCode`, which only `schema.ts`'s own checks set. The S8 test checks 37 inputs in both
@@ -921,7 +924,9 @@ ran no build or package script.
   same types from `./errors`), and, since stage 1.1, `timing/micros.test.ts` (`TimingError` from
   `./errors`). The test instructions now state the convention for every public export, types
   included. The Coder changes these imports in the commit of C3, or else with the next change to
-  these files; no behaviour depends on them.
+  these files; no behaviour depends on them. (*Resolved:* changed in the C3 commit `682dc6b`;
+  checked on disk on 2026-11-27: public exports come from `./index` or `../model/index`, and only
+  the internal `formatPath` from `./errors`.)
 - **Criterion 1, met on disk.** `serialize.test.ts` *round trip (exit criterion 1)*: each
   registered fixture, and a project built in the test, is serialized, parsed, and
   `toStrictEqual` to what went in.
@@ -988,7 +993,8 @@ ran no build or package script.
   error; the compiler clamps them (stage 1.4).
 - A repeated key in one JSON object, `schemaVersion` included, keeps its last value.
 - Preset IDs have no length limit; IDs and font IDs are capped at 64 characters. A point for the
-  freeze review.
+  freeze review. (*Superseded 2026-11-27:* preset IDs are capped at 64 characters, the `@version`
+  suffix included, by the approved row 4, `25ed1b5`.)
 
 #### Freeze review (prepared 2026-11-27, Q1.9)
 
@@ -1031,6 +1037,79 @@ project model raises `schemaVersion` and adds a migration tested from a stored f
 (ADR-0010, AGENTS.md *Conventions*). Any row can instead be answered with a change, which is made in
 place before the freeze.
 
+**Answered 2026-11-27: approved as written.** The user approved every row, confirming the
+recommendations of rows 4 (preset IDs capped at 64 characters, the `@version` suffix included),
+15 (the newer-version behaviours as written), 17 (Phase 6 Q6.6: play, seek, and export allowed with
+a **Notice** naming both versions; editing, Save, Save As, and autosave disabled), and 18 (the
+specification §1 bullet). **Schema version 1 and its three fixtures are frozen as of 2026-11-27**;
+it is the first project file schema the user has approved. The table above is kept as the record
+of what was approved; its row 4 *Current value* describes the code before the cap.
+
+#### Check after the freeze (2026-11-27)
+
+Read on disk by the Planner at `25ed1b5`, with a clean working tree. The Planner ran no build or
+package script.
+
+- **Row 4, applied in place by the Coder in `25ed1b5`, the only change after the approval.**
+  `presetId` in `project-file/schema.ts` accepts a string only if `s.length <= 64` and the S4
+  pattern matches, so the `@version` suffix counts toward the 64. It is the one validator of every
+  place a preset ID appears, nine in all: a visual clip's effects, entry fade, exit fade,
+  transition, and Pan & Zoom `presetId`, and the entry and exit presets of a text clip and of a
+  caption (both use the one text block schema). A longer ID is `invalid-format`, with `core`'s own
+  message naming the limit. Tests, counted on disk: 20 added to `schema.test.ts` (an `it.each` over
+  the nine places accepting 64 characters, one rejecting 65 with code and path, the suffix counted,
+  the message) and one to `serialize.test.ts` (an unknown 64-character ID through save, load, and
+  save). The commit changes exactly those three files. No fixture has changed since `682dc6b`, and
+  the longest preset ID in them has 25 characters (`transition.future.swirl@3`), so they stay
+  valid. The cap's tests use the strict form; the lenient form shares the same `presetId`.
+- **Rows 17 and 18 recorded:** Phase 6 Q6.6 is resolved there, and specification §1 has the
+  bullet.
+- **Criterion 8, now met:** the fixtures are registered (unchanged since the check above) and
+  version 1 is frozen. Criteria 1 to 7 hold as checked above; the cap changes none of them, and
+  criterion 2 still holds for an unknown ID of up to 64 characters (the new `serialize.test.ts`
+  case). Criterion 9 holds by its own wording, on the Coder's report below.
+- **What rests on the Coder alone.** (1) The gate after the cap, all six commands exit 0:
+  `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (21 files, 2 682 tests, 485 in
+  `core` = 464 + 21), `pnpm test:golden`, and `pnpm build`. No one else has run a gate since
+  Phase 0's clone check; stage 1.1's 128 tests, too, have been seen passing only by the Coder.
+  (2) The fixes after the Reviewer's attack. `describeIssue` decides each Zod issue's code as well
+  as its message, so the code that assigns `ProjectIssueCode`s was rewritten after the attack; the
+  Planner read it, but nobody has run the attack against it. The attacked code was never
+  committed, so `git diff` cannot show the difference. (3) That the cap's tests fail without the
+  cap (the Coder's mutation).
+- **Verdict: stage 1.2 stays In progress for one closing check.** Every exit criterion holds on
+  disk, the freeze included. It is not marked Complete yet because the freeze makes version 1's
+  behaviour permanent: from now on a defect in what it accepts or which code it reports cannot be
+  fixed in place, only by a new schema version or by rejecting files that were valid (ADR-0010).
+  That behaviour now rests on code that only its author has run since the review. Stage 0.3 was
+  closed on an independent reproduction for the same reason; stage 1.1 was closed on the Coder's
+  report because nothing irreversible depended on it. The check is short, and stage 1.3 does not
+  wait for it.
+
+**Closing check** (for a Reviewer, scheduled by the Orchestrator). In a fresh clone of the commit
+that holds these documents, whose `packages/` are identical to `25ed1b5`, so that it does not share
+a working tree with stage 1.3:
+
+1. `pnpm install`, then `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`,
+   `pnpm test:golden`, and `pnpm build`, each reported with its output. Expected: all exit 0;
+   `pnpm test` reports 21 files and 2 682 tests, 485 of them in `core` (128 from stage 1.1, 18 from
+   C2, 318 from C3, 21 from the cap).
+2. Read `describeIssue` and `toProjectIssues` in `schema.ts`: every issue either form of the schema
+   can produce gets the code that rules S1 to S8 assign, at its JSON path, and no Zod text reaches a
+   message. Say whether the `default` branches can be reached by any input.
+3. Run, against this code, the invalid-file classes and the fuzz of the earlier attack (or an
+   equivalent set if the scratch copy is gone), at least those for S4 and S8, plus a 65-character
+   preset ID at each of the nine places in the lenient form. Each must be rejected with its code,
+   never thrown and never accepted.
+4. Remove `s.length <= 64 &&` from `presetId`, confirm that the nine 65-character tests and the
+   suffix test fail, and restore it.
+
+If all four pass, the Planner marks stage 1.2 Complete with the check's date, and stage 1.1's
+remaining caveat (its tests seen only by the Coder) closes with it. If a finding concerns what
+version 1 accepts or rejects, it is not fixed silently: after the freeze, rejecting a file the code
+accepts is a tightening (ADR-0010). No real project file exists before Phase 6, so an in-place fix
+remains possible, but the Planner takes it to the user first.
+
 ### 1.3 Commands and history
 
 - **Outcome:** a command type that takes a revision and returns a new immutable revision, an undo and
@@ -1040,7 +1119,8 @@ place before the freeze.
   duration scales both transitions of the clip proportionally and returns a notice.
 - **Owner:** Coder.
 - **Depends on:** 1.2's code (sub-step C3), not on the freeze of schema version 1 (*decided
-  2026-11-27 with P2*, §4). A change the freeze review asks for is made in place, in 1.3's tests too.
+  2026-11-27 with P2*, §4). (*2026-11-27:* version 1 is frozen, so 1.3 changes no model type and
+  no file format; nor does it need stage 1.2's closing check.)
 - **Exit criteria:**
   - Every command has an undo test (test instructions).
   - A gesture of many transient updates followed by one commit is one undo step.
@@ -1049,6 +1129,423 @@ place before the freeze.
   - *Added 2026-11-27 with the stage 1.2 plan:* every command test also checks that
     `validateProject` finds no issue in the revision the command returns, and the injected ID
     generator (Q1.5) yields IDs of the form of stage 1.2 rule M4.
+  - *Added 2026-11-27 with the plan below:* every rule C1 to C7, A1 to A5, K1 to K9, and H1 to H7
+    is pinned by at least one test; no command mutates its input (tests pass deeply frozen
+    projects) and the parts it does not change keep their identity.
+  - *Added 2026-11-27:* every revision a command that changes the sequence returns has no minimum
+    clip duration violation (`minimumDurationViolations` is empty), except a clip that was already
+    shorter than the margin and has no transition left to shorten (C6).
+  - *Added 2026-11-27:* a project whose `schemaVersion` is not the current one is refused by every
+    command and by `createHistory` (C2).
+  - *Added 2026-11-27:* Q1.10 is answered and its rule is what A4 implements.
+  - *Added 2026-11-27:* the gate in AGENTS.md *Definition of done* passes, run once by the Coder
+    over the finished stage and reported with each command and its output; `pnpm test` still
+    contains the 485 tests `core` had after stage 1.2.
+
+#### Plan (2026-11-27)
+
+**What is decided where.** **[Doc]** marks what an existing document or a user answer fixes;
+**[Rec]** marks a recommendation of this plan. None of the [Rec] rules changes the model or the
+file format, so each can be revised later without a migration. One choice is a real fork and is an
+open question instead: Q1.10, how a clip command resolves captions, or narration clips, that it
+pushes onto each other. It decides code only, so the Coder implements its recommendation and a
+different answer is applied in place before the stage completes.
+
+- [Doc] A command takes a revision and returns a new immutable revision; a gesture updates a
+  transient revision that history does not record, and its release commits one command; compound
+  operations are one command; undo and redo keep a revision stack with structural sharing
+  (architecture §6). The minimum clip duration, and the proportional shortening of both
+  transitions with a notice when a trim, speed, or duration change breaks it (architecture §5.2,
+  specification §5.1, R5). Soft anchors: re-anchoring after every command, captions and narration
+  shortened or removed when pushed onto each other, a caption removed with its anchor, narration
+  re-anchored to the clip that takes its anchor's place and removed with the last visual clip,
+  every adjustment reported and undone in one step ([ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md),
+  architecture §5.2, specification §3, §8). Music keeps absolute times. Every command has an undo
+  test, and every soft-anchor rule is pinned (test instructions). The injected ID generator
+  (Q1.5). Notices as data; `core` formats no UI text (stage 1.2). Read-only projects are never
+  edited (ADR-0010, Phase 6 Q6.6). Schema version 1 is frozen (Q1.9).
+- [Rec] Everything else below. Principle: **a command keeps every revision valid by itself**, so
+  the store, the compiler, and save never meet a project that `validateProject` would reject.
+
+**What a revision is** [Rec]: a `Project` value, with no wrapper. Why: commands, the compiler
+(stage 1.4 memoizes by identity), and `serializeProject` take the same value, and history keeps the
+order of revisions itself.
+
+**Sub-steps.** One Coder runs them in order; all touch `core` only. No dependency, configuration,
+lint table, or fixture changes.
+
+| Sub-step | Owner | Outcome | Depends on |
+|---|---|---|---|
+| C1 Groundwork | Coder | the shared helpers moved or extracted without behaviour change, the error codes added; stage 1.2's tests pass unchanged | — |
+| C2 Rules | Coder | the command types and the internal rules C4, C6, and A1 to A5, with their tests | C1 |
+| C3 Commands | Coder | the eleven commands of K1 to K9, with their tests | C2 |
+| C4 History | Coder | the history and gestures, the random walk, the entry point | C3 |
+| C5 Gate | Coder | the six gate commands, once | C4 |
+| R Review | Reviewer | the checks under *Gate and review* | C5 |
+| P2 Documents | Planner | the documents under *Documents*; the exit criteria checked on disk | R, Q1.10 |
+
+**Files.** Under `packages/core/src/`. Tests are colocated, one per module, kebab-case (test
+instructions).
+
+| File | Sub-step | Contents |
+|---|---|---|
+| `model/ids.ts` (modify) | C1 | the internal `isId(value: string): boolean` (M4's pattern), moved from `project-file/schema.ts`; not re-exported from the package |
+| `project-file/schema.ts` (modify) | C1 | uses `isId` instead of its own pattern; nothing else changes (version 1 is frozen; the S4 tests must pass unchanged) |
+| `project-file/validate.ts` (modify) | C1 | internal helpers extracted from rules I1, I7, and I8 for commands to reuse: every ID of a project, and the sequence's effective durations and clip starts; behaviour unchanged |
+| `project-file/errors.ts` (modify) | C1 | `ProjectModelErrorCode` gains `unknown-id`, `wrong-kind`, `invalid-argument`, `invalid-generated-id`, `gesture-active`, and `no-gesture` |
+| `commands/types.ts` | C2 | `IdGenerator`, `CommandContext`, `CommandResult`, `CommandApplied`, `CommandRejected`, `Rejection`, `RejectionCode`, `Notice`, `NoticeCode`, `NoticeSeverity`, `CommandName`, `NewAsset`, `NewVisualClip` |
+| `commands/new-id.ts`, `new-id.test.ts` | C2 | internal: draws an ID from the generator and checks it (C4) |
+| `commands/minimum-duration.ts`, `minimum-duration.test.ts` | C2 | internal: the proportional shortening of transitions (C6) |
+| `commands/anchors.ts`, `anchors.test.ts` | C2 | internal: anchor removal, re-anchoring, and overlap resolution (A1 to A5) |
+| `commands/settle.ts` | C2 | internal: the steps every command that changes the sequence runs after its own change (C7); tested through `anchors.test.ts` and the command tests |
+| `commands/assets.ts`, `assets.test.ts` | C3 | `addAssets` (K1) |
+| `commands/visual-clips.ts`, `visual-clips.test.ts` | C3 | `addClips`, `removeClips`, `reorderClips`, `trimClip`, `setClipDuration` (K2 to K6) |
+| `commands/transitions.ts`, `transitions.test.ts` | C3 | `setTransition`, `maxTransitionDuration` (K7) |
+| `commands/pan-zoom.ts`, `pan-zoom.test.ts` | C3 | `setPanZoom` (K8) |
+| `commands/music.ts`, `music.test.ts` | C3 | `addMusicClip`, `moveMusicClip`, `trimMusicClip` (K9) |
+| `commands/index.ts` | C3 | re-exports the public API of the commands |
+| `history/history.ts`, `history.test.ts` | C4 | the history (H1 to H7) and the random walk |
+| `history/index.ts` | C4 | re-exports the public API of the history |
+| `index.ts` (modify) | C4 | also re-exports `./commands/index` and `./history/index`; `PACKAGE_NAME` stays |
+| `index.test.ts` (modify) | C4 | one added test: the entry point exposes the eleven commands, `maxTransitionDuration`, `createHistory`, `execute`, `undo`, `redo`, and the four gesture functions |
+
+**Public API** added to `@moviemaker/core`. Names follow the glossary (*Command*, *Notice*, and
+*gesture*, added with this plan; *Transition*, *Anchor*, *Caption*, *Narration*, *Trim*, *Minimum
+clip duration*). Signatures are the contract; the bodies are the Coder's.
+
+```ts
+// Commands (architecture §6)
+type IdGenerator = () => string;               // apps pass crypto.randomUUID, tests a deterministic one (Q1.5)
+interface CommandContext { readonly newId: IdGenerator }
+
+type CommandResult = CommandApplied | CommandRejected;
+interface CommandApplied {
+  readonly ok: true;
+  readonly project: Project;                   // the input itself when nothing changed (C3)
+  readonly notices: readonly Notice[];         // every automatic adjustment, in the order of C7
+  readonly created: readonly string[];         // IDs of what the command added, in order
+}
+interface CommandRejected { readonly ok: false; readonly rejection: Rejection }
+
+type Rejection =
+  | { readonly code: 'clip-too-short'; readonly minimum: Micros }
+  | { readonly code: 'transition-too-long'; readonly maximum: Micros }
+  | { readonly code: 'beyond-source'; readonly sourceDuration: Micros }
+  | { readonly code: 'before-timeline-start'; readonly minimumIn: Micros }
+  | { readonly code: 'music-overlap'; readonly otherClipId: ClipId };
+type RejectionCode = Rejection['code'];
+
+type NoticeSeverity = 'info' | 'warning';     // removals are warnings (UI vocabulary, Notice)
+type Notice =
+  | { readonly code: 'transition-shortened'; readonly severity: 'info'; readonly clipId: ClipId; readonly from: Micros; readonly to: Micros }
+  | { readonly code: 'transition-removed'; readonly severity: 'warning'; readonly clipId: ClipId; readonly from: Micros }
+  | { readonly code: 'caption-reanchored'; readonly severity: 'info'; readonly captionId: string; readonly anchorClipId: ClipId; readonly moved: boolean }
+  | { readonly code: 'caption-shortened'; readonly severity: 'info'; readonly captionId: string; readonly from: Micros; readonly to: Micros }
+  | { readonly code: 'caption-removed'; readonly severity: 'warning'; readonly captionId: string; readonly reason: 'anchor-removed' | 'covered' }
+  | { readonly code: 'narration-reanchored'; readonly severity: 'info'; readonly clipId: ClipId; readonly anchorClipId: ClipId; readonly moved: boolean }
+  | { readonly code: 'narration-shortened'; readonly severity: 'info'; readonly clipId: ClipId; readonly from: Micros; readonly to: Micros }
+  | { readonly code: 'narration-removed'; readonly severity: 'warning'; readonly clipId: ClipId; readonly reason: 'covered' | 'no-visual-clips' }
+  | { readonly code: 'fades-shortened'; readonly severity: 'info'; readonly clipId: ClipId; readonly fadeIn: Micros; readonly fadeOut: Micros };
+type NoticeCode = Notice['code'];
+// A transition notice names the clip that owns the transition (its incoming clip); from and to are
+// durations; a *-shortened notice of a caption or narration clip gives its timeline length.
+
+type CommandName =
+  | 'add-assets' | 'add-clips' | 'remove-clips' | 'reorder-clips' | 'trim-clip'
+  | 'set-clip-duration' | 'set-transition' | 'set-pan-zoom'
+  | 'add-music-clip' | 'move-music-clip' | 'trim-music-clip';
+
+type NewAsset = Omit<PhotoAsset, 'id'> | Omit<VideoAsset, 'id'> | Omit<AudioAsset, 'id'>;
+type NewVisualClip =
+  | { readonly kind: 'photo'; readonly assetId: AssetId; readonly duration: Micros }
+  | { readonly kind: 'video'; readonly assetId: AssetId };
+
+function addAssets(project: Project, assets: readonly NewAsset[], context: CommandContext): CommandResult;
+function addClips(project: Project, args: { readonly at: number; readonly clips: readonly NewVisualClip[] }, context: CommandContext): CommandResult;
+function removeClips(project: Project, args: { readonly clipIds: readonly ClipId[] }): CommandResult;
+function reorderClips(project: Project, args: { readonly clipIds: readonly ClipId[]; readonly to: number }): CommandResult;
+function trimClip(project: Project, args: { readonly clipId: ClipId; readonly in: Micros; readonly out: Micros }): CommandResult;
+function setClipDuration(project: Project, args: { readonly clipId: ClipId; readonly duration: Micros }): CommandResult;
+function setTransition(project: Project, args: { readonly clipId: ClipId; readonly transition: (PresetRef & { readonly duration: Micros }) | undefined }): CommandResult;
+function maxTransitionDuration(project: Project, clipId: ClipId): Micros;
+function setPanZoom(project: Project, args: { readonly clipId: ClipId; readonly panZoom: PhotoClip['panZoom'] }): CommandResult;
+function addMusicClip(project: Project, args: { readonly trackId: string; readonly assetId: AssetId; readonly start: Micros; readonly in: Micros; readonly out: Micros }, context: CommandContext): CommandResult;
+function moveMusicClip(project: Project, args: { readonly clipId: ClipId; readonly start: Micros }): CommandResult;
+function trimMusicClip(project: Project, args: { readonly clipId: ClipId; readonly in: Micros; readonly out: Micros }): CommandResult;
+
+// History (architecture §6)
+interface History { /* readonly; its fields are the Coder's */ }
+interface HistoryUpdate { readonly history: History; readonly result: CommandResult }
+function createHistory(project: Project, options?: { readonly limit?: number }): History;
+function execute(history: History, name: CommandName, command: (project: Project) => CommandResult): HistoryUpdate;
+function undo(history: History): History;
+function redo(history: History): History;
+function canUndo(history: History): boolean;
+function canRedo(history: History): boolean;
+function undoName(history: History): CommandName | undefined;   // for "Undo <command>" in the UI
+function redoName(history: History): CommandName | undefined;
+function beginGesture(history: History): History;
+function updateGesture(history: History, command: (base: Project) => CommandResult): HistoryUpdate;
+function commitGesture(history: History, name: CommandName): History;
+function cancelGesture(history: History): History;
+function currentRevision(history: History): Project;            // the gesture's transient revision, else the present one
+```
+
+A caller binds a command's arguments and context in a closure:
+`execute(history, 'trim-clip', (p) => trimClip(p, { clipId, in: a, out: b }))`. The commands of
+architecture §6 that are not here (`Split`, `SetSpeed`, `SetVolume`, `ApplyToAll`, `FitToMusic`,
+`Paste`) are Phase 8's and use the same types and rules C6 and A1 to A5.
+
+**Command rules (C).**
+
+- **C1 Pure** [Doc §4, §6]. A command reads only its arguments, mutates nothing (its input may be
+  deeply frozen), and calls `context.newId` once per ID it creates and for nothing else. The same
+  project, arguments, and generator output give the same result. `core` source still uses no
+  `crypto`, `Date`, `Math.random`, `structuredClone`, or `TextEncoder`.
+- **C2 Current version only** [Doc ADR-0010; Rec mechanism]. Every command, and `createHistory`,
+  throws `ProjectModelError` `not-current-version` for a project whose `schemaVersion` is not
+  `CURRENT_SCHEMA_VERSION`. Why: a project read leniently from a newer file lacks the fields this
+  app ignored; `app-state` keeps it read-only (Phase 6 Q6.6), and `core` refuses as well, so a slip
+  there cannot edit it.
+- **C3 Structural sharing** [Doc §6; Rec identity]. A command copies only the objects and arrays on
+  the path to what it changes; everything else keeps its identity, `assets` included unless assets
+  change. A command that changes nothing returns `ok` with its input project itself and no notice,
+  so history records no step.
+- **C4 Generated IDs** [Doc Q1.5, M4, I1; Rec check]. Each ID a command creates comes from
+  `context.newId()`. A value that is not of the M4 form, or that is already used in the project by
+  any kind of item, or earlier in the same command, throws `invalid-generated-id`; nothing retries.
+- **C5 Three outcomes** [Rec]. (a) **A programming error throws** `ProjectModelError`: an ID that
+  names nothing (`unknown-id`) or an item of the wrong kind for the command (`wrong-kind`), and a
+  value that could not be stored (`invalid-argument`): a time that is not `Micros` (R6; `-0` is
+  accepted as 0 and never stored), `in ≥ out`, an index out of range, a repeated ID in one list, a
+  malformed preset ID (S4), a rectangle outside M6. The types and the UI prevent all of them.
+  (b) **A rule that depends on the rest of the project is a rejection**: `ok: false` with the
+  limit, and nothing changes: a clip shorter than `MINIMUM_CLIP_MARGIN`, a transition longer than
+  `maxTransitionDuration`, a source range beyond the asset's probed duration, a music clip before
+  timeline 0 after a trim, or music clips overlapping on one track. (c) Otherwise `ok: true`, with a
+  notice for every automatic adjustment. Why: a drag computed against stale limits is an expected
+  state that must not crash the store, while malformed input is a bug; the UI bounds its inputs
+  with the same limits.
+- **C6 Minimum clip duration** [Doc §5.2, R5; Rec rounding and scope]. For each visual clip in
+  sequence order, with effective duration `d`, incoming transition `a` (as left by the previous
+  clip's step; for the first clip its transition from the background), and following transition
+  `b` (0 for the last clip): if `a + b + MINIMUM_CLIP_MARGIN > d`, then with
+  `room = max(0, d − MINIMUM_CLIP_MARGIN)`, `a' = floor(a × room / (a + b))` and
+  `b' = floor(b × room / (a + b))`, computed exactly (with `BigInt` where `a × room` exceeds
+  `Number.MAX_SAFE_INTEGER`, as R1). Flooring keeps `a' + b' ≤ room`. A transition reduced to 0 is
+  removed, because the schema requires a positive duration (`transition-removed`); otherwise
+  `transition-shortened`. It runs over every clip, not only the edited one: adding, removing, and
+  reordering change a clip's neighbours, and a loaded project may already break the rule, which is
+  not a load error. A clip already shorter than the margin keeps no transition and stays as it is;
+  only a loaded file can contain one, because C5 rejects a command that would make one.
+- **C7 Settling** [Doc ADR-0004; Rec order]. Every command that changes `sequence` then runs, in
+  order: C6, A1 and A2 (removed anchors), A3 (re-anchoring), and A4 (overlaps). Notices follow that
+  order. `addAssets` and the music commands do not change `sequence`, run none of them, and never
+  touch captions or narration. On a project that already satisfies them the steps change nothing
+  and return it unchanged (identity).
+
+**Anchor rules (A).** With `start` and the effective durations of the revision after C6, an item's
+timeline start is `t = start(anchor) + offset`; its timeline length is a caption's `duration` or a
+narration clip's `out − in`.
+
+- **A1 A caption whose anchor was removed** is removed (`caption-removed`, reason
+  `anchor-removed`) [Doc §5.2].
+- **A2 A narration clip whose anchor was removed** is re-anchored to the clip that takes its place
+  [Doc §5.2]: [Rec, for several removed at once] the first clip after it in the sequence before the
+  command that remains, else the last remaining clip before it. Its offset is kept, clamped to the
+  new anchor's effective duration − 1 (`narration-reanchored`, with `moved: true` when its timeline
+  start changed). When no visual clip remains, every
+  narration clip is removed (`narration-removed`, reason `no-visual-clips`) [Doc §5.2].
+- **A3 Re-anchoring** [Doc ADR-0004]. An item whose anchor remains and whose offset is still below
+  the anchor's effective duration keeps its anchor and offset, even where it now lies under a
+  transition. Otherwise it re-anchors to the clip containing `t`: [Rec] the last clip whose start
+  is at most `t`, which inside a transition is the incoming clip, with offset `t − start`. If `t` is
+  at or past the end of the movie, it anchors to the last clip with offset = its effective
+  duration − 1, so its start moves (`moved: true`). Each re-anchoring is reported
+  (`caption-reanchored`, `narration-reanchored`), as ADR-0004 asks of every automatic adjustment;
+  an item that simply moves with its anchor is not.
+- **A4 Overlaps** [Doc ADR-0004, §5.2; Rec per Q1.10's recommendation]. Captions, and separately
+  narration clips, sorted by timeline start, ties by their order in the array: each item that
+  overlaps the next one is shortened to end where the next starts (`caption-shortened`; a narration
+  clip's `out` moves, `narration-shortened`), and an item that would be shortened to nothing,
+  because it starts where the next one starts, is removed (`caption-removed` or
+  `narration-removed`, reason `covered`). Touching items are left alone. A shortened narration
+  clip whose fades no longer fit has both fades scaled down by C6's floor rule (`fades-shortened`).
+- **A5 Array order** [Rec]: captions and narration clips keep their order in their arrays; a removal
+  deletes in place. Music is never touched by A1 to A4 [Doc §5.2].
+
+**Commands (K).** Each also obeys C1 to C7.
+
+- **K1 `addAssets`** [Rec]. Each new asset gets an ID (C4) and is added to `assets`; one whose
+  fingerprint the project already has is not added again, and `created` holds the existing asset's
+  ID in its place (I3: one fingerprint, one asset). The result is checked with the internal strict
+  schema check and `validateProject`; a failure is `invalid-argument` naming the issues' paths.
+  Clips are not touched; an asset no clip uses stays in the media library.
+- **K2 `addClips`** [Rec defaults]. Inserts the new clips, in order, at index `at` (0 to the
+  sequence length), each with a generated ID. The asset must exist and be of the clip's kind. A
+  photo clip gets the given `duration`, rotation 0, and no effects; a video clip gets `in` 0, `out`
+  the asset's duration, speed 1, pitch `preserve`, `audioEnabled` when the asset has an audio
+  stream, volume 1, both audio fades `none`, rotation 0, and no effects. No clip gets a transition,
+  media fit, Pan & Zoom, or picture fade. A clip shorter than the margin is `clip-too-short`. The
+  default photo duration is the caller's (Phase 6 Q6.7).
+- **K3 `removeClips`**. Removes the listed clips and their own transitions; an empty list changes
+  nothing. The next remaining clip keeps its transition, now over the new preceding clip, or from
+  the background if it becomes first. Assets stay. Captions and narration follow A1 and A2.
+- **K4 `reorderClips`**. Moves the listed clips, keeping their relative order, so that the first of
+  them lands at index `to` of the sequence without them (0 to its length). Each keeps its
+  transition. A move that changes nothing returns the input.
+- **K5 `trimClip`**. A video clip's `in` and `out`: `out` above the asset's duration is
+  `beyond-source`; an effective duration below the margin is `clip-too-short`. Speed is kept; the
+  effective duration comes from `effectiveDuration` (1.1).
+- **K6 `setClipDuration`**. A photo or text clip's `duration`; below the margin is
+  `clip-too-short`.
+- **K7 `setTransition`** [Rec limit]. Sets or removes a clip's `transitionIn`. The duration is at
+  least 1 µs and at most `maxTransitionDuration(project, clipId)`, which is
+  `d(i) − margin − b(i+1)` and, from the second clip on, also at most `d(i−1) − margin − a(i−1)`,
+  never below 0 (`transition-too-long` with that maximum, so a clip with no room reports 0).
+  Removing a transition is always allowed. Why reject rather than scale: the user chose this
+  duration; specification §5.1 scales only when a later edit of the clip breaks the rule.
+- **K8 `setPanZoom`**. Sets or removes a photo clip's Pan & Zoom; a well-formed preset ID and
+  rectangles of M6 (otherwise `invalid-argument`). Timing does not change.
+- **K9 Music** [Doc §5.2, I11; Rec trim]. `addMusicClip` adds a clip of an audio asset to the track
+  `trackId` with fades 0 and volume 1; `moveMusicClip` changes its `start` only; moving between
+  tracks is Phase 8's. `trimMusicClip` sets `in` and `out` and moves `start` by the change of `in`
+  (`start + in' − in`), so the audio that remains stays where it was on the timeline; a start that
+  would fall below 0 is `before-timeline-start` with the smallest allowed `in`, and fades that no
+  longer fit are scaled as in A4 (`fades-shortened`). All three reject `out` beyond the asset's
+  duration (`beyond-source`) and an overlap with another clip on the same track
+  (`music-overlap`); touching is allowed, as are clips past the end of the movie.
+
+**History rules (H).**
+
+- **H1 Snapshots** [Doc §6]. History keeps revisions, not inverse operations. Undo makes the
+  previous revision present again, the same object, so "apply, then undo, returns the original
+  revision" holds by identity (`toBe`). Structural sharing (C3) keeps the stack small.
+- **H2 `execute`** runs the command on the present revision. An applied result that changed the
+  project pushes one step, named by `name`, and clears redo; a rejection or an unchanged project
+  returns the same `History` object. The result is returned beside the history, so the caller can
+  show its notices or its rejection.
+- **H3 Limit** [Rec]: `createHistory` takes `limit`, a positive integer, default 100 steps; beyond
+  it the oldest step is dropped. `app-state` may choose another (Phase 5).
+- **H4 Gestures** [Doc §6; Rec details]. `beginGesture` records the present revision as the base.
+  `updateGesture` runs its command on the base, not on the previous transient revision, and makes
+  the result the transient revision that `currentRevision` returns; a rejected update keeps the
+  previous transient revision and returns the rejection. `commitGesture` pushes one step from the
+  base to the last transient revision, or none if it equals the base, and clears redo;
+  `cancelGesture` drops the transient revision. The gesture's notices are those of its last update.
+- **H5 Misuse** [Rec]: `beginGesture` and `execute` during a gesture throw `gesture-active`;
+  `updateGesture`, `commitGesture`, and `cancelGesture` without one throw `no-gesture`. `undo`
+  during a gesture cancels it and undoes nothing else; `redo` during a gesture returns the history
+  unchanged. Why: Undo pressed in the middle of a drag drops the drag.
+- **H6 Read-only:** `createHistory` refuses a project of another version (C2).
+- **H7 Immutable:** every function returns a new `History` or the same one, and none mutates.
+
+**Unit tests** (Vitest, Node environment; the style of the test instructions; each names its rule).
+Start projects are parsed from the frozen fixtures (`v1-empty`, `v1-skeleton`, `v1-every-field`,
+through the internal registry `../project-file/fixtures/index` and `parseProjectFile`), or built by
+helpers local to each test file; there is no shared test helper file. Each test file has a local
+deterministic generator (`id-1`, `id-2`, …), a local deep-freeze helper, and a local helper that
+asserts an applied result and that `validateProject` finds no issue in it.
+
+- `new-id.test.ts`: M4 values accepted; an empty string, 65 characters, `__proto__`, an ID already
+  used by an asset, a caption, or a music track, and a repeat within one command throw
+  `invalid-generated-id`; the generator is called exactly once per created ID.
+- `minimum-duration.test.ts`: a project that satisfies the rule is returned unchanged; specification
+  §1.1's clip (2 600 000 needed) at 2 000 000 gets 1 140 000 and 760 000; floor: `a` 100 000,
+  `b` 200 000, `d` 300 000 give 66 666 and 133 333; the first clip's transition from the
+  background is scaled; the last clip scales only its incoming transition; a clip of exactly the
+  margin loses both transitions, with warnings; a product beyond 2^53 is exact; a clip's step
+  reduces the next clip's incoming transition, and the next step uses the reduced value; a loaded
+  violation away from the edited clip is fixed and reported; a clip shorter than the margin
+  without transitions stays.
+- `anchors.test.ts`: A1 to A5 one by one, with their boundaries: an offset of `d − 1` stays and
+  one of `d` re-anchors to the next clip at offset 0; inside a transition the incoming clip wins;
+  past the end, the last clip with `moved: true`; a caption of a removed anchor is removed; narration
+  re-anchors to the following clip, to the preceding one when its anchor was last, and across
+  several removed clips; removing the last clip removes narration; captions stored out of timeline
+  order; shortening; a same-start pair, the one first in the array removed; narration's out point
+  and fades; touching items untouched; music untouched; a settled project returned with identity
+  and no notice.
+- `assets.test.ts`, `visual-clips.test.ts`, `transitions.test.ts`, `pan-zoom.test.ts`,
+  `music.test.ts`, for every command: its effect; its undo test through `execute` and `undo`
+  (the original revision, `toBe`); no issue from `validateProject`; untouched clips and `assets`
+  keep their identity; a deeply frozen input; each rejection with its limit and the project
+  unchanged; each `ProjectModelError` code; the no-change identity; C2's refusal. Also: a reorder
+  that moves a clip with a transition to the front leaves timing unchanged (as sequence test 3);
+  a reorder that breaks the minimum rule triggers C6; removing the first clip; a removal after which
+  the following transition is too long is scaled; a trim exactly at the margin accepted and 1 µs
+  below rejected; a trim of a clip at speed 2; `setTransition` at its maximum accepted and 1 µs
+  above rejected, the first clip limited by itself only, and `maxTransitionDuration` of a clip with
+  no room is 0; `setPanZoom` on a video clip is `wrong-kind`; music clips touching accepted,
+  overlapping by 1 µs rejected, overlapping on another track accepted; `trimMusicClip` keeps the
+  remaining audio in place and rejects a start below 0; `out` equal to the asset's duration
+  accepted and 1 µs more rejected; `addAssets` with a known fingerprint returns the existing ID;
+  `addClips` into an empty sequence and with a video shorter than the margin.
+- `history.test.ts`: H1 to H7; redo cleared by a new step; rejected and unchanged commands add no
+  step; the limit drops the oldest step; **a gesture of 50 updates and one commit is one undo step
+  whose undo returns the base** (exit criterion 2); updates computed from the base (a trim dragged
+  out and back); a rejected update keeps the previous transient revision; cancel; every misuse
+  code; undo during a gesture; a read-only project refused; `undoName` and `redoName`.
+- **Random walk** (in `history.test.ts`): from each fixture, 1 000 skeleton commands with arguments
+  drawn by a seeded generator local to the test, through `execute`; every applied result has no
+  `validateProject` issue and no minimum-duration violation (C6's exception aside), and undoing all
+  of them returns the fixture's project by identity. `v1-every-field` exercises captions and
+  narration.
+- `index.test.ts`, as in *Files*.
+
+**Edge cases.** Besides those in the tests: an empty sequence (remove everything, then add); one
+clip with narration; a generator that repeats or returns `__proto__`; a video asset shorter than
+the margin; a loaded project whose transitions already break the rule or that holds a clip shorter
+than the margin; a gesture whose last update equals its base; undo past the limit; `-0`, `NaN`, and
+fractional times as arguments; `to` and `at` beyond the sequence; an unknown ID in `removeClips`;
+an empty music track; a music clip starting past the end of the movie.
+
+**Gate and review.** The Coder is the sole implementer and owns the gate: after C4, once, from the
+repository root, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`,
+`pnpm test:golden`, and `pnpm build`, each reported with its output; intermediate typecheck and
+unit-test runs of its own are allowed. It does not run in the working tree of stage 1.2's closing
+check at the same time. The Reviewer then checks:
+
+- each rule C1 to C7, A1 to A5, K1 to K9, H1 to H7 against the code and a test that pins it, with
+  mutations of its own for C6's floor and order, A3's choice of the incoming clip, A4's tie rule,
+  and H4's base;
+- **try to construct command sequences that produce a project `validateProject` rejects, that
+  leave a removable minimum-duration violation, that mutate an input, that throw where a rejection
+  is due, or that undo to anything but the earlier revision:** among others, removing an anchor
+  while captions are stored out of order, moving a clip with a long transition behind a short clip,
+  trimming the clip before a narration clip's anchor, shortening a clip under a transition so that
+  an item lands inside it, removing several clips around a narration anchor, gesture misuse, and
+  IDs repeated by the generator;
+- that `C1` holds (no `crypto`, `Date`, `Math.random`, `structuredClone`, or `TextEncoder` in
+  `core` source), that `zod` is still imported only by `schema.ts`, and that C1's moves changed no
+  behaviour (stage 1.2's tests unchanged and passing);
+- that names match the glossary, and the gate output (`core` still has its 485 earlier tests, now
+  among more).
+
+**Documents.**
+
+- *Now (with this plan):* the glossary gains *Command* (with *gesture*) and *Notice*, which the code
+  of this stage names. Q1.10 opened; Phase 6 Q6.7 opened on the default durations of a new photo
+  clip and a new transition, which the commands take from their caller.
+- *P2, after the code lands, from what landed:* architecture §6 (commands as pure functions with an
+  injected ID generator, the three outcomes, notices and rejections as data, history of revisions
+  with a limit, gestures, the refusal of other versions, the commands as landed) and §5.2 (C6 after
+  every sequence command, A3's choice of the incoming clip, A4 as Q1.10 decides); the test
+  instructions, if the deep-frozen inputs, fixtures as start projects, and the seeded random walk
+  are to become conventions; then the exit criteria are checked on disk, the stage is marked
+  Complete, and the roadmap, AGENTS.md *Current phase*, and repository memory are updated. No ADR:
+  architecture §6 already fixes the structure (commands, a revision stack, transient revisions),
+  and every [Rec] choice here is code that can change without touching a file.
+
+**Handed on.**
+
+- Phase 5 stage 5.1: the store holds a `History`, maps `CommandName`, notices, and rejections to UI
+  text, chooses the history limit, and keeps a read-only project out of `createHistory`.
+- Phase 6 stage 6.3: Q6.7's default durations; the UI bounds trims, durations, and transitions with
+  `MINIMUM_CLIP_MARGIN`, `maxTransitionDuration`, and the asset's duration.
+- Phase 8: `Split`, `SetSpeed`, `ApplyToAll`, `FitToMusic`, `Paste`, the caption and narration
+  commands, and moving music between tracks reuse these types and rules C6 and A1 to A5.
+- Stage 1.4 compiles any revision, transient ones included, and needs no command.
 
 ### 1.4 Edit plan compiler
 
@@ -1105,8 +1602,16 @@ Answered by the user on 2026-11-27, each as recommended (§5):
   a change the user asks for is made in place, fixtures included, without a version bump or a
   migration, because no real project file exists. The freeze date goes into the roadmap's
   approvals (§6 there) and this document's stage log. Also in ADR-0010.
+- **Q1.9:** approved as written (the freeze review in stage 1.2), with the recommendations on
+  rows 4, 15, 17, and 18 confirmed. **Schema version 1 and its fixtures are frozen as of
+  2026-11-27**, the first project file schema the user has approved. Preset IDs are capped at 64
+  characters, the `@version` suffix included (applied in place in `25ed1b5`, the last in-place
+  change). From now on every change to the project model raises `schemaVersion` and adds a
+  migration tested from a stored fixture, and no fixture is edited (ADR-0010). Phase 6 Q6.6 is
+  answered with row 17, and specification §1 states the read-only behaviour (row 18).
 
 Taken by the Planner while planning stage 1.2 (2026-11-27), **open to the user's review** (Q1.8).
+(*Approved by the user on 2026-11-27 with Q1.9 and frozen with version 1; no longer open.*)
 The user did not comment on them when answering Q1.7 and Q1.8 (2026-11-27), so they stay open to
 review until version 1 is frozen. Sub-step C3 builds on them meanwhile: a change asked for in the
 review is made in place before the freeze, without a migration. The reasons are in the stage 1.2
@@ -1129,8 +1634,8 @@ plan under each rule; in short:
   JSON; fixtures are TypeScript modules holding the file text. (The strict and lenient forms and
   the refusal to write any version but the current one are the user's, Q1.7 above.)
 - **Accepted limits** of the review (stage 1.2 *Check of the exit criteria*), and preset IDs
-  without a length limit. The *Freeze review* table in stage 1.2 lists all of these as one
-  checklist (Q1.9).
+  without a length limit (*capped at 64 characters with Q1.9*). The *Freeze review* table in
+  stage 1.2 lists all of these as one checklist (Q1.9).
 
 Taken by the Planner with stage 1.2's documents (P2, 2026-11-27):
 
@@ -1140,7 +1645,8 @@ Taken by the Planner with stage 1.2's documents (P2, 2026-11-27):
   that is not on its path.
 - **The architecture marks the formats and rules of version 1 that the user has not reviewed as
   provisional until the freeze** (architecture §5.2, §5.3, §17). Why: it describes structure,
-  and an agent-chosen rule must not read as settled there.
+  and an agent-chosen rule must not read as settled there. (*Ended 2026-11-27 with the freeze:
+  the provisional notes are removed from the architecture.*)
 - **The test convention covers every public export, types included**: a test imports it from the
   `index` that exports it. Why: the Reviewer's finding named exported functions; types follow the
   same rule in stage 1.1's tests (`TimingErrorCode` from `./index`), and the rule then needs no
@@ -1148,6 +1654,34 @@ Taken by the Planner with stage 1.2's documents (P2, 2026-11-27):
 - **What a read-only project allows is Phase 6 Q6.6**, not a Phase 1 question. Why: `core` only
   reports the reason; `app-state` and the desktop UI of stage 6.3 act on it. It is in the freeze
   checklist because it completes the user's picture of the version policy.
+
+Taken by the Planner after the freeze (2026-11-27):
+
+- **Stage 1.2 is closed only after an independent check of its final code and gate** (stage 1.2
+  *Check after the freeze*), although every exit criterion holds on disk. Why: the freeze makes
+  version 1's behaviour permanent, and the code that assigns its issue codes (`describeIssue`)
+  and the preset-ID cap have been run only by the Coder since the review. Stage 1.3 does not wait
+  for it.
+
+Taken by the Planner while planning stage 1.3 (2026-11-27); none changes the model or the file
+format, so each can be revised without a migration. The reasons are in the stage 1.3 plan:
+
+- **A revision is a `Project` value**, and history keeps revisions (snapshots), not inverse
+  operations, so undo returns the earlier object itself.
+- **Commands keep every revision valid by themselves:** a programming error throws, a rule that
+  depends on the rest of the project is a rejection carrying its limit, and every automatic
+  adjustment is a notice (C5).
+- **The minimum clip duration is restored after every command that changes the sequence, for every
+  clip**, by shortening both transitions proportionally with flooring, and a transition shortened
+  to nothing is removed (C6).
+- **Re-anchoring picks the incoming clip inside a transition** (A3), and every re-anchoring is
+  reported, as ADR-0004 asks.
+- **Commands refuse a project of another schema version** (C2), as a second guard behind
+  `app-state` for read-only projects.
+- **A gesture recomputes from its base on every update**, Undo during a gesture cancels it, and the
+  history keeps 100 steps unless `app-state` chooses otherwise (H3 to H5).
+- **`addAssets` reuses an asset with the same fingerprint**, and a music trim keeps the remaining
+  audio where it was on the timeline (K1, K9).
 
 Settled by Phase 0 (complete 2026-11-27) and binding here; see
 [Phase 0](phase-0-workspace-scaffold.md) and architecture §4:
@@ -1216,8 +1750,9 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | Q1.5 | How does `core` create IDs without a platform API? | Inject an ID generator. Apps pass `crypto.randomUUID`; tests pass a deterministic one. | Resolved 2026-11-27: accepted (§4) |
 | Q1.6 | When is the CI workflow accepted in Phase 0 Q0.4 added, and on which runner? Q0.4 says "once Phase 1 has real tests"; stage 1.1 writes the first ones. | Right after stage 1.1 lands, as a separate small Coder change: a GitHub Actions workflow on `ubuntu-latest` running `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test`. It would be the first POSIX run, so the lint-rules case that expects a different rule on POSIX (Phase 0 stage 0.3 *Known limits*) may need a fix in that change. It takes effect only when the branch is pushed. | Resolved 2026-11-27: accepted (§4) |
 | Q1.7 | What does "a newer major version" mean, and what happens to fields an app does not know? Architecture §5.3 opens a file with a newer *major* version read-only, but §5.2 types `schemaVersion` as one number. This fixes the compatibility of every future project file. | `schemaVersion` stays one integer, and every increase counts as major: an app edits files up to its own version (older ones after migration) and opens a greater version read-only. Files it may edit are validated strictly, so an unknown field is an error naming its path and is never dropped silently on the next save. A newer file is read with its unknown fields ignored, is never written back (`serializeProject` refuses it), and is rejected with its issues if even its known fields fail. An older app never edits a newer file. Why: keeping unknown fields through every command (split, copy, paste between projects) is complex and easy to get wrong, dropping them loses data, and an app update is cheap for one user. The alternative is a two-part version in which an older app edits a newer-minor file, keeping or dropping the fields it does not know. Recorded as ADR-0010; "major" leaves §5.3. | Resolved 2026-11-27: accepted (§4, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)) |
-| Q1.8 | When is schema version 1 frozen? AGENTS.md says every model change bumps `schemaVersion` and adds a migration, but until the user has reviewed the decisions of stage 1.2 (§4), no project file exists outside the tests. | Version 1 and its fixtures freeze when the user has reviewed those decisions, and no later than the first project file saved outside the tests (Phase 6 stage 6.3). A change asked for in that review is made in place, fixtures included, without a version bump or migration; after the freeze the AGENTS.md rule applies unchanged. The freeze date goes into the roadmap's approvals (§6 there). | Resolved 2026-11-27: accepted (§4, ADR-0010). The freeze itself, the user's review of §4, still blocks 1.2 Complete |
-| Q1.9 | The freeze review: do you approve schema version 1 as listed in stage 1.2 *Freeze review*, the first project file schema? | Approve as written, with the 64-character cap on preset IDs (row 4), Phase 6 Q6.6 as recommended (row 17), and the bullet for specification §1 (row 18). *Approved as written* is defined under the table. Any row can be changed instead, in place, before the freeze. | 1.2 Complete; must be answered before Phase 6 saves the first real project file |
+| Q1.8 | When is schema version 1 frozen? AGENTS.md says every model change bumps `schemaVersion` and adds a migration, but until the user has reviewed the decisions of stage 1.2 (§4), no project file exists outside the tests. | Version 1 and its fixtures freeze when the user has reviewed those decisions, and no later than the first project file saved outside the tests (Phase 6 stage 6.3). A change asked for in that review is made in place, fixtures included, without a version bump or migration; after the freeze the AGENTS.md rule applies unchanged. The freeze date goes into the roadmap's approvals (§6 there). | Resolved 2026-11-27: accepted (§4, ADR-0010). The freeze itself, the user's review of §4, still blocks 1.2 Complete (*done 2026-11-27, Q1.9*) |
+| Q1.9 | The freeze review: do you approve schema version 1 as listed in stage 1.2 *Freeze review*, the first project file schema? | Approve as written, with the 64-character cap on preset IDs (row 4), Phase 6 Q6.6 as recommended (row 17), and the bullet for specification §1 (row 18). *Approved as written* is defined under the table. Any row can be changed instead, in place, before the freeze. | Resolved 2026-11-27: approved as written, rows 4, 15, 17, and 18 confirmed; schema version 1 frozen (§4) |
+| Q1.10 | How does a clip command resolve captions, or narration clips, that it pushes onto each other? Specification §3 and §8, ADR-0004, and architecture §5.2 say that the earlier item is shortened to end where the next one starts, and that an item pushed entirely under another is removed; when one item ends up inside another, the two sentences disagree on which one changes. | **The earlier item always yields** (stage 1.3 rule A4): sorted by timeline start, ties by their order in the array, each item that overlaps the next is shortened to end where the next starts, and one that would become empty, because both start together, is removed with a warning. It is predictable and never deletes an item that keeps a start of its own. The alternative first removes every item lying entirely inside another and then shortens the rest: the longer item stays whole, but text or narration the user made disappears. Code only; no file change. | 1.3 Complete, not its start |
 
 ## 6. Stage log
 
@@ -1231,25 +1766,33 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | 2026-11-27 | **Stage 1.2 In progress.** File-level plan with rules M1 to M10, S1 to S8, I1 to I11, F1 to F9, sub-steps C1 to C4, and its test list; four exit criteria added; Zod 4.6.7 checked by the Planner outside the repository (MIT, no dependencies or install scripts, compiles with `core`'s library settings and adds no DOM or Node global). The Planner's decisions in §4 are open to the user's review. Q1.7 (version policy, blocks sub-step C3) and Q1.8 (freeze of version 1, blocks Complete) opened. One exit criterion each added to stages 1.3 and 1.4. The glossary gains *Caption*, *Narration*, *Preset*, *Media fit*, *Project file*, *Project revision*, and *Fingerprint*. ADR-0010 planned once Q1.7 is answered; the architecture is updated after the code lands. |
 | 2026-11-27 | **Q1.7 and Q1.8 answered by the user, each as recommended** (§4), and recorded in [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md) (Active): sub-step P1 done. Architecture §5.3 rewritten around the ADR and §6.1 linked to it; the test instructions, AGENTS.md *Conventions*, and roadmap §5 gain the exception before the freeze. Rules F4, F5, and F6's refusal are now the user's decisions. The Planner's other decisions in §4 got no comment and stay open to review until the freeze. Sub-steps C1 and C2 are committed (`3f8ee52`, not yet reviewed); C3 is unblocked. Stage 1.2 stays In progress: C3, C4, the review, P2, and the user's review of §4, which freezes version 1, remain. |
 | 2026-11-27 | **Stage 1.2: C3, C4, the review, and P2 done; the stage awaits the freeze review.** The Coder implemented C3 (`packages/core/src/project-file/`); the Reviewer attacked it (65 classes of invalid file, 6 000 fuzzed mutations, 20 000 random projects against an independent validator, 40 code mutations) and found four issues, all fixed by the Coder and not re-reviewed; the Coder's gate after the fixes passes (21 files, 2661 tests, 464 in `core`). Every exit criterion but the freeze checked on disk by the Planner (stage 1.2 *Check of the exit criteria*); test imports that still bypass `./index` recorded there as outstanding. P2: architecture §2 (Zod), §4 (third-party imports for `core`), §5.2 (named types, IDs, the `Asset` union, fingerprints, provisional formats), §5.3 (schema, invariants, loading, saving, migrations, limits), §6.1 (asset reference, untrusted locations), and §17 updated; the test instructions gain *Stored project files*, `zod` among `core`'s test imports, and the import rule for public exports. The Reviewer's accepted limits, the *Freeze review* checklist, and Q1.9 added; stage 1.3 now depends on 1.2's code, not on the freeze (§4); stage 1.4 gains an exit criterion on derived ends beyond the safe range. Phase 6 gains Q6.6 (what a read-only project allows) and a stage 6.2 criterion on untrusted locations. |
+| 2026-11-27 | **Q1.9 answered by the user: approved as written. Schema version 1 and its fixtures are frozen as of 2026-11-27**, the first project file schema the user has approved; rows 4, 15, 17, and 18 confirmed. The Coder applied row 4 in place (`25ed1b5`: preset IDs at most 64 characters, the `@version` suffix included; 21 tests; no fixture changed) and ran the gate once (all six commands exit 0; 21 files, 2 682 tests, 485 in `core`). Every stage 1.2 exit criterion, the freeze included, checked on disk by the Planner (stage 1.2 *Check after the freeze*); the earlier record that the review fixes touched only messages corrected (`describeIssue` also assigns codes). **Stage 1.2 stays In progress for an independent closing check** of the final code and gate (§4). Architecture §5.2, §5.3, and §17 lose their provisional notes and state the preset-ID rule; AGENTS.md *Conventions*, the test instructions, and roadmap §5 drop the exception before the freeze; specification §1 states the read-only behaviour (row 18); Phase 6 Q6.6 resolved (row 17) and Phase 5 stage 5.1 gains the read-only criterion. |
+| 2026-11-27 | **Stage 1.3 In progress.** File-level plan with rules C1 to C7, A1 to A5, K1 to K9, H1 to H7, sub-steps C1 to C5, and its test list; five exit criteria added; the Planner's decisions in §4. Q1.10 opened (how pushed captions and narration clips yield; blocks Complete, not the start); Phase 6 Q6.7 opened (default durations of a new photo clip and a new transition). The glossary gains *Command* and *Notice*. No ADR; the architecture is updated after the code lands. |
 
 ## 7. Handoff
 
-- **Read first:** stage 1.2 *Freeze review* and *Check of the exit criteria*, §4 and §5 of this
-  document, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md), architecture §5.2,
-  §5.3, §6, and §6.1, the test instructions, and the public API of `@moviemaker/core`
-  (`packages/core/src/index.ts`).
-- **Done:** stage 1.1 is Complete (2026-11-27). Stage 1.2's code (C1 to C3), gate (C4), review,
-  fixes, and documents (P2) are done; it stays In progress only for the freeze review.
-- **First, for the Orchestrator:** the Coder commits C3 together with the P2 documents (exit
-  criterion 5 asks for one change), with the import fixes listed under *Check of the exit
-  criteria* if they fit in that commit, else with the next change to those test files; whoever
-  runs the next gate reports `core`'s 464 tests.
-- **For the user:** the freeze review, Q1.9: the table in stage 1.2 *Freeze review*. Answering
-  "approved as written" freezes schema version 1 and its fixtures, approves the first project file
-  schema, and lets the stage be marked Complete once the preset-ID cap has landed; it must happen
-  before Phase 6 saves the first real project file.
-- **Do next:** after Q1.9, the Coder makes any change the answer asks for in place (at least the
-  preset-ID cap if approved as written) and runs the gate once; the Planner checks it, records the
-  freeze date, marks stage 1.2 Complete, and adds the specification bullet if approved. Stage 1.3
-  may start now, before the freeze (§4): the Planner writes its file-level plan first (Q1.5's
-  injected ID generator; every command test also runs `validateProject`).
+- **Done:** stage 1.1 is Complete (2026-11-27). Stage 1.2's code, review, documents, and the
+  user's freeze review are done: **schema version 1 is frozen as of 2026-11-27** (Q1.9) and the
+  preset-ID cap has landed (`25ed1b5`). Stage 1.2 stays In progress only for its *Closing check*.
+  Stage 1.3 is planned (In progress).
+- **First, for the Orchestrator, two independent tracks:**
+  1. **Stage 1.2's closing check**, by a Reviewer, in a fresh clone (stage 1.2 *Check after the
+     freeze*, *Closing check*, steps 1 to 4: the six gate commands with 2 682 tests, 485 in
+     `core`; `describeIssue` read against S1 to S8; the earlier attack re-run on S4 and S8 plus
+     65-character preset IDs in the lenient form; the cap's mutation). Then the Planner marks
+     stage 1.2 Complete, or takes a finding about what version 1 accepts to the user.
+  2. **Stage 1.3**, by the Coder, sub-steps C1 to C5 of its plan. Read first: the stage 1.3
+     *Plan*; stage 1.2's rules M4, I1, I7 to I11, and S4; architecture §5.2 (design notes on
+     timing, transitions, soft anchors, captions, narration, music) and §6;
+     [ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md) and
+     [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md); specification §3, §5.1,
+     and §8; the test instructions; and `packages/core/src/index.ts`,
+     `project-file/validate.ts`, `timing/sequence.ts`, and the fixtures. Q1.5 is answered (an
+     injected generator). The exit criteria that stand are the four first ones of stage 1.3, the
+     criterion added with stage 1.2, and the five added with the plan. The Coder runs the gate
+     once after C4; the Reviewer follows; the Planner checks the exit criteria on disk.
+- **For the user:** Q1.10 (how pushed captions and narration clips yield), before stage 1.3 is
+  marked Complete; Phase 6 Q6.7 (default durations), before Phase 6 stage 6.3. Neither blocks
+  starting stage 1.3.
+- **Rule from now on:** every change to the project model raises `schemaVersion` and adds a
+  migration tested from a stored fixture; no fixture of version 1 is ever edited (ADR-0010).

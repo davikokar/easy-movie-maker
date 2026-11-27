@@ -38,6 +38,10 @@ export preset list (Phase 8).
   - Autosave runs at an interval and after significant commands, and never blocks a gesture.
   - After a simulated crash, the next start offers the recovery copy when it is newer than the
     saved file.
+  - *Added 2026-11-27 (Phase 6 Q6.6, approved with the Phase 1 freeze review):* a project opened
+    read-only keeps its read-only flag and reason with the document; the store creates no history
+    for it and refuses every command, Save, Save As, and autosave, with tests; play, seek, and
+    export stay available.
 
 ### 5.2 Playback controller
 
@@ -101,6 +105,7 @@ export preset list (Phase 8).
 |---|---|
 | 2026-11-24 | Document created. |
 | 2026-11-26 | Q5.5 resolved through Phase 0 Q0.11. |
+| 2026-11-27 | Stage 5.1 gains an exit criterion on read-only projects (Phase 6 Q6.6). |
 
 ## 7. Handoff
 

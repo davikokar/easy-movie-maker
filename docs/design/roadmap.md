@@ -105,8 +105,8 @@ against them.
   ([ADR-0003](../adrs/0003-integer-microsecond-time-and-derived-sequence-timing.md)).
 - Presets are versioned data with no JavaScript
   ([ADR-0007](../adrs/0007-webgl2-renderer-with-data-only-presets.md)).
-- A project model change bumps `schemaVersion` and adds a tested migration; until schema version 1
-  is frozen, it changes in place
+- A project model change bumps `schemaVersion` and adds a migration tested from a stored fixture;
+  schema version 1 was frozen on 2026-11-27, and no stored fixture is edited
   ([ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)).
 - No GPL; LGPL only as a separate process or replaceable module
   ([ADR-0006](../adrs/0006-licensing-policy-for-dependencies.md)).
@@ -122,7 +122,7 @@ app code imports is also added to that file group's import allowlist in `eslint.
 | Phase | Approval |
 |---|---|
 | 0 | Tooling dependencies: pnpm, TypeScript, Vite, Vitest, Playwright, a lint tool (ESLint with typescript-eslint, and Prettier), `@types/node`, and `@eslint/js`. All approved; `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7). |
-| 1 | Zod: approved 2026-11-27 (Phase 1 Q1.4). The first project file schema (`schemaVersion` 1): its scope approved 2026-11-27 (Q1.1, the full model; Q1.2, the `Asset` fields); its version policy approved 2026-11-27 (Q1.7, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)); its details await the user's freeze review, the checklist in Phase 1 stage 1.2 *Freeze review* (Phase 1 Q1.9), and the review's date freezes version 1, at the latest before Phase 6 saves the first real project file (Q1.8). Freeze date: not yet |
+| 1 | Zod: approved 2026-11-27 (Phase 1 Q1.4). The first project file schema (`schemaVersion` 1): its scope approved 2026-11-27 (Q1.1, the full model; Q1.2, the `Asset` fields); its version policy approved 2026-11-27 (Q1.7, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)); its details approved as written in the user's freeze review on 2026-11-27 (Phase 1 Q1.9, the checklist in Phase 1 stage 1.2 *Freeze review*), with preset IDs capped at 64 characters. **Schema version 1 approved and frozen on 2026-11-27.** Freeze date: 2026-11-27 |
 | 2 | React (or none) for the playground UI |
 | 3 | TypeScript signatures of the platform adapter interfaces (Phase 3 Q3.2). Mediabunny approved on 2026-11-26 (Phase 3 Q3.1). |
 | 4 | A resampler (library or in-house) |
@@ -170,14 +170,15 @@ blocking open question.
 | 2026-11-27 | Phase 1 Q1.1 to Q1.6 answered by the user as recommended: Zod approved, schema version 1 holds the full model, CI added now as a separate change. **Phase 1 stage 1.2 In progress** with a file-level plan; Phase 1 Q1.7 (version policy) and Q1.8 (freeze of version 1) opened, and the stage's decisions await the user's review. Phase 4 and Phase 8 record the answers that concern them; Phase 6 Q6.5 opened on Zod under the strict CSP. |
 | 2026-11-27 | Phase 1 Q1.7 and Q1.8 answered by the user as recommended and recorded in [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md) (Active): one integer `schemaVersion`, strict validation of editable files, newer files read-only and never written back, and version 1 frozen after the user's review of the stage 1.2 decisions, at the latest before Phase 6 saves the first real project file. Architecture §5.3 and §6.1 link it, and §5 and §6 of this roadmap record it. Phase 1 stage 1.2 sub-steps C1 and C2 are committed (`3f8ee52`) and C3 is unblocked; the stage 1.2 decisions stay open to the user's review until the freeze. Phase 8 notes what the policy means for its schema changes. |
 | 2026-11-27 | Phase 1 stage 1.2's code, review, and documents are done: the project file functions are in `packages/core/src/project-file/`, reviewed by attack and fixed by the Coder (gate after the fixes passing, Coder's report), and every exit criterion but the freeze checked on disk. Architecture §2, §4, §5.2, §5.3, §6.1, and §17 and the test instructions describe what landed. **Stage 1.2 awaits only the user's freeze review** (Phase 1 Q1.9); stage 1.3 may start before it. Phase 6 Q6.6 opened (what a read-only project allows). |
+| 2026-11-27 | **Schema version 1 approved and frozen** by the user (Phase 1 Q1.9, approved as written): the first project file schema, with preset IDs capped at 64 characters (applied in place in `25ed1b5`, the last in-place change). From now on every model change bumps `schemaVersion` and adds a migration tested from a stored fixture. Phase 1 stage 1.2 has every exit criterion on disk and closes after an independent check of its final code and gate; Phase 1 stage 1.3 In progress with a file-level plan, Phase 1 Q1.10 open. Specification §1 states what a read-only project allows; Phase 6 Q6.6 resolved and Q6.7 opened (default durations); Phase 5 stage 5.1 gains the read-only criterion. No milestone reached. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 1](phase-1-core-model.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived.
-- **Do next:** the user's freeze review of schema version 1 (Phase 1 Q1.9, the checklist in
-  stage 1.2 *Freeze review*), which completes Phase 1 stage 1.2 and must happen before Phase 6
-  saves the first real project file; meanwhile Phase 1 stage 1.3 may start (Phase 1 handoff).
-  Phase 7 is under way:
+- **Do next:** Phase 1, two independent tracks (Phase 1 handoff): the Reviewer's closing check of
+  stage 1.2, after which the Planner marks it Complete, and stage 1.3 (commands and history) from
+  its plan. The user answers Phase 1 Q1.10 before stage 1.3 completes. Schema version 1 is frozen
+  (2026-11-27). Phase 7 is under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the
   Phase 7 handoff.
