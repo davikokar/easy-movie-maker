@@ -22,9 +22,8 @@ Capacitor). It is a personal learning project that may become open source.
 ## Current phase
 
 **Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; stage 1.2 (project model,
-schema, and serialization) is in progress, with its version policy settled by
-[ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) and its project file code
-(sub-step C3) next.**
+schema, and serialization) has its code, review, and documents done and awaits only the user's
+freeze review of schema version 1 (Phase 1 Q1.9), which marks it complete.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -43,14 +42,15 @@ Phase 7, architecture §15).
   (2026-11-27): the timing functions of architecture §5.1 and §7 are in
   `packages/core/src/timing/` and exported from `@moviemaker/core`. The user answered Q1.1 to Q1.6
   on 2026-11-27 as recommended: Zod is approved, schema version 1 holds the full model, and the CI
-  workflow is a separate change under way. Stage 1.2 is In progress with a file-level plan; its
-  sub-steps C1 and C2 (Zod in `core`, the model types) are committed (`3f8ee52`). The user
-  answered Q1.7 and Q1.8 on 2026-11-27 as recommended, recorded in ADR-0010: one integer
-  `schemaVersion`, strict validation of editable files, newer files read-only and never written
-  back, and version 1 frozen once the user has reviewed the stage's decisions, at the latest before
-  Phase 6 saves the first real project file. The Planner's other stage 1.2 decisions (Phase 1 §4)
-  stay open to that review until the freeze; C3 is unblocked and builds on them, because changes
-  before the freeze are made in place.
+  workflow was added as a separate change (`86af847`). Stage 1.2 is In progress; its version policy
+  is [ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) (Q1.7, Q1.8): one
+  integer `schemaVersion`, strict validation of editable files, newer files read-only and never
+  written back. Its code is in `packages/core/src/model/` and `packages/core/src/project-file/`:
+  sub-steps C1 and C2 committed (`3f8ee52`), C3 reviewed and fixed, and its documents (P2) done on
+  2026-11-27; every exit criterion holds on disk except the freeze. The user's freeze review
+  (Phase 1 Q1.9, the checklist in Phase 1 stage 1.2 *Freeze review*) approves the Planner's stage 1.2 decisions, freezes
+  version 1 and its fixtures, and completes the stage; it must happen before Phase 6 saves the
+  first real project file. Stage 1.3 may start before it.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -58,8 +58,9 @@ Start or resume work by naming a stage of a phase document; its *Handoff* sectio
 read first and do next. When a phase starts or finishes, the Planner updates this section.
 
 The architecture still describes the **intended** system. Only the workspace, the package layout,
-the dependency rules (architecture §2, §4), and `core`'s timing functions and model types (§5.1,
-§5.2, §7) exist as code. Do not read the rest as a description of code that exists.
+the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, and project
+file functions (§5.1 to §5.3, §6.1, §7) exist as code. Do not read the rest as a description of
+code that exists.
 
 ## Documentation map
 

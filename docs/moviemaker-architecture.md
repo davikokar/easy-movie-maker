@@ -22,6 +22,7 @@ This document describes the technical architecture of the intended MovieMaker pr
 | Language | TypeScript (strict) | Kotlin for Android plugins only. The TypeScript version is held to the range typescript-eslint supports. |
 | UI | React | One React app per platform. |
 | State | Framework-agnostic store (for example Zustand) with immutable updates (for example Immer) | Shared by both UIs. |
+| Project file validation | Zod, inside `core` only | MIT, approved by the user in [Phase 1](design/phase-1-core-model.md) Q1.4; its version is in [packages/core/package.json](../packages/core/package.json). No other package or app imports it, and no Zod type leaves `core` (sections 4, 5.3). At run time it probes `new Function` once, which a strict Content Security Policy reports (section 13.2, [Phase 6](design/phase-6-desktop-shell.md) Q6.5). |
 | Desktop shell | Electron | Ships its own Chromium, so WebCodecs, WebGL2, and OffscreenCanvas behave consistently on every desktop OS. |
 | Android shell | Capacitor | Uses the system Android WebView (Chromium). Native features are Kotlin plugins. |
 | Rendering | WebGL2 behind a backend interface | A WebGPU backend can be added later without changing the engine API. Presets are GLSL ES 3.00 and data, so a native OpenGL ES renderer can reuse them (section 8.4). |
@@ -35,7 +36,7 @@ This document describes the technical architecture of the intended MovieMaker pr
 | Tests | Vitest and Playwright | |
 | Lint and format | ESLint with typescript-eslint, and Prettier | ESLint enforces the dependency rules that TypeScript cannot (section 4). |
 
-Versions are recorded in the root [package.json](../package.json), [pnpm-workspace.yaml](../pnpm-workspace.yaml), and [pnpm-lock.yaml](../pnpm-lock.yaml), not here.
+Versions are recorded in the root [package.json](../package.json), the `package.json` of the package that declares a dependency, [pnpm-workspace.yaml](../pnpm-workspace.yaml), and [pnpm-lock.yaml](../pnpm-lock.yaml), not here.
 
 **Decisions.** Hosting one TypeScript engine in Electron and Capacitor, rather than Tauri, a native Rust or C++ core, Flutter, a native Android engine, or a web app only, is recorded in [ADR-0001](adrs/0001-shared-typescript-engine-electron-capacitor.md). The native Android engine remains the fallback (section 13.3), and the playground can still be published as a Chromium-only web version (section 13.1).
 
@@ -88,7 +89,7 @@ flowchart TB
     PLAT -.implemented by.-> AN
 ```
 
-Solid arrows are imports and follow the dependency rules in section 4. Dotted arrows mean "implemented by" without an import. `engine` and `audio` declare the inputs they need as their own interfaces, such as the engine's frame source and the mixer's prepared-PCM reader. `media` implements them without importing `engine` or `audio`, and `app-state` or an app's worker start-up connects the two. The apps import every package and inject the platform implementations at startup. `core`, `platform`, and `fonts` import no other package.
+Solid arrows are imports and follow the dependency rules in section 4. Dotted arrows mean "implemented by" without an import. `engine` and `audio` declare the inputs they need as their own interfaces, such as the engine's frame source and the mixer's prepared-PCM reader. `media` implements them without importing `engine` or `audio`, and `app-state` or an app's worker start-up connects the two. The apps import every package and inject the platform implementations at startup. `core`, `platform`, and `fonts` import no other workspace package.
 
 ### Data flow
 
@@ -127,7 +128,7 @@ easy-movie-maker/
 
 **Dependency rules**
 
-- `core` has no runtime dependencies on other packages, the DOM, or platform APIs.
+- `core` has no runtime dependencies on other workspace packages, the DOM, or platform APIs. Its only third-party dependency is Zod (section 2).
 - `platform` and `fonts` import no other package. The adapter interfaces therefore use their own types, not `core` types (section 13.1).
 - `engine` depends on `core`, on `platform` interfaces, and on `fonts`, which it loads into its worker (section 8.5).
 - `audio` and `media` depend on `core` and on `platform` interfaces.
@@ -144,7 +145,7 @@ easy-movie-maker/
 - Two subpath entry points make the rules above checkable: `@moviemaker/platform/browser` is the browser implementation of the platform interfaces, and `@moviemaker/engine/catalog` is the preset catalog metadata, the only part of `engine` that `ui-kit` imports.
 - **TypeScript** enforces two things. Through project references and each package's declared workspace dependencies, a package can import by name only the workspace packages it declares and references; TypeScript does not distinguish the entry points of a referenced package, and does not stop a relative path into another package. And `core` is compiled with a library list that has no DOM, for its source and its tests, and its source with no ambient types (its tests get Node's types). That configuration alone does not stop `core` from importing a third-party file that declares DOM or Node types, such as `typescript/lib/lib.dom` or `node`; lint does.
 - **ESLint alone** enforces the rest, in [eslint.config.js](../eslint.config.js), with the rules `moviemaker/package-boundary` and `moviemaker/entry-isolation` and `@typescript-eslint/triple-slash-reference`:
-  - **Allowlist.** Every specifier that is not a relative or absolute path must appear exactly in the allowlist of the file's group. Package source may import its own entry points and the `@moviemaker` entry points its rules above allow, and no third-party or Node specifier. Package tests (`*.test.*` files and `tests/`) may also import `vitest`. Apps may import every package entry point, and each app lists the third-party specifiers of each of its file groups; for the playground, `vitest` in unit tests, `@playwright/test` in golden-frame specs and the Playwright configuration, and `vite` in the Vite configuration. The comparison is exact: a subpath (`vite/client`), another letter case, a trailing slash, or a `..` segment is a different specifier and fails until it is listed. So `engine`, `audio`, and `media` cannot import `@moviemaker/platform/browser`, `ui-kit` cannot import the `engine` root, and a new third-party or Node import needs an allowlist edit; for a third-party package that edit accompanies the approval [AGENTS.md](../AGENTS.md) requires.
+  - **Allowlist.** Every specifier that is not a relative or absolute path must appear exactly in the allowlist of the file's group. Package source may import its own entry points, the `@moviemaker` entry points its rules above allow, and the third-party packages approved for it, and no Node specifier; for `core` that is `zod`, in its source and its tests. That only `core`'s `src/project-file/schema.ts` imports `zod`, so that Zod stays replaceable and none of its types reaches `core`'s exports, is a review convention: lint does not enforce it. Package tests (`*.test.*` files and `tests/`) may also import `vitest`. Apps may import every package entry point, and each app lists the third-party specifiers of each of its file groups; for the playground, `vitest` in unit tests, `@playwright/test` in golden-frame specs and the Playwright configuration, and `vite` in the Vite configuration. The comparison is exact: a subpath (`vite/client`), another letter case, a trailing slash, or a `..` segment is a different specifier and fails until it is listed. So `engine`, `audio`, and `media` cannot import `@moviemaker/platform/browser`, `ui-kit` cannot import the `engine` root, and a new third-party or Node import needs an allowlist edit; for a third-party package that edit accompanies the approval [AGENTS.md](../AGENTS.md) requires.
   - **Paths.** A relative or absolute specifier fails if it contains a `node_modules` segment, or if it resolves outside the folder the file may reach, before or after symbolic links are resolved. For a file under a package's `src/`, tests included, that folder is the package's own `src/`; for any other file, it is its package or app root. A backslash is read as a separator on every host. A Windows drive path such as `C:/…` starts with neither `.` nor `/`, so it is not read as a path: the allowlist rejects it as a specifier.
   - **Entry isolation.** Inside a package, the entry point that more packages may import must not reach the other one. The `entryIsolation` table lists one row per such pair, and `moviemaker/entry-isolation` enforces it: files under `platform`'s `src/` outside `src/browser/` may not import `src/browser/` by path or `@moviemaker/platform/browser` by name, and files under `engine`'s `src/catalog/` may not import the rest of `engine`'s `src/` by path or `@moviemaker/engine` by name. The other direction stays allowed: the browser implementation imports the interfaces, and the renderer reads the catalog. The rule checks the same import forms as the allowlist, resolves a path before and after symbolic links, and covers TypeScript and JavaScript files under the protected folder, tests included. It checks each import on its own and does not follow a chain of imports. Chains are still covered: a file under `src/` can reach by path only its own `src/` (*Paths* above), where the rows cover every protected file, and the dependency rules above have no cycle, so no package that a protected file may import by name leads back into its package. Files of a package outside `src/`, such as under its `tests/` folder or at its root, may not import their own package's `src/` by a relative or absolute path, so they import their package by name, which the allowlist allows for every one of its entry points. The rows do not apply to those files, because nothing under `src/` can import them.
   - **Directives.** `lib`, `path`, and `types` triple-slash directives are forbidden in package and app files, so none can add the DOM library, ambient types, or another package's files.
@@ -152,7 +153,7 @@ easy-movie-maker/
 - Both rules check static imports and exports, `import()`, `import type` and `typeof import()`, `import x = require()`, and `require()`, when the specifier is a string literal or a template literal without expressions. Any other specifier is skipped, including a computed one and a string behind a type assertion (`'…' as string`). They do not check other ways of naming a module or path: `declare module` with a specifier, an `@jsxImportSource` pragma (effective only once a tsconfig sets `jsx`), `import.meta.resolve`, `import.meta.glob`, `new URL(…, import.meta.url)`, `vi.mock`, `vi.importActual`, `require.resolve`, and `createRequire`. They check imports, not globals: test files get Node's types, so Node globals such as `process` type-check there. They do not examine the imports inside third-party packages. A query or hash suffix on a specifier is not a way around them: TypeScript and Vite resolve the specifier to the same file.
 - **One configuration.** ESLint uses the nearest `eslint.config.*` above each linted file, so a configuration file inside a package, an app, or one of their folders would replace the root configuration there and switch these rules off without an error. A unit test in `tools/lint/` fails when any `eslint.config.*` other than the root one exists in the repository. It matches the file name in any letter case, because ESLint loads a configuration whose name differs only in case on Windows; on a case-sensitive file system, as on Linux, the test is therefore stricter than ESLint. It skips exactly the folders that ESLint ignores, except `docs/`: `node_modules` at any depth, `.git`, the root `prototypes/` and `dist`, `dist` at each package and app root, and `playwright-report` and `test-results` at each app root. It still searches `docs/`, which ESLint ignores, so it reports a configuration there that ESLint would never use. A second test asks ESLint whether each of a set of generated folder names, at the root, at package and app roots, and deeper, is ignored, and fails if the answer differs from the skip list. It fails `pnpm test`, not `pnpm lint`: until such a file is removed, lint and the editor still use it.
 - A package or app that is not listed in `eslint.config.js` would not be checked at all, so every folder under `packages/` and `apps/` must be listed there, or the test below fails. A listed package gets the `src/` path limit and the check of its files outside `src/` from its entry, with no further edit; a package with a second entry point also needs a row in `entryIsolation`, which the same test requires. The other places where a package or app is registered are not checked; the [test instructions](../.github/instructions/tests.instructions.md) list them all.
-- **Configuration matches the tables.** The tables in `eslint.config.js` are written by hand, and the files that decide what an import resolves to could otherwise redirect an entry point unchecked: pointing `@moviemaker/platform` at `./src/browser/index.ts` in its `exports`, or a tsconfig `paths` alias to the browser implementation, passes lint and typecheck. A unit test in `tools/lint/` compares them. It fails when a package's `exports` differ from its `entryPoints` row, key for key, where the root maps to `./src/index.ts` and `@moviemaker/<package>/<x>` to `./src/<x>/index.ts`, each as a plain string (a conditional target fails too); when a folder under `packages/` or `apps/` is missing from the tables, or a table lists a folder that does not exist; when a package with more than one entry point has no `entryIsolation` row; when a package declares a workspace dependency its allowlist does not name, omits one it names, or declares a third-party package other than those its tests may import; when an app declares a package its allowlist does not allow, or a third-party package it does not allow, or lacks one it allows that the root does not declare either; and when any `tsconfig*.json` or `jsconfig*.json`, in any letter case, at the root or under `packages/`, `apps/`, or `tools/`, sets `compilerOptions.paths` or `baseUrl`. It does not compare the `packages` and `apps` lists in `vitest.config.ts`, the references in the root `tsconfig.json`, or the hand-written table and `packageNames` in `tools/lint/package-boundary.test.ts` with anything. Of the `package.json` fields that can redirect an import it reads only `exports`, not `main`, `module`, `types`, `typesVersions`, `imports`, or `browser`, and of the tsconfig options only `paths` and `baseUrl`, not `rootDirs`, `moduleSuffixes`, or `customConditions`. It reads each tsconfig as written, without following `extends`, and skips `node_modules`, `dist`, `test-results`, `playwright-report`, and folders whose name starts with a dot. It compares dependency names, not their version strings (such as `workspace:*`) or the lockfile.
+- **Configuration matches the tables.** The tables in `eslint.config.js` are written by hand, and the files that decide what an import resolves to could otherwise redirect an entry point unchecked: pointing `@moviemaker/platform` at `./src/browser/index.ts` in its `exports`, or a tsconfig `paths` alias to the browser implementation, passes lint and typecheck. A unit test in `tools/lint/` compares them. It fails when a package's `exports` differ from its `entryPoints` row, key for key, where the root maps to `./src/index.ts` and `@moviemaker/<package>/<x>` to `./src/<x>/index.ts`, each as a plain string (a conditional target fails too); when a folder under `packages/` or `apps/` is missing from the tables, or a table lists a folder that does not exist; when a package with more than one entry point has no `entryIsolation` row; when a package declares a workspace dependency its allowlist does not name, omits one it names, declares a third-party package that neither its allowlist nor the list of imports its tests may use names, or lacks one they name that the root does not declare either; when an app declares a package its allowlist does not allow, or a third-party package it does not allow, or lacks one it allows that the root does not declare either; and when any `tsconfig*.json` or `jsconfig*.json`, in any letter case, at the root or under `packages/`, `apps/`, or `tools/`, sets `compilerOptions.paths` or `baseUrl`. It does not compare the `packages` and `apps` lists in `vitest.config.ts`, the references in the root `tsconfig.json`, or the hand-written table and `packageNames` in `tools/lint/package-boundary.test.ts` with anything. Of the `package.json` fields that can redirect an import it reads only `exports`, not `main`, `module`, `types`, `typesVersions`, `imports`, or `browser`, and of the tsconfig options only `paths` and `baseUrl`, not `rootDirs`, `moduleSuffixes`, or `customConditions`. It reads each tsconfig as written, without following `extends`, and skips `node_modules`, `dist`, `test-results`, `playwright-report`, and folders whose name starts with a dot. It compares dependency names, not their version strings (such as `workspace:*`) or the lockfile.
 - Regression tests in `tools/lint/` run ESLint with this configuration against violating and allowed imports at real package and app paths, as part of the unit tests, and lint every existing package and app file expecting no error from either rule. They prove that the cases they list are rejected or accepted under the current configuration, so a configuration change that reopens one of those cases fails the tests. A form without a case is not covered.
 
 ## 5. Project model
@@ -170,22 +171,62 @@ Time representation and derived sequence timing are recorded in [ADR-0003](adrs/
 
 ### 5.2 Entities
 
+The listing shows the shapes. In `core` every property and every array is `readonly`, because revisions are immutable (section 6); the listing leaves `readonly` out.
+
 ```ts
 type Micros = number; // integer microseconds
+type AssetId = string & { readonly __brand: 'AssetId' };  // branded, so an AssetId and a ClipId
+type ClipId = string & { readonly __brand: 'ClipId' };    // cannot be passed for each other
 
 interface Project {
   schemaVersion: number;
   id: string;
   name: string;
-  canvas: { aspect: { w: number; h: number }; background: 'black' | 'white' };
+  canvas: Canvas;
   defaultFit: MediaFit;     // initially 'fit'
-  assets: Record<AssetId, Asset>;
+  assets: Record<AssetId, Asset>;  // each key equals its asset's id
   sequence: VisualClip[];   // the main visual edit, adjacent clips
   captions: Caption[];      // single caption track, no overlaps, soft-anchored to clips
   music: MusicTrack[];          // one or more music tracks
   narration: NarrationTrack;    // single narration track, soft-anchored to clips
-  ducking: { enabled: boolean; amount: number };  // music level while narration plays, 0–1
+  ducking: Ducking;
 }
+
+interface Canvas { aspect: { w: number; h: number }; background: 'black' | 'white' }  // w, h positive integers, not necessarily reduced
+interface Ducking { enabled: boolean; amount: number }  // music level while narration plays, 0–1
+
+type Asset = PhotoAsset | VideoAsset | AudioAsset;
+
+interface AssetBase {
+  id: AssetId;
+  fingerprint: Fingerprint;
+  fileName: string;             // original file name
+  locations: AssetLocations;    // last known location per operating system, at least one
+}
+
+interface PhotoAsset extends AssetBase { kind: 'photo'; metadata: PhotoMetadata }
+interface VideoAsset extends AssetBase { kind: 'video'; metadata: VideoMetadata }
+interface AudioAsset extends AssetBase { kind: 'audio'; metadata: AudioMetadata }
+
+type Fingerprint = string;      // 'fp1-<size>-<hash>'
+type AssetLocations = Partial<Record<'windows' | 'macos' | 'linux' | 'android', string>>;
+
+interface PhotoMetadata {
+  mimeType: string; width: number; height: number;
+  orientation: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;   // EXIF orientation
+}
+
+interface VideoMetadata {
+  mimeType: string; duration: Micros;
+  width: number; height: number;   // coded pixels, before rotation
+  rotation: Rotation;
+  frameRate?: FrameRate;           // absent: variable or unknown
+  videoCodec: string;              // WebCodecs codec string
+  audio?: AudioStreamMetadata;     // absent: no audio track
+}
+
+interface AudioMetadata extends AudioStreamMetadata { mimeType: string; duration: Micros }
+interface AudioStreamMetadata { codec: string; sampleRate: number; channels: number }  // codec: WebCodecs codec string
 
 type VisualClip = PhotoClip | VideoClip | TextClip;
 
@@ -199,7 +240,7 @@ interface VisualClipBase {
 
 interface PhotoClip extends VisualClipBase {
   kind: 'photo'; assetId: AssetId; duration: Micros;
-  rotation: 0 | 90 | 180 | 270;
+  rotation: Rotation;
   fit?: MediaFit;                                           // absent: project default
   panZoom?: { presetId: string; start: Rect; end: Rect };  // resolved rectangles
 }
@@ -212,7 +253,7 @@ interface VideoClip extends VisualClipBase {
   audioEnabled: boolean;
   volume: number;                      // embedded audio, 0–2, 1 = unchanged
   audioFadeIn: AudioFade; audioFadeOut: AudioFade;  // embedded audio only
-  rotation: 0 | 90 | 180 | 270;
+  rotation: Rotation;
   fit?: MediaFit;
   stabilization?: { enabled: boolean; strength: number };
 }
@@ -252,6 +293,10 @@ interface NarrationClip extends AudioClipBase {
   offset: Micros;               // 0 ≤ offset < duration(anchor)
 }
 
+type Rotation = 0 | 90 | 180 | 270;
+type Color = string;                                   // '#rrggbb', lowercase sRGB, no alpha
+interface Rect { x: number; y: number; width: number; height: number }  // 0–1, origin top left, y downward
+interface FrameRate { num: number; den: number }       // section 5.1
 type MediaFit = 'fit' | 'fill';                        // fit: black bars, fill: crop to fill
 type AudioFade = 'none' | 'slow' | 'medium' | 'fast';
 interface PresetRef { id: string; params?: Record<string, number | string | boolean> }  // id is versioned
@@ -275,13 +320,25 @@ interface PresetRef { id: string; params?: Record<string, number | string | bool
 - **Visual effects stack.** The list is applied in order, and the UI can reorder it.
 - **Picture fades and audio fades are separate.** `entryFade` and `exitFade` are picture presets (specification §6). `audioFadeIn` and `audioFadeOut` affect only the embedded audio of a video clip (specification §7).
 - **Analysis results are not stored in the project.** Stabilization data, proxies, intermediates, waveforms, and prepared audio are caches that can be recomputed (section 12).
+- **IDs.** Every ID, the keys of `assets` included, is 1 to 64 characters from `A–Z`, `a–z`, `0–9`, `_`, and `-`, starting with a letter or a digit, which admits UUIDs and excludes `__proto__`. The IDs of assets, visual clips, captions, music tracks, music clips, and narration clips are unique across all of them together. `AssetId` and `ClipId` are branded so that the compiler keeps them apart; the other IDs are plain strings.
+- **Assets.** An asset is a photo, a video, or an audio file, with the probed metadata of its kind (section 9). A video records one video track and at most one audio track, the ones the app plays; it has no `frameRate` when its frame rate is variable or unknown. A photo stores its EXIF orientation, which includes the mirrored orientations a rotation cannot express. `locations` holds the last known location for each operating system (section 6.1); `core` treats every path as an opaque string. A clip refers to an asset of its own kind: a photo clip to a photo, a video clip to a video, and an audio clip to an audio file.
+- **Fingerprints** are strings of the form `fp1-<size>-<hash>`: the file's byte length in decimal without leading zeros, and 64 lowercase hexadecimal digits of the SHA-256 of the sampled bytes (section 9). `fp1` names the algorithm, so a later one can coexist, and the string is a valid file name on every platform. No two assets of a project share a fingerprint.
+- **Colours and rectangles.** A `Color` is `#rrggbb` in lowercase sRGB without alpha (section 8.6). A `Rect` has `x` and `y` of at least 0 and a positive width and height, and lies inside the unit square: `x + width ≤ 1` and `y + height ≤ 1`. It is relative to the output canvas or to the rotated source image (section 5.1).
+- **Provisional until schema version 1 is frozen.** The ID form, `Color`, `Rect`, the asset kinds and their metadata, the locations per operating system, and the fingerprint's string form were chosen while planning schema version 1, and stay open to the user's review until that version is frozen ([ADR-0010](adrs/0010-project-file-versioning-and-validation.md), section 17). A change from that review is made in place; after the freeze, every change raises `schemaVersion`.
 
 ### 5.3 Validation and migrations
 
 [ADR-0010](adrs/0010-project-file-versioning-and-validation.md) records how project files are versioned and validated: `schemaVersion` is one integer with no minor part, and an app edits files up to its own version, validated strictly, so a field it does not know is an error naming its path rather than being dropped on the next save. A file with a greater version opens read-only, its unknown fields ignored and the reason shown, and is never written back.
 
-- A runtime schema in `core`, written with Zod, validates every file on load, together with the model's invariants, and reports each failure with its JSON path.
-- An ordered chain of migration functions upgrades older files to the app's version, each migration tested from a stored fixture of the version before it.
+- **One value at a time.** A runtime schema in `core`, written with Zod, checks each value on its own: its type, range, format, fixed set of values, and counts. It has a strict form for files the app may edit, in which an unknown key is an issue at its path, and a lenient form for newer files, which drops unknown keys at every level.
+- **Relations between values.** `validateProject` checks every rule that relates two or more values: unique IDs and fingerprints, each asset's key, references to an asset of the right kind, non-empty source ranges with fades that fit inside them, rectangles inside the unit square, defined sequence timing (every visual clip at least 1 µs, no transition longer than its own clip or the preceding one, every clip start and the movie duration safe integers), anchors that name a visual clip with an offset inside it, and no overlap among captions, among narration clips, or among the music clips of one track. It returns every issue and never throws for a project that passed the schema. Command tests check the revisions commands return with the same function.
+- **Not load errors,** because something else handles them: the minimum clip duration's margin (the compiler clamps, section 5.2), a source range beyond the asset's probed duration (a compiler diagnostic), unknown preset and font IDs (kept), captions and music extending past the end of the movie, and assets that no clip uses.
+- **Issues.** Each problem carries a code of `core`'s own, the JSON path from the file's root, such as `['sequence', 3, 'transitionIn', 'duration']`, and a message for developers that names the path. No Zod code, message, or type leaves `core`; the apps turn codes into UI text.
+- **Loading.** `parseProjectFile(text)` returns a result and never throws. It drops one leading byte-order mark, parses the JSON, requires an object with a positive integer `schemaVersion`, rejects an own `__proto__` key anywhere, then migrates, checks the schema, and runs `validateProject`. The result is a project, editable, migrated (with the version it came from), or read-only (with the file's version and the app's), or an error with a code (invalid JSON, not a project, invalid `schemaVersion`, migration failed, invalid project, unreadable newer version) and its issues.
+- **Saving.** `serializeProject(project)` returns JSON text with `schemaVersion` as the first key and every object's keys sorted, two-space indentation, LF line ends, and a final newline, so equal projects give equal text. It does not validate, so a command bug never blocks a save, and it throws for any `schemaVersion` but the app's own. Encoding to UTF-8 and writing belong to `platform` (`ProjectFiles`, section 13.1).
+- **Migrations.** An ordered chain of migration functions upgrades older files to the app's version. Each one works on the raw JSON object and raises `schemaVersion` by exactly one; the types of old versions are not kept, and only the current schema checks the result. Each migration is tested from a stored fixture of the version before it.
+- **Limits.** `JSON.parse` keeps the last of a key repeated in one object, so a repeated key, `schemaVersion` included, goes undetected. Validation keeps clip starts and the movie duration safe integers, not every derived end: a caption or audio clip may end beyond `Number.MAX_SAFE_INTEGER`, so the compiler computes such ends without rounding them to doubles. A newer file that adds a value to a fixed set, such as a new clip kind, or that has an asset located only on an operating system this app does not know, fails the lenient read and does not open at all. `serializeProject` checks only `schemaVersion`, so keeping a read-only project from being edited or saved is `app-state`'s job.
+- **Provisional until schema version 1 is frozen.** The schema's ranges and formats, the invariants, migrations on raw JSON, and the saved text format are open to the user's review until the freeze, like the formats of section 5.2; what ADR-0010 decides is not.
 
 ## 6. Commands, history, and persistence
 
@@ -299,11 +356,12 @@ interface PresetRef { id: string; params?: Record<string, number | string | bool
 Fingerprint references and the Android app media folder are recorded in [ADR-0005](adrs/0005-fingerprint-asset-references-and-android-media-folder.md).
 
 - **Project file (`.mmproj`).** A single UTF-8 JSON file contains the project model. It references assets and does not contain them. Its version, its validation, and which apps may edit it follow section 5.3 ([ADR-0010](adrs/0010-project-file-versioning-and-validation.md)).
-- **Asset reference.** Each reference stores:
-  - the content fingerprint (section 9)
+- **Asset reference.** Each asset of a project is an `Asset` (section 5.2). It stores:
+  - the content fingerprint, computed as in section 9, in its string form `fp1-<size>-<hash>`
   - the original file name
-  - probed metadata
-  - the last known location for each platform (desktop path or Android app media folder path), so one file can open on several devices
+  - the probed metadata of its kind
+  - the last known location for each operating system: a file path on Windows, macOS, and Linux, and on Android the path inside the app media folder, so one file can open on several devices
+- **Locations are untrusted input.** A project file can come from anywhere, so the paths in it are never trusted as they are: an app reads media only through `MediaAccess`, and on desktop the `media://` handler serves only resolved paths on its allowlist (section 13.2).
 - **Android app media folder.** On Android, imported and captured media is copied into a media folder in app storage, named by fingerprint. Several projects share one copy, and projects need no persistable URI grants, which Android caps at 512 per app. The app shows the storage used and deletes media that no project references.
 - **Relink.** When a location no longer resolves, the app searches the project's folder, the Android app media folder, and folders the user chooses, and matches files by fingerprint. Clip edits are preserved, as the glossary requires.
 - **Packaged project (`.mmpack`).** "Package project" writes a zip with the project JSON and copies of all assets. Opening it extracts the media to a user-chosen folder on desktop, or into the app media folder on Android, and rewrites the locations. This is the reliable way to move a project between devices.
@@ -663,5 +721,5 @@ The first build proves the end-to-end path on desktop before the feature set wid
 Android work starts after the Android prototypes in section 15 pass or the decision gate selects the native engine. More presets, captions, narration, capture, time-stretch, and stabilization follow.
 
 ## 17. Open questions
-
+provisional formats of schema version 1 in sections 5.2 and 5.3, open to the user's review until that version is frozen
 Product behavior questions are tracked in specification §9. Questions that a phase of the implementation must answer, some of which change this document (such as the fields of `Asset` in section 5.2), are tracked with recommendations in that phase's design document, listed in the [roadmap](design/roadmap.md). No other architecture question is open.

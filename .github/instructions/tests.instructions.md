@@ -11,12 +11,13 @@ applyTo: "packages/**/*.test.ts, packages/**/*.test.tsx, apps/**/*.test.ts, apps
 
 These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 
-> **The first real unit tests are the timing tests in `packages/core/src/timing/`** (Phase 1 stage
-> 1.1). Besides them there are only the placeholder tests of each package's entry point
-> (`src/index.test.ts`) and of the playground (`src/app-info.test.ts`), and the lint-rule tests in
-> `tools/lint/`. *Layout and commands* and *Unit test style* below are what these
-> established. Conventions for fixtures, golden frames, audio, and export smoke tests are added by
-> the change that writes the first test of that level, not invented ahead of it.
+> **The real unit tests are those of `packages/core/src/`**: the timing tests in `timing/` (Phase 1
+> stage 1.1) and the project file tests in `project-file/` (stage 1.2). Besides them there are only
+> the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
+> playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
+> commands*, *Unit test style*, and *Stored project files* below are what these established.
+> Conventions for golden frames, audio, and export smoke tests are added by the change that writes
+> the first test of that level, not invented ahead of it.
 
 ## Layout and commands
 
@@ -28,7 +29,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 - **Import Vitest explicitly**: `import { describe, expect, it } from 'vitest'`. No globals.
 - **Test imports are allowlisted** in `eslint.config.js` (architecture §4), and the comparison is
   exact. Colocated package tests may import `vitest`, the `@moviemaker` entry points their
-  package may import, and, by relative path, only files inside their package's `src/`. A file of
+  package may import, the third-party packages approved for their package (for `core`, `zod`), and,
+  by relative path, only files inside their package's `src/`. A file of
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
   confirmed 2026-11-27). The playground allows `vitest` in unit tests and
@@ -98,8 +100,11 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 Established by the timing tests in `packages/core/src/timing/` (Phase 1 stage 1.1).
 
 - **One test file per module**, next to it, with the module's kebab-case name: `frame-rate.ts`
-  and `frame-rate.test.ts`. Tests of exported functions import them from the folder's `./index`;
-  tests of internal helpers import the helper's module.
+  and `frame-rate.test.ts`.
+- **A test imports public exports, types included, from the `index` that exports them**: its own
+  folder's `./index`, or for another folder of the package that folder's `index` (`../model/index`).
+  An internal helper, which no `index` re-exports, is imported from its module (`./schema`,
+  `./micros`). So a test exercises what the package's callers get.
 - **Test titles state the behaviour and the values**, such as "rounds a tie up (R1): frame 1 of
   128/1 is 7 813, not the half-even 7 812". A test that pins a rule of a plan names the rule.
 - **Cases that differ only in input and expected result are an `it.each` table**, with a label
@@ -112,6 +117,24 @@ Established by the timing tests in `packages/core/src/timing/` (Phase 1 stage 1.
 - **A loop over many values collects the failing values in an array and asserts it equals
   `[]`**, so a failure names every value that broke the rule, not only the first.
 - **`-0` is checked with `Object.is(value, 0)`.**
+
+## Stored project files
+
+Established by the project file tests in `packages/core/src/project-file/` (Phase 1 stage 1.2,
+rule F8). A stored fixture is what a real project file of its schema version looks like.
+
+- **A fixture is a TypeScript module under `src/`**, in `packages/core/src/project-file/fixtures/`,
+  named `v<version>-<content>.ts`. It exports the exact file text as one `String.raw` template
+  literal, so JSON escapes such as `\n` and `\\` stay as written. The text contains no backtick
+  and no `${`. Why a module: `core`'s tests may not import `node:fs`, and no tsconfig sets
+  `resolveJsonModule`.
+- **Every fixture is registered** in `fixtures/index.ts` with its name and the `schemaVersion` its
+  text declares. A test checks that every version up to the current one has at least one fixture
+  and that each text declares the version it is registered under.
+- **Only tests import fixtures.** No `index` of the package exports them.
+- **A fixture is never edited once its schema version is frozen**; a later version adds its own
+  fixtures beside it. Until schema version 1 is frozen, its fixtures change in place with the
+  schema ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
 
 ## Test levels
 

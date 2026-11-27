@@ -56,6 +56,12 @@ not in the skeleton.
   - `media://` serves only allowlisted paths. Tests for path traversal, unlisted files, and
     encoded separators expect refusal.
   - Range requests on `media://` return correct partial content.
+  - *Added 2026-11-27 from Phase 1 stage 1.2:* asset locations read from a project file are
+    untrusted input (architecture §6.1). They reach `media://` only through the same allowlist and
+    path checks as any other path, and the tests include a project file whose locations hold a
+    traversal and encoded separators. How far an opened project's locations are trusted (architecture
+    §13.2 lets the files open projects reference into the allowlist) is decided in this stage's
+    plan.
 
 ### 6.3 Skeleton UI
 
@@ -103,6 +109,7 @@ not in the skeleton.
 | Q6.3 | Approve the IPC channel list? | Review it as one short change before 6.2: project file read and write, dialogs, export sink open, write, close, and abort, keep awake, and app paths. | 6.2 |
 | Q6.4 | Are menus in the skeleton? | Only File (New, Open, Save, Save As, Export) and Edit (Undo, Redo), with their shortcuts. | 6.3 |
 | Q6.5 | Zod, which `core` uses to validate project files (Phase 1 stage 1.2), probes `new Function` once at run time. Under the strict Content Security Policy of 6.1 the probe is caught, but the renderer reports it as a CSP violation. How is that handled? | Decide when 6.1's CSP test exists: either accept the one report, or switch Zod's code generation off at start-up (`jitless`), which needs a small `core` export or `zod` in the desktop app's allowlist. Never allow `unsafe-eval`. | 6.1 |
+| Q6.6 | What can the user do with a project opened read-only? A file saved by a newer app version opens read-only ([ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)): `core` returns the reason, and `serializeProject` refuses only a project whose `schemaVersion` is not the app's, so `app-state` must keep the project read-only itself. The project lacks the fields this app ignored, so its preview and export can differ from the newer app's. Part of the Phase 1 freeze review (Phase 1 Q1.9, row 17). | Play, seek, and export allowed; every command, Save, Save As, and autosave disabled; a **Notice** names the file's and the app's versions, says that updating the app makes it editable, and that the movie may differ from the newer app's. `app-state` keeps the read-only flag with the document and refuses commands and saves for it, with tests. If approved, specification §1 can say "It can still be played and exported." | 6.3 |
 
 ## 6. Stage log
 
@@ -110,10 +117,12 @@ not in the skeleton.
 |---|---|
 | 2026-11-24 | Document created. |
 | 2026-11-27 | Q6.5 opened from the Phase 1 stage 1.2 plan (Zod under the strict CSP). |
+| 2026-11-27 | Q6.6 opened from Phase 1 stage 1.2 (what a read-only project allows; part of the Phase 1 freeze review), and stage 6.2 gains an exit criterion: locations read from a project file are untrusted. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §13.1–§13.2, §14, ADR-0001, the UI vocabulary, the desktop
   wireframes.
-- **Do next:** after Phase 5, answer Q6.1–Q6.4 and start stage 6.1. Stage 6.1 can start earlier,
-  in parallel with Phase 5.
+- **Do next:** after Phase 5, answer Q6.1–Q6.4 and start stage 6.1 (Q6.5 is decided during 6.1;
+  Q6.6 may already be answered with the Phase 1 freeze review and blocks 6.3). Stage 6.1 can start
+  earlier, in parallel with Phase 5.

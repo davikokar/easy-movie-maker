@@ -21,7 +21,7 @@ commands, not migrations, for those fields.
 | Stage | Title | Status |
 |---|---|---|
 | 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; the gate run after the review fixes rests on the Coder's report (stage 1.1 *Check of the exit criteria*) |
-| 1.2 | Project model, schema, and serialization | In progress (2026-11-27) — plan written; sub-steps C1 and C2 committed (`3f8ee52`), P1 done (ADR-0010); C3 next, then C4, the review, and P2; Complete also needs the user's review of §4, which freezes schema version 1 (Q1.8) (stage 1.2 *Plan*) |
+| 1.2 | Project model, schema, and serialization | In progress (2026-11-27) — C1 to C4, the review, its fixes, and P2 done; every exit criterion but the freeze checked on disk by the Planner (stage 1.2 *Check of the exit criteria*); awaiting the user's freeze review (Q1.9, *Freeze review* below), which freezes schema version 1 and completes the stage |
 | 1.3 | Commands and history | Not started |
 | 1.4 | Edit plan compiler | Not started |
 
@@ -886,6 +886,151 @@ the same time as the gate of the Q1.6 CI change. The Reviewer then checks:
 - Phase 6: Q6.5 on Zod under the strict CSP; stage 6.2's `media://` tests treat locations read from
   a project file as untrusted.
 
+#### Check of the exit criteria (2026-11-27)
+
+Read on disk by the Planner in the working tree on top of `e5ec8b9`: C1 and C2 are in `3f8ee52`;
+C3 is uncommitted (`git status`: `src/project-file/` new, `src/index.ts` and `src/index.test.ts`
+modified, nothing else) and is committed by the Coder together with these documents. The Planner
+ran no build or package script.
+
+- **Review, before the fixes, independent of the Coder.** The Reviewer attacked C3 in a copy
+  outside the repository: 65 classes of invalid file, a fuzz of 6 000 mutations with no exception,
+  20 000 random projects cross-checked against an independent brute-force validator with no
+  disagreement, and 40 mutations of its own to the code. It found: Zod's own messages reached
+  `ProjectIssue.message` (S8); tests imported exported functions from their modules instead of
+  `./index` (test instructions); the longest-earlier-end logic of the overlap rules (I9 to I11) and
+  the `__proto__` check before migrations (F2) were pinned by no test; one test of an exit
+  criterion did not parse what it serialized; and judgement items. It also recorded the
+  consequences it accepted (*Accepted limits* below).
+- **Fixes, by the Coder; not re-reviewed.** `describeIssue` in `schema.ts` writes `core`'s own
+  message for each Zod issue code; tests import from `./index` except internal helpers; overlap
+  tests for I9, I10, and I11 and an F2 order test, each shown by the Coder to fail under a
+  mutation; the serialize test parses its output. The Reviewer's attack results apply to the code
+  before the fixes, which touched only issue messages (`describeIssue`) and tests.
+- **The fixes, read by the Planner.** `describeIssue` reads no Zod message: it maps each Zod code
+  to its own text, and uses an issue's message only for a `custom` issue carrying `core`'s own
+  `projectCode`, which only `schema.ts`'s own checks set. The S8 test checks 37 inputs in both
+  forms for Zod's wording, a `core` code, and a message starting with its path. The overlap tests
+  ("compares with the longest earlier end") exist under I9, I10, and I11; the F2 test gives a
+  migration that would delete the `__proto__` key and expects it never to run; the round-trip
+  tests parse the serialized text.
+- **Import convention, partly met** (not an exit criterion; outstanding, minor). Public exports
+  are still imported from their modules in `schema.test.ts` (`asAssetId` and `asClipId` from
+  `../model/ids`; the types `ProjectIssue` and `ProjectIssueCode` from `./errors`),
+  `serialize.test.ts` (`asAssetId` and `asClipId` from `../model/ids`), `validate.test.ts` (the
+  same types from `./errors`), and, since stage 1.1, `timing/micros.test.ts` (`TimingError` from
+  `./errors`). The test instructions now state the convention for every public export, types
+  included. The Coder changes these imports in the commit of C3, or else with the next change to
+  these files; no behaviour depends on them.
+- **Criterion 1, met on disk.** `serialize.test.ts` *round trip (exit criterion 1)*: each
+  registered fixture, and a project built in the test, is serialized, parsed, and
+  `toStrictEqual` to what went in.
+- **Criterion 2, met on disk.** `serialize.test.ts` *unknown presets survive load and save*:
+  `transition.future.swirl@3` with three parameters and the font `future-font-9` from
+  `v1-every-field`, and `effect.unknown-yet@7` of a built project through save, load, and save.
+- **Criterion 3, met on disk.** A failure is `{ ok: false, error }` with a `ProjectFileErrorCode`
+  and issues that each carry a `ProjectIssueCode` and a JSON path; the F4 tests in `parse.test.ts`
+  expect the path, such as `['sequence', 1, 'duration']`.
+- **Criterion 4, met on disk.** The F5 tests: a version 2 file with an unknown field opens with
+  `readOnly: { code: 'newer-schema-version', fileVersion: 2, supportedVersion: 1 }` and without
+  the field; one whose known fields fail is `unreadable-newer-version` with its issues.
+- **Criterion 5, met with this change.** Architecture §5.2 lists the `Asset` union, its metadata,
+  locations, and fingerprint, with §5.3, §6.1, §2, §4, and §17 updated (P2); the documents are
+  committed with C3.
+- **Criterion 6, met on disk by reading.** Each of S1 to S8 and I1 to I11 has a `describe` of its
+  own in `schema.test.ts` or `validate.test.ts`; F1 is pinned in `migrations.test.ts` and
+  `index.test.ts`, F2 to F5 and F7 in `parse.test.ts`, F6 in `serialize.test.ts`, and F8 in
+  `migrations.test.ts`; F9's fixtures hold what F9 lists (searched in `v1-every-field.ts`: four
+  platforms, a video with and one without audio and frame rate, a text clip, captions, narration
+  on a video clip at speed 2, number, string, and boolean parameters, fades, stabilization, an
+  unknown preset and font, backslash paths, `\n`, `\u2028`, and a character outside the Basic
+  Multilingual Plane). No throw: `parse.test.ts` *F7 nothing is thrown* (hostile strings and every
+  prefix of a fixture) and `validate.test.ts` *hostile but schema-valid projects*; by reading,
+  `parseProjectFile` catches `JSON.parse` and each migration step, and `validateProject` turns
+  every `TimingError` into an issue. The Reviewer's fuzz and random projects found no exception, on
+  the code before the fixes.
+- **Criterion 7, met on disk.** `from 'zod'` appears only in `project-file/schema.ts` among source
+  and tests (searched; elsewhere only as a string in `tools/lint/package-boundary.test.ts` and in
+  the git-ignored `packages/core/dist/`, which nothing imports: the package exports `src/`).
+  `project-file/index.ts` re-exports nothing from `schema.ts`; `ParsedProject`, a Zod output type,
+  is exported by `schema.ts` only for the type-level test. `3f8ee52` changed exactly C1's files
+  (`packages/core/package.json` with `"zod": "^4.6.7"`, `pnpm-lock.yaml`, `eslint.config.js` with
+  `allowedImports.core` `['zod']`, and the two lint tests) and C2's; C3 changes no configuration.
+- **Criterion 8, fixtures met on disk; freeze not met.** `fixtures/index.ts` registers `v1-empty`,
+  `v1-skeleton`, and `v1-every-field`, each a `String.raw` literal with no `${` and no backtick but
+  its delimiters (counted), imported only by tests (searched); `migrations.test.ts` checks that
+  every version up to the current one has a fixture and that each declares its version. **Schema
+  version 1 is not frozen:** the user has not yet done the freeze review (Q1.9).
+- **Criterion 9, the Coder's report only.** Run once by the Coder after the fixes, from the
+  repository root, all exit 0: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`
+  (21 files, 2661 tests, 464 in `core`), `pnpm test:golden`, and `pnpm build`. On disk: 21 test
+  files (counted); the timing test files are unchanged since `3f8ee52`, so stage 1.1's 128 tests
+  and C2's 18 are still there; 2661 = 2343 after C2 + 318, and 464 = 146 + 318 (the Planner did not
+  recount the `it.each` rows).
+- **Verdict.** Every criterion holds on disk except the freeze, which waits for the user; the gate
+  rests on the Coder's report, and the fixes on the Coder's word and the Planner's reading. The
+  stage stays **In progress**. When the user answers Q1.9, the Planner records the freeze date
+  here, in §6, and in the roadmap's approvals, and marks the stage Complete. If the answer asks for
+  changes, the Coder makes them in place, fixtures included, and runs the gate once, and the
+  Planner checks them on disk first.
+
+**Accepted limits** (recorded by the Reviewer, part of the freeze review):
+
+- Validation keeps clip starts and the movie duration safe integers, not every derived end: a
+  caption or audio clip whose end lies beyond `Number.MAX_SAFE_INTEGER` loads. Stage 1.4 computes
+  such ends without rounding them to doubles (added to its exit criteria).
+- A newer file that adds a value to a fixed set, such as a new clip kind, or whose asset has a
+  location only for a new platform key, does not open at all (`unreadable-newer-version`) rather
+  than read-only: the lenient read ignores unknown keys, not unknown values of known fields.
+- `serializeProject({ ...readOnlyProject, schemaVersion: 1 })` is not prevented and would drop the
+  ignored fields; `app-state` must keep a read-only project read-only (Phase 6 Q6.6).
+- Three overlapping transitions load, because the minimum clip duration's margin is not a load
+  error; the compiler clamps them (stage 1.4).
+- A repeated key in one JSON object, `schemaVersion` included, keeps its last value.
+- Preset IDs have no length limit; IDs and font IDs are capped at 64 characters. A point for the
+  freeze review.
+
+#### Freeze review (prepared 2026-11-27, Q1.9)
+
+Every decision of schema version 1 that the user has not yet approved. Approving them freezes
+version 1 (ADR-0010). *Later* says what a change costs after the freeze: **relax** — a version
+bump whose migration only raises `schemaVersion`; every existing file stays valid, but older apps
+open new files read-only; **reshape** — a migration that rewrites existing files, and must be
+right for every file users have; **code** — no file change, possible at any time.
+
+| # | Decision | Current value | Why | Later |
+|---|---|---|---|---|
+| 1 | Start strict | Where the documents leave a range or a format open, the strictest one the product needs today | Relaxing a rule leaves every file valid; tightening one breaks files users have | Principle for every later change |
+| 2 | Model types (M1 to M3) | Every property and array `readonly`; the hand-written types are the source of truth and a type-level test holds the schema to them; `AssetId` and `ClipId` branded | Revisions are immutable; Zod stays private to `core`; mixing up ID kinds is a compile error | Code |
+| 3 | IDs (M4, I1) | 1 to 64 of `A–Z a–z 0–9 _ -`, starting with a letter or digit; unique across assets, visual clips, captions, music tracks, and audio clips | Admits UUIDs (Q1.5) and readable IDs; excludes the empty string and `__proto__`; any item is named by its ID alone | Longer or more characters: relax. Narrower: reshape |
+| 4 | Preset IDs (S4) | Dot-separated lowercase kebab-case segments, `@`, a version from 1 without leading zeros; **no length limit**; any well-formed ID accepted, known or not | ADR-0007's versioned IDs, one spelling each | **Recommendation: cap at 64 characters like IDs**, unless you want longer: relaxing later is free, tightening is not. Before the freeze, one line and a test, in place |
+| 5 | Font IDs (S4) | Lowercase kebab-case, 1 to 64 characters | Catalog names (architecture §8.5.1) | Relax |
+| 6 | Unknown fonts and presets | Kept unchanged through load and save; not load errors; the compiler falls back with a diagnostic | Projects stay readable across app versions and devices (ADR-0007) | — |
+| 7 | Colour (M5) | `#rrggbb`, lowercase sRGB, no alpha | 8-bit sRGB pipeline; nothing transparent in the specification; one spelling keeps the round trip exact | Alpha or other spellings: relax |
+| 8 | Rect (M6) | `{ x, y, width, height }` in 0–1, origin top left, y downward; `x`, `y` ≥ 0, sizes > 0, inside the unit square | The usual form for canvas and WebGL; commands use the same check | Other bounds: relax. Another form: reshape |
+| 9 | Other ranges (S1, S2, S5, M7, M10) | Volumes 0–2; ducking and stabilization 0–1; speed > 0; text size > 0 and ≤ 1; durations of photo and text clips, transitions, captions, and assets > 0; aspect `w`, `h` positive integers, not reduced; at least one music track and one location per asset | §5.2 where it says so; otherwise start strict | Relax |
+| 10 | Asset union and metadata (M8) | A union by kind. Photo: MIME type, width, height, EXIF orientation 1–8. Video: MIME type, duration, coded width and height, rotation, optional rational frame rate, codec string, optional audio stream. Audio: MIME type, duration, codec, sample rate, channels | The type knows a video has a duration; architecture §9's probe list; variable-frame-rate video has no exact rate | A new optional field: relax. A new required field or asset kind: reshape, and older apps cannot open such files (row 15) |
+| 11 | Locations per operating system (M8) | Keys `windows`, `macos`, `linux`, `android`; the Android value is the path inside the app media folder; opaque to `core` | Paths differ in form per system; one file opens on several devices | A new key such as `ios`: relax, but an older app cannot open an asset located only there (row 15) |
+| 12 | Fingerprint form (M9) | `fp1-<size>-<64 lowercase hex>`, size in decimal without leading zeros | One string compares and keys caches; `fp1` lets a later algorithm coexist; a valid file name everywhere | A new algorithm: relax (`fp2` beside `fp1`). Phase 3 stage 3.2 pins the sampled bytes without changing the form |
+| 13 | Validation (S, I) and what is not a load error | One value at a time in the schema, relations in `validateProject`; `core`'s own issue codes with a JSON path; `parseProjectFile` returns a result. Not load errors: the minimum clip duration's margin (three overlapping transitions load; the compiler clamps), ranges beyond the probed duration, unknown presets and fonts, items past the end, unused assets | Stage 1.3 reuses `validateProject`; a project must not become unopenable for what the compiler can handle | Code; making one of them a load error is tightening |
+| 14 | Migrations on raw JSON (F3) | Each step takes and returns the raw JSON object and raises `schemaVersion` by one; only the current schema checks the result; a fixture per version | Old versions' types are not kept | Code |
+| 15 | Newer-version behaviours (ADR-0010, *Accepted limits*) | An unknown field: opens read-only. A new value in a fixed set (a clip kind) or an asset located only under a new platform key: does not open. `serializeProject` checks only `schemaVersion`, so `app-state` keeps read-only projects read-only. A repeated key keeps its last value; one leading byte-order mark is dropped; `__proto__` keys are rejected; derived ends beyond the safe range load | One user, for whom updating an app is cheap; the lenient read reuses the app's own schema | Opening such files read-only would need older apps to skip unknown items: it must be built into version 1's apps, so decide now. Recommendation: accept |
+| 16 | Serialization format (F6) | `schemaVersion` first, keys sorted, two-space indentation, LF, final newline; no validation on save; any version but the current one refused (ADR-0010) | Equal projects give equal text; a command bug never blocks a save | Code (readers parse JSON, not layout) |
+| 17 | What a read-only project allows (Phase 6 Q6.6) | Not decided; not part of the file | — | **Recommendation:** play and export allowed, with a **Notice** naming both versions; editing, Save, Save As, and autosave disabled. Needed before Phase 6 stage 6.3 |
+| 18 | Specification §1 (the user's document) | Says nothing about versions | Product behaviour belongs there | **Recommendation:** add the bullet "A project saved by a newer version of MovieMaker opens read-only, with an explanation; updating the app makes it editable." |
+| 19 | Fixtures (F9) | `v1-empty`, `v1-skeleton`, `v1-every-field` as on disk; their preset IDs are guesses that load as unknown if Phase 2 names presets differently | What version 1 files look like | Never edited after the freeze |
+
+**Answering "approved as written"** approves every row as written, recommendations included: the
+first project file schema is approved, and schema version 1 and its fixtures are frozen as
+approved, on the date of the answer. The 64-character cap on preset IDs (row 4) is part of what is
+approved, so the Coder applies it in place right after; it is the only in-place change after that
+date. The Planner marks stage 1.2 Complete once that change has passed the gate and been checked,
+and records the date in §6 and the roadmap's approvals. Q6.6 is answered as recommended,
+and the Planner adds the bullet of row 18 to specification §1. From then on every change to the
+project model raises `schemaVersion` and adds a migration tested from a stored fixture
+(ADR-0010, AGENTS.md *Conventions*). Any row can instead be answered with a change, which is made in
+place before the freeze.
+
 ### 1.3 Commands and history
 
 - **Outcome:** a command type that takes a revision and returns a new immutable revision, an undo and
@@ -894,7 +1039,8 @@ the same time as the gate of the Q1.6 CI change. The Reviewer then checks:
   Pan & Zoom, and add, move, and trim a music clip. A trim or duration change that breaks the minimum
   duration scales both transitions of the clip proportionally and returns a notice.
 - **Owner:** Coder.
-- **Depends on:** 1.2.
+- **Depends on:** 1.2's code (sub-step C3), not on the freeze of schema version 1 (*decided
+  2026-11-27 with P2*, §4). A change the freeze review asks for is made in place, in 1.3's tests too.
 - **Exit criteria:**
   - Every command has an undo test (test instructions).
   - A gesture of many transient updates followed by one commit is one undo step.
@@ -921,6 +1067,9 @@ the same time as the gate of the Q1.6 CI change. The Reviewer then checks:
     an exception.
   - *Added 2026-11-27 with the stage 1.2 plan:* a source range beyond its asset's probed duration
     produces a diagnostic, never an exception (stage 1.2 does not reject it on load).
+  - *Added 2026-11-27 with stage 1.2's documents (P2):* a caption or audio clip whose end lies
+    beyond `Number.MAX_SAFE_INTEGER`, which stage 1.2 loads, is computed without rounding to
+    doubles and produces a diagnostic or a clamp, never an exception.
   - The plan passes `structuredClone` unchanged.
   - Compiling the same revision twice returns the same object (memoization).
 
@@ -979,6 +1128,26 @@ plan under each rule; in short:
   a JSON path; `serializeProject` is deterministic and does not validate; migrations run on raw
   JSON; fixtures are TypeScript modules holding the file text. (The strict and lenient forms and
   the refusal to write any version but the current one are the user's, Q1.7 above.)
+- **Accepted limits** of the review (stage 1.2 *Check of the exit criteria*), and preset IDs
+  without a length limit. The *Freeze review* table in stage 1.2 lists all of these as one
+  checklist (Q1.9).
+
+Taken by the Planner with stage 1.2's documents (P2, 2026-11-27):
+
+- **Stage 1.3 depends on 1.2's code, not on the freeze.** Why: 1.3 needs the model and
+  `validateProject`, which exist; a change asked for in the freeze review is made in place before
+  the freeze, in 1.3's tests too, and costs no migration. Waiting would idle the phase on a review
+  that is not on its path.
+- **The architecture marks the formats and rules of version 1 that the user has not reviewed as
+  provisional until the freeze** (architecture §5.2, §5.3, §17). Why: it describes structure,
+  and an agent-chosen rule must not read as settled there.
+- **The test convention covers every public export, types included**: a test imports it from the
+  `index` that exports it. Why: the Reviewer's finding named exported functions; types follow the
+  same rule in stage 1.1's tests (`TimingErrorCode` from `./index`), and the rule then needs no
+  judgement.
+- **What a read-only project allows is Phase 6 Q6.6**, not a Phase 1 question. Why: `core` only
+  reports the reason; `app-state` and the desktop UI of stage 6.3 act on it. It is in the freeze
+  checklist because it completes the user's picture of the version policy.
 
 Settled by Phase 0 (complete 2026-11-27) and binding here; see
 [Phase 0](phase-0-workspace-scaffold.md) and architecture §4:
@@ -1048,6 +1217,7 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | Q1.6 | When is the CI workflow accepted in Phase 0 Q0.4 added, and on which runner? Q0.4 says "once Phase 1 has real tests"; stage 1.1 writes the first ones. | Right after stage 1.1 lands, as a separate small Coder change: a GitHub Actions workflow on `ubuntu-latest` running `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test`. It would be the first POSIX run, so the lint-rules case that expects a different rule on POSIX (Phase 0 stage 0.3 *Known limits*) may need a fix in that change. It takes effect only when the branch is pushed. | Resolved 2026-11-27: accepted (§4) |
 | Q1.7 | What does "a newer major version" mean, and what happens to fields an app does not know? Architecture §5.3 opens a file with a newer *major* version read-only, but §5.2 types `schemaVersion` as one number. This fixes the compatibility of every future project file. | `schemaVersion` stays one integer, and every increase counts as major: an app edits files up to its own version (older ones after migration) and opens a greater version read-only. Files it may edit are validated strictly, so an unknown field is an error naming its path and is never dropped silently on the next save. A newer file is read with its unknown fields ignored, is never written back (`serializeProject` refuses it), and is rejected with its issues if even its known fields fail. An older app never edits a newer file. Why: keeping unknown fields through every command (split, copy, paste between projects) is complex and easy to get wrong, dropping them loses data, and an app update is cheap for one user. The alternative is a two-part version in which an older app edits a newer-minor file, keeping or dropping the fields it does not know. Recorded as ADR-0010; "major" leaves §5.3. | Resolved 2026-11-27: accepted (§4, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)) |
 | Q1.8 | When is schema version 1 frozen? AGENTS.md says every model change bumps `schemaVersion` and adds a migration, but until the user has reviewed the decisions of stage 1.2 (§4), no project file exists outside the tests. | Version 1 and its fixtures freeze when the user has reviewed those decisions, and no later than the first project file saved outside the tests (Phase 6 stage 6.3). A change asked for in that review is made in place, fixtures included, without a version bump or migration; after the freeze the AGENTS.md rule applies unchanged. The freeze date goes into the roadmap's approvals (§6 there). | Resolved 2026-11-27: accepted (§4, ADR-0010). The freeze itself, the user's review of §4, still blocks 1.2 Complete |
+| Q1.9 | The freeze review: do you approve schema version 1 as listed in stage 1.2 *Freeze review*, the first project file schema? | Approve as written, with the 64-character cap on preset IDs (row 4), Phase 6 Q6.6 as recommended (row 17), and the bullet for specification §1 (row 18). *Approved as written* is defined under the table. Any row can be changed instead, in place, before the freeze. | 1.2 Complete; must be answered before Phase 6 saves the first real project file |
 
 ## 6. Stage log
 
@@ -1060,24 +1230,26 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | 2026-11-27 | **Q1.1 to Q1.6 answered by the user, each as recommended** (§4): the full model in schema version 1, the `Asset` fields, embedded video audio at speed 1, Zod approved, an injected ID generator, and CI now as a separate Coder change on `ubuntu-latest`. |
 | 2026-11-27 | **Stage 1.2 In progress.** File-level plan with rules M1 to M10, S1 to S8, I1 to I11, F1 to F9, sub-steps C1 to C4, and its test list; four exit criteria added; Zod 4.6.7 checked by the Planner outside the repository (MIT, no dependencies or install scripts, compiles with `core`'s library settings and adds no DOM or Node global). The Planner's decisions in §4 are open to the user's review. Q1.7 (version policy, blocks sub-step C3) and Q1.8 (freeze of version 1, blocks Complete) opened. One exit criterion each added to stages 1.3 and 1.4. The glossary gains *Caption*, *Narration*, *Preset*, *Media fit*, *Project file*, *Project revision*, and *Fingerprint*. ADR-0010 planned once Q1.7 is answered; the architecture is updated after the code lands. |
 | 2026-11-27 | **Q1.7 and Q1.8 answered by the user, each as recommended** (§4), and recorded in [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md) (Active): sub-step P1 done. Architecture §5.3 rewritten around the ADR and §6.1 linked to it; the test instructions, AGENTS.md *Conventions*, and roadmap §5 gain the exception before the freeze. Rules F4, F5, and F6's refusal are now the user's decisions. The Planner's other decisions in §4 got no comment and stay open to review until the freeze. Sub-steps C1 and C2 are committed (`3f8ee52`, not yet reviewed); C3 is unblocked. Stage 1.2 stays In progress: C3, C4, the review, P2, and the user's review of §4, which freezes version 1, remain. |
+| 2026-11-27 | **Stage 1.2: C3, C4, the review, and P2 done; the stage awaits the freeze review.** The Coder implemented C3 (`packages/core/src/project-file/`); the Reviewer attacked it (65 classes of invalid file, 6 000 fuzzed mutations, 20 000 random projects against an independent validator, 40 code mutations) and found four issues, all fixed by the Coder and not re-reviewed; the Coder's gate after the fixes passes (21 files, 2661 tests, 464 in `core`). Every exit criterion but the freeze checked on disk by the Planner (stage 1.2 *Check of the exit criteria*); test imports that still bypass `./index` recorded there as outstanding. P2: architecture §2 (Zod), §4 (third-party imports for `core`), §5.2 (named types, IDs, the `Asset` union, fingerprints, provisional formats), §5.3 (schema, invariants, loading, saving, migrations, limits), §6.1 (asset reference, untrusted locations), and §17 updated; the test instructions gain *Stored project files*, `zod` among `core`'s test imports, and the import rule for public exports. The Reviewer's accepted limits, the *Freeze review* checklist, and Q1.9 added; stage 1.3 now depends on 1.2's code, not on the freeze (§4); stage 1.4 gains an exit criterion on derived ends beyond the safe range. Phase 6 gains Q6.6 (what a read-only project allows) and a stage 6.2 criterion on untrusted locations. |
 
 ## 7. Handoff
 
-- **Read first:** the stage 1.2 *Plan*, §4 and §5 of this document,
-  [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md), architecture §4, §5, §6,
-  §6.1, §9, ADR-0003 to ADR-0007, the test instructions (*Unit test style*), and stage 1.1's
-  public API.
-- **Done:** stage 1.1 is Complete (2026-11-27). Stage 1.2 is In progress: sub-steps C1 and C2 are
-  committed (`3f8ee52`), and P1 is done (ADR-0010, Q1.7 and Q1.8 answered 2026-11-27).
-- **First, for the Orchestrator:** C1 was committed before the Q1.6 CI change, which was still
-  uncommitted when this was written; C3 does not touch `tools/lint/`, but the two gates still never
-  run at the same time. Whoever runs the next gate reports `pnpm test` with the 128 tests `core` had
-  after stage 1.1; a failing timing test reopens stage 1.1.
-- **Do next:** the Coder who ran C1 and C2 runs C3, following ADR-0010 and the rules as planned,
-  then the gate (C4); then the Reviewer, who also reviews C1 and C2; then the Planner's documents
-  (P2). Stage 1.2 is Complete only when, besides those, the user has reviewed §4 and so frozen
-  schema version 1 (Q1.8).
-- **For the user:** a review of the stage 1.2 decisions in §4. It freezes schema version 1 and its
-  fixtures (Q1.8), is the approval of the first project file schema that the roadmap lists for this
-  phase, and must happen before Phase 6 saves the first real project file. Until then a change you
-  ask for is made in place.
+- **Read first:** stage 1.2 *Freeze review* and *Check of the exit criteria*, §4 and §5 of this
+  document, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md), architecture §5.2,
+  §5.3, §6, and §6.1, the test instructions, and the public API of `@moviemaker/core`
+  (`packages/core/src/index.ts`).
+- **Done:** stage 1.1 is Complete (2026-11-27). Stage 1.2's code (C1 to C3), gate (C4), review,
+  fixes, and documents (P2) are done; it stays In progress only for the freeze review.
+- **First, for the Orchestrator:** the Coder commits C3 together with the P2 documents (exit
+  criterion 5 asks for one change), with the import fixes listed under *Check of the exit
+  criteria* if they fit in that commit, else with the next change to those test files; whoever
+  runs the next gate reports `core`'s 464 tests.
+- **For the user:** the freeze review, Q1.9: the table in stage 1.2 *Freeze review*. Answering
+  "approved as written" freezes schema version 1 and its fixtures, approves the first project file
+  schema, and lets the stage be marked Complete once the preset-ID cap has landed; it must happen
+  before Phase 6 saves the first real project file.
+- **Do next:** after Q1.9, the Coder makes any change the answer asks for in place (at least the
+  preset-ID cap if approved as written) and runs the gate once; the Planner checks it, records the
+  freeze date, marks stage 1.2 Complete, and adds the specification bullet if approved. Stage 1.3
+  may start now, before the freeze (§4): the Planner writes its file-level plan first (Q1.5's
+  injected ID generator; every command test also runs `validateProject`).
