@@ -18,8 +18,8 @@ clipboard, and relink. Phase 8 adds them. The schema may already describe them (
 
 | Stage | Title | Status |
 |---|---|---|
-| 1.1 | Time and sequence timing | In progress (2026-11-27) — planned below; not blocked by Q1.1 to Q1.5 |
-| 1.2 | Project model, schema, and serialization | Not started |
+| 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; the gate run after the review fixes rests on the Coder's report (stage 1.1 *Check of the exit criteria*) |
+| 1.2 | Project model, schema, and serialization | Not started — next; blocked by Q1.1, Q1.2, and Q1.4 |
 | 1.3 | Commands and history | Not started |
 | 1.4 | Edit plan compiler | Not started |
 
@@ -164,7 +164,9 @@ model clip cannot be passed where `ClipTiming` is expected by accident.
   (1.4) clamps with a diagnostic. `sequenceTiming` does not apply this rule.
 - **R6 — validation.** Every `Micros` argument and field must be a safe integer (`not-integer` for
   a fraction, `NaN`, or an infinity; `unsafe-integer` beyond `Number.MAX_SAFE_INTEGER`) and not
-  negative (`negative`). `-0` is accepted as 0, and no function returns `-0`. Errors are
+  negative (`negative`). `-0` is accepted as 0, and no function returns `-0`. The checks run in the
+  order integer, safe range, sign, so `-(2^53)` is `unsafe-integer` and `-1.5` and `-Infinity` are
+  `not-integer` (§4, *added 2026-11-27 after the review*). Errors are
   `TimingError` instances with one of the codes above. They mark programming errors: by 1.2 the
   schema validates loaded files, and from 1.3 commands keep the model valid.
 
@@ -181,7 +183,12 @@ outside the skeleton); 1.1 accepts any finite positive speed.
   2. 30000/1001: frame 29 999 is 1 000 966 633 and frame 30 000 is 1 001 000 000.
   3. 24000/1001 frame 1 is 41 708; 60000/1001 frame 1 is 16 683; 25/1 frame 7 is 280 000.
   4. Tie, half-up (R1): 128/1 frame 1 is 7 813 (half-even would give 7 812).
-  5. Exact beyond 2^53 (R1): 30000/1001 frame 9 000 000 001 is 300 300 000 033 367.
+  5. Exact beyond 2^53 (R1): 30000/1001 frame 40 883 594 174 is 1 364 149 258 939 133.
+     *Corrected 2026-11-27 after the review:* the plan first named frame 9 000 000 001
+     (300 300 000 033 367). Its product exceeds 2^53, but the double formula
+     `Math.round(n × 1 000 000 × den / num)` also gives 300 300 000 033 367, so the test passed
+     with doubles and did not pin exactness. For frame 40 883 594 174 the double formula gives
+     1 364 149 258 939 134. The frame 9 000 000 001 test is kept as a second value.
   6. Frames 0 to 10 000 at 30000/1001 are strictly increasing.
   7. A result above `Number.MAX_SAFE_INTEGER` is `unsafe-integer`.
   8. A negative or fractional frame, and `num` or `den` of 0, negative, or fractional, are rejected
@@ -231,6 +238,15 @@ outside the skeleton); 1.1 accepts any finite positive speed.
   (`-0` accepted, `NaN`, `Infinity`, fractions, and unsafe integers rejected with their codes).
 - `index.test.ts`: the entry point exposes `frameTime`, `effectiveDuration`, `toSourceTime`,
   `sequenceTiming`, `minimumClipDuration`, and `minimumDurationViolations`.
+- *Added 2026-11-27 after the review* (the Reviewer's findings are in *Check of the exit criteria*
+  below): `-0` inputs that would return `-0` without the normalisation they test (an `out` of
+  `-0` in `effectiveDuration`, an `in` and `t` of `-0` in `toSourceTime`, a clip of `-0` in
+  `minimumDurationViolations`), and `-0` in `frameTime` and `sequenceTiming`; the validation
+  order of R6 (`-(2^53)`, `-Infinity`, `-1.5`); `frameTime` at exactly
+  `Number.MAX_SAFE_INTEGER` and one above it, and the last safe frame of 1/1; a transition equal
+  to its own clip; sequence test 13 split into a test that `minimumDurationViolations` reports
+  and one that `sequenceTiming` throws; and the loop tests (frame-rate 6, source-time 9 and 13)
+  listing every failing value.
 
 **What stage 1.2 maps onto it** (so 1.1 does not decide the model):
 
@@ -265,6 +281,70 @@ disk, marks it Complete, records the first real unit tests in the test instructi
 says only placeholder tests exist; naming and layout conventions are added by the change that
 writes the first real test), updates AGENTS.md *Current phase*, and notes the gate in repository
 memory.
+
+#### Check of the exit criteria (2026-11-27)
+
+Read on disk by the Planner in the working tree on top of `84e88ce` (the stage's code, which the
+Orchestrator commits next); the Planner ran no build or package script. One arithmetic check was
+run with Node outside any script (below).
+
+- **Review, before the fixes, independent of the Coder.** The Reviewer checked R1 to R5 against
+  `BigInt` references outside the repository (R1 over 302 000 cases, no mismatch; R2 to R5
+  verified) and ran the 114 timing tests in a temporary copy. It accepted the Coder's first gate
+  report and found: R1's exactness was not pinned (the frame 9 000 000 001 test passes with
+  doubles); a `-0` leaked through `MinimumDurationViolation.effectiveDuration` (R6); some `-0`
+  tests could not fail; the order of the validation checks for a negative unsafe value was
+  undecided; some boundaries were untested; one test asserted two behaviours; the loop tests did
+  not say which value failed; and one comment restated the code.
+- **Fixes, by the Coder; not re-reviewed or re-run by anyone else.** Frame 40 883 594 174 added
+  (test 5 above), shown by the Coder to fail when `frameTime` uses doubles; `+ 0` in
+  `minimumDurationViolations`, with a test the Coder showed to fail without it; the validation
+  order pinned as it was (§4); the boundary, split, and loop changes listed under *Unit tests*;
+  the comment removed.
+- **Criterion 1, met on disk.** `effectiveDuration` and `toSourceTime` are defined once, in
+  `timing/source-time.ts`, re-exported by `timing/index.ts`, and `src/index.ts` adds
+  `export * from './timing/index'`. `source-time.ts` is the only file in `core` source that
+  multiplies or divides by `speed` (searched: elsewhere `speed` appears only in the error code
+  `invalid-speed` and in tests). `toSourceTime` takes its duration from `effectiveDuration`.
+- **Criterion 2, met on disk.** 30000/1001 frame times (frame-rate tests 1, 2, 5, 6), rounding at
+  speed 1.5, 2, and 0.5 (source-time 2 to 4, 10, 11), the first clip's transition not shifting
+  timing (sequence 3), and a transition overlapping the outgoing clip (sequence 4).
+- **Criterion 3, met on disk.** R1: the 128/1 tie (7 813), frame 40 883 594 174, the safe-range
+  boundaries, the frame and frame-rate codes. R2: the 5-at-speed-2 tie (3), speed extremes, an
+  infinite quotient as `unsafe-integer`, the range and speed codes, 0 as a valid result. R3: the
+  speed-0.5 tie (103), the clamp to `out − 1`, every microsecond of six speeds inside `[in, out)`,
+  `outside-clip` at both ends and on a zero-length clip. R4: starts and movie duration, equal and
+  one-longer transitions against the preceding and the own clip, the first clip included, the
+  `Number.MAX_SAFE_INTEGER` sum. R5: the 2 600 000 example, the margin, the minimum exactly and one
+  below, both neighbouring transitions, index order, a violation as data where `sequenceTiming`
+  throws. R6: `-0` accepted (`micros.test.ts`), `-0` never returned by `frameTime`,
+  `effectiveDuration`, `toSourceTime`, `sequenceTiming`, or `minimumDurationViolations`, the codes
+  of each kind of bad value, the validation order, and `TimingError` as a `RangeError` named
+  `TimingError` (`micros.test.ts`; the error assertions in the other three files match `name` and
+  `code`). Checked by reading: the `-0`
+  tests of `effectiveDuration`, `toSourceTime`, and `minimumDurationViolations` fail if the
+  `+ 0` they protect is removed; those of `frameTime` and `sequenceTiming` cannot fail against the
+  current code (`BigInt` has no `-0`, and clip starts are built from a literal 0), so they guard a
+  rewrite rather than today's code. Checked by arithmetic (Node, `BigInt` against the double
+  formula): frame 40 883 594 174 at 30000/1001 is 1 364 149 258 939 133 exactly and
+  1 364 149 258 939 134 in doubles; frame 9 000 000 001 is 300 300 000 033 367 both ways; frame
+  2^52 at 1 000 000/2 is 2^53, one above `Number.MAX_SAFE_INTEGER`.
+- **Criterion 4, met on disk.** `git status` shows `packages/core/src/index.ts` and
+  `index.test.ts` modified and ten new files under `packages/core/src/timing/`, exactly the
+  *Files* table; no `package.json`, tsconfig, `eslint.config.js`, `vitest.config.ts`, or lockfile
+  change. `core` source imports only relative paths inside `src/`, tests also `vitest`, and no
+  file uses `crypto`, `structuredClone`, or `TextEncoder` (searched; `document` appears only in
+  the existing test that asserts it is absent). `MINIMUM_CLIP_MARGIN` is 100 000 in one place.
+- **Criterion 5, the Coder's report only.** Run once by the Coder after the fixes, from the
+  repository root, all exit 0: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`
+  (16 files, 2281 tests, 128 of them in `core`), `pnpm test:golden`, and `pnpm build`. Counted on
+  disk, matching: 16 test files; 125 timing tests (24 in `frame-rate.test.ts`, 21 in
+  `micros.test.ts`, 41 in `source-time.test.ts`, 39 in `sequence.test.ts`) plus 3 in
+  `index.test.ts` make 128; 2281 = 2155 after Phase 0 Q0.15 + 126 new.
+- **Verdict.** Every criterion holds on what can be read; the stage is Complete. Criterion 5 asks
+  for the Coder's run by its own wording, and the plan gave the whole gate to the Coder. What no
+  one but the Coder has observed is that the fixed tests pass. The next gate run over `core`
+  re-runs all 128; if a timing test fails there, this stage reopens.
 
 ### 1.2 Project model, schema, and serialization
 
@@ -365,6 +445,16 @@ plan, or a file format, so the user may revisit any of them without a migration:
 - **The margin is one constant, `MINIMUM_CLIP_MARGIN`, 100 000 µs.** Why: it is provisional, and
   confirming it is an open product decision (specification §9, *Fit to Music*).
 
+Taken by the Planner after the review of stage 1.1 (2026-11-27):
+
+- **A `Micros` value is checked for being an integer, then for the safe range, then for its
+  sign** (R6). So `-(2^53)` is `unsafe-integer`, and `-1.5` and `-Infinity` are `not-integer`.
+  The Reviewer found the order undecided; it is pinned as the code already had it. Why: each check
+  then needs only the one before it (`Number.isInteger`, then `Number.isSafeInteger`, then the
+  sign), and the order changes only which code a programming error reports, never whether it is
+  reported, so the cheapest consistent order wins. A test pins it so that it does not change
+  silently.
+
 ## 5. Open questions
 
 | # | Question | Recommendation | Blocks |
@@ -374,7 +464,7 @@ plan, or a file format, so the user may revisit any of them without a migration:
 | Q1.3 | Does the skeleton include embedded video audio, at speed 1 only? | Yes. It is cheap once the mixer exists, and it exercises the transition crossfade and A/V sync early. | 1.4 |
 | Q1.4 | Approve Zod (MIT)? | Yes. | 1.2 |
 | Q1.5 | How does `core` create IDs without a platform API? | Inject an ID generator. Apps pass `crypto.randomUUID`; tests pass a deterministic one. | 1.3 |
-| Q1.6 | When is the CI workflow accepted in Phase 0 Q0.4 added, and on which runner? Q0.4 says "once Phase 1 has real tests"; stage 1.1 writes the first ones. | Right after stage 1.1 lands, as a separate small Coder change: a GitHub Actions workflow on `ubuntu-latest` running `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test`. It would be the first POSIX run, so the lint-rules case that expects a different rule on POSIX (Phase 0 stage 0.3 *Known limits*) may need a fix in that change. It takes effect only when the branch is pushed. | — |
+| Q1.6 | When is the CI workflow accepted in Phase 0 Q0.4 added, and on which runner? Q0.4 says "once Phase 1 has real tests"; stage 1.1 writes the first ones. | Right after stage 1.1 lands, as a separate small Coder change: a GitHub Actions workflow on `ubuntu-latest` running `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test`. It would be the first POSIX run, so the lint-rules case that expects a different rule on POSIX (Phase 0 stage 0.3 *Known limits*) may need a fix in that change. It takes effect only when the branch is pushed. | The CI workflow (no stage) |
 
 ## 6. Stage log
 
@@ -383,15 +473,21 @@ plan, or a file format, so the user may revisit any of them without a migration:
 | 2026-11-24 | Document created. |
 | 2026-11-27 | Phase 0 Complete. The constraints it settled for `core` recorded in §4. |
 | 2026-11-27 | **Phase 1 started; stage 1.1 In progress.** Checked against §5, architecture §5.1, §5.2, §7, and ADR-0003: Q1.1 to Q1.5 block 1.2 to 1.4, not 1.1, so 1.1 starts before they are answered (the handoff had said to answer them first, which the roadmap rule does not require). File-level plan, rounding rules R1 to R6, and test list in stage 1.1; three exit criteria added; the Planner's decisions in §4. Q1.6 opened on CI. The glossary gains *Movie duration* and *Minimum clip duration*. No ADR; architecture §7 gains one clause, the limit of the mapping to `out − 1`. |
+| 2026-11-27 | **Stage 1.1 Complete.** Implemented by the Coder in `packages/core/src/timing/`; reviewed by the Reviewer, who verified R1 to R5 with `BigInt` references and found eight issues, all fixed by the Coder. Every exit criterion checked on disk by the Planner; the gate after the fixes (all six commands exit 0; 16 files, 2281 tests, 128 in `core`) is the Coder's report, with counts matching on disk. Plan corrected: frame-rate test 5 uses frame 40 883 594 174, because frame 9 000 000 001 does not tell exact from double arithmetic. The validation order of R6 recorded as a decision (§4). The test instructions record the unit test style these tests established. Stage 1.2 is next, blocked by Q1.1, Q1.2, and Q1.4. |
 
 ## 7. Handoff
 
-- **Read first:** architecture §4–§7, ADR-0002, ADR-0003, ADR-0004, the test instructions, §4 of
-  this document, and stage 1.1 *Plan*.
-- **Do next:** the Coder implements stage 1.1 from its plan, in `packages/core/src/` only, after
-  Phase 0 Q0.15's change in `tools/lint/` has landed (or with its gate run after that one), and
-  runs the gate once at the end. Then the Reviewer checks it (stage 1.1 *Gate and review*), and the
-  Planner checks the exit criteria on disk and closes the stage.
-- **For the user, in one go:** Q1.1 to Q1.5 (§5). Q1.1, Q1.2, and Q1.4 block stage 1.2, Q1.5
-  blocks 1.3, and Q1.3 blocks 1.4; Q1.6 blocks nothing. Approving Zod (Q1.4) and the first
-  schema (Q1.1) are approvals AGENTS.md requires. None blocks stage 1.1.
+- **Read first:** architecture §4–§7, ADR-0002, ADR-0003, ADR-0004, the test instructions
+  (*Unit test style*), §4 and §5 of this document, and stage 1.1 *What stage 1.2 maps onto it*.
+- **Done:** stage 1.1 is Complete (2026-11-27). The timing API is in
+  `packages/core/src/timing/` and exported from `@moviemaker/core`.
+- **First, for the Orchestrator:** the stage's code is committed together with these documents.
+  The fixed timing tests have been run only by the Coder. Whoever runs the next gate (the Q1.6
+  change or stage 1.2) reports `pnpm test` with 128 tests in `core`; a failing timing test reopens
+  stage 1.1.
+- **Do next:** the Planner writes the file-level plan of stage 1.2 once the user has answered
+  Q1.1, Q1.2, and Q1.4. If the user accepts Q1.6, its CI workflow is a separate small Coder change
+  that can go first.
+- **For the user, in one go:** Q1.1 to Q1.6 (§5). Q1.1, Q1.2, and Q1.4 block stage 1.2, Q1.5
+  blocks 1.3, Q1.3 blocks 1.4, and Q1.6 blocks only the CI workflow. Approving Zod (Q1.4) and the
+  first schema (Q1.1) are approvals AGENTS.md requires.

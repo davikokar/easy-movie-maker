@@ -1,11 +1,13 @@
 # Phase 0 — Workspace Scaffold
 
+Archived — 2026-11-27
+
 **Status:** Complete (2026-11-27) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
-Still maintained, not archived: on 2026-11-27 the user resolved Q0.14 and Q0.16, approved the
-agent-file correction in Appendix A (applied the same day), and accepted Q0.15, whose
-implementation is under way. This document is archived once that implementation has landed and
-been checked (§7).
+No longer maintained. Archived once Q0.15's test had landed (`04c92c8`) and been read on disk by
+the Planner: every question in §5 is resolved, and what the checks do not cover is recorded as
+accepted known limits in stage 0.3 and architecture §4. Later work on the workspace configuration
+is planned in the phase that needs it.
 
 ## 1. Goal and scope
 
@@ -23,7 +25,7 @@ folders from architecture §4, enforced dependency rules, and the gate commands.
 |---|---|---|
 | 0.1 | Root workspace and toolchain | Complete (2026-11-27) — dependencies approved 2026-11-26 (Q0.7 a); the Reviewer's check from a real clone of `29483d4` passed (Q0.7 b) |
 | 0.2 | Package and app skeletons | Complete |
-| 0.3 | Dependency rules enforced | Complete (2026-11-26) — closing rule met, reproduced independently by the Reviewer. Round 3 closed S1 and S2 (Q0.12); the Reviewer's round 3 review kept the stage Complete, and its letter-case gap in the S2 test (S-1) is fixed. Q0.13 accepted 2026-11-26, implemented and committed (`dc5170a`), and confirmed independently by the Reviewer on 2026-11-27: the indirect routes around entry isolation are closed. S3, S4 for apps, redirection of an entry point through configuration (Q0.15), and the other known limits remain. The part of the Q0.13 change that goes beyond the recommendation was confirmed by the user on 2026-11-27 (Q0.14). Q0.15 accepted 2026-11-27; its test is being implemented and has not landed |
+| 0.3 | Dependency rules enforced | Complete (2026-11-26) — closing rule met, reproduced independently by the Reviewer. Round 3 closed S1 and S2 (Q0.12); the Reviewer's round 3 review kept the stage Complete, and its letter-case gap in the S2 test (S-1) is fixed. Q0.13 accepted 2026-11-26, implemented and committed (`dc5170a`), and confirmed independently by the Reviewer on 2026-11-27: the indirect routes around entry isolation are closed. S3, S4 for apps, redirection of an entry point through configuration other than `exports` and `paths` or `baseUrl` (Q0.15), and the other known limits remain, accepted. The part of the Q0.13 change that goes beyond the recommendation was confirmed by the user on 2026-11-27 (Q0.14). Q0.15 accepted 2026-11-27 and landed in `04c92c8` the same day: redirecting an entry point through `exports` or a tsconfig `paths` or `baseUrl` now fails `pnpm test`; what that test does not cover is an accepted known limit |
 | 0.4 | Gate commands and documentation | Complete; all six gate commands confirmed independently by the Reviewer in a real clone of `29483d4` on 2026-11-27, which covers the S-1 fix and Q0.13. The agent-file correction in Appendix A was approved by the user and applied on 2026-11-27 |
 
 ## 3. Stages
@@ -399,15 +401,44 @@ folders from architecture §4, enforced dependency rules, and the gate commands.
     stage 0.1 can close. The round 3 hand checks recommended in the handoff (the two
     `entryIsolation` rows, `@moviemaker/fonts` in `media`, a nested `eslint.config.js` in two
     letter cases) were not reported; they were recommended, not exit criteria.
+- **Q0.15, landed 2026-11-27** (committed in `04c92c8`, which changes only
+  `tools/lint/workspace-configuration.test.ts`, new, and `eslint.config.js`, which gains one
+  `export` of its tables by name and a comment saying ESLint uses only the default export). Read on
+  disk by the Planner, who ran no build or package script:
+  - The test imports `entryPoints`, `allowedImports`, `entryIsolation`, `packageTestImports`, and
+    `apps` from the real `eslint.config.js`, and fails when: a package's `exports` differ from its
+    `entryPoints` row in either direction, where the root must map to `./src/index.ts` and
+    `@moviemaker/<p>/<x>` to `./src/<x>/index.ts` as a plain string (a conditional target
+    fails), or its `name` is not `@moviemaker/<p>`; a folder under `packages/` or `apps/` is
+    missing from `entryPoints`, `allowedImports`, or `apps`, or a table lists a folder that does
+    not exist; a package with more than one entry point has no `entryIsolation` row; a package
+    declares a workspace dependency its allowlist does not name or omits one it names, or declares
+    a third-party package other than `vitest` (which the root may declare instead); an app
+    declares a third-party package its allowlists do not name, or lacks one they name that the
+    root does not declare (an app may declare any workspace package and need not); or a
+    `tsconfig*.json` or `jsconfig*.json`, in any letter case, at the root or under `packages/`,
+    `apps/`, or `tools/`, sets `compilerOptions.paths` or `baseUrl`. It reads tsconfigs with
+    TypeScript's own parser, so comments and trailing commas are understood.
+  - Counted on disk: 26 tests, 5 on the repository and 21 on temporary folder trees (one valid
+    tree, and one or more cases per kind of failure, six of them for `paths` and `baseUrl`).
+  - It goes beyond the recommendation, which asked only for `exports` and `paths`: the
+    registration, `entryIsolation`-row, dependency, `baseUrl`, `jsconfig`, and `tools/` checks
+    were added while building. None changes which package may import which; they keep files that
+    are maintained by hand in step (§4, *Taken while implementing Q0.15*).
+  - **The Coder's report only:** six temporary breakages each made the test fail, and the full
+    gate from the repository root exited 0 for every command (`pnpm test` with 12 files and 2155
+    tests). On disk: 12 test files at that commit, and 2155 = 2129 + 26, matching. No one but the
+    Coder has run it. Stage 0.3 stays Complete; its criteria did not depend on Q0.15.
 - **Known limits**, recorded in architecture §4. S1 to S4 are the Reviewer's labels from the
-  independent run. S1 and S2 were closed in round 3 (Q0.12); the others are accepted for now.
+  independent run. S1 and S2 were closed in round 3 (Q0.12); the others are accepted.
   - **S1. Entry points were not kept apart inside a package.** *Closed in round 3* by
     `moviemaker/entry-isolation` (above). Before it, `export * from './browser/index'` in the
     `platform` root or `export * from '../index'` in `engine`'s `src/catalog/index.ts` passed lint,
     and the suite accepted both. *The indirect routes are closed by Q0.13* (above): a file under
     `src/` reaches by path only its own `src/`, where the rows cover every protected file, and
     the dependency rules have no cycle, so no other package leads back. **What remains:** the
-    forms of S3, redirection of an entry point through configuration (below), and the
+    forms of S3, redirection of an entry point through configuration other than `exports` and
+    `paths` or `baseUrl` (below; those two closed by Q0.15), and the
     symbolic-link handling of the new check, which has no durable test.
     **What remained after round 3** (Q0.13, now closed): the rule checks each import on its own,
     does not follow chains, and checks only files under the protected folder. A file outside
@@ -452,13 +483,24 @@ folders from architecture §4, enforced dependency rules, and the gate commands.
     stays inside the app. None exists (searched, `packages/` and `apps/playground/`).
   - A package or app not registered in `eslint.config.js` gets no check at all, and a package
     with a second entry point gets no entry isolation without an `entryIsolation` row (§4
-    *Registering*).
-  - **An entry point can be redirected through configuration** (found 2026-11-27; Q0.15). The
-    `entryPoints` table in `eslint.config.js` is written by hand, and nothing compares it with
-    each package's `exports`. Pointing `@moviemaker/platform` at `./src/browser/index.ts` in
-    `platform`'s `package.json`, or a tsconfig `paths` alias in `engine` from
-    `@moviemaker/platform` to the browser implementation, passes `pnpm lint` and `tsc -b`
-    (reproduced by the Reviewer in a scratch clone). Nothing forbids `paths` in a tsconfig.
+    *Registering*). *Narrowed by Q0.15:* `workspace-configuration.test.ts` fails when a folder
+    under `packages/` or `apps/` is missing from the tables, or a package with several entry
+    points has no `entryIsolation` row. Still unchecked: the `packages` and `apps` lists in
+    `vitest.config.ts`, the references in the root `tsconfig.json`, and the hand-written table
+    and `packageNames` in `tools/lint/package-boundary.test.ts`.
+  - **An entry point can be redirected through configuration** (found 2026-11-27; Q0.15).
+    *Closed by Q0.15 (`04c92c8`) for the two routes the Reviewer reproduced:* a package's
+    `exports` must equal its `entryPoints` row, and no tsconfig or jsconfig at the root or under
+    `packages/`, `apps/`, or `tools/` may set `paths` or `baseUrl`. **What remains, accepted:**
+    the other `package.json` fields that can redirect an import (`main`, `module`, `types`,
+    `typesVersions`, `imports`, `browser`) and tsconfig options (`rootDirs`, `moduleSuffixes`,
+    `customConditions`) are not read; a tsconfig is read as written, so an option inherited
+    through `extends` from a file outside the searched folders, or from a package, is not seen;
+    `workspace:*` version strings are not checked; and an allowlisted third-party name is checked
+    against the declared dependency names, not the lockfile. Each of these is a configuration
+    edit visible in review, and none is in use (searched: no package or app `package.json` sets one of
+    those fields, no tsconfig sets one of those options, and every tsconfig that extends one
+    extends the root `tsconfig.base.json`).
   - Globals are not imports: test tsconfigs set `types: ["node"]`, so `process` and `Buffer`
     type-check in every test file, `core`'s included; only imports are checked there.
   - The symbolic-link checks of both rules have no durable test. Manual runs: the Coder's
@@ -615,7 +657,9 @@ Taken while implementing, 2026-11-26:
   `tools/lint/package-boundary.test.ts` so that its edges are tested. Since Q0.13 the `src/`
   confinement and the check of files outside `src/` are generated for every package listed in
   `allowedImports`, with no further edit; a new package also belongs in `packageNames` in the same
-  test file, so that the Q0.13 groups cover it.
+  test file, so that the Q0.13 groups cover it. Since Q0.15, `workspace-configuration.test.ts`
+  fails when a package or app folder is missing from the `eslint.config.js` tables or a package
+  with several entry points lacks its `entryIsolation` row; the other places are still unchecked.
 - **Tests:** one root `vitest.config.ts` with a project per package and app, all in the Node
   environment, collecting `src/**/*.test.ts` and `src/**/*.test.tsx`; the tsconfigs include and
   exclude both. No tsconfig sets the `jsx` option, so a test containing JSX does not compile yet.
@@ -683,13 +727,26 @@ written):
   part of the Q0.13 change stays: such a file may not import its package's `src/` by a relative or
   absolute path. Why: it keeps route 4 failing on its own, and it is what made lint fail when
   `src` was renamed `SRC` in a scratch clone. No such file exists yet.
-- **A test checks that configuration cannot redirect an entry point** (Q0.15). Accepted; the Coder
-  is implementing it in `tools/lint/`. Until it has landed and been checked, the known limit in
-  stage 0.3 and architecture §4 stands.
+- **A test checks that configuration cannot redirect an entry point** (Q0.15). Accepted, and
+  landed in `04c92c8` on 2026-11-27 (stage 0.3 *Q0.15, landed*). The known limit in stage 0.3 and
+  architecture §4 narrows to what the test does not read.
 - **Dates in the records are not rewritten** (Q0.16). Entries keep the dates they carry; new
   entries use 2026-11-27, the date of the commit timestamps.
 - **The agent-file correction in Appendix A is approved** and was applied on 2026-11-27, with the
   Orchestrator's hotspots list extended to the files that exist now (Appendix A).
+
+Taken while implementing Q0.15 (the Coder, 2026-11-27; recorded by the Planner):
+
+- **The test also checks registration and declared dependencies**, beyond the `exports` and
+  `paths` the recommendation named: every folder under `packages/` and `apps/` is in the tables,
+  a package with several entry points has an `entryIsolation` row, each `package.json` declares
+  exactly the workspace packages its allowlist names (an app may declare any), a package declares
+  no third-party package but `vitest`, and `baseUrl`, `jsconfig*.json`, and `tools/` are covered
+  too. Why: each closes a silent gap of the same kind, a hand-kept table drifting from the file
+  that decides what an import resolves to, and none changes which package may import which, so
+  no dependency rule is decided here. Consequence: a type-only package a package needs, such as
+  an `@types/…` package, is declared at the root, as `@types/node` is. Reversing any part is
+  deleting its check.
 
 **ADRs.** None of the decisions in this section needed an ADR:
 
@@ -722,7 +779,7 @@ written):
 | Q0.12 | Close S1 and S2 (stage 0.3 *Known limits*) now with cheap checks, or accept them as known limits until code lands behind a second entry point? S1: inside a package nothing stops one entry point from re-exporting another, so `engine`, `audio`, and `media` could reach the browser implementation through `@moviemaker/platform`, and `ui-kit` the renderer through `@moviemaker/engine/catalog`. S2: an `eslint.config.*` inside a package or folder replaces the root configuration there and switches the rule off silently. The gap first matters in Phase 2 stage 2.3 (real code in the catalog) and Phase 3 stage 3.1 (the browser implementation), and again when a later phase adds an entry point or an app with its own tooling (Phase 6, Phase 9). The Reviewer's view: S1 is the most likely mistake in practice, and it blocks stage 0.3 criterion 2 only if that criterion is read to cover indirect imports. | **Resolved 2026-11-26** with the recommendation: both closed with code now, not accepted as limits; criterion 2 stays read as direct imports. Implemented in round 3 (stage 0.3); a remaining indirect route is Q0.13, resolved and implemented since. The recommendation as written: close both now, as one small Coder change before Phase 2 stage 2.3 and Phase 3 stage 3.1, with rejecting and accepting cases in the `lint-rules` suite. S1: the entry point that more packages may import must not reach the other one, by name or by relative path. Files of the `platform` root may not import `src/browser/` or `@moviemaker/platform/browser`; files under `engine`'s `src/catalog/` may not import the rest of `engine` or `@moviemaker/engine`. The other direction stays allowed: the browser implementation implements the interfaces, and the renderer reads the catalog. S2: a test in the suite that fails if any `eslint.config.*` other than the root one exists under `packages/`, `apps/`, or `tools/`. (Passing `--config` in `pnpm lint` would make nested files inert for the gate, but not in the editor or the suite.) Keep criterion 2 read as direct imports, so stage 0.3 stays Complete. Accepting the limits instead is defensible while both entry points are placeholders, but then Phase 2 stage 2.3 and Phase 3 stage 3.1 should gain an exit criterion that their entry points stay separate. | Phase 2 stage 2.3, Phase 3 stage 3.1 |
 | Q0.13 | Close the indirect routes around entry isolation (stage 0.3, S1 *What remains*)? `moviemaker/entry-isolation` checks each import on its own, and only in files under the protected folder. A file outside `src/` (under `tests/` or at the package root) is neither protected nor part of the other entry point, a protected file may import it by relative path, and it can reach the other entry point in two ways. *By name:* the allowlist lets it import its own package's entry points, so with `export * from '../tests/x'` in `packages/platform/src/index.ts` and `export * from '@moviemaker/platform/browser'` in `packages/platform/tests/x.ts`, `eslint` and `tsc` both exit 0 and a symbol of the browser implementation typechecks through the `platform` root; the catalog route (`../../tests/x`, then `@moviemaker/engine`) passes too. [On the committed state `tsc -b` rejects this route when `tests/x` is a `.ts` file (TS6307); lint is the guard (stage 0.3 *Independent check of Q0.13*, 2026-11-27).] *By relative path:* `packages/platform/x.ts` importing `./src/browser/index`, and `packages/engine/tests/x.ts` importing `../src/index`, are accepted. The catalog importing `'../../x'` (which resolves to `packages/engine/x`, outside `src/`) is accepted as well. The same relative path out of `src/` lets package source import an unlinted JavaScript file (S4). Found by the Planner reading `eslint.config.js` in round 3; both routes reproduced by the Reviewer in a scratch copy of the repository in the round 3 review (S-6), the relative-path cases with ESLint on standard input. | **Resolved 2026-11-26** with the recommendation, and implemented (stage 0.3, *Q0.13, implemented*): package files under `src/`, tests included, import by a relative or absolute path only inside their own `src/`, with rejecting and accepting cases in the `lint-rules` suite. The implementation also rejects a path into a package's own `src/` from any of its files outside `src/`, which the recommendation allowed; Q0.14 asks the user to confirm that part (confirmed 2026-11-27). The recommendation as written, corrected where it is no longer true: close it with one small Coder change before Phase 2 stage 2.3 and Phase 3 stage 3.1, when real code first lands behind the second entry points: in package files under `src/`, tests included, a relative or absolute path must stay inside the package's `src/`. That removes both routes for both `entryIsolation` rows and for any later one, because each needs a file under `src/` to import a file outside it, and S4's `../leak.js`. [As written it went on: "files under `tests/` may still import `../src/…`". As built they may not (Q0.14).] Add rejecting and accepting cases to the `lint-rules` suite. Nothing under `src/` imports outside it today (searched). Accepting it as a known limit is defensible, because the route needs a deliberate file outside `src/` that a review would see; then Phase 2 stage 2.3 and Phase 3 stage 3.1 should gain an exit criterion that no file under `src/` imports outside it. | — |
 | Q0.14 | The Q0.13 change goes one step beyond the accepted recommendation. Besides keeping paths in package files under `src/` inside `src/`, it makes every file of a package outside `src/` (under `tests/`, at the package root, or in another folder) fail `pnpm lint` when it imports its own package's `src/` by a relative or absolute path; such a file must import the package by name. The recommendation said files under `tests/` may still import `../src/…`. Keep the stricter rule? It was chosen while building, not by the user, so it is interim (stage 0.3). | **Resolved 2026-11-27** with the recommendation: the stricter rule stays, and it is no longer interim (§4). The recommendation as written: keep it. No such file exists, and package tests are colocated under `src/` (test instructions), so it first matters if a package gains a `tests/` folder or a root-level script, which no phase plans. A file there then uses only the package's entry points, as an app does, and route 4 fails on its own rather than only as part of a chain. The alternative is to remove that block from `eslint.config.js` and its group from the suite; entry isolation still holds then, because nothing under `src/` can import such a file. Either way, the change that adds the first package `tests/` folder also adds a tsconfig and a Vitest include for it and checks that the self-import by name typechecks (stage 0.3 *Known limits*). Supporting evidence (2026-11-27, stage 0.3 *Independent check of Q0.13*): the `src/` confinement and the `entryIsolation` rows match a folder named exactly `src`, with case-sensitive folder patterns, while paths are compared case-insensitively on Windows. With `packages/platform/src` renamed to `SRC` in a scratch clone, lint still failed only because the stricter rule rejected the existing `index.test.ts` importing `./index`. Without it, that rename would pass lint. The recommendation stands; the decision is the user's. | — |
-| Q0.15 | Should a test check that configuration cannot redirect an entry point? Found by the Reviewer on 2026-11-27 (stage 0.3 *Known limits*). The `entryPoints` table in `eslint.config.js` is written by hand, and nothing compares it with each package's `exports`. Pointing `exports['.']` in `packages/platform/package.json` at `./src/browser/index.ts`, or adding a `paths` alias in `engine`'s tsconfig from `@moviemaker/platform` to the browser implementation, passed `pnpm lint` and `tsc -b` in a scratch clone, so `engine`, `audio`, and `media` would get a platform implementation through the `platform` root without any rule seeing it. Nothing forbids `paths` in a tsconfig. | **Accepted 2026-11-27** with the recommendation. The Coder is implementing it in `tools/lint/`; it has not landed or been checked, so the known limit stands until then. The recommendation as written: yes, one small Coder change in `tools/lint/`: a test that reads each package's `package.json` and fails unless its `exports` keys and targets match the `entryPoints` table and the entry-point folders of the `entryIsolation` rows, and fails if any package or app tsconfig sets `paths`. Cheap, and it turns a silent redirection into a failing `pnpm test`. Land it before Phase 2 stage 2.3 and Phase 3 stage 3.1, when real code first lands behind the second entry points. It does not need to land before Phase 1: `core` has one entry point, and Phase 1 changes no `exports` and no tsconfig `paths`. The alternative is to accept it as a known limit, since such a change is visible in review; then stages 2.3 and 3.1 gain an exit criterion that `engine`'s and `platform`'s `exports` and tsconfigs match the `entryPoints` table and set no `paths`. A test against the exports is not an architectural decision and needs no ADR. | Phase 2 stage 2.3, Phase 3 stage 3.1 (the implementation landing; not Phase 1) |
+| Q0.15 | Should a test check that configuration cannot redirect an entry point? Found by the Reviewer on 2026-11-27 (stage 0.3 *Known limits*). The `entryPoints` table in `eslint.config.js` is written by hand, and nothing compares it with each package's `exports`. Pointing `exports['.']` in `packages/platform/package.json` at `./src/browser/index.ts`, or adding a `paths` alias in `engine`'s tsconfig from `@moviemaker/platform` to the browser implementation, passed `pnpm lint` and `tsc -b` in a scratch clone, so `engine`, `audio`, and `media` would get a platform implementation through the `platform` root without any rule seeing it. Nothing forbids `paths` in a tsconfig. | **Resolved 2026-11-27**: accepted with the recommendation and landed in `04c92c8` the same day, wider than recommended (stage 0.3 *Q0.15, landed*; §4). Redirecting an entry point through `exports`, or a tsconfig `paths` or `baseUrl`, now fails `pnpm test`; the routes it does not read are accepted known limits (stage 0.3). The recommendation as written: yes, one small Coder change in `tools/lint/`: a test that reads each package's `package.json` and fails unless its `exports` keys and targets match the `entryPoints` table and the entry-point folders of the `entryIsolation` rows, and fails if any package or app tsconfig sets `paths`. Cheap, and it turns a silent redirection into a failing `pnpm test`. Land it before Phase 2 stage 2.3 and Phase 3 stage 3.1, when real code first lands behind the second entry points. It does not need to land before Phase 1: `core` has one entry point, and Phase 1 changes no `exports` and no tsconfig `paths`. The alternative is to accept it as a known limit, since such a change is visible in review; then stages 2.3 and 3.1 gain an exit criterion that `engine`'s and `platform`'s `exports` and tsconfigs match the `entryPoints` table and set no `paths`. A test against the exports is not an architectural decision and needs no ADR. | — |
 | Q0.16 | Which date do the records use? The machine clock and the commit timestamps read 2026-11-27 (`dc5170a` and `29483d4` at about 05:20 +01:00, Friday 27 November 2026), while the session context of some agents said 2026-11-26. The documents carry both: entries dated 2026-11-27 (in this document stage 0.1 *Update 2026-11-27*, the Q0.13 record in stage 0.3, and the §6 entry for Q0.13; Phase 2 and Phase 3 stage logs; the roadmap stage log), and work dated 2026-11-26 that may have happened after midnight, such as the acceptance of Q0.13. Should earlier entries be rewritten? | **Resolved 2026-11-27** with the recommendation: no date is rewritten, and new entries use 2026-11-27. The recommendation as written: keep the commit-stamped date 2026-11-27 for entries made after the first commit on the 27th, and leave earlier entries as dated; rewriting dates in records would change history without changing any decision. New entries since use 2026-11-27, matching the commit timestamps. | — |
 
 ## 6. Stage log
@@ -741,28 +798,16 @@ written):
 | 2026-11-27 | Q0.13 resolved (accepted 2026-11-26 with the recommendation) and implemented by the Coder, uncommitted: files under a package's `src/` import by path only inside `src/`, and files outside `src/` import their package by name; the four routes of the suite fail lint. 1047 new `lint-rules` cases (counted); the Coder's gate passes (11 files, 2129 tests) and the committed configuration fails 1014 of the cases (reported), neither confirmed independently. Q0.14 opened: the outside-`src/` part goes beyond the recommendation and is interim. The scaffold is committed (`cf8b8e8`); the clean-clone check runs on the commit that contains the Q0.13 change. Stages 0.3 and 0.4 stay Complete; stage 0.1 and Phase 0 stay In progress. |
 | 2026-11-27 | The Q0.13 change committed (`dc5170a`, documents `29483d4`). Clean-clone check (Q0.7 b) by the Reviewer in a real clone of `29483d4`: `pnpm install` and all six gate commands exit 0 (11 files, 2129 tests), the clone clean afterwards, the same 110 files tracked. Q0.13 confirmed independently (routes 1 to 4 rejected by lint by hand; 1014 cases fail under the previous configuration). **Stage 0.1 Complete; every stage is Complete, so Phase 0 is Complete.** Corrected: `.gitattributes` does not convert files already stored with CRLF (seven are renormalised in the next commit; §4 *Formatting*), and on the committed state `tsc -b` rejects routes 1 to 3 to a `.ts` file with TS6307 (stage 0.3). New known limit: configuration can redirect an entry point; Q0.15 opened. Q0.14 gained evidence on folder letter case. Q0.16 opened on dates. Q0.14 to Q0.16 and Appendix A remain open for the user and do not block Phase 1. |
 | 2026-11-27 | The user answered the open items, each as recommended: Q0.14 resolved (files of a package outside `src/` keep importing it by name; no longer interim), Q0.16 resolved (no date is rewritten; new entries use 2026-11-27), and Appendix A approved. The Planner applied Appendix A to the Orchestrator, Planner, Reviewer, Scout, and Coder agent files, with the Orchestrator's hotspots list extended to the files that exist now. Q0.15 accepted; the Coder is implementing its test in `tools/lint/`, not yet landed or checked. The line-ending conversion is committed (`61b0bf7`; `git ls-files --eol` shows no `i/crlf`). Phase 0 stays Complete; the document is archived once Q0.15's implementation has landed and been checked. |
+| 2026-11-27 | **Q0.15 landed** (`04c92c8`): `tools/lint/workspace-configuration.test.ts`, 26 tests, compares each package's `exports`, the package and app folders, the `entryIsolation` rows, and the declared dependencies with the tables in `eslint.config.js`, and forbids `paths` and `baseUrl` in every tsconfig and jsconfig. Read on disk by the Planner; the gate (12 files, 2155 tests) and the six breakages are the Coder's report. Q0.15 resolved; the limit on redirecting an entry point narrows to the fields and options the test does not read, accepted. The checks beyond the recommendation recorded in §4. Every question resolved and every remaining limit accepted: **document archived.** |
 
 ## 7. Handoff
 
-- **Phase 0 is Complete (2026-11-27).** Stage 0.1 closed on the clean-clone check of `29483d4`
-  (stage 0.1 *Closed*). The earlier steps of this handoff (commit the Q0.13 change, run the
-  clean-clone check, close the stages) are done; the round 3 hand checks it recommended were not
-  reported (stage 0.3 *Independent check of Q0.13*).
-- **Read first, for the remaining item:** §5 Q0.15 and stage 0.3 *Known limits* (*An entry point
-  can be redirected through configuration*).
-- **Done on 2026-11-27:** the line-ending conversion is committed (`61b0bf7`), and
-  `git ls-files --eol` shows no `i/crlf`. The user resolved Q0.14 and Q0.16 and approved
-  Appendix A, which the Planner applied (§4, §6).
-- **Under way:** Q0.15, accepted 2026-11-27. The Coder is implementing the test in `tools/lint/`.
-  When it has landed and its gate run has been reported, the Planner reads it on disk and then, in
-  one change: records it in stage 0.3 (the known limit closes, or narrows to what the test does
-  not cover), updates architecture §4 *Entry points are trusted as configured* and removes Q0.15
-  from §17, updates Phase 2 Q2.7 and Phase 3 Q3.6, updates the test instructions and AGENTS.md
-  where they describe `tools/lint/`, and adds the `Archived` line beneath this document's title.
-  It must land before Phase 2 stage 2.3 and Phase 3 stage 3.1; it does not block Phase 1.
-- **For later phases:** Q0.8 to Q0.14 and Q0.16 no longer block anything, and the indirect routes
-  around entry isolation are closed before Phase 2 stage 2.3 and Phase 3 stage 3.1; redirection
-  of an entry point through configuration is closed only once Q0.15's test has landed.
+- **Archived 2026-11-27.** Phase 0 is Complete, every question in §5 is resolved, and Q0.15's
+  test has landed (`04c92c8`; stage 0.3 *Q0.15, landed*). Nothing remains to do here.
+- **For later phases:** the known limits in stage 0.3 and architecture §4 are accepted. A phase
+  that adds a package or app (Phases 6 and 9) registers it in the places the test instructions
+  list, of which `workspace-configuration.test.ts` checks only the `eslint.config.js` tables. The
+  first POSIX run is the CI workflow of Phase 1 Q1.6.
 
 ## Appendix A — Agent-file correction (applied 2026-11-27)
 

@@ -11,9 +11,12 @@ applyTo: "packages/**/*.test.ts, packages/**/*.test.tsx, apps/**/*.test.ts, apps
 
 These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 
-> **Only placeholder tests and the lint-rule regression tests exist** (Phase 0). The layout and
-> commands below are what they established. Conventions for naming, fixtures, and golden frames are
-> added by the change that writes the first real test of each level, not invented ahead of it.
+> **The first real unit tests are the timing tests in `packages/core/src/timing/`** (Phase 1 stage
+> 1.1). Besides them there are only the placeholder tests of each package's entry point
+> (`src/index.test.ts`) and of the playground (`src/app-info.test.ts`), and the lint-rule tests in
+> `tools/lint/`. *Layout and commands* and *Unit test style* below are what these
+> established. Conventions for fixtures, golden frames, audio, and export smoke tests are added by
+> the change that writes the first test of that level, not invented ahead of it.
 
 ## Layout and commands
 
@@ -40,11 +43,15 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `allowedImports` (what it may import). **A new app takes three:** `apps` in `vitest.config.ts`,
   its tsconfigs in the root `tsconfig.json`, and `apps` in `eslint.config.js` with the third-party
   specifiers of each of its file groups. Without its `eslint.config.js` entry a package or app gets
-  no dependency-rule check, and nothing fails. A package with a second entry point also needs a
-  row in `entryIsolation` in `eslint.config.js`, or nothing keeps its entry points apart inside
-  it. A new package also goes into the hand-written table and into `packageNames` in
-  `tools/lint/package-boundary.test.ts` (below), or its edges and its `src/` path limit are not
-  tested.
+  no dependency-rule check. A package with a second entry point also needs a row in
+  `entryIsolation` in `eslint.config.js`, or nothing keeps its entry points apart inside it.
+  `tools/lint/workspace-configuration.test.ts` (below) fails when a folder under `packages/` or
+  `apps/` is missing from `entryPoints`, `allowedImports`, or `apps`, or when a package with
+  several entry points has no `entryIsolation` row. Nothing fails when one of the other places is
+  missed: a package or app missing from `vitest.config.ts` or the root `tsconfig.json`, or a new
+  package missing from the hand-written table and from `packageNames` in
+  `tools/lint/package-boundary.test.ts` (without which its edges and its `src/` path limit are not
+  tested).
 - **Lint-rule regression tests** live in `tools/lint/`, as the Vitest project `lint-rules`,
   typechecked through `tsconfig.tools.json`:
   - `package-boundary.test.ts` runs the real ESLint with the repository's `eslint.config.js` over
@@ -69,6 +76,15 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
     the real ESLint about 35 generated-folder paths and fails if it and the skip list disagree, so
     a change to `globalIgnores` that covers one of them fails until the skip list follows. The file
     also tests its own search on temporary folder trees.
+  - `workspace-configuration.test.ts` (Phase 0 Q0.15) imports the tables that `eslint.config.js`
+    exports by name and compares them with the files that decide what an import resolves to: each
+    package's `exports` against its `entryPoints` row (the root to `./src/index.ts`, a subpath
+    `x` to `./src/x/index.ts`, plain strings only), every folder under `packages/` and `apps/`
+    against the tables, an `entryIsolation` row for every package with several entry points, the
+    dependencies each `package.json` declares against its allowlist in both directions, and no
+    `compilerOptions.paths` or `baseUrl` in any `tsconfig*.json` or `jsconfig*.json` at the root
+    or under `packages/`, `apps/`, or `tools/`. Its checks also run on temporary folder trees. What
+    it does not compare is listed in architecture §4 (*Configuration matches the tables*).
   - A change to the dependency rules or to `entryIsolation` updates or adds cases there, and a
     bypass that is found gets a rejecting case in the same change as its fix.
 - **Every project runs in Vitest's Node environment.** For `core` this is a rule (below).
@@ -76,6 +92,26 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `apps/playground/playwright.config.ts`. Playwright browsers are not installed until Phase 2.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project, and
   `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*).
+
+## Unit test style
+
+Established by the timing tests in `packages/core/src/timing/` (Phase 1 stage 1.1).
+
+- **One test file per module**, next to it, with the module's kebab-case name: `frame-rate.ts`
+  and `frame-rate.test.ts`. Tests of exported functions import them from the folder's `./index`;
+  tests of internal helpers import the helper's module.
+- **Test titles state the behaviour and the values**, such as "rounds a tie up (R1): frame 1 of
+  128/1 is 7 813, not the half-even 7 812". A test that pins a rule of a plan names the rule.
+- **Cases that differ only in input and expected result are an `it.each` table**, with a label
+  column used in the title through `%s`.
+- **An expected error is asserted by its code**, not its message:
+  `expect(run).toThrow(rejectedWith('negative'))`, where `run` is a closure over the call and
+  `rejectedWith(code)` returns `expect.objectContaining({ name: 'TimingError', code })`.
+- **Helpers are local to the test file**: `rejectedWith`, and builders such as
+  `clip(effectiveDuration, transitionInDuration)`. There is no shared test helper file.
+- **A loop over many values collects the failing values in an array and asserts it equals
+  `[]`**, so a failure names every value that broke the rule, not only the first.
+- **`-0` is checked with `Object.is(value, 0)`.**
 
 ## Test levels
 

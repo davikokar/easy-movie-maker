@@ -21,7 +21,8 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress (stage 1.1, time and sequence timing). No product code has landed yet.**
+**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; stage 1.2 waits for the
+user's answers to Phase 1 Q1.1, Q1.2, and Q1.4.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -34,11 +35,13 @@ Phase 7, architecture §15).
   `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7 to Q0.13). The Reviewer ran
   `pnpm install` and every gate command, all passing, in a real clone of commit `29483d4`. On
   2026-11-27 the user resolved Phase 0 Q0.14 and Q0.16 and approved the agent-file correction in
-  its Appendix A, which is applied. Q0.15 is accepted and its test is being implemented in
-  `tools/lint/`; it must land before Phase 2 stage 2.3 and Phase 3 stage 3.1.
-- **Phase 1** (core model and edit plan) started on 2026-11-27. Stage 1.1 is in progress from the
-  plan in its document. Its questions Q1.1 to Q1.5 await the user and block stages 1.2 to 1.4,
-  not 1.1.
+  its Appendix A, which is applied. Q0.15's test landed in `tools/lint/` (`04c92c8`) the same
+  day, and the Phase 0 document is archived.
+- **Phase 1** (core model and edit plan) started on 2026-11-27. Stage 1.1 is Complete
+  (2026-11-27): the timing functions of architecture §5.1 and §7 are in
+  `packages/core/src/timing/` and exported from `@moviemaker/core`. Its questions Q1.1 to Q1.6
+  await the user: Q1.1, Q1.2, and Q1.4 block stage 1.2, Q1.5 blocks 1.3, Q1.3 blocks 1.4, and
+  Q1.6 decides when the CI workflow is added.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -46,8 +49,8 @@ Start or resume work by naming a stage of a phase document; its *Handoff* sectio
 read first and do next. When a phase starts or finishes, the Planner updates this section.
 
 The architecture still describes the **intended** system. Only the workspace, the package layout,
-and the dependency rules (architecture §2, §4) exist as code. Do not read the rest as a
-description of code that exists.
+the dependency rules (architecture §2, §4), and `core`'s timing functions (§5.1, §7) exist as
+code. Do not read the rest as a description of code that exists.
 
 ## Documentation map
 
@@ -69,7 +72,7 @@ Every maintained document, who owns it, and how it is kept true. The
 | [Glossary](docs/moviemaker-glossary.md) | Planner | routed | A domain term is introduced, renamed, or redefined |
 | [Architecture](docs/moviemaker-architecture.md) | Planner | routed | A trigger in [architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) *Triggers* fires |
 | [ADRs](docs/adrs/) and [index](docs/adrs/README.md) | Planner | append-only | A significant decision is adopted, disabled, or superseded |
-| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/` | Planner | routed | A stage or gate changes status, or a plan decision is taken |
+| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/`, except those marked `Archived` beneath their title | Planner | routed | A stage or gate changes status, or a plan decision is taken |
 | [Wireframes](docs/mockups/) | Designer | in-change | A UI structure or interaction is decided or changed |
 | [UI vocabulary](.github/instructions/ui-vocabulary.instructions.md) | Designer | in-change | A named view, panel, sheet, dialog, or control is added; renames are the Designer's alone |
 | [Architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) | Planner | routed | The documentation process itself changes |
@@ -173,9 +176,11 @@ Run each command from the repository root, after `pnpm install`.
    rejects CRLF line endings.
 3. **Unit tests pass:** `pnpm test` (Vitest; every package and app is a project, run in Node, plus
    the `lint-rules` project in `tools/lint/`, which runs ESLint with the repository's configuration
-   against violating and allowed imports, and fails if any `eslint.config.*` other than the root
-   one exists, in any letter case, outside the folders listed in architecture §4). Audio-level
-   tests run here too.
+   against violating and allowed imports; fails if any `eslint.config.*` other than the root one
+   exists, in any letter case, outside the folders listed in architecture §4; and fails if a
+   package's `exports`, the package and app folders, the `entryIsolation` rows, or the declared
+   dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
+   `baseUrl`). Audio-level tests run here too.
 4. **When the renderer, a preset, the mixer, or export changed:** golden-frame, audio, and export
    smoke tests (architecture §14.2) pass. Golden frames run with `pnpm test:golden` (Playwright in
    `apps/playground`); it passes with no specs until Phase 2 adds them. Audio tests are part of

@@ -163,14 +163,14 @@ blocking open question.
 | 2026-11-27 | **Phase 0 Complete.** The Q0.13 change is committed (`dc5170a`), and the Reviewer's check from a real clone of `29483d4` passed: `pnpm install` and all six gate commands exit 0, which closes stage 0.1 and confirms the gate and Q0.13 independently. Phase 0 Q0.15 opened (configuration can redirect an entry point; recommended test before Phase 2 stage 2.3 and Phase 3 stage 3.1) and Q0.16 (dates in the records). Phase 0 Q0.14 to Q0.16 and its Appendix A await the user and do not block Phase 1. Phase 1 is next. |
 | 2026-11-27 | Phase 0 open items answered by the user, each as recommended: Q0.14 and Q0.16 resolved, Appendix A approved and applied to the agent files, Q0.15 accepted with its test being implemented (not yet landed). Phase 0 stays Complete; its document is archived once Q0.15's test has landed and been checked. |
 | 2026-11-27 | **Phase 1 In progress:** stage 1.1 (time and sequence timing) started with a file-level plan; Phase 1 Q1.1 to Q1.5 block stages 1.2 to 1.4, not 1.1, and await the user. Phase 1 Q1.6 opened on when CI is added. |
+| 2026-11-27 | Phase 0 Q0.15's test landed (`04c92c8`): package `exports`, package and app registration, and declared dependencies are checked against the tables in `eslint.config.js`, and no tsconfig may set `paths` or `baseUrl`. Phase 2 Q2.7 and Phase 3 Q3.6 need no extra exit criterion. **The Phase 0 document is archived**; Phase 0 stays Complete. |
+| 2026-11-27 | **Phase 1 stage 1.1 Complete:** the timing functions are in `packages/core/src/timing/`, every exit criterion checked on disk; the gate after the review fixes is the Coder's report. Stage 1.2 is next and waits for Phase 1 Q1.1, Q1.2, and Q1.4. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 1](phase-1-core-model.md) and
-  [Phase 7](phase-7-platform-prototypes.md); [Phase 0](phase-0-workspace-scaffold.md) §7 for its
-  one remaining item.
-- **Do next:** Phase 1 stage 1.1 from its plan (Phase 1 handoff). The user answers Phase 1 Q1.1 to
-  Q1.5 before stages 1.2 to 1.4. Phase 0 Q0.15's test is being implemented; it must land before
-  Phase 2 stage 2.3 and Phase 3 stage 3.1, and then the Phase 0 document is archived. Phase 7 is
-  under way: stage 7.1 passes on Windows, the Android gate has passed, and the open items are
-  listed in the Phase 7 handoff.
+  [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived.
+- **Do next:** the user answers Phase 1 Q1.1 to Q1.6; then the Planner plans stage 1.2, which
+  Q1.1, Q1.2, and Q1.4 block (Phase 1 handoff). If Q1.6 is accepted, its CI workflow can land
+  first. Phase 7 is under way: stage 7.1 passes on Windows, the Android gate has passed, and the
+  open items are listed in the Phase 7 handoff.
