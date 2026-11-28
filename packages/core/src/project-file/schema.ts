@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { asAssetId, asClipId } from '../model/ids';
+import { asAssetId, asClipId, isId, isPresetId } from '../model/ids';
 import type { Project } from '../model/index';
 import { isMicros } from '../timing/micros';
 import { formatPath } from './errors';
@@ -101,17 +101,14 @@ const plain = (value: string): string => value;
 const anyString = stringWhere('a string', () => true, plain);
 const nonEmptyString = stringWhere('a non-empty string', (s) => s.length > 0, plain);
 
-const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const ID_DESCRIPTION = '1 to 64 letters, digits, "_" or "-", starting with a letter or digit';
-const idString = stringWhere(ID_DESCRIPTION, (s) => ID_PATTERN.test(s), plain);
-const assetId = stringWhere(ID_DESCRIPTION, (s) => ID_PATTERN.test(s), asAssetId);
-const clipId = stringWhere(ID_DESCRIPTION, (s) => ID_PATTERN.test(s), asClipId);
+const idString = stringWhere(ID_DESCRIPTION, isId, plain);
+const assetId = stringWhere(ID_DESCRIPTION, isId, asAssetId);
+const clipId = stringWhere(ID_DESCRIPTION, isId, asClipId);
 
-const PRESET_ID_PATTERN =
-  /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*@[1-9][0-9]*$/;
 const presetId = stringWhere(
   'a versioned preset ID of at most 64 characters, such as "transition.wipe.bow-tie-horizontal@1"',
-  (s) => s.length <= 64 && PRESET_ID_PATTERN.test(s),
+  isPresetId,
   plain,
 );
 

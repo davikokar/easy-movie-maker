@@ -12,29 +12,32 @@ interface Interval {
   readonly path: Path;
 }
 
-function checkIds(project: Project, report: Report): void {
-  const firstUse = new Map<string, Path>();
-  const claim = (id: string, path: Path): void => {
-    const earlier = firstUse.get(id);
-    if (earlier === undefined) firstUse.set(id, path);
-    else report('duplicate-id', path, `id "${id}" is already used at ${formatPath(earlier)}`);
-  };
-
+/** Visits every ID that I1 requires to be unique, with its path. Internal: commands reuse it. */
+export function forEachProjectId(project: Project, visit: (id: string, path: Path) => void): void {
   for (const key of Object.keys(project.assets)) {
     const asset = project.assets[key as AssetId];
-    if (asset !== undefined) claim(asset.id, ['assets', key, 'id']);
+    if (asset !== undefined) visit(asset.id, ['assets', key, 'id']);
   }
-  project.sequence.forEach((clip, index) => claim(clip.id, ['sequence', index, 'id']));
-  project.captions.forEach((caption, index) => claim(caption.id, ['captions', index, 'id']));
+  project.sequence.forEach((clip, index) => visit(clip.id, ['sequence', index, 'id']));
+  project.captions.forEach((caption, index) => visit(caption.id, ['captions', index, 'id']));
   project.music.forEach((track, trackIndex) => {
-    claim(track.id, ['music', trackIndex, 'id']);
+    visit(track.id, ['music', trackIndex, 'id']);
     track.clips.forEach((clip, index) =>
-      claim(clip.id, ['music', trackIndex, 'clips', index, 'id']),
+      visit(clip.id, ['music', trackIndex, 'clips', index, 'id']),
     );
   });
   project.narration.clips.forEach((clip, index) =>
-    claim(clip.id, ['narration', 'clips', index, 'id']),
+    visit(clip.id, ['narration', 'clips', index, 'id']),
   );
+}
+
+function checkIds(project: Project, report: Report): void {
+  const firstUse = new Map<string, Path>();
+  forEachProjectId(project, (id, path) => {
+    const earlier = firstUse.get(id);
+    if (earlier === undefined) firstUse.set(id, path);
+    else report('duplicate-id', path, `id "${id}" is already used at ${formatPath(earlier)}`);
+  });
 }
 
 function checkAssets(project: Project, report: Report): void {
@@ -118,6 +121,11 @@ function checkClipDurations(project: Project, report: Report): (number | undefin
     }
     return undefined;
   });
+}
+
+/** Effective duration of each visual clip, `undefined` where it is not defined (I7). Internal: commands reuse it. */
+export function effectiveDurations(project: Project): readonly (number | undefined)[] {
+  return checkClipDurations(project, () => undefined);
 }
 
 interface SequencePlacement {

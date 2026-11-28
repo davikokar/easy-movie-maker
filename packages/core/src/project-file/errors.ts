@@ -46,7 +46,14 @@ export interface ProjectFileError {
   readonly issues: readonly ProjectIssue[];
 }
 
-export type ProjectModelErrorCode = 'not-current-version';
+export type ProjectModelErrorCode =
+  | 'not-current-version'
+  | 'unknown-id'
+  | 'wrong-kind'
+  | 'invalid-argument'
+  | 'invalid-generated-id'
+  | 'gesture-active'
+  | 'no-gesture';
 
 // Marks a programming error, like TimingError: the app must not write a version it cannot edit.
 export class ProjectModelError extends RangeError {
