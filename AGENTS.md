@@ -21,10 +21,9 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress: stage 1.1 (time and sequence timing) is complete; schema version 1 was
-approved and frozen by the user on 2026-11-27 (Phase 1 Q1.9), and stage 1.2 (project model,
-schema, and serialization) waits only for an independent closing check of its final code; stage
-1.3 (commands and history) is planned.**
+**Phase 1 in progress: stages 1.1 (time and sequence timing) and 1.2 (project model, schema, and
+serialization) are complete; schema version 1 was approved and frozen by the user on 2026-11-27
+(Phase 1 Q1.9); stage 1.3 (commands and history) is planned and ready for the Coder.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -43,17 +42,22 @@ Phase 7, architecture §15).
   (2026-11-27): the timing functions of architecture §5.1 and §7 are in
   `packages/core/src/timing/` and exported from `@moviemaker/core`. The user answered Q1.1 to Q1.6
   on 2026-11-27 as recommended: Zod is approved, schema version 1 holds the full model, and the CI
-  workflow was added as a separate change (`86af847`). Stage 1.2 is In progress; its version policy
+  workflow was added as a separate change (`86af847`). Stage 1.2's version policy
   is [ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) (Q1.7, Q1.8): one
   integer `schemaVersion`, strict validation of editable files, newer files read-only and never
   written back. Its code is in `packages/core/src/model/` and `packages/core/src/project-file/`
   (`3f8ee52`, `682dc6b`), reviewed by attack, with its documents. The user approved the freeze
   review as written on 2026-11-27 (Phase 1 Q1.9): **schema version 1 and its fixtures are frozen
   as of 2026-11-27**, preset IDs are capped at 64 characters (`25ed1b5`), and a read-only project
-  can be played and exported but not edited or saved (specification §1, Phase 6 Q6.6). Every
-  stage 1.2 exit criterion holds on disk; the stage closes after a Reviewer's independent check of
-  the final code and gate (Phase 1 stage 1.2 *Closing check*). Stage 1.3 (commands and history)
-  is In progress with a file-level plan; Phase 1 Q1.10 is open and blocks only its completion.
+  can be played and exported but not edited or saved (specification §1, Phase 6 Q6.6). Stage 1.2
+  is Complete (2026-11-27): a Reviewer's independent check in a fresh clone of `2bdfa42` passed
+  (install and all six gate commands, attacks, mutations), which also closed stage 1.1's caveat.
+  An older app cannot open a file that uses a value a later version relaxed (Phase 1 U1, accepted
+  by the user on 2026-11-28). Stage 1.3 (commands and history) is In progress with a file-level
+  plan, ready for the Coder: on 2026-11-28 the user answered Phase 1 Q1.10, recorded in
+  [ADR-0011](docs/adrs/0011-earlier-caption-or-narration-clip-gives-way.md) (the earlier caption
+  or narration clip gives way), Q1.11 (transitions also shortened after adding, removing, or
+  reordering clips), and Phase 6 Q6.7 (a new photo clip 5 s, a new transition 1 s).
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -137,7 +141,9 @@ These hold everywhere and need no judgement. Each one cites where it comes from.
   corrupts user projects instead of failing a build. Schema version 1 was frozen on 2026-11-27;
   a stored fixture is never edited.
 - **Anchors.** Captions and narration are soft-anchored; music keeps absolute times
-  ([ADR-0004](docs/adrs/0004-soft-anchors-for-captions-and-narration.md)).
+  ([ADR-0004](docs/adrs/0004-soft-anchors-for-captions-and-narration.md)). When a clip command
+  pushes two of them onto each other, the earlier one gives way
+  ([ADR-0011](docs/adrs/0011-earlier-caption-or-narration-clip-gives-way.md)).
 - **Electron security.** The rules in architecture §13.2 are not optional: context isolation,
   sandbox, no Node integration, strict CSP, validated IPC, allowlisted `media://` paths, FFmpeg
   spawned without a shell.

@@ -84,6 +84,10 @@ not in the skeleton.
     shows a **Notice** naming the file's and the app's versions, saying that updating the app makes
     it editable and that the movie may differ from the newer app's; every command, Save, Save As,
     and autosave are disabled (specification §1).
+  - *Added 2026-11-28 (Q6.7):* a photo clip added from the UI lasts 5 s and a transition applied
+    from the UI lasts 1 s, or as long as the clip allows, both from `core`'s
+    `DEFAULT_PHOTO_DURATION` and `DEFAULT_TRANSITION_DURATION` (Phase 1 stage 1.3, rules K2 and
+    K7), not from constants of the app.
 
 ### 6.4 Export smoke tests and skeleton acceptance
 
@@ -109,6 +113,10 @@ not in the skeleton.
   (Phase 1 Q1.9, row 17), and stated in specification §1. `app-state` keeps the read-only flag
   with the document (Phase 5 stage 5.1), and `core`'s commands refuse such a project too (Phase 1
   stage 1.3, rule C2).
+- **A new photo clip lasts 5 s and a new transition 1 s** (Q6.7, decided by the user on
+  2026-11-28; specification §3 and §5.1). These are the user's values; they were not checked
+  against classic Windows Movie Maker. `core` exports them as constants and its commands apply them
+  when the UI gives no duration (Phase 1 stage 1.3, K2 and K7).
 
 ## 5. Open questions
 
@@ -120,7 +128,12 @@ not in the skeleton.
 | Q6.4 | Are menus in the skeleton? | Only File (New, Open, Save, Save As, Export) and Edit (Undo, Redo), with their shortcuts. | 6.3 |
 | Q6.5 | Zod, which `core` uses to validate project files (Phase 1 stage 1.2), probes `new Function` once at run time. Under the strict Content Security Policy of 6.1 the probe is caught, but the renderer reports it as a CSP violation. How is that handled? | Decide when 6.1's CSP test exists: either accept the one report, or switch Zod's code generation off at start-up (`jitless`), which needs a small `core` export or `zod` in the desktop app's allowlist. Never allow `unsafe-eval`. | 6.1 |
 | Q6.6 | What can the user do with a project opened read-only? A file saved by a newer app version opens read-only ([ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)): `core` returns the reason, and `serializeProject` refuses only a project whose `schemaVersion` is not the app's, so `app-state` must keep the project read-only itself. The project lacks the fields this app ignored, so its preview and export can differ from the newer app's. Part of the Phase 1 freeze review (Phase 1 Q1.9, row 17). | Play, seek, and export allowed; every command, Save, Save As, and autosave disabled; a **Notice** names the file's and the app's versions, says that updating the app makes it editable, and that the movie may differ from the newer app's. `app-state` keeps the read-only flag with the document and refuses commands and saves for it, with tests. If approved, specification §1 can say "It can still be played and exported." | Resolved 2026-11-27: approved as recommended with the Phase 1 freeze review (§4) |
-| Q6.7 | What duration does a new photo clip get, and a new transition? The specification does not say; `core`'s commands take both from their caller (Phase 1 stage 1.3, rules K2 and K7). | A photo clip 5 s, a transition 1 s (the length specification §1.1's examples use). 5 s is believed to be classic Windows Movie Maker's default picture duration; not verified. Once decided, specification §3 states them (the user's document). | 6.3 |
+| Q6.7 | What duration does a new photo clip get, and a new transition? The specification does not say; `core`'s commands take both from their caller (Phase 1 stage 1.3, rules K2 and K7). | A photo clip 5 s, a transition 1 s (the length specification §1.1's examples use). 5 s is believed to be classic Windows Movie Maker's default picture duration; not verified. Once decided, specification §3 states them (the user's document). | Resolved 2026-11-28: accepted (§4); the user's values, not verified against Windows Movie Maker; specification §3 and §5.1 state them, and `core` holds them as constants (Phase 1 stage 1.3) |
+
+**Notes from Phase 1** (open there, in its §5; to settle before this phase shows load errors):
+
+- Phase 1 U3: a missing field has no issue code of its own (`invalid-type`, or `invalid-value`); decide whether `core` adds one before the UI maps issue codes to text.
+- Phase 1 U4: an `invalid-json` message holds the JavaScript engine's text, and messages and issue lists are unbounded; the UI shows its own text per code, shortens any message it shows, and caps the issues listed.
 
 ## 6. Stage log
 
@@ -130,12 +143,16 @@ not in the skeleton.
 | 2026-11-27 | Q6.5 opened from the Phase 1 stage 1.2 plan (Zod under the strict CSP). |
 | 2026-11-27 | Q6.6 opened from Phase 1 stage 1.2 (what a read-only project allows; part of the Phase 1 freeze review), and stage 6.2 gains an exit criterion: locations read from a project file are untrusted. |
 | 2026-11-27 | Q6.6 resolved as recommended with the Phase 1 freeze review (Phase 1 Q1.9); stage 6.3 gains its exit criterion and specification §1 states the behaviour. Q6.7 opened from the Phase 1 stage 1.3 plan (default durations). |
+| 2026-11-27 | Notes on Phase 1 U3 and U4 (issue codes and messages of load errors) added under §5, from Phase 1 stage 1.2's closing check. |
+| 2026-11-28 | Q6.7 resolved by the user as recommended (a new photo clip 5 s, a new transition 1 s; §4); stage 6.3 gains its exit criterion, specification §3 and §5.1 state the values, and Phase 1 stage 1.3 makes them `core` constants. Phase 1 U1 accepted (no change to the lenient read); U3 and U4 stay noted under §5. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §13.1–§13.2, §14, ADR-0001, the UI vocabulary, the desktop
   wireframes.
 - **Do next:** after Phase 5, answer Q6.1–Q6.4 and start stage 6.1 (Q6.5 is decided during 6.1;
-  Q6.6 is resolved; Q6.7 blocks 6.3). The Designer decides how the read-only Notice fits the UI
-  vocabulary's **Notice**, which today describes a transient message with Undo, before 6.3. Stage
-  6.1 can start earlier, in parallel with Phase 5.
+  Q6.6 and Q6.7 are resolved). The Designer decides how the read-only Notice fits the UI
+  vocabulary's **Notice**, which today describes a transient message with Undo, before 6.3. Phase
+  1 U3 and U4 (notes under §5) are settled before the UI shows load errors. Phase 1 U1 was
+  accepted on 2026-11-28, so the lenient read stays as it is. Stage 6.1 can start earlier, in
+  parallel with Phase 5.

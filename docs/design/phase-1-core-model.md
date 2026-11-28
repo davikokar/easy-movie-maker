@@ -20,9 +20,9 @@ commands, not migrations, for those fields.
 
 | Stage | Title | Status |
 |---|---|---|
-| 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; the gate run after the review fixes rests on the Coder's report (stage 1.1 *Check of the exit criteria*) |
-| 1.2 | Project model, schema, and serialization | In progress (2026-11-27) — schema version 1 approved and **frozen by the user on 2026-11-27** (Q1.9), the preset-ID cap applied (`25ed1b5`); every exit criterion, the freeze included, checked on disk by the Planner (stage 1.2 *Check after the freeze*); waits only for the independent *Closing check* there, because the final code and gate rest on the Coder's report |
-| 1.3 | Commands and history | In progress (2026-11-27) — file-level plan below; Q1.10 open (blocks Complete, not the start) |
+| 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; its 128 tests also pass in the Reviewer's independent gate in a fresh clone of `2bdfa42` (stage 1.2 *Closing check result*) |
+| 1.2 | Project model, schema, and serialization | Complete (2026-11-27) — schema version 1 approved and **frozen by the user on 2026-11-27** (Q1.9), the preset-ID cap applied (`25ed1b5`); every exit criterion, the freeze included, checked on disk by the Planner; the final code and the gate checked independently by the Reviewer in a fresh clone of `2bdfa42` (stage 1.2 *Closing check result*) |
+| 1.3 | Commands and history | In progress (2026-11-27) — file-level plan below, **ready for the Coder** (2026-11-28): Q1.10, Q1.11, and Phase 6 Q6.7 answered by the user; no decision left open |
 | 1.4 | Edit plan compiler | Not started |
 
 ## 3. Stages
@@ -346,7 +346,10 @@ run with Node outside any script (below).
 - **Verdict.** Every criterion holds on what can be read; the stage is Complete. Criterion 5 asks
   for the Coder's run by its own wording, and the plan gave the whole gate to the Coder. What no
   one but the Coder has observed is that the fixed tests pass. The next gate run over `core`
-  re-runs all 128; if a timing test fails there, this stage reopens.
+  re-runs all 128; if a timing test fails there, this stage reopens. (*Closed 2026-11-27:* the
+  Reviewer's independent gate in a fresh clone of `2bdfa42` ran 143 timing tests, stage 1.1's 125
+  and C2's 18, and `index.test.ts`'s 4, all passing, so every one of stage 1.1's 128 tests has now
+  passed outside the Coder's working tree; stage 1.2 *Closing check result*.)
 
 ### 1.2 Project model, schema, and serialization
 
@@ -995,6 +998,17 @@ ran no build or package script.
 - Preset IDs have no length limit; IDs and font IDs are capped at 64 characters. A point for the
   freeze review. (*Superseded 2026-11-27:* preset IDs are capped at 64 characters, the `@version`
   suffix included, by the approved row 4, `25ed1b5`.)
+- *Added 2026-11-27 by the closing check (U2):* number text that `JSON.parse` turns into an
+  integer is accepted as that integer: `2000000.0000000001` loads as 2 000 000, and `1e-400` and
+  `-1e-400` load as 0. Like a repeated key, it cannot be detected without a JSON parser of `core`'s
+  own, and the next save writes the integer.
+- *Added 2026-11-27 by the closing check (U1, open for the user in §5):* a file of a later version
+  that uses a value a later version allows and version 1 does not, such as a preset ID longer than
+  64 characters, a colour with alpha, a volume above 2, or an `fp2` fingerprint, does not open in a
+  version 1 app at all (`unreadable-newer-version`, `invalid-format` or `out-of-range` at the exact
+  path), because the lenient read applies version 1's ranges and formats to every field it knows
+  (ADR-0010). The same holds for every later relaxation in every older app. (*Accepted by the user
+  on 2026-11-28, §4.*)
 
 #### Freeze review (prepared 2026-11-27, Q1.9)
 
@@ -1003,6 +1017,18 @@ version 1 (ADR-0010). *Later* says what a change costs after the freeze: **relax
 bump whose migration only raises `schemaVersion`; every existing file stays valid, but older apps
 open new files read-only; **reshape** — a migration that rewrites existing files, and must be
 right for every file users have; **code** — no file change, possible at any time.
+
+> *Corrected 2026-11-27 after the closing check; the table stays as approved.* The definition of
+> **relax** above, and row 4's "relaxing later is free", were wrong for older apps, and rows 4 and
+> 15 were approved on that basis. Relaxing a rule is free for existing files, which stay valid,
+> and for the app that relaxes it. It is not free for older apps: their lenient read ignores
+> unknown fields but checks every field they know against their own version's ranges and formats
+> (ADR-0010), so a file that **uses** a relaxed value (a preset ID of 65 characters, a colour with
+> alpha, a volume above 2, an `fp2` fingerprint, a location only under a new platform key) does
+> not open in them at all; only a later file that uses no relaxed value opens read-only. Row 15
+> named only new values of a fixed set and new platform keys; every *relax* in rows 3, 4, 5, 7, 8,
+> 9, 11, and 12 has the same cost. The code matches ADR-0010; the record described the cost
+> wrongly. Whether to accept that is U1 (§5). (*Accepted by the user on 2026-11-28.*)
 
 | # | Decision | Current value | Why | Later |
 |---|---|---|---|---|
@@ -1076,11 +1102,16 @@ package script.
   as its message, so the code that assigns `ProjectIssueCode`s was rewritten after the attack; the
   Planner read it, but nobody has run the attack against it. The attacked code was never
   committed, so `git diff` cannot show the difference. (3) That the cap's tests fail without the
-  cap (the Coder's mutation).
+  cap (the Coder's mutation). (*All three checked independently on 2026-11-27: Closing check
+  result.*)
 - **Verdict: stage 1.2 stays In progress for one closing check.** Every exit criterion holds on
   disk, the freeze included. It is not marked Complete yet because the freeze makes version 1's
-  behaviour permanent: from now on a defect in what it accepts or which code it reports cannot be
-  fixed in place, only by a new schema version or by rejecting files that were valid (ADR-0010).
+  behaviour permanent: from now on a defect in what it accepts or rejects cannot be fixed in
+  place, only by a new schema version or by rejecting files that were valid (ADR-0010).
+  (*Corrected 2026-11-27 after the closing check:* this said "what it accepts or which code it
+  reports". Issue codes and messages are not stored in a `.mmproj` file; row 13 of the freeze
+  review classes them as code, changeable at any time. Only what version 1 accepts or rejects is
+  permanent.)
   That behaviour now rests on code that only its author has run since the review. Stage 0.3 was
   closed on an independent reproduction for the same reason; stage 1.1 was closed on the Coder's
   report because nothing irreversible depended on it. The check is short, and stage 1.3 does not
@@ -1110,13 +1141,69 @@ version 1 accepts or rejects, it is not fixed silently: after the freeze, reject
 accepts is a tightening (ADR-0010). No real project file exists before Phase 6, so an in-place fix
 remains possible, but the Planner takes it to the user first.
 
+#### Closing check result (2026-11-27)
+
+**Run by the Reviewer on 2026-11-27**, in a fresh clone of `2bdfa42` outside the working
+repository (its `packages/` identical to `25ed1b5`: `git diff 25ed1b5 2bdfa42 -- packages/` is
+empty, checked by the Planner), deleted afterwards. As reported by the Reviewer; the Planner ran no
+build or package script.
+
+1. **Gate, all exit 0:** `pnpm install` (135 packages, no warnings), `pnpm typecheck`,
+   `pnpm lint`, `pnpm format:check`, `pnpm test` (21 files, 2 682 tests; `core` 485: timing 143,
+   which are stage 1.1's 125 and C2's 18, `index.test.ts` 4, `project-file` 338), `pnpm test:golden`
+   (no specs), and `pnpm build`. All of stage 1.1's 128 tests pass.
+2. **`describeIssue` and `toProjectIssues` read against S1 to S8:** the codes match the plan and
+   the tests, the paths are exact, and nothing of Zod can reach a `ProjectIssue`.
+3. **Attacks re-run against this code:** more than 28 000 hostile inputs with no exception; fuzz
+   runs of 8 000 and 20 000 mutations; every accepted file round-trips and validates; deleting,
+   nulling, or mistyping each leaf of `v1-every-field` gave exactly one issue at the exact path.
+   Preset IDs of 64 and 65 characters at all nine places, in files of versions 1, 2, and 7: 64
+   accepted, 65 rejected with `invalid-format` at its path, never thrown.
+4. **Mutations:** 19, all caught. Deleting `s.length <= 64 &&` from `presetId` fails 11 tests: the
+   nine 65-character cases, the suffix test, and the message test.
+
+**Verdict: no hard violation; stage 1.2 may be marked Complete,** and stage 1.1's caveat closes.
+**Findings**, none a defect in what version 1 accepts or rejects, so the code is unchanged:
+
+- *The freeze record misstated the cost of relaxing a rule* (rows 4 and 15, and the definition
+  of *relax*). Corrected under *Freeze review*; the consequence is U1 for the user (§5).
+  ADR-0010 states it correctly and is unchanged.
+- *The record said issue codes became permanent at the freeze.* They do not; corrected under
+  *Check after the freeze* and in §4.
+- *A missing field has no code of its own:* it is `invalid-type`, or `invalid-value` for a field
+  with a fixed set of values. U3 (§5).
+- *The `invalid-json` message contains the JavaScript engine's text,* and neither a message nor
+  the list of issues has a size limit. U4 (§5).
+- *Number text that parses to an integer is accepted* (`2000000.0000000001` as 2 000 000). U2,
+  added to *Accepted limits*.
+
+**Exit criteria, checked again on disk by the Planner on 2026-11-27** at `2bdfa42`, with a clean
+working tree:
+
+- 1 to 4: `serialize.test.ts` *round trip (exit criterion 1)* and *unknown presets survive load
+  and save (exit criterion 2)*; the typed failures with paths and the `newer-schema-version` and
+  `unreadable-newer-version` cases in `parse.test.ts`.
+- 5: architecture §5.2 lists the `Asset` union, its metadata, locations, and fingerprint.
+- 6: a `describe` for each of S1 to S8, I1 to I11, and F2 to F7 in the `project-file` tests; F1
+  and F8 in `migrations.test.ts` (*the chain of this version*, *the stored fixtures (F8)*) and
+  `index.test.ts`; F9's fixtures unchanged. No throw: the Reviewer's attacks above.
+- 7: `from 'zod'` only in `project-file/schema.ts` among package and app sources and tests
+  (elsewhere only as a string in `tools/lint/package-boundary.test.ts`).
+- 8: the three fixtures last changed in `682dc6b`; version 1 frozen on 2026-11-27 (Q1.9, roadmap
+  §6).
+- 9: the Coder's gate (*Check after the freeze*), and now the Reviewer's independent one above,
+  with `core`'s 128 stage 1.1 tests among the 485.
+
+**Stage 1.2 is Complete (2026-11-27).**
+
 ### 1.3 Commands and history
 
 - **Outcome:** a command type that takes a revision and returns a new immutable revision, an undo and
   redo stack with structural sharing, and transient revisions for gestures (architecture §6). The
   skeleton commands: add clips, remove clips, reorder, trim, change duration, set transition, set
   Pan & Zoom, and add, move, and trim a music clip. A trim or duration change that breaks the minimum
-  duration scales both transitions of the clip proportionally and returns a notice.
+  duration scales both transitions of the clip proportionally and returns a notice. (*2026-11-28,
+  Q1.11:* so does adding, removing, or reordering clips, for every clip whose minimum it breaks.)
 - **Owner:** Coder.
 - **Depends on:** 1.2's code (sub-step C3), not on the freeze of schema version 1 (*decided
   2026-11-27 with P2*, §4). (*2026-11-27:* version 1 is frozen, so 1.3 changes no model type and
@@ -1137,30 +1224,47 @@ remains possible, but the Planner takes it to the user first.
     shorter than the margin and has no transition left to shorten (C6).
   - *Added 2026-11-27:* a project whose `schemaVersion` is not the current one is refused by every
     command and by `createHistory` (C2).
-  - *Added 2026-11-27:* Q1.10 is answered and its rule is what A4 implements.
+  - *Added 2026-11-27:* Q1.10 is answered and its rule is what A4 implements. (*Answered
+    2026-11-28: the earlier item gives way, [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md);
+    A4 below states it.*)
+  - *Added 2026-11-27 when stage 1.2 closed:* Q1.11 is answered and C6 runs after the commands
+    the answer names; if the answer extends specification §5.1, the user has approved its new
+    wording. (*Answered 2026-11-28: yes, after adding, removing, and reordering clips too;
+    specification §5.1 carries the approved wording.*)
+  - *Added 2026-11-28 (Phase 6 Q6.7):* `core` exports `DEFAULT_PHOTO_DURATION` (5 000 000 µs) and
+    `DEFAULT_TRANSITION_DURATION` (1 000 000 µs), and `addClips` and `setTransition` use them as
+    K2 and K7 say.
   - *Added 2026-11-27:* the gate in AGENTS.md *Definition of done* passes, run once by the Coder
     over the finished stage and reported with each command and its output; `pnpm test` still
     contains the 485 tests `core` had after stage 1.2.
 
-#### Plan (2026-11-27)
+#### Plan (2026-11-27; finalized 2026-11-28, ready for the Coder)
 
 **What is decided where.** **[Doc]** marks what an existing document or a user answer fixes;
 **[Rec]** marks a recommendation of this plan. None of the [Rec] rules changes the model or the
-file format, so each can be revised later without a migration. One choice is a real fork and is an
-open question instead: Q1.10, how a clip command resolves captions, or narration clips, that it
-pushes onto each other. It decides code only, so the Coder implements its recommendation and a
-different answer is applied in place before the stage completes.
+file format, so each can be revised later without a migration. (*2026-11-28:* the two forks this
+plan left open are answered by the user, each as recommended: Q1.10, how a clip command resolves
+captions, or narration clips, that it pushes onto each other, now
+[ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md) and rule A4; and Q1.11,
+whether C6 runs after adding, removing, and reordering clips, now specification §5.1 and rule C6.
+Phase 6 Q6.7 fixes the default durations, which K2 and K7 use. Nothing in this plan waits for a
+decision.)
 
 - [Doc] A command takes a revision and returns a new immutable revision; a gesture updates a
   transient revision that history does not record, and its release commits one command; compound
   operations are one command; undo and redo keep a revision stack with structural sharing
   (architecture §6). The minimum clip duration, and the proportional shortening of both
-  transitions with a notice when a trim, speed, or duration change breaks it (architecture §5.2,
-  specification §5.1, R5). Soft anchors: re-anchoring after every command, captions and narration
-  shortened or removed when pushed onto each other, a caption removed with its anchor, narration
-  re-anchored to the clip that takes its anchor's place and removed with the last visual clip,
-  every adjustment reported and undone in one step ([ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md),
-  architecture §5.2, specification §3, §8). Music keeps absolute times. Every command has an undo
+  transitions with a notice when an edit breaks it: a trim, a speed or duration change, or adding,
+  removing, or reordering clips; the next such edit also corrects a project opened with a clip
+  that is too short (architecture §5.2, specification §5.1 as approved on 2026-11-28 with Q1.11,
+  R5). Soft anchors: re-anchoring after every command; captions and narration clips pushed onto
+  each other resolved by the earlier one giving way, removed only when it would become empty
+  ([ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), Q1.10); a caption
+  removed with its anchor, narration re-anchored to the clip that takes its anchor's place and
+  removed with the last visual clip, every adjustment reported and undone in one step
+  ([ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md), architecture §5.2,
+  specification §3, §8). A new photo clip lasts 5 s and a new transition 1 s (Phase 6 Q6.7,
+  specification §3, §5.1). Music keeps absolute times. Every command has an undo
   test, and every soft-anchor rule is pinned (test instructions). The injected ID generator
   (Q1.5). Notices as data; `core` formats no UI text (stage 1.2). Read-only projects are never
   edited (ADR-0010, Phase 6 Q6.6). Schema version 1 is frozen (Q1.9).
@@ -1182,7 +1286,7 @@ lint table, or fixture changes.
 | C4 History | Coder | the history and gestures, the random walk, the entry point | C3 |
 | C5 Gate | Coder | the six gate commands, once | C4 |
 | R Review | Reviewer | the checks under *Gate and review* | C5 |
-| P2 Documents | Planner | the documents under *Documents*; the exit criteria checked on disk | R, Q1.10 |
+| P2 Documents | Planner | the documents under *Documents*; the exit criteria checked on disk | R |
 
 **Files.** Under `packages/core/src/`. Tests are colocated, one per module, kebab-case (test
 instructions).
@@ -1199,15 +1303,15 @@ instructions).
 | `commands/anchors.ts`, `anchors.test.ts` | C2 | internal: anchor removal, re-anchoring, and overlap resolution (A1 to A5) |
 | `commands/settle.ts` | C2 | internal: the steps every command that changes the sequence runs after its own change (C7); tested through `anchors.test.ts` and the command tests |
 | `commands/assets.ts`, `assets.test.ts` | C3 | `addAssets` (K1) |
-| `commands/visual-clips.ts`, `visual-clips.test.ts` | C3 | `addClips`, `removeClips`, `reorderClips`, `trimClip`, `setClipDuration` (K2 to K6) |
-| `commands/transitions.ts`, `transitions.test.ts` | C3 | `setTransition`, `maxTransitionDuration` (K7) |
+| `commands/visual-clips.ts`, `visual-clips.test.ts` | C3 | `addClips`, `removeClips`, `reorderClips`, `trimClip`, `setClipDuration` (K2 to K6); the constant `DEFAULT_PHOTO_DURATION` |
+| `commands/transitions.ts`, `transitions.test.ts` | C3 | `setTransition`, `maxTransitionDuration` (K7); the constant `DEFAULT_TRANSITION_DURATION` |
 | `commands/pan-zoom.ts`, `pan-zoom.test.ts` | C3 | `setPanZoom` (K8) |
 | `commands/music.ts`, `music.test.ts` | C3 | `addMusicClip`, `moveMusicClip`, `trimMusicClip` (K9) |
 | `commands/index.ts` | C3 | re-exports the public API of the commands |
 | `history/history.ts`, `history.test.ts` | C4 | the history (H1 to H7) and the random walk |
 | `history/index.ts` | C4 | re-exports the public API of the history |
 | `index.ts` (modify) | C4 | also re-exports `./commands/index` and `./history/index`; `PACKAGE_NAME` stays |
-| `index.test.ts` (modify) | C4 | one added test: the entry point exposes the eleven commands, `maxTransitionDuration`, `createHistory`, `execute`, `undo`, `redo`, and the four gesture functions |
+| `index.test.ts` (modify) | C4 | one added test: the entry point exposes the eleven commands, `maxTransitionDuration`, `DEFAULT_PHOTO_DURATION`, `DEFAULT_TRANSITION_DURATION`, `createHistory`, `execute`, `undo`, `redo`, and the four gesture functions |
 
 **Public API** added to `@moviemaker/core`. Names follow the glossary (*Command*, *Notice*, and
 *gesture*, added with this plan; *Transition*, *Anchor*, *Caption*, *Narration*, *Trim*, *Minimum
@@ -1241,10 +1345,10 @@ type Notice =
   | { readonly code: 'transition-removed'; readonly severity: 'warning'; readonly clipId: ClipId; readonly from: Micros }
   | { readonly code: 'caption-reanchored'; readonly severity: 'info'; readonly captionId: string; readonly anchorClipId: ClipId; readonly moved: boolean }
   | { readonly code: 'caption-shortened'; readonly severity: 'info'; readonly captionId: string; readonly from: Micros; readonly to: Micros }
-  | { readonly code: 'caption-removed'; readonly severity: 'warning'; readonly captionId: string; readonly reason: 'anchor-removed' | 'covered' }
+  | { readonly code: 'caption-removed'; readonly severity: 'warning'; readonly captionId: string; readonly reason: 'anchor-removed' | 'same-start' }
   | { readonly code: 'narration-reanchored'; readonly severity: 'info'; readonly clipId: ClipId; readonly anchorClipId: ClipId; readonly moved: boolean }
   | { readonly code: 'narration-shortened'; readonly severity: 'info'; readonly clipId: ClipId; readonly from: Micros; readonly to: Micros }
-  | { readonly code: 'narration-removed'; readonly severity: 'warning'; readonly clipId: ClipId; readonly reason: 'covered' | 'no-visual-clips' }
+  | { readonly code: 'narration-removed'; readonly severity: 'warning'; readonly clipId: ClipId; readonly reason: 'same-start' | 'no-visual-clips' }
   | { readonly code: 'fades-shortened'; readonly severity: 'info'; readonly clipId: ClipId; readonly fadeIn: Micros; readonly fadeOut: Micros };
 type NoticeCode = Notice['code'];
 // A transition notice names the clip that owns the transition (its incoming clip); from and to are
@@ -1255,9 +1359,12 @@ type CommandName =
   | 'set-clip-duration' | 'set-transition' | 'set-pan-zoom'
   | 'add-music-clip' | 'move-music-clip' | 'trim-music-clip';
 
+const DEFAULT_PHOTO_DURATION: Micros = 5_000_000;      // Phase 6 Q6.7, specification §3
+const DEFAULT_TRANSITION_DURATION: Micros = 1_000_000; // Phase 6 Q6.7, specification §5.1
+
 type NewAsset = Omit<PhotoAsset, 'id'> | Omit<VideoAsset, 'id'> | Omit<AudioAsset, 'id'>;
 type NewVisualClip =
-  | { readonly kind: 'photo'; readonly assetId: AssetId; readonly duration: Micros }
+  | { readonly kind: 'photo'; readonly assetId: AssetId; readonly duration?: Micros }   // absent: DEFAULT_PHOTO_DURATION
   | { readonly kind: 'video'; readonly assetId: AssetId };
 
 function addAssets(project: Project, assets: readonly NewAsset[], context: CommandContext): CommandResult;
@@ -1266,7 +1373,7 @@ function removeClips(project: Project, args: { readonly clipIds: readonly ClipId
 function reorderClips(project: Project, args: { readonly clipIds: readonly ClipId[]; readonly to: number }): CommandResult;
 function trimClip(project: Project, args: { readonly clipId: ClipId; readonly in: Micros; readonly out: Micros }): CommandResult;
 function setClipDuration(project: Project, args: { readonly clipId: ClipId; readonly duration: Micros }): CommandResult;
-function setTransition(project: Project, args: { readonly clipId: ClipId; readonly transition: (PresetRef & { readonly duration: Micros }) | undefined }): CommandResult;
+function setTransition(project: Project, args: { readonly clipId: ClipId; readonly transition: (PresetRef & { readonly duration?: Micros }) | undefined }): CommandResult;   // absent duration: K7
 function maxTransitionDuration(project: Project, clipId: ClipId): Micros;
 function setPanZoom(project: Project, args: { readonly clipId: ClipId; readonly panZoom: PhotoClip['panZoom'] }): CommandResult;
 function addMusicClip(project: Project, args: { readonly trackId: string; readonly assetId: AssetId; readonly start: Micros; readonly in: Micros; readonly out: Micros }, context: CommandContext): CommandResult;
@@ -1326,7 +1433,8 @@ architecture §6 that are not here (`Split`, `SetSpeed`, `SetVolume`, `ApplyToAl
   notice for every automatic adjustment. Why: a drag computed against stale limits is an expected
   state that must not crash the store, while malformed input is a bug; the UI bounds its inputs
   with the same limits.
-- **C6 Minimum clip duration** [Doc §5.2, R5; Rec rounding and scope]. For each visual clip in
+- **C6 Minimum clip duration** [Doc §5.2, specification §5.1, R5, Q1.11; Rec rounding]. For
+  each visual clip in
   sequence order, with effective duration `d`, incoming transition `a` (as left by the previous
   clip's step; for the first clip its transition from the background), and following transition
   `b` (0 for the last clip): if `a + b + MINIMUM_CLIP_MARGIN > d`, then with
@@ -1336,8 +1444,13 @@ architecture §6 that are not here (`Split`, `SetSpeed`, `SetVolume`, `ApplyToAl
   removed, because the schema requires a positive duration (`transition-removed`); otherwise
   `transition-shortened`. It runs over every clip, not only the edited one: adding, removing, and
   reordering change a clip's neighbours, and a loaded project may already break the rule, which is
-  not a load error. A clip already shorter than the margin keeps no transition and stays as it is;
-  only a loaded file can contain one, because C5 rejects a command that would make one.
+  not a load error. (*Confirmed by the user with Q1.11, 2026-11-28:* specification §5.1 names
+  trims, speed and duration changes, and adding, removing, and reordering clips, and says that the
+  next such edit corrects a project opened with a clip that is too short. C7 runs C6 after every
+  command that changes `sequence`, so `setTransition` and `setPanZoom` also correct such a project;
+  they never break the rule themselves.) A clip already shorter than the margin keeps no transition
+  and stays as it is; only a loaded file can contain one, because C5 rejects a command that would
+  make one.
 - **C7 Settling** [Doc ADR-0004; Rec order]. Every command that changes `sequence` then runs, in
   order: C6, A1 and A2 (removed anchors), A3 (re-anchoring), and A4 (overlaps). Notices follow that
   order. `addAssets` and the music commands do not change `sequence`, run none of them, and never
@@ -1364,13 +1477,21 @@ narration clip's `out − in`.
   duration − 1, so its start moves (`moved: true`). Each re-anchoring is reported
   (`caption-reanchored`, `narration-reanchored`), as ADR-0004 asks of every automatic adjustment;
   an item that simply moves with its anchor is not.
-- **A4 Overlaps** [Doc ADR-0004, §5.2; Rec per Q1.10's recommendation]. Captions, and separately
-  narration clips, sorted by timeline start, ties by their order in the array: each item that
-  overlaps the next one is shortened to end where the next starts (`caption-shortened`; a narration
-  clip's `out` moves, `narration-shortened`), and an item that would be shortened to nothing,
-  because it starts where the next one starts, is removed (`caption-removed` or
-  `narration-removed`, reason `covered`). Touching items are left alone. A shortened narration
-  clip whose fades no longer fit has both fades scaled down by C6's floor rule (`fades-shortened`).
+- **A4 Overlaps** [Doc [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md),
+  Q1.10, §5.2, specification §3, §8]. **The earlier item gives way.** Captions, and separately
+  narration clips, sorted by timeline start, ties by their order in the array; each item is
+  compared with the one right after it in that order. If it overlaps it, it is shortened to end
+  where that one starts (`caption-shortened`: its `duration` becomes `next start − t`;
+  `narration-shortened`: its `out` becomes `in + next start − t`, `in` unchanged), also when the
+  next item lies entirely inside it. An item that would be shortened to nothing, because it
+  starts where the next one starts, is removed (`caption-removed` or `narration-removed`, reason
+  `same-start`, a warning); that is the only removal A4 makes. Touching items are left alone. No
+  start changes, so the outcome does not depend on the order in which pairs are handled, and no two
+  items overlap afterwards. [Rec] The overlap test compares the item's length with
+  `next start − t`, so no end beyond `Number.MAX_SAFE_INTEGER` is formed (a loaded caption may end
+  there, architecture §5.3). A shortened narration clip whose fades no longer fit has both fades
+  scaled down by C6's floor rule (`fades-shortened`); captions have no fades. Captions and
+  narration differ only in what is shortened, in their notices, and in A1 and A2.
 - **A5 Array order** [Rec]: captions and narration clips keep their order in their arrays; a removal
   deletes in place. Music is never touched by A1 to A4 [Doc §5.2].
 
@@ -1381,13 +1502,15 @@ narration clip's `out − in`.
   ID in its place (I3: one fingerprint, one asset). The result is checked with the internal strict
   schema check and `validateProject`; a failure is `invalid-argument` naming the issues' paths.
   Clips are not touched; an asset no clip uses stays in the media library.
-- **K2 `addClips`** [Rec defaults]. Inserts the new clips, in order, at index `at` (0 to the
-  sequence length), each with a generated ID. The asset must exist and be of the clip's kind. A
-  photo clip gets the given `duration`, rotation 0, and no effects; a video clip gets `in` 0, `out`
-  the asset's duration, speed 1, pitch `preserve`, `audioEnabled` when the asset has an audio
-  stream, volume 1, both audio fades `none`, rotation 0, and no effects. No clip gets a transition,
-  media fit, Pan & Zoom, or picture fade. A clip shorter than the margin is `clip-too-short`. The
-  default photo duration is the caller's (Phase 6 Q6.7).
+- **K2 `addClips`** [Doc Q6.7 for the photo duration; Rec other defaults]. Inserts the new clips,
+  in order, at index `at` (0 to the sequence length), each with a generated ID. The asset must
+  exist and be of the clip's kind. A photo clip gets the given `duration`, or
+  `DEFAULT_PHOTO_DURATION` (5 s) when none is given, rotation 0, and no effects; a video clip gets
+  `in` 0, `out` the asset's duration, speed 1, pitch `preserve`, `audioEnabled` when the asset has
+  an audio stream, volume 1, both audio fades `none`, rotation 0, and no effects. No clip gets a
+  transition, media fit, Pan & Zoom, or picture fade. A clip shorter than the margin is
+  `clip-too-short`. Inserting a clip can break its own minimum or a neighbour's, which C6 then
+  restores.
 - **K3 `removeClips`**. Removes the listed clips and their own transitions; an empty list changes
   nothing. The next remaining clip keeps its transition, now over the new preceding clip, or from
   the background if it becomes first. Assets stay. Captions and narration follow A1 and A2.
@@ -1405,6 +1528,11 @@ narration clip's `out − in`.
   never below 0 (`transition-too-long` with that maximum, so a clip with no room reports 0).
   Removing a transition is always allowed. Why reject rather than scale: the user chose this
   duration; specification §5.1 scales only when a later edit of the clip breaks the rule.
+  [Doc Q6.7; Rec the rest] **Without a `duration`**, the transition takes the clip's current
+  transition duration if it has one (changing only the preset keeps its length), else
+  `DEFAULT_TRANSITION_DURATION` (1 s), capped at `maxTransitionDuration`, as specification §5.1's
+  "the editor limits transition and clip durations accordingly" asks; with a maximum of 0 it is
+  `transition-too-long` with maximum 0. An explicit `duration` is never capped.
 - **K8 `setPanZoom`**. Sets or removes a photo clip's Pan & Zoom; a well-formed preset ID and
   rectangles of M6 (otherwise `invalid-argument`). Timing does not change.
 - **K9 Music** [Doc §5.2, I11; Rec trim]. `addMusicClip` adds a clip of an audio asset to the track
@@ -1465,7 +1593,18 @@ asserts an applied result and that `validateProject` finds no issue in it.
   several removed clips; removing the last clip removes narration; captions stored out of timeline
   order; shortening; a same-start pair, the one first in the array removed; narration's out point
   and fades; touching items untouched; music untouched; a settled project returned with identity
-  and no notice.
+  and no notice. *Added 2026-11-28 for ADR-0011 (Q1.10), each for captions and for narration:*
+  an item lying entirely inside an earlier one keeps its place and length, and the earlier one is
+  shortened to end where it starts, with no removal (the case ADR-0004's wording would have
+  removed); a chain of three with distinct starts, each overlapping the next, shortens the first
+  two and keeps the third; three items at the same start remove the first two in array order and
+  keep the third; one long item over two later overlapping ones is shortened to the first of them,
+  which is shortened to the second; items that A3 moves past the end of the movie to the same
+  start leave one item, the last in array order; a removal happens only at a same start, never
+  for an item with a start of its own; no start changes; a narration clip keeps its `in`, its new
+  `out` is `in + next start − t`, and its fades are scaled when they no longer fit; a caption
+  whose end lies beyond `Number.MAX_SAFE_INTEGER` is shortened exactly; the notices carry
+  `same-start` and the shortened lengths.
 - `assets.test.ts`, `visual-clips.test.ts`, `transitions.test.ts`, `pan-zoom.test.ts`,
   `music.test.ts`, for every command: its effect; its undo test through `execute` and `undo`
   (the original revision, `toBe`); no issue from `validateProject`; untouched clips and `assets`
@@ -1480,7 +1619,18 @@ asserts an applied result and that `validateProject` finds no issue in it.
   overlapping by 1 µs rejected, overlapping on another track accepted; `trimMusicClip` keeps the
   remaining audio in place and rejects a start below 0; `out` equal to the asset's duration
   accepted and 1 µs more rejected; `addAssets` with a known fingerprint returns the existing ID;
-  `addClips` into an empty sequence and with a video shorter than the margin.
+  `addClips` into an empty sequence and with a video shorter than the margin. *Added 2026-11-28
+  for Q1.11 (C6):* inserting a short photo clip before a clip with a long transition shortens that
+  transition; removing a clip so that a long transition lands after a short clip shortens it;
+  a reorder doing the same shortens it; each returns its notices and undoes in one step; a loaded
+  project with a too-short clip away from the edited one is corrected by `addClips`,
+  `removeClips`, and `reorderClips`, and also by `setPanZoom` (C7). *Added 2026-11-28 for Q6.7:*
+  `DEFAULT_PHOTO_DURATION` is 5 000 000 and `DEFAULT_TRANSITION_DURATION` 1 000 000; a photo clip
+  added without a duration gets 5 000 000 and one with a duration keeps it; `setTransition`
+  without a duration gives a clip with room 1 000 000, a clip with less room exactly
+  `maxTransitionDuration`, a clip with no room `transition-too-long` with maximum 0, and a clip
+  that has a transition its current duration (capped at the maximum); an explicit duration 1 µs
+  above the maximum is still rejected.
 - `history.test.ts`: H1 to H7; redo cleared by a new step; rejected and unchanged commands add no
   step; the limit drops the oldest step; **a gesture of 50 updates and one commit is one undo step
   whose undo returns the base** (exit criterion 2); updates computed from the base (a trim dragged
@@ -1507,8 +1657,9 @@ unit-test runs of its own are allowed. It does not run in the working tree of st
 check at the same time. The Reviewer then checks:
 
 - each rule C1 to C7, A1 to A5, K1 to K9, H1 to H7 against the code and a test that pins it, with
-  mutations of its own for C6's floor and order, A3's choice of the incoming clip, A4's tie rule,
-  and H4's base;
+  mutations of its own for C6's floor and order, A3's choice of the incoming clip, A4's tie rule
+  and its earlier-gives-way rule (a mutant that removes an item lying inside another must fail),
+  K7's cap of an absent duration, and H4's base;
 - **try to construct command sequences that produce a project `validateProject` rejects, that
   leave a removable minimum-duration violation, that mutate an input, that throw where a rejection
   is due, or that undo to anything but the earlier revision:** among others, removing an anchor
@@ -1527,22 +1678,31 @@ check at the same time. The Reviewer then checks:
 - *Now (with this plan):* the glossary gains *Command* (with *gesture*) and *Notice*, which the code
   of this stage names. Q1.10 opened; Phase 6 Q6.7 opened on the default durations of a new photo
   clip and a new transition, which the commands take from their caller.
+- *Done 2026-11-28, with the user's answers:* [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md)
+  (Q1.10) and its index entry; specification §3, §5.1, and §8 (the overlap rule, C6's reach, the
+  default durations), approved by the user; architecture §5.2 (C6's reach, the overlap rule, the
+  ADR-0011 link). The commands now use `core`'s default constants rather than their caller's.
 - *P2, after the code lands, from what landed:* architecture §6 (commands as pure functions with an
   injected ID generator, the three outcomes, notices and rejections as data, history of revisions
-  with a limit, gestures, the refusal of other versions, the commands as landed) and §5.2 (C6 after
-  every sequence command, A3's choice of the incoming clip, A4 as Q1.10 decides); the test
+  with a limit, gestures, the refusal of other versions, the default durations, the commands as
+  landed) and §5.2 (checked against what landed: C6 after every sequence command, A3's choice of
+  the incoming clip, A4 as ADR-0011 decides); the test
   instructions, if the deep-frozen inputs, fixtures as start projects, and the seeded random walk
   are to become conventions; then the exit criteria are checked on disk, the stage is marked
-  Complete, and the roadmap, AGENTS.md *Current phase*, and repository memory are updated. No ADR:
-  architecture §6 already fixes the structure (commands, a revision stack, transient revisions),
-  and every [Rec] choice here is code that can change without touching a file.
+  Complete, and the roadmap, AGENTS.md *Current phase*, and repository memory are updated. No ADR
+  for the stage's structure: architecture §6 already fixes it (commands, a revision stack,
+  transient revisions), and every [Rec] choice here is code that can change without touching a
+  file. (*2026-11-28:* ADR-0011 records the one product rule that ADR-0004 left ambiguous.)
 
 **Handed on.**
 
 - Phase 5 stage 5.1: the store holds a `History`, maps `CommandName`, notices, and rejections to UI
   text, chooses the history limit, and keeps a read-only project out of `createHistory`.
-- Phase 6 stage 6.3: Q6.7's default durations; the UI bounds trims, durations, and transitions with
-  `MINIMUM_CLIP_MARGIN`, `maxTransitionDuration`, and the asset's duration.
+- Phase 6 stage 6.3: the default durations (Q6.7, answered 2026-11-28) come from `core`: the UI
+  adds a photo clip without a duration and applies a transition without one, or uses
+  `DEFAULT_PHOTO_DURATION` and `DEFAULT_TRANSITION_DURATION` where it shows a value; the UI bounds
+  trims, durations, and transitions with `MINIMUM_CLIP_MARGIN`, `maxTransitionDuration`, and the
+  asset's duration.
 - Phase 8: `Split`, `SetSpeed`, `ApplyToAll`, `FitToMusic`, `Paste`, the caption and narration
   commands, and moving music between tracks reuse these types and rules C6 and A1 to A5.
 - Stage 1.4 compiles any revision, transient ones included, and needs no command.
@@ -1610,6 +1770,30 @@ Answered by the user on 2026-11-27, each as recommended (§5):
   migration tested from a stored fixture, and no fixture is edited (ADR-0010). Phase 6 Q6.6 is
   answered with row 17, and specification §1 states the read-only behaviour (row 18).
 
+Answered by the user on 2026-11-28, each as recommended (§5):
+
+- **U1:** accepted. A file that uses a value a later version relaxed (a longer preset ID, a colour
+  with alpha, a wider range, an `fp2` fingerprint, a new platform key) does not open in an older
+  app at all; a newer file that uses none still opens read-only. ADR-0010 is unchanged. If older
+  apps should one day still show such files, the lenient read must change before Phase 6 ships
+  the first app, because version 1's apps are the older apps of every later version; nothing is
+  planned for it.
+- **Q1.10:** when a clip command pushes captions, or narration clips, onto each other, **the
+  earlier item always gives way**: it is shortened to end where the next one starts, also when the
+  next one lies entirely inside it, and an item is removed, with a warning, only when it would
+  become empty because both start together. Recorded in
+  [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), which supersedes the
+  overlap clauses of ADR-0004 (ADR-0004 unedited); specification §3 and §8 and architecture §5.2
+  state it; stage 1.3 rule A4 implements it.
+- **Q1.11:** yes, the proportional shortening of transitions also follows adding, removing, and
+  reordering clips (rule C6 as planned), and a project opened with a clip that is too short is
+  corrected by the next such edit. Specification §5.1 carries the draft wording, approved by the
+  user; architecture §5.2 follows.
+- **Phase 6 Q6.7** (recorded there): a new photo clip lasts 5 s and a new transition 1 s. These are
+  the user's values, not verified against classic Windows Movie Maker. Specification §3 and §5.1
+  state them.
+- **U3 and U4** stay noted for Phase 6 as recommended (§5; Phase 6 §5).
+
 Taken by the Planner while planning stage 1.2 (2026-11-27), **open to the user's review** (Q1.8).
 (*Approved by the user on 2026-11-27 with Q1.9 and frozen with version 1; no longer open.*)
 The user did not comment on them when answering Q1.7 and Q1.8 (2026-11-27), so they stay open to
@@ -1661,7 +1845,25 @@ Taken by the Planner after the freeze (2026-11-27):
   *Check after the freeze*), although every exit criterion holds on disk. Why: the freeze makes
   version 1's behaviour permanent, and the code that assigns its issue codes (`describeIssue`)
   and the preset-ID cap have been run only by the Coder since the review. Stage 1.3 does not wait
-  for it.
+  for it. (*Done 2026-11-27: Closing check result. Corrected then:* what is permanent is what
+  version 1 accepts or rejects; its issue codes and messages are not stored in a file and remain
+  code, freeze review row 13. The check was still needed, because `describeIssue` also decides
+  what the lenient and strict forms reject.)
+
+Taken by the Planner when closing stage 1.2 (2026-11-27):
+
+- **The freeze record is corrected by annotation, not rewritten.** The *Freeze review* table is
+  the record of what the user approved, so the correction of *relax* stands beside it, and its
+  consequence goes to the user as U1 rather than being treated as settled. Why: the user approved
+  rows 4 and 15 on the inaccurate statement.
+- **ADR-0010 stays unedited.** Its decision already says that the fields a lenient read knows
+  must pass the same schema; the code matches it. Only the design record was wrong.
+- **U2 is an accepted limit, not a defect:** like a repeated key, it cannot be detected without a
+  JSON parser of `core`'s own, and nothing stored is ambiguous after the next save.
+- **U3 and U4 change no file and are left to Phase 6,** which first maps issue codes to UI text;
+  a one-line note there points back to §5. `core` is unchanged now.
+- **Architecture §5.3 *Limits* gains both file-format limits** (U1's consequence and U2), because
+  it listed only new values of a fixed set and new platform keys.
 
 Taken by the Planner while planning stage 1.3 (2026-11-27); none changes the model or the file
 format, so each can be revised without a migration. The reasons are in the stage 1.3 plan:
@@ -1673,7 +1875,7 @@ format, so each can be revised without a migration. The reasons are in the stage
   adjustment is a notice (C5).
 - **The minimum clip duration is restored after every command that changes the sequence, for every
   clip**, by shortening both transitions proportionally with flooring, and a transition shortened
-  to nothing is removed (C6).
+  to nothing is removed (C6). (*Its reach confirmed by the user with Q1.11, 2026-11-28.*)
 - **Re-anchoring picks the incoming clip inside a transition** (A3), and every re-anchoring is
   reported, as ADR-0004 asks.
 - **Commands refuse a project of another schema version** (C2), as a second guard behind
@@ -1682,6 +1884,27 @@ format, so each can be revised without a migration. The reasons are in the stage
   history keeps 100 steps unless `app-state` chooses otherwise (H3 to H5).
 - **`addAssets` reuses an asset with the same fingerprint**, and a music trim keeps the remaining
   audio where it was on the timeline (K1, K9).
+
+Taken by the Planner when finalizing stage 1.3 (2026-11-28), after the user's answers:
+
+- **Q1.10's rule becomes an ADR, ADR-0011.** Why: ADR-0004, which is Active and outranks the
+  architecture and the design documents, says that an item pushed entirely under another is
+  removed; the user's rule keeps that item and shortens the earlier one. Rewording the
+  specification and the architecture alone would leave the binding record saying the opposite.
+  ADR-0011 supersedes only ADR-0004's overlap clauses; ADR-0004 stays Active and unedited, and the
+  ADR index notes the partial supersession.
+- **The default durations are constants of `core`**, `DEFAULT_PHOTO_DURATION` and
+  `DEFAULT_TRANSITION_DURATION`, used by `addClips` when a photo clip has no duration and by
+  `setTransition` when a transition has none (K2, K7). Why: every app, and Phase 8's commands,
+  then use the same values, and the cap of a default transition at `maxTransitionDuration` is
+  computed in one place. A caller may still pass its own duration. The plan had left both to the
+  caller only while Q6.7 was open.
+- **A transition set without a duration keeps the clip's current length, else 1 s, capped at the
+  maximum** (K7). Why: specification §5.1 says the editor limits transition durations, so a
+  default that does not fit is limited rather than rejected, and changing only the preset should
+  not reset a length the user chose. An explicit duration is still rejected beyond the maximum.
+- **The removal reason is `same-start`**, not `covered`, so the notice names the only case A4
+  removes an item in.
 
 Settled by Phase 0 (complete 2026-11-27) and binding here; see
 [Phase 0](phase-0-workspace-scaffold.md) and architecture §4:
@@ -1752,7 +1975,18 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | Q1.7 | What does "a newer major version" mean, and what happens to fields an app does not know? Architecture §5.3 opens a file with a newer *major* version read-only, but §5.2 types `schemaVersion` as one number. This fixes the compatibility of every future project file. | `schemaVersion` stays one integer, and every increase counts as major: an app edits files up to its own version (older ones after migration) and opens a greater version read-only. Files it may edit are validated strictly, so an unknown field is an error naming its path and is never dropped silently on the next save. A newer file is read with its unknown fields ignored, is never written back (`serializeProject` refuses it), and is rejected with its issues if even its known fields fail. An older app never edits a newer file. Why: keeping unknown fields through every command (split, copy, paste between projects) is complex and easy to get wrong, dropping them loses data, and an app update is cheap for one user. The alternative is a two-part version in which an older app edits a newer-minor file, keeping or dropping the fields it does not know. Recorded as ADR-0010; "major" leaves §5.3. | Resolved 2026-11-27: accepted (§4, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)) |
 | Q1.8 | When is schema version 1 frozen? AGENTS.md says every model change bumps `schemaVersion` and adds a migration, but until the user has reviewed the decisions of stage 1.2 (§4), no project file exists outside the tests. | Version 1 and its fixtures freeze when the user has reviewed those decisions, and no later than the first project file saved outside the tests (Phase 6 stage 6.3). A change asked for in that review is made in place, fixtures included, without a version bump or migration; after the freeze the AGENTS.md rule applies unchanged. The freeze date goes into the roadmap's approvals (§6 there). | Resolved 2026-11-27: accepted (§4, ADR-0010). The freeze itself, the user's review of §4, still blocks 1.2 Complete (*done 2026-11-27, Q1.9*) |
 | Q1.9 | The freeze review: do you approve schema version 1 as listed in stage 1.2 *Freeze review*, the first project file schema? | Approve as written, with the 64-character cap on preset IDs (row 4), Phase 6 Q6.6 as recommended (row 17), and the bullet for specification §1 (row 18). *Approved as written* is defined under the table. Any row can be changed instead, in place, before the freeze. | Resolved 2026-11-27: approved as written, rows 4, 15, 17, and 18 confirmed; schema version 1 frozen (§4) |
-| Q1.10 | How does a clip command resolve captions, or narration clips, that it pushes onto each other? Specification §3 and §8, ADR-0004, and architecture §5.2 say that the earlier item is shortened to end where the next one starts, and that an item pushed entirely under another is removed; when one item ends up inside another, the two sentences disagree on which one changes. | **The earlier item always yields** (stage 1.3 rule A4): sorted by timeline start, ties by their order in the array, each item that overlaps the next is shortened to end where the next starts, and one that would become empty, because both start together, is removed with a warning. It is predictable and never deletes an item that keeps a start of its own. The alternative first removes every item lying entirely inside another and then shortens the rest: the longer item stays whole, but text or narration the user made disappears. Code only; no file change. | 1.3 Complete, not its start |
+| Q1.10 | How does a clip command resolve captions, or narration clips, that it pushes onto each other? Specification §3 and §8, ADR-0004, and architecture §5.2 say that the earlier item is shortened to end where the next one starts, and that an item pushed entirely under another is removed; when one item ends up inside another, the two sentences disagree on which one changes. | **The earlier item always yields** (stage 1.3 rule A4): sorted by timeline start, ties by their order in the array, each item that overlaps the next is shortened to end where the next starts, and one that would become empty, because both start together, is removed with a warning. It is predictable and never deletes an item that keeps a start of its own. The alternative first removes every item lying entirely inside another and then shortens the rest: the longer item stays whole, but text or narration the user made disappears. Code only; no file change. | Resolved 2026-11-28: accepted (§4); recorded in [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), because ADR-0004's wording said otherwise |
+| Q1.11 | Does the proportional shortening of transitions also apply after adding, removing, and reordering clips? Specification §5.1 (the user's document) names only "a later trim, speed change, or duration change". Stage 1.3 rule C6 runs after every command that changes the sequence, for every clip, so a reorder that puts a clip with a long transition behind a short clip, a removal, or an insertion also shortens transitions, and the next such edit corrects a clip that was already too short in an opened file. | **Yes, as C6 does.** The alternative is to reject such a reorder, removal, or insertion, which blocks plain edits for a timing detail the user did not touch. Add to specification §5.1, replacing its last sentence: "If a later edit makes a clip too short — a trim, a speed or duration change, or adding, removing, or reordering clips — both of its transitions are shortened proportionally to fit, and the editor shows a notice. A project opened with a clip that is too short is corrected the same way by the next such edit." Code only; no file change. Architecture §5.2 follows with stage 1.3's documents. | Resolved 2026-11-28: accepted (§4); specification §5.1 carries the wording, architecture §5.2 follows |
+
+**Findings of stage 1.2's closing check (Reviewer, 2026-11-27).** U2 is an accepted limit (stage
+1.2 *Accepted limits*); the others are open here. None blocks a Phase 1 stage. (*2026-11-28:* U1
+resolved; U3 and U4 stay open for Phase 6.)
+
+| # | Question | Recommendation | Blocks |
+|---|---|---|---|
+| U1 | **For the user.** The freeze review said that relaxing a rule later is free and that older apps would open such files read-only; you approved rows 4 and 15 on that basis. That was wrong. An older app's lenient read ignores unknown fields but checks the fields it knows against its own version's ranges and formats (ADR-0010), so a file that uses a relaxed value (a preset ID over 64 characters, a colour with alpha, a volume above 2, an `fp2` fingerprint, a new platform key) does not open in an older app at all (`unreadable-newer-version`). Do you accept that? | **Accept.** Older apps cannot open files that use a relaxed rule at all; files that use none still open read-only. Updating the app is cheap for one user, as ADR-0010 assumed. If older apps should still show such files, the lenient read must be changed (for example to skip values it cannot read) before Phase 6 ships the first app, because version 1's apps are the older apps of every later version. That is app code in `core`, not the file format; ADR-0010 is unchanged either way. | Resolved 2026-11-28: accepted (§4); no change planned |
+| U3 | A missing field has no issue code of its own: it is reported as `invalid-type`, or `invalid-value` for a field with a fixed set of values. Should it get one, such as `missing-field`? | Decide before Phase 6 maps issue codes to UI text (note in Phase 6 §5). Codes are not stored in a file, so adding one is a code change at any time (freeze review row 13). | Phase 6 mapping of issue codes to UI text |
+| U4 | The `invalid-json` issue's message contains the JavaScript engine's own text, and neither a message nor the list of issues has a size limit (a file can produce very many issues). | No change in `core` now: messages are for developers (architecture §5.3). The Phase 6 UI shows its own text per code, shortens any message it shows, and caps the number of issues listed (note in Phase 6 §5). | Phase 6 display of load errors |
 
 ## 6. Stage log
 
@@ -1768,31 +2002,27 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | 2026-11-27 | **Stage 1.2: C3, C4, the review, and P2 done; the stage awaits the freeze review.** The Coder implemented C3 (`packages/core/src/project-file/`); the Reviewer attacked it (65 classes of invalid file, 6 000 fuzzed mutations, 20 000 random projects against an independent validator, 40 code mutations) and found four issues, all fixed by the Coder and not re-reviewed; the Coder's gate after the fixes passes (21 files, 2661 tests, 464 in `core`). Every exit criterion but the freeze checked on disk by the Planner (stage 1.2 *Check of the exit criteria*); test imports that still bypass `./index` recorded there as outstanding. P2: architecture §2 (Zod), §4 (third-party imports for `core`), §5.2 (named types, IDs, the `Asset` union, fingerprints, provisional formats), §5.3 (schema, invariants, loading, saving, migrations, limits), §6.1 (asset reference, untrusted locations), and §17 updated; the test instructions gain *Stored project files*, `zod` among `core`'s test imports, and the import rule for public exports. The Reviewer's accepted limits, the *Freeze review* checklist, and Q1.9 added; stage 1.3 now depends on 1.2's code, not on the freeze (§4); stage 1.4 gains an exit criterion on derived ends beyond the safe range. Phase 6 gains Q6.6 (what a read-only project allows) and a stage 6.2 criterion on untrusted locations. |
 | 2026-11-27 | **Q1.9 answered by the user: approved as written. Schema version 1 and its fixtures are frozen as of 2026-11-27**, the first project file schema the user has approved; rows 4, 15, 17, and 18 confirmed. The Coder applied row 4 in place (`25ed1b5`: preset IDs at most 64 characters, the `@version` suffix included; 21 tests; no fixture changed) and ran the gate once (all six commands exit 0; 21 files, 2 682 tests, 485 in `core`). Every stage 1.2 exit criterion, the freeze included, checked on disk by the Planner (stage 1.2 *Check after the freeze*); the earlier record that the review fixes touched only messages corrected (`describeIssue` also assigns codes). **Stage 1.2 stays In progress for an independent closing check** of the final code and gate (§4). Architecture §5.2, §5.3, and §17 lose their provisional notes and state the preset-ID rule; AGENTS.md *Conventions*, the test instructions, and roadmap §5 drop the exception before the freeze; specification §1 states the read-only behaviour (row 18); Phase 6 Q6.6 resolved (row 17) and Phase 5 stage 5.1 gains the read-only criterion. |
 | 2026-11-27 | **Stage 1.3 In progress.** File-level plan with rules C1 to C7, A1 to A5, K1 to K9, H1 to H7, sub-steps C1 to C5, and its test list; five exit criteria added; the Planner's decisions in §4. Q1.10 opened (how pushed captions and narration clips yield; blocks Complete, not the start); Phase 6 Q6.7 opened (default durations of a new photo clip and a new transition). The glossary gains *Command* and *Notice*. No ADR; the architecture is updated after the code lands. |
+| 2026-11-27 | **Stage 1.2 Complete.** The Reviewer's closing check in a fresh clone of `2bdfa42` passed (stage 1.2 *Closing check result*): `pnpm install` and all six gate commands exit 0 (21 files, 2 682 tests, 485 in `core`), `describeIssue` read against S1 to S8, the earlier attacks re-run with no exception, the cap checked at all nine places in versions 1, 2, and 7, and 19 mutations caught; no hard violation. Every exit criterion checked again on disk by the Planner. **Stage 1.1's caveat closes:** its 128 tests pass in the independent run. The freeze record corrected by annotation: relaxing a rule is not free for older apps, which cannot open a file that uses a relaxed value (U1, for the user), and issue codes are code, not frozen. U2 added to *Accepted limits*; U3 and U4 opened and noted in Phase 6. Q1.11 opened on the reach of C6 beyond specification §5.1 (blocks 1.3 Complete, not its start), with an exit criterion in 1.3. Architecture §5.3 *Limits* states both file-format limits. ADR-0010 unchanged. |
+| 2026-11-28 | **U1, Q1.10, Q1.11, and Phase 6 Q6.7 answered by the user, each as recommended** (§4); U3 and U4 stay noted for Phase 6. **Stage 1.3's plan is finalized and ready for the Coder** (stays In progress): A4 states the earlier-gives-way rule, with removal only at a same start (reason `same-start`, was `covered`); C6's reach is the user's; K2 and K7 use the new constants `DEFAULT_PHOTO_DURATION` (5 s) and `DEFAULT_TRANSITION_DURATION` (1 s), a transition set without a duration keeping its current length or taking the default, capped at the maximum; tests added for each; one exit criterion added (the constants). [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md) (Active) records Q1.10's rule and supersedes ADR-0004's overlap clauses, ADR-0004 unedited. Specification §3, §5.1, and §8 updated with the user's approval (overlap rule, C6's reach, default durations); architecture §5.2 states the same and links ADR-0011. API names in the plan checked against `packages/core/src` at `2bdfa42`. |
 
 ## 7. Handoff
 
-- **Done:** stage 1.1 is Complete (2026-11-27). Stage 1.2's code, review, documents, and the
-  user's freeze review are done: **schema version 1 is frozen as of 2026-11-27** (Q1.9) and the
-  preset-ID cap has landed (`25ed1b5`). Stage 1.2 stays In progress only for its *Closing check*.
-  Stage 1.3 is planned (In progress).
-- **First, for the Orchestrator, two independent tracks:**
-  1. **Stage 1.2's closing check**, by a Reviewer, in a fresh clone (stage 1.2 *Check after the
-     freeze*, *Closing check*, steps 1 to 4: the six gate commands with 2 682 tests, 485 in
-     `core`; `describeIssue` read against S1 to S8; the earlier attack re-run on S4 and S8 plus
-     65-character preset IDs in the lenient form; the cap's mutation). Then the Planner marks
-     stage 1.2 Complete, or takes a finding about what version 1 accepts to the user.
-  2. **Stage 1.3**, by the Coder, sub-steps C1 to C5 of its plan. Read first: the stage 1.3
-     *Plan*; stage 1.2's rules M4, I1, I7 to I11, and S4; architecture §5.2 (design notes on
-     timing, transitions, soft anchors, captions, narration, music) and §6;
-     [ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md) and
-     [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md); specification §3, §5.1,
-     and §8; the test instructions; and `packages/core/src/index.ts`,
-     `project-file/validate.ts`, `timing/sequence.ts`, and the fixtures. Q1.5 is answered (an
-     injected generator). The exit criteria that stand are the four first ones of stage 1.3, the
-     criterion added with stage 1.2, and the five added with the plan. The Coder runs the gate
-     once after C4; the Reviewer follows; the Planner checks the exit criteria on disk.
-- **For the user:** Q1.10 (how pushed captions and narration clips yield), before stage 1.3 is
-  marked Complete; Phase 6 Q6.7 (default durations), before Phase 6 stage 6.3. Neither blocks
-  starting stage 1.3.
+- **Done:** stages 1.1 and 1.2 are Complete (2026-11-27). **Schema version 1 is frozen as of
+  2026-11-27** (Q1.9), and the Reviewer's independent closing check of stage 1.2 passed (stage 1.2
+  *Closing check result*). Stage 1.3 is planned (In progress) and, since the user's answers of
+  2026-11-28 (U1, Q1.10, Q1.11, Phase 6 Q6.7; §4), **ready for the Coder** with no decision open.
+- **First, for the Orchestrator:** **stage 1.3**, by the Coder, sub-steps C1 to C5 of its plan.
+  Read first: the stage 1.3 *Plan*; stage 1.2's rules M4, I1, I7 to I11, and S4; architecture
+  §5.2 (design notes on timing, transitions, soft anchors, captions, narration, music) and §6;
+  [ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md),
+  [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md), and
+  [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), which supersedes
+  ADR-0004's overlap clauses; specification §3, §5.1, and §8; the test instructions; and
+  `packages/core/src/index.ts`, `project-file/validate.ts`, `timing/sequence.ts`, and the
+  fixtures. Q1.5 is answered (an injected generator). The exit criteria that stand are the four
+  first ones of stage 1.3, the criterion added with stage 1.2, the five added with the plan, the
+  one added for Q1.11, and the one added for Q6.7 (the default constants). The Coder runs the gate
+  once after C4; the Reviewer follows; the Planner checks the exit criteria on disk.
+- **For the user:** nothing blocks Phase 1. U3 and U4 wait for Phase 6 (its §5).
 - **Rule from now on:** every change to the project model raises `schemaVersion` and adds a
   migration tested from a stored fixture; no fixture of version 1 is ever edited (ADR-0010).
