@@ -1,6 +1,8 @@
 # ADR-0004: Soft anchors for captions and narration
 
 - Status: Active
+- Partly superseded by: [ADR-0011](0011-earlier-caption-or-narration-clip-gives-way.md) (the rule
+  for a caption or narration clip pushed onto another; the rest of this ADR stays Active)
 - Date: 2026-11-24
 - Decision makers: Project maintainer
 

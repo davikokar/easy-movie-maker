@@ -63,6 +63,7 @@ A photo clip can use black and white throughout, pan and zoom from the full phot
 | **Proxy** | A lower-cost copy of source media used for responsive preview when the device cannot play the original smoothly. Final export never uses proxies. |
 | **Intermediate** | A high-quality copy of a video at its original resolution, made once when the device cannot decode the original format. Preview and export then use it in place of the original. |
 | **Edit plan** | The ordered segments, source and timeline positions, and settings derived from a project revision for preview and export. |
+| **Diagnostic** | A problem or adjustment that compiling the edit plan reports, such as a missing asset, an unknown preset, or a transition shortened to keep the minimum clip duration. It never stops preview or export, and the editor shows it. Unlike a notice, it changes nothing in the project. |
 | **Render** | Process the sources and edit settings to produce the resulting video frames and audio. |
 | **Export** | Write the rendered edit to a playable file, such as an MP4. |
 | **Export preset** | A named group of output settings such as resolution, frame rate, container, and codecs. |

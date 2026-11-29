@@ -21,9 +21,10 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress: stages 1.1 (time and sequence timing) and 1.2 (project model, schema, and
-serialization) are complete; schema version 1 was approved and frozen by the user on 2026-11-27
-(Phase 1 Q1.9); stage 1.3 (commands and history) is planned and ready for the Coder.**
+**Phase 1 in progress: stages 1.1 (time and sequence timing), 1.2 (project model, schema, and
+serialization), and 1.3 (commands and history) are complete; schema version 1 was approved and
+frozen by the user on 2026-11-27 (Phase 1 Q1.9); stage 1.4 (edit plan compiler) is planned and
+ready for the Coder.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -53,11 +54,16 @@ Phase 7, architecture §15).
   is Complete (2026-11-27): a Reviewer's independent check in a fresh clone of `2bdfa42` passed
   (install and all six gate commands, attacks, mutations), which also closed stage 1.1's caveat.
   An older app cannot open a file that uses a value a later version relaxed (Phase 1 U1, accepted
-  by the user on 2026-11-28). Stage 1.3 (commands and history) is In progress with a file-level
-  plan, ready for the Coder: on 2026-11-28 the user answered Phase 1 Q1.10, recorded in
+  by the user on 2026-11-28). On 2026-11-28 the user answered Phase 1 Q1.10, recorded in
   [ADR-0011](docs/adrs/0011-earlier-caption-or-narration-clip-gives-way.md) (the earlier caption
   or narration clip gives way), Q1.11 (transitions also shortened after adding, removing, or
-  reordering clips), and Phase 6 Q6.7 (a new photo clip 5 s, a new transition 1 s).
+  reordering clips), and Phase 6 Q6.7 (a new photo clip 5 s, a new transition 1 s). Stage 1.3 is
+  Complete (2026-11-29): the eleven commands and the history with gestures are in
+  `packages/core/src/commands/` and `packages/core/src/history/` (`4d38892`, review fixes
+  `00b0ae3`), checked by the Reviewer in a fresh clone of `4d38892` and on disk by the Planner.
+  Stage 1.4 (edit plan compiler) is In progress with a file-level plan, ready for the Coder;
+  Phase 1 Q1.12 to Q1.15 (gain curves, provisional audio fade lengths, embedded audio at any
+  speed, a fade-out past the end of the movie) block its completion, not its start.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -65,9 +71,10 @@ Start or resume work by naming a stage of a phase document; its *Handoff* sectio
 read first and do next. When a phase starts or finishes, the Planner updates this section.
 
 The architecture still describes the **intended** system. Only the workspace, the package layout,
-the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, and project
-file functions (§5.1 to §5.3, §6.1, §7) exist as code. Do not read the rest as a description of
-code that exists.
+the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
+file functions, commands, and history (§5.1 to §5.3, the command and history bullets of §6, §6.1,
+§7) exist as code. Do not read the rest
+as a description of code that exists.
 
 ## Documentation map
 

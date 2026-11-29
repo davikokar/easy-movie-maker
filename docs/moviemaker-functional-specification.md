@@ -75,7 +75,7 @@ A transition is assigned to the incoming clip. It starts when the incoming clip 
 
 Each clip must keep part of its duration free of transitions, so two transitions never run at the same time. A clip's duration must be at least its incoming transition plus the following clip's transition plus a short margin, provisionally **0.1 seconds**. This applies to photo, text, and video clips. For a video clip, its effective duration counts. The editor limits transition and clip durations accordingly. If a later edit makes a clip too short — a trim, a speed or duration change, or adding, removing, or reordering clips — both of its transitions are shortened proportionally to fit, and the editor shows a notice. A project opened with a clip that is too short is corrected the same way by the next such edit.
 
-Choose a preset and duration for a clip. A new transition lasts 1 second. The same preset and duration can be applied to all clips, including the first.
+Choose a preset and duration for a clip. A new transition lasts 1 second, or as long as the clips allow if that is less. The same preset and duration can be applied to all clips, including the first.
 
 | Family | Presets |
 |---|---|

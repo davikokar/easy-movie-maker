@@ -12,10 +12,12 @@ applyTo: "packages/**/*.test.ts, packages/**/*.test.tsx, apps/**/*.test.ts, apps
 These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 
 > **The real unit tests are those of `packages/core/src/`**: the timing tests in `timing/` (Phase 1
-> stage 1.1) and the project file tests in `project-file/` (stage 1.2). Besides them there are only
+> stage 1.1), the project file tests in `project-file/` (stage 1.2), and the command and history
+> tests in `commands/` and `history/` (stage 1.3). Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
-> commands*, *Unit test style*, and *Stored project files* below are what these established.
+> commands*, *Unit test style*, *Stored project files*, and *Command tests* below are what these
+> established.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
 > the first test of that level, not invented ahead of it.
 
@@ -135,6 +137,27 @@ rule F8). A stored fixture is what a real project file of its schema version loo
 - **A fixture is never edited once its schema version is frozen**; a later version adds its own
   fixtures beside it. Schema version 1 was frozen on 2026-11-27, so its fixtures are never edited
   ([ADR-0010](../../docs/adrs/0010-project-file-versioning-and-validation.md)).
+
+## Command tests
+
+Established by the command and history tests in `packages/core/src/commands/` and
+`packages/core/src/history/` (Phase 1 stage 1.3). The helpers named here are local to each test
+file, as *Unit test style* requires.
+
+- **Start projects are the stored fixtures**, loaded through `parseProjectFile` from the internal
+  registry `../project-file/fixtures/index`, or are built by local helpers. A fixture is never
+  edited for a test; a test that needs another start project builds it with commands or helpers.
+- **Inputs are deeply frozen** where a test checks that nothing is mutated: a local `deepFreeze`
+  freezes the project recursively before the call, so a write throws in strict mode.
+- **IDs come from a deterministic generator** passed in the context, such as a counter returning
+  `id-1`, `id-2`, and so on, which also counts its calls.
+- **Every applied result is checked**: `validateProject` returns no issue for its project, and,
+  for a command that changes the sequence, no clip breaks the minimum clip duration.
+- **Every command has an undo test through the history**: it runs through `execute`, and one
+  `undo` returns the original revision by identity (`toBe`).
+- **Random walks use a seeded generator written in the test** (a few lines, such as mulberry32),
+  never `Math.random`, so a failing walk can be replayed from its seed; the walk checks its
+  invariants after every step.
 
 ## Test levels
 

@@ -25,8 +25,8 @@ and Designer report drift rather than editing them.
 When any two disagree, the **ADR wins**. The architecture is a map; a design document is a plan.
 
 > **The architecture currently describes the intended system.** Only the workspace scaffold and the
-> timing functions, model types, and project file functions in `core` exist as code (AGENTS.md
-> *Current phase*).
+> timing functions, model types, project file functions, commands, and history in `core` exist as
+> code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 
@@ -95,6 +95,11 @@ Describe credible alternatives and why they were not selected.
 - A new ADR starts as `Active` once the user has adopted the decision.
 - Do not rewrite the original context or decision when architecture changes. Create a new ADR,
   then mark the old one `Disabled` and link both records.
+- A new ADR that replaces only part of an old one leaves the old one `Active`. The old one gets one
+  header line beneath its status metadata, `- Partly superseded by: ADR-NNNN (what part)`, and
+  nothing else in it changes, its context and decision included. The new ADR names the part it
+  replaces under `- Supersedes in part:`, and the index notes the partial supersession in the old
+  ADR's status.
 - An Android prototype failing its pass criterion (architecture §15) is exactly such a change: the
   native engine fallback is adopted by a new ADR that supersedes the affected part of ADR-0001.
 
