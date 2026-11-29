@@ -156,7 +156,11 @@ export function trimClip(
   if (end > asset.metadata.duration) {
     return rejected({ code: 'beyond-source', sourceDuration: asset.metadata.duration });
   }
-  if (videoDuration({ in: start, out: end, speed: clip.speed }) < MINIMUM_CLIP_MARGIN) {
+  const duration = videoDuration({ in: start, out: end, speed: clip.speed });
+  if (duration === undefined) {
+    return rejected({ code: 'sequence-too-long', maximum: Number.MAX_SAFE_INTEGER });
+  }
+  if (duration < MINIMUM_CLIP_MARGIN) {
     return rejected({ code: 'clip-too-short', minimum: MINIMUM_CLIP_MARGIN });
   }
   if (start === clip.in && end === clip.out) return applied(project);

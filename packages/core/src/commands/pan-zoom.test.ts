@@ -170,6 +170,27 @@ describe('setPanZoom (K8)', () => {
     ]);
   });
 
+  it('rejects sequence-too-long when C6 on a loaded violation lengthens the movie past the limit', () => {
+    const maximum = Number.MAX_SAFE_INTEGER;
+    // C6 shortens clip-3's transition from 500 000 to 450 000 µs, which moves the movie's end 50 000 µs later.
+    const loadedAt = (firstDuration: number): Project =>
+      deepFreeze({
+        ...skeleton,
+        sequence: [
+          { ...(skeleton.sequence[0] as PhotoClip), duration: firstDuration },
+          skeleton.sequence[1] as VisualClip,
+          { ...(skeleton.sequence[2] as PhotoClip), duration: 550_000 },
+        ],
+      });
+    const run = (project: Project) => setPanZoom(project, { clipId: asClipId('clip-1'), panZoom });
+
+    const atLimit = run(loadedAt(maximum - 7_100_000));
+    const pastLimit = run(loadedAt(maximum - 7_099_999));
+
+    expect(atLimit.ok).toBe(true);
+    expect(pastLimit).toEqual({ ok: false, rejection: { code: 'sequence-too-long', maximum } });
+  });
+
   it('is one undo step that returns the original revision', () => {
     const update = execute(createHistory(skeleton), 'set-pan-zoom', (project) =>
       setPanZoom(project, { clipId: asClipId('clip-3'), panZoom }),

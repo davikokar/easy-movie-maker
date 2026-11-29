@@ -579,24 +579,59 @@ describe('trimMusicClip (K9)', () => {
     expect(result.project.sequence).toBe(everyField.sequence);
   });
 
-  it('throws invalid-argument for a start beyond the safe range', () => {
+  it('rejects a start beyond the safe range with the largest start', () => {
     const track = trackOf(skeleton, 'music-1');
-    const far: Project = {
+    const maximum = Number.MAX_SAFE_INTEGER;
+    const far = deepFreeze<Project>({
       ...skeleton,
       music: [
-        {
-          ...track,
-          clips: [
-            { ...musicClipOf(skeleton, 'music-clip-1'), start: Number.MAX_SAFE_INTEGER - 10 },
-          ],
-        },
+        { ...track, clips: [{ ...musicClipOf(skeleton, 'music-clip-1'), start: maximum - 10 }] },
       ],
-    };
+    });
+    const run = (inPoint: number) =>
+      trimMusicClip(far, { clipId: asClipId('music-clip-1'), in: inPoint, out: 20 * S });
 
-    const run = () =>
-      trimMusicClip(far, { clipId: asClipId('music-clip-1'), in: 1000, out: 20 * S });
+    const atLimit = run(10);
+    const pastLimit = run(11);
 
-    expect(run).toThrow(rejectedWith('invalid-argument'));
+    expect(atLimit.ok && musicClipOf(atLimit.project, 'music-clip-1').start).toBe(maximum);
+    expect(pastLimit).toEqual({ ok: false, rejection: { code: 'after-timeline-limit', maximum } });
+  });
+
+  it('keeps throwing invalid-argument for a start argument beyond the safe range (move and add)', () => {
+    const moved = () =>
+      moveMusicClip(skeleton, {
+        clipId: asClipId('music-clip-1'),
+        start: Number.MAX_SAFE_INTEGER + 1,
+      });
+    const added = () =>
+      addMusicClip(
+        skeleton,
+        {
+          trackId: 'music-1',
+          assetId: song,
+          start: Number.MAX_SAFE_INTEGER + 1,
+          in: 0,
+          out: S,
+        },
+        counter(),
+      );
+
+    expect(moved).toThrow(rejectedWith('invalid-argument'));
+    expect(added).toThrow(rejectedWith('invalid-argument'));
+  });
+
+  it('accepts a move and an add at the largest start, whose end lies beyond the safe range', () => {
+    const maximum = Number.MAX_SAFE_INTEGER;
+
+    const moved = moveMusicClip(skeleton, { clipId: asClipId('music-clip-1'), start: maximum });
+    const added = addMusicClip(
+      skeleton,
+      { trackId: 'music-1', assetId: song, start: maximum, in: 0, out: S },
+      counter(),
+    );
+
+    expect([moved.ok, added.ok]).toEqual([true, true]);
   });
 
   it('is one undo step that returns the original revision', () => {

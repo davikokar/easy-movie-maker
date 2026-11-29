@@ -95,12 +95,13 @@ export function sequenceDurations(project: Project): Micros[] {
   );
 }
 
-/** `effectiveDuration`, with a result beyond the safe range reported as an argument that could not be stored. */
-export function videoDuration(mapping: SourceTimeMapping): Micros {
+/** `effectiveDuration`, or undefined when the speed makes it exceed Number.MAX_SAFE_INTEGER. */
+export function videoDuration(mapping: SourceTimeMapping): Micros | undefined {
   try {
     return effectiveDuration(mapping);
   } catch (error) {
     if (!(error instanceof TimingError)) throw error;
+    if (error.code === 'unsafe-integer') return undefined;
     return invalidArgument(error.message);
   }
 }

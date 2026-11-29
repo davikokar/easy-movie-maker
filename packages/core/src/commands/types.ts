@@ -90,6 +90,7 @@ export type Rejection =
   | { readonly code: 'transition-too-long'; readonly maximum: Micros }
   | { readonly code: 'beyond-source'; readonly sourceDuration: Micros }
   | { readonly code: 'before-timeline-start'; readonly minimumIn: Micros }
+  | { readonly code: 'after-timeline-limit'; readonly maximum: Micros }
   | { readonly code: 'music-overlap'; readonly otherClipId: ClipId }
   | { readonly code: 'sequence-too-long'; readonly maximum: Micros };
 

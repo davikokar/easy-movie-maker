@@ -144,7 +144,7 @@ export function trimMusicClip(
   if (newStart < 0n)
     return rejected({ code: 'before-timeline-start', minimumIn: clip.in - clip.start });
   if (newStart > BigInt(Number.MAX_SAFE_INTEGER)) {
-    invalidArgument(`the trimmed clip would start beyond ${Number.MAX_SAFE_INTEGER} µs`);
+    return rejected({ code: 'after-timeline-limit', maximum: Number.MAX_SAFE_INTEGER });
   }
   const start = Number(newStart);
 

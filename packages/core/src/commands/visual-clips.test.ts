@@ -1081,6 +1081,28 @@ describe('a movie too long to place (C5)', () => {
     ...skeleton.sequence.slice(1),
   ]);
 
+  /** `clip-2` alone, at `speed`, over a video asset of `sourceDuration` µs. */
+  function hugeVideo(speed: number, sourceDuration: number): Project {
+    const asset = skeleton.assets[asAssetId('video-1')] as VideoAsset;
+    return {
+      ...withSequence(skeleton, [
+        {
+          ...(without(skeleton.sequence[1] as VideoClip, 'transitionIn') as VideoClip),
+          speed,
+          in: 0,
+          out: S,
+        },
+      ]),
+      assets: {
+        ...skeleton.assets,
+        [asAssetId('video-1')]: {
+          ...asset,
+          metadata: { ...asset.metadata, duration: sourceDuration },
+        },
+      },
+    };
+  }
+
   it('accepts a project whose movie ends exactly at Number.MAX_SAFE_INTEGER', () => {
     const durations = sequenceDurations(full);
     const timing = sequenceTiming(
@@ -1125,6 +1147,91 @@ describe('a movie too long to place (C5)', () => {
     const result = trimClip(full, { clipId: asClipId('clip-2'), in: 0, out: 12 * S });
 
     expect(result).toEqual(tooLong);
+  });
+
+  it('rejects removeClips when C6 on a loaded violation lengthens the movie past the limit', () => {
+    // After removing clip-2, C6 shortens clip-3's transition from 500 000 to 450 000 µs: the end moves 50 000 µs later.
+    const loadedAt = (firstDuration: number): Project =>
+      deepFreeze(
+        withSequence(skeleton, [
+          { ...(skeleton.sequence[0] as PhotoClip), duration: firstDuration },
+          skeleton.sequence[1] as VisualClip,
+          { ...(skeleton.sequence[2] as PhotoClip), duration: 550_000 },
+        ]),
+      );
+    const run = (project: Project) => removeClips(project, { clipIds: [asClipId('clip-2')] });
+
+    const atLimit = run(loadedAt(maximum - 100_000));
+    const pastLimit = run(loadedAt(maximum - 99_999));
+
+    expect(atLimit.ok).toBe(true);
+    expect(pastLimit).toEqual(tooLong);
+  });
+
+  it('rejects trimClip when the speed makes the effective duration exceed the safe range', () => {
+    // At speed 0.5 a source range of 2^52 + 1 µs lasts 2^53 + 2 µs.
+    const sourceDuration = 2 ** 52 + 1;
+    const slow = deepFreeze(hugeVideo(0.5, sourceDuration));
+    const run = (out: number) => trimClip(slow, { clipId: asClipId('clip-2'), in: 0, out });
+
+    const atLimit = run(2 ** 52 - 1);
+    const pastLimit = run(2 ** 52);
+    const farPast = run(sourceDuration);
+
+    expect(atLimit.ok).toBe(true);
+    expect([pastLimit, farPast]).toEqual([tooLong, tooLong]);
+  });
+
+  it('accepts the same huge source range at speed 2, where it lasts half as long', () => {
+    const fast = deepFreeze(hugeVideo(2, Number.MAX_SAFE_INTEGER));
+
+    const result = trimClip(fast, {
+      clipId: asClipId('clip-2'),
+      in: 0,
+      out: Number.MAX_SAFE_INTEGER,
+    });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('still throws invalid-argument for a range that is not stored (not for the speed)', () => {
+    const slow = hugeVideo(0.5, 2 ** 52 + 1);
+
+    const unsafe = () =>
+      trimClip(slow, { clipId: asClipId('clip-2'), in: 0, out: Number.MAX_SAFE_INTEGER + 1 });
+    const empty = () => trimClip(slow, { clipId: asClipId('clip-2'), in: 5, out: 5 });
+
+    expect(unsafe).toThrow(rejectedWith('invalid-argument'));
+    expect(empty).toThrow(rejectedWith('invalid-argument'));
+  });
+
+  it('rejects addClips of a video clip whose asset is as long as the safe range when the movie cannot hold it', () => {
+    const asset = skeleton.assets[asAssetId('video-1')] as VideoAsset;
+    const project: Project = {
+      ...skeleton,
+      assets: {
+        ...skeleton.assets,
+        [asAssetId('video-1')]: {
+          ...asset,
+          metadata: { ...asset.metadata, duration: maximum },
+        },
+      },
+    };
+    const added = (at: number) =>
+      addClips(
+        deepFreeze(project),
+        { at, clips: [{ kind: 'video', assetId: asAssetId('video-1') }] },
+        counter(),
+      );
+
+    const onlyClip = addClips(
+      deepFreeze({ ...project, sequence: [] }),
+      { at: 0, clips: [{ kind: 'video', assetId: asAssetId('video-1') }] },
+      counter(),
+    );
+
+    expect(added(0)).toEqual(tooLong);
+    expect(onlyClip.ok).toBe(true);
   });
 
   it('rejects reorderClips that puts a clip in front of the long one', () => {
