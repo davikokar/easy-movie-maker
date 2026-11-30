@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { CROSSFADE_SHAPE, FADE_SHAPE, gainAt } from './gain';
-import type { GainEnvelope, GainRamp, RampShape } from './types';
+import { CROSSFADE_SHAPE, FADE_SHAPE } from './gain';
+import { gainAt } from './index';
+import type { GainEnvelope, GainRamp, RampShape } from './index';
 
 function ramp(
   direction: 'in' | 'out',

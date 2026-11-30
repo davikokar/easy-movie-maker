@@ -4,9 +4,9 @@ import { asAssetId, asClipId } from '../model/index';
 import type { Caption, PhotoClip, Project, TextClip, VisualClip } from '../model/index';
 import { FIXTURES } from '../project-file/fixtures/index';
 import { parseProjectFile } from '../project-file/index';
+import type { CompileContext } from './index';
 import { buildCaptions, buildClips, createCompileState } from './layers';
 import { placeMovie } from './placement';
-import type { CompileContext } from './types';
 import { visualSegments } from './visual-segments';
 
 const S = 1_000_000;

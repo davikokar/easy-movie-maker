@@ -12,9 +12,9 @@ import type {
 } from '../model/index';
 import { FIXTURES } from '../project-file/fixtures/index';
 import { parseProjectFile } from '../project-file/index';
+import type { CompileContext, CompileMode, PresetSlot, ResolvedMedia } from './index';
 import { buildCaptions, buildClips, checkSourceRange, createCompileState } from './layers';
 import { placeMovie } from './placement';
-import type { CompileContext, CompileMode, PresetSlot, ResolvedMedia } from './types';
 
 const S = 1_000_000;
 

@@ -13,9 +13,9 @@ import type {
 import { FIXTURES } from '../project-file/fixtures/index';
 import { parseProjectFile } from '../project-file/index';
 import { AUDIO_FADE_DURATIONS, audioSegments } from './audio-segments';
+import type { CompileContext, PresetSlot } from './index';
 import { buildClips, createCompileState } from './layers';
 import { placeMovie } from './placement';
-import type { CompileContext, PresetSlot } from './types';
 
 const S = 1_000_000;
 const SONG_FINGERPRINT =
@@ -281,6 +281,17 @@ describe('sources and order (G1)', () => {
     expect(segments).toEqual([]);
   });
 
+  it('gives a segment to the video with sound beside a video whose asset has none, and only to it', () => {
+    const project = movie([
+      video('silent', { assetId: asAssetId('video-silent') }),
+      video('sound'),
+    ]);
+
+    const { segments } = run(project);
+
+    expect(ids(segments)).toEqual(['video:sound']);
+  });
+
   it('gives no segment to a photo clip or a text clip', () => {
     const text = everyField.sequence[3] as VisualClip;
 
@@ -481,6 +492,19 @@ describe('fades (G4, Q1.13)', () => {
     ]);
   });
 
+  it('scales the fades of a narration clip whose stored fades exceed its length, with the floor rule', () => {
+    const project = movie([photo('p', 5 * S)], {
+      narration: [voice('n', 'p', 0, 2 * S, { fadeIn: 3 * S, fadeOut: S })],
+    });
+
+    const { segments } = run(project);
+
+    expect(segments[0]?.gain.ramps).toEqual([
+      { start: 0, length: 1_500_000, direction: 'in', shape: 'linear' },
+      { start: 1_500_000, length: 500_000, direction: 'out', shape: 'linear' },
+    ]);
+  });
+
   it('turns a music clip’s fades into ramps at its start and its end, by their stored lengths', () => {
     const project = movie([photo('p', 10 * S)], {
       music: [
@@ -538,6 +562,17 @@ describe('crossfades (G5, Q1.12)', () => {
     ]);
   });
 
+  it('fades a video’s sound out over its transition into a text clip', () => {
+    const text = everyField.sequence[3] as VisualClip;
+
+    const { segments } = run(movie([video('a'), withTransition(text, 2 * S)]));
+
+    expect(ids(segments)).toEqual(['video:a']);
+    expect(segments[0]?.gain.ramps).toEqual([
+      { start: 8 * S, length: 2 * S, direction: 'out', shape: 'equal-power' },
+    ]);
+  });
+
   it('fades a video’s sound in over its transition from a photo clip', () => {
     const { segments } = run(movie([photo('p', 5 * S), withTransition(video('b'), S)]));
 
@@ -548,6 +583,16 @@ describe('crossfades (G5, Q1.12)', () => {
 
   it('fades the first clip’s sound in over its transition from the background', () => {
     const { segments } = run(movie([withTransition(video('a'), 800_000)]));
+
+    expect(segments[0]?.gain.ramps).toEqual([
+      { start: 0, length: 800_000, direction: 'in', shape: 'equal-power' },
+    ]);
+  });
+
+  it('fades the first clip’s sound in from the background even when its transition’s preset is unknown', () => {
+    const project = movie([withTransition(video('a'), 800_000)]);
+
+    const { segments } = run(project, { known: (_id, slot) => slot !== 'transition' });
 
     expect(segments[0]?.gain.ramps).toEqual([
       { start: 0, length: 800_000, direction: 'in', shape: 'equal-power' },
@@ -690,6 +735,19 @@ describe('the cut at the end of the movie (E5, G6)', () => {
 
     const { segments } = run(project);
 
+    expect(segments).toEqual([]);
+  });
+
+  it('leaves out a narration clip that starts exactly at the end of a movie shortened by a transition', () => {
+    // p [0, 3 s) and q [2 s, 4 s): the movie lasts 4 s, and the clip starts at q’s start plus q’s whole duration.
+    const project = movie([photo('p', 3 * S), photo('q', 2 * S, S)], {
+      narration: [voice('n', 'q', 2 * S, S)],
+    });
+
+    const { segments, placed } = run(project);
+
+    expect(placed.movieDuration).toBe(4 * S);
+    expect(placed.narrationStarts).toEqual([4 * S]);
     expect(segments).toEqual([]);
   });
 

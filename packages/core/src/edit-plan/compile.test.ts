@@ -875,6 +875,66 @@ describe('the visual timing of a loaded violation equals that of a command’s r
     expect(returned.diagnostics).toEqual([]);
   });
 
+  it('matches setPanZoom’s revision when the clamp makes a caption and a narration clip start with the next, removing them (ADR-0011)', () => {
+    // x and n start 1 050 000 µs before the clamp and 1 100 000 µs after it, where y and m start.
+    const project = build(
+      [photo('a', 3 * S), photo('b', 2 * S, 1_950_000)],
+      [caption('x', 'b', 0, 50_000), caption('y', 'a', 1_100_000, S)],
+      [voice('n', 'b', 0, 50_000), voice('m', 'a', 1_100_000, S)],
+    );
+    expect(validateProject(project)).toEqual([]);
+    const { compile } = compileWith();
+
+    const command = setPanZoom(project, { clipId: asClipId('a'), panZoom });
+    const loaded = compile(project, 'preview');
+
+    expect(command.ok).toBe(true);
+    if (!command.ok) return;
+    expect(command.notices).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'caption-removed', reason: 'same-start' }),
+        expect.objectContaining({ code: 'narration-removed', reason: 'same-start' }),
+      ]),
+    );
+    expect(command.project.captions.map((entry) => entry.id)).toEqual(['y']);
+    expect(command.project.narration.clips.map((entry) => entry.id)).toEqual(['m']);
+    expect(loaded.diagnostics).toEqual(command.notices);
+    expect(planProblems(project, loaded)).toEqual([]);
+    expect(timing(loaded)).toStrictEqual(timing(compile(command.project, 'preview')));
+  });
+
+  it('compiles the revision of setTransition that removed a caption and a narration clip at the same start, and tiles the movie', () => {
+    // Lengthening b’s transition to 2 s moves b’s start from 3 s to 1 s, where x and n already start.
+    const project = build(
+      [photo('a', 3 * S), photo('b', 3 * S)],
+      [caption('x', 'a', S, S), caption('y', 'b', 0, S)],
+      [voice('n', 'a', S, S), voice('m', 'b', 0, S)],
+    );
+    expect(validateProject(project)).toEqual([]);
+    const { compile } = compileWith();
+
+    const command = setTransition(project, {
+      clipId: asClipId('b'),
+      transition: { id: 'transition.crossfade@1', duration: 2 * S },
+    });
+
+    expect(command.ok).toBe(true);
+    if (!command.ok) return;
+    expect(command.notices).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'caption-removed', reason: 'same-start' }),
+        expect.objectContaining({ code: 'narration-removed', reason: 'same-start' }),
+      ]),
+    );
+    for (const mode of MODES) {
+      const plan = compile(deepFreeze(command.project), mode);
+      expect(plan.duration).toBe(4 * S);
+      expect(plan.diagnostics).toEqual([]);
+      expect(planProblems(command.project, plan)).toEqual([]);
+      expect(plan.audio.filter((segment) => segment.kind === 'narration')).toHaveLength(1);
+    }
+  });
+
   it('matches on 1500 seeded loaded projects that break the minimum clip duration', () => {
     const rng = seeded(20_261_130);
     const int = (count: number) => Math.floor(rng() * count);

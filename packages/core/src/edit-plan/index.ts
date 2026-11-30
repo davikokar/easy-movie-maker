@@ -13,6 +13,7 @@ export type {
   EditPlan,
   GainEnvelope,
   GainRamp,
+  LayerBase,
   MediaVariant,
   MissingLayer,
   PanZoomLayer,
