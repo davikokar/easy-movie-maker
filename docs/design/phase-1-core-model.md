@@ -1,6 +1,6 @@
 # Phase 1 — Core Model and Edit Plan
 
-**Status:** In progress (started 2026-11-27) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** Complete (2026-11-30; started 2026-11-27) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -23,7 +23,7 @@ commands, not migrations, for those fields.
 | 1.1 | Time and sequence timing | Complete (2026-11-27) — exit criteria checked on disk by the Planner; its 128 tests also pass in the Reviewer's independent gate in a fresh clone of `2bdfa42` (stage 1.2 *Closing check result*) |
 | 1.2 | Project model, schema, and serialization | Complete (2026-11-27) — schema version 1 approved and **frozen by the user on 2026-11-27** (Q1.9), the preset-ID cap applied (`25ed1b5`); every exit criterion, the freeze included, checked on disk by the Planner; the final code and the gate checked independently by the Reviewer in a fresh clone of `2bdfa42` (stage 1.2 *Closing check result*) |
 | 1.3 | Commands and history | Complete (2026-11-29) — every exit criterion checked on disk by the Planner (stage 1.3 *Check of the exit criteria*); the code of `4d38892` and its gate checked independently by the Reviewer in a fresh clone; the review fixes of `00b0ae3` rest on the Coder's gate and mutation proofs |
-| 1.4 | Edit plan compiler | In progress (2026-11-29) — file-level plan below, **ready for the Coder**; Q1.12 to Q1.15 (gain curves, provisional audio fade lengths, embedded audio at any speed, fade-out at the end of the movie) block Complete, not the start |
+| 1.4 | Edit plan compiler | Complete (2026-11-30) — every exit criterion checked on disk by the Planner (stage 1.4 *Check of the exit criteria*); the code of `3299cd7` and its gate checked independently by the Reviewer in a fresh clone, with an oracle and 36 mutations; the review fixes of `394ae03` rest on the Coder's gate; Q1.12 to Q1.15 answered by the user as recommended (2026-11-30) |
 
 ## 3. Stages
 
@@ -1787,7 +1787,8 @@ tests. The Planner ran no build and no test.
   takes the asset resolver and the preset lookup; the plan also holds captions, text clips, and
   narration, which `v1-every-field` contains and the criterion on derived ends already names.
   It also describes embedded video audio at any speed, reading Q1.3's "speed 1 only" as a limit
-  on what Phase 4 prepares and mixes; Q1.14 asks the user to confirm that reading.)
+  on what Phase 4 prepares and mixes; Q1.14 asks the user to confirm that reading. *Confirmed by
+  the user on 2026-11-30.*)
 - **Owner:** Coder.
 - **Depends on:** 1.3.
 - **Exit criteria:**
@@ -1824,7 +1825,8 @@ tests. The Planner ran no build and no test.
 workers, which is why architecture §7 records its shape after the code lands (ADR-0002, *Negative*).
 Two choices are the user's, Q1.12 (gain curves) and Q1.13 (provisional audio fade lengths); the
 Coder implements their recommendations as named constants, and an answer that differs changes
-those constants in place before the stage is Complete.
+those constants in place before the stage is Complete. (*2026-11-30:* the user accepted both
+recommendations, and Q1.14's and Q1.15's; the constants and G1 and E5 stand as written.)
 
 - [Doc] A pure, memoized compiler in `core` turns a revision into plain serializable data;
   `mode` selects proxies for preview, or originals and intermediates for export; problems are
@@ -2018,7 +2020,8 @@ an asset is relinked, or the catalog changes, it creates a new compiler (E3).
   formed beyond `Number.MAX_SAFE_INTEGER`, as A4 does. Neither is reported: music and captions
   past the end of the movie are allowed (architecture §5.3). A fade-out that lay past the cut is
   not moved (*2026-11-29:* the user decides this with Q1.15, because specification §8 places the
-  fade-out at "the end of its audible interval").
+  fade-out at "the end of its audible interval"; *decided 2026-11-30 as written:* the audible
+  interval is the clip's interval on the timeline).
 - **E6 Plain data** [Doc ADR-0002]. The plan holds only plain objects, arrays, strings, finite
   numbers, and booleans: no `Map`, class instance, function, `undefined` value, or shared
   mutable state; an absent optional field is left out. It passes `structuredClone` and
@@ -2065,7 +2068,7 @@ an asset is relinked, or the catalog changes, it creates a new compiler (E3).
 - **G1 Sources** [Doc §7, §10.1, Q1.3; Rec order]. One segment per audible clip: each video clip
   with `audioEnabled` whose asset has an audio stream, at any speed, with its pitch mode (Q1.3
   limits what the skeleton prepares and mixes, Phase 4, not what the plan describes; *2026-11-29:*
-  the user confirms this reading with Q1.14); each music
+  the user confirms this reading with Q1.14; *confirmed 2026-11-30*); each music
   clip that starts before `duration`; each narration clip. A clip whose asset is missing has no
   segment (D2). Order: video clips in sequence order, then music tracks and their clips in stored
   order, then narration clips in stored order. A video segment's interval and mapping equal its
@@ -2216,6 +2219,10 @@ unit-test runs of its own are allowed. The Reviewer then works **in a fresh clon
   updated. No ADR: ADR-0002 governs the compiler, and `createCompiler` keeps its
   `compile(revision, mode)`; every [Rec] here is code. If Q1.13's answer confirms lengths as
   final rather than provisional, specification §7 and §9 change with the user's approval.
+  (*Done 2026-11-30:* architecture §7 rewritten and §10.1 pointing to it, §5.2 checked, the
+  glossary's *Segment*, *Layer*, and *Gain envelope*, the test instructions' *Edit plan tests*,
+  Phase 2's handoff and Phase 4's Q4.4 and stage 4.2; Q1.13 kept the lengths provisional, so
+  the specification is unchanged.)
 
 **Handed on.**
 
@@ -2229,10 +2236,48 @@ unit-test runs of its own are allowed. The Reviewer then works **in a fresh clon
   compiler when either changes, compiles `currentRevision(history)` for preview (transient
   revisions included) and `export` for export, and maps diagnostic codes to UI text.
 - Phase 4: the mixer evaluates `GainEnvelope` as `gainAt` does and plays silence past a source's
-  probed duration; Q4.4 is answered with Q1.12.
+  probed duration; Q4.4 is answered with Q1.12 (*resolved 2026-11-30*).
 - Phase 8: ducking (G7), the stabilization reference, the final Slow, Medium, and Fast lengths
   (Q1.13), and the renderer and mixer support for what the plan already holds (captions, text,
   narration, speed).
+
+#### Check of the exit criteria (2026-11-30)
+
+Checked by the Planner against `packages/core/src/edit-plan/` at `394ae03`, by reading the code
+and the tests. The Planner ran no build and no test.
+
+| Exit criterion | How it was checked | Holds |
+|---|---|---|
+| Segments never overlap and cover the movie without gaps | `planProblems` in `compile.test.ts` requires each segment to start where the previous one ended, to be non-empty, and the last to end at `duration`; it runs on every fixture \u00d7 both modes \u00d7 three contexts, in the random walk after every applied command, and on 1 500 seeded loaded violations; V1's cases in `visual-segments.test.ts` | Yes |
+| A too-long transition clamped, with a diagnostic | `placeMovie` calls `restoreMinimumDurations` and passes its notices on (`placement.ts`); `placement.test.ts`; `compile.test.ts`, "lists the notices of E4 before the other diagnostics" and "shows the clamped timing of a loaded violation" | Yes |
+| A missing asset and an unknown preset: a diagnostic and a neutral fallback, no exception | D2, D3, and V5 cases in `layers.test.ts` and `audio-segments.test.ts`; the invariants with every asset missing and with every preset unknown | Yes |
+| A source range beyond the probed duration: a diagnostic, no exception | D4 cases in `layers.test.ts` and `audio-segments.test.ts`; `compile.test.ts`, "reports a source range beyond the probed duration and keeps the timing and the mapping as stored" | Yes |
+| Ends beyond `Number.MAX_SAFE_INTEGER` computed without rounding | `cutEnd` compares `length > movieDuration \u2212 start` and forms no larger sum; the fade-out test in `clipSegment` does the same; `audio-segments.test.ts`, *beyond Number.MAX_SAFE_INTEGER* (four cases); `compile.test.ts`, the cut of music, narration, and a caption, and D5's empty plan | Yes |
+| The plan passes `structuredClone` unchanged | `compile.test.ts`, *plain data (E6)*: `structuredClone` and a JSON round trip `toStrictEqual` for every fixture in both modes, and `notPlainData` empty | Yes |
+| The same revision compiled twice returns the same object | `createCompiler` keeps a `WeakMap` by revision and mode (`compile.ts`); *createCompiler memoizes by revision identity (E2)*, six cases; the random walk returns the first plan by identity after undoing everything | Yes |
+| Every rule pinned; inputs deeply frozen; no throw for a command's or `parseProjectFile`'s revision | E1 to E6, V1 to V3, V5, G1 to G7, and D1 to D5 are named in test titles; V4 by the Pan & Zoom cases of `layers.test.ts`; `deepFreeze` on the inputs of the E1 cases and the invariants; the random walk compiles every applied revision in both modes; a project of schema version 2 compiles; the Reviewer's 36 mutations were all killed | Yes |
+| A loaded violation's visual timing equals a command's revision for it (E4) | `placement.ts` imports `restoreMinimumDurations` and `settleAnchors` from `commands/`; *the visual timing of a loaded violation equals that of a command's revision (E4, C6)*, against `setPanZoom`, with pushed and removed captions and narration clips, and on 1 500 seeded projects | Yes |
+| Q1.12 to Q1.15 answered; the constants, G1, and E5 as answered | answered 2026-11-30 (\u00a74); `FADE_SHAPE` is `'linear'` and `CROSSFADE_SHAPE` `'equal-power'` (`gain.ts`, `sin` in, `cos` out); `AUDIO_FADE_DURATIONS` is 0, 500 000, 1 000 000, and 2 000 000 \u00b5s (`audio-segments.ts`); `videoSegments` sets no speed condition and passes the clip's pitch; `clipSegment` keeps the stored fade-out and drops one starting at or after the cut | Yes |
+| The gate passes, run once by the Coder; `core` still holds stage 1.3's 932 tests | see below | Yes |
+
+**What was verified independently, and what rests on the Coder's report.**
+
+- *Independent:* the Reviewer's part A in a fresh clone of `3299cd7`: `pnpm install` and all six
+  gate commands exit 0 (37 files, 3 378 tests, 1 181 in `core`); `691db9f..3299cd7` touches only
+  `edit-plan/` and `core`'s `index.ts` and `index.test.ts`, so the frozen schema, the commands,
+  history, timing, and project-file code and their 932 tests are unchanged and ran; `core`
+  source still uses no global of E1; one minimum-duration rule; the constants as answered; an
+  oracle written from this plan's text agreed on 42 fixture cases, 12 000 variants (47 292
+  compiles), and 40 000 synthetic projects (30 828 compiles) with no mismatch. Part B1: 36
+  mutations of the source, all killed (five by one test only).
+- *The Coder's report only:* `394ae03` and its gate (all six commands exit 0; 37 files, 3 385
+  tests, 1 188 in `core`). On disk, `394ae03` changes only test files and adds `LayerBase` to the
+  type exports of `edit-plan/index.ts`; its seven added tests match 3 385 = 3 378 + 7.
+- *Thin spots the Reviewer recorded:* the oracle rarely produced `caption-removed` and
+  `narration-removed` (now pinned by two compile cases); `layers.ts`, `audio-segments.ts`, and
+  `visual-segments.ts` were checked by oracle and mutation, not read line by line; part B2, a
+  20 000-step walk compiling after every command by an independent reviewer, was not done; the
+  Coder's own seeded walk compiles after every applied command. Judged sufficient (\u00a74).
 
 ## 4. Decisions already taken
 
@@ -2297,6 +2342,22 @@ Answered by the user on 2026-11-28, each as recommended (§5):
   the user's values, not verified against classic Windows Movie Maker. Specification §3 and §5.1
   state them.
 - **U3 and U4** stay noted for Phase 6 as recommended (§5; Phase 6 §5).
+
+Answered by the user on 2026-11-30, each as recommended (§5):
+
+- **Q1.12:** the transition crossfade of embedded video audio is **equal-power** (`sin` in, `cos`
+  out), also where only one side has audio and under an unknown transition preset; fade-ins and
+  fade-outs of music, narration, and embedded audio are **linear in amplitude**. This also
+  answers Phase 4 Q4.4. Each curve is one constant (`FADE_SHAPE`, `CROSSFADE_SHAPE`).
+- **Q1.13:** Fast 0.5 s, Medium 1 s, Slow 2 s, **provisional**, in one constant
+  (`AUDIO_FADE_DURATIONS`); specification §9 stays open and Phase 8's video editing track confirms
+  or changes them. A change needs no migration but changes how existing projects sound.
+- **Q1.14:** Q1.3's "speed 1 only" limits **only Phase 4**: the plan holds an audio segment for
+  every audible video clip at any speed, and Phase 4's mixer plays silence for a segment it cannot
+  prepare yet.
+- **Q1.15:** a music or narration clip running past the end of the movie is cut there, and its
+  fade-out stays where the stored clip ends; specification §8's "audible interval" is the clip's
+  interval on the timeline. The specification is unchanged.
 
 Taken by the Planner while planning stage 1.2 (2026-11-27), **open to the user's review** (Q1.8).
 (*Approved by the user on 2026-11-27 with Q1.9 and frozen with version 1; no longer open.*)
@@ -2449,6 +2510,18 @@ format, so each can be revised without a migration. The reasons are in the stage
   unknown presets are left out (V5, G5).
 - **A movie that clamping would make too long compiles to an empty plan** with a diagnostic (D5).
 
+Taken by the Planner when closing stage 1.4 and Phase 1 (2026-11-30):
+
+- **`394ae03` gets no review of its own.** Why: it changes tests only, plus one type export
+  (`LayerBase`); each added pinning test was proven by the Coder with a mutation; and it answers
+  the Reviewer's own findings. The independent gate of `3299cd7` covers all the source.
+- **Part B2 of the review is not required.** Why: the oracle's 78 120 compiles, the 36 killed
+  mutations, and the Coder's walk that compiles after every applied command cover what B2 would
+  check; Phase 5 compiles the revisions of real gestures and is the next place a gap would show.
+- **This document is not archived yet.** U3 and U4 are still open in §5, and Phase 6 §5 points
+  back here for them ("open there"). It gains its `Archived` line when Phase 6 settles them, or
+  earlier if they move to Phase 6 §5 as its own questions.
+
 Settled by Phase 0 (complete 2026-11-27) and binding here; see
 [Phase 0](phase-0-workspace-scaffold.md) and architecture §4:
 
@@ -2520,10 +2593,10 @@ Taken by the Planner after the review of stage 1.1 (2026-11-27):
 | Q1.9 | The freeze review: do you approve schema version 1 as listed in stage 1.2 *Freeze review*, the first project file schema? | Approve as written, with the 64-character cap on preset IDs (row 4), Phase 6 Q6.6 as recommended (row 17), and the bullet for specification §1 (row 18). *Approved as written* is defined under the table. Any row can be changed instead, in place, before the freeze. | Resolved 2026-11-27: approved as written, rows 4, 15, 17, and 18 confirmed; schema version 1 frozen (§4) |
 | Q1.10 | How does a clip command resolve captions, or narration clips, that it pushes onto each other? Specification §3 and §8, ADR-0004, and architecture §5.2 say that the earlier item is shortened to end where the next one starts, and that an item pushed entirely under another is removed; when one item ends up inside another, the two sentences disagree on which one changes. | **The earlier item always yields** (stage 1.3 rule A4): sorted by timeline start, ties by their order in the array, each item that overlaps the next is shortened to end where the next starts, and one that would become empty, because both start together, is removed with a warning. It is predictable and never deletes an item that keeps a start of its own. The alternative first removes every item lying entirely inside another and then shortens the rest: the longer item stays whole, but text or narration the user made disappears. Code only; no file change. | Resolved 2026-11-28: accepted (§4); recorded in [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), because ADR-0004's wording said otherwise |
 | Q1.11 | Does the proportional shortening of transitions also apply after adding, removing, and reordering clips? Specification §5.1 (the user's document) names only "a later trim, speed change, or duration change". Stage 1.3 rule C6 runs after every command that changes the sequence, for every clip, so a reorder that puts a clip with a long transition behind a short clip, a removal, or an insertion also shortens transitions, and the next such edit corrects a clip that was already too short in an opened file. | **Yes, as C6 does.** The alternative is to reject such a reorder, removal, or insertion, which blocks plain edits for a timing detail the user did not touch. Add to specification §5.1, replacing its last sentence: "If a later edit makes a clip too short — a trim, a speed or duration change, or adding, removing, or reordering clips — both of its transitions are shortened proportionally to fit, and the editor shows a notice. A project opened with a clip that is too short is corrected the same way by the next such edit." Code only; no file change. Architecture §5.2 follows with stage 1.3's documents. | Resolved 2026-11-28: accepted (§4); specification §5.1 carries the wording, architecture §5.2 follows |
-| Q1.12 | Which gain curves does the edit plan use? The compiler computes the gain envelopes (architecture §10.1), so the curve of the crossfade of embedded video audio during a transition (Phase 4 Q4.4, moved here) and the curve of fades are needed in stage 1.4, not Phase 4. | **Equal-power for the transition crossfade** (`sin` in, `cos` out; a linear crossfade dips audibly in the middle, as Q4.4 said), and **linear in amplitude for fade-in and fade-out** of music, narration, and embedded audio. The crossfade also applies where only one side has audio: a video's sound fades out over its transition into a photo or text clip, and the first clip's sound fades in over its transition from the background. A transition whose preset is unknown keeps its crossfade, because its timing stays. Code only (stage 1.4 rules G2, G4, G5); each curve is one constant. | Stage 1.4 Complete, not its start: the Coder uses the recommendation; Phase 4 stage 4.2 |
-| Q1.13 | How long are the Slow, Medium, and Fast fades of embedded video audio? Specification §9 leaves them open, and roadmap §7 places the decision in Phase 8, but the compiler must turn every stored value into an envelope now: `v1-every-field` uses all three. | **Provisional values in one constant, as with the minimum clip margin: Fast 0.5 s, Medium 1 s, Slow 2 s** (not verified against classic Windows Movie Maker). Specification §9 stays open, and Phase 8's video editing track confirms or changes them. The lengths are not stored in project files, so a change needs no migration, but it changes how existing projects sound. A fade pair longer than its clip is scaled down with C6's floor rule (stage 1.4 rule G4). | Stage 1.4 Complete, not its start: the Coder uses the recommendation |
-| Q1.14 | Does Q1.3's "embedded video audio at speed 1 only" limit the edit plan, or only what Phase 4 prepares and mixes? Stage 1.4 rule G1 gives every audible video clip an audio segment at any speed, with its pitch mode, because `v1-every-field` and any loaded file may hold another speed. | **Only Phase 4.** The plan describes every clip as stored, so nothing is silently dropped and Phase 8 adds no plan change for speed; Phase 4's mixer plays silence for a segment it cannot prepare yet, and its plan says so. The alternative leaves such segments out of the plan until Phase 8. Code only. | Stage 1.4 Complete, not its start: the Coder implements G1 as written |
-| Q1.15 | Where does the fade-out of a music or narration clip that runs past the end of the movie happen? Specification §8 places it "at the end of its audible interval"; stage 1.4 rule E5 cuts the clip at the end of the movie and leaves the fade-out where the stored clip ends, so the sound stops abruptly at the cut. | **Leave it where the clip ends, as E5 does,** and read "audible interval" in §8 as the clip's interval on the timeline. Music keeps its timing (specification §8), the user can trim the clip or use Fit to Music, and an automatic fade would change what the user set. The alternative moves the fade-out to end at the cut, which needs a rule for a fade longer than what remains; if you choose it, §8 gets a sentence saying so. Code only. | Stage 1.4 Complete, not its start: the Coder implements E5 as written |
+| Q1.12 | Which gain curves does the edit plan use? The compiler computes the gain envelopes (architecture §10.1), so the curve of the crossfade of embedded video audio during a transition (Phase 4 Q4.4, moved here) and the curve of fades are needed in stage 1.4, not Phase 4. | **Equal-power for the transition crossfade** (`sin` in, `cos` out; a linear crossfade dips audibly in the middle, as Q4.4 said), and **linear in amplitude for fade-in and fade-out** of music, narration, and embedded audio. The crossfade also applies where only one side has audio: a video's sound fades out over its transition into a photo or text clip, and the first clip's sound fades in over its transition from the background. A transition whose preset is unknown keeps its crossfade, because its timing stays. Code only (stage 1.4 rules G2, G4, G5); each curve is one constant. | Resolved 2026-11-30: accepted (§4); also resolves Phase 4 Q4.4 |
+| Q1.13 | How long are the Slow, Medium, and Fast fades of embedded video audio? Specification §9 leaves them open, and roadmap §7 places the decision in Phase 8, but the compiler must turn every stored value into an envelope now: `v1-every-field` uses all three. | **Provisional values in one constant, as with the minimum clip margin: Fast 0.5 s, Medium 1 s, Slow 2 s** (not verified against classic Windows Movie Maker). Specification §9 stays open, and Phase 8's video editing track confirms or changes them. The lengths are not stored in project files, so a change needs no migration, but it changes how existing projects sound. A fade pair longer than its clip is scaled down with C6's floor rule (stage 1.4 rule G4). | Resolved 2026-11-30: accepted, lengths provisional (§4) |
+| Q1.14 | Does Q1.3's "embedded video audio at speed 1 only" limit the edit plan, or only what Phase 4 prepares and mixes? Stage 1.4 rule G1 gives every audible video clip an audio segment at any speed, with its pitch mode, because `v1-every-field` and any loaded file may hold another speed. | **Only Phase 4.** The plan describes every clip as stored, so nothing is silently dropped and Phase 8 adds no plan change for speed; Phase 4's mixer plays silence for a segment it cannot prepare yet, and its plan says so. The alternative leaves such segments out of the plan until Phase 8. Code only. | Resolved 2026-11-30: accepted (§4) |
+| Q1.15 | Where does the fade-out of a music or narration clip that runs past the end of the movie happen? Specification §8 places it "at the end of its audible interval"; stage 1.4 rule E5 cuts the clip at the end of the movie and leaves the fade-out where the stored clip ends, so the sound stops abruptly at the cut. | **Leave it where the clip ends, as E5 does,** and read "audible interval" in §8 as the clip's interval on the timeline. Music keeps its timing (specification §8), the user can trim the clip or use Fit to Music, and an automatic fade would change what the user set. The alternative moves the fade-out to end at the cut, which needs a rule for a fade longer than what remains; if you choose it, §8 gets a sentence saying so. Code only. | Resolved 2026-11-30: accepted (§4) |
 
 **Findings of stage 1.2's closing check (Reviewer, 2026-11-27).** U2 is an accepted limit (stage
 1.2 *Accepted limits*); the others are open here. None blocks a Phase 1 stage. (*2026-11-28:* U1
@@ -2553,28 +2626,21 @@ resolved; U3 and U4 stay open for Phase 6.)
 | 2026-11-28 | **U1, Q1.10, Q1.11, and Phase 6 Q6.7 answered by the user, each as recommended** (§4); U3 and U4 stay noted for Phase 6. **Stage 1.3's plan is finalized and ready for the Coder** (stays In progress): A4 states the earlier-gives-way rule, with removal only at a same start (reason `same-start`, was `covered`); C6's reach is the user's; K2 and K7 use the new constants `DEFAULT_PHOTO_DURATION` (5 s) and `DEFAULT_TRANSITION_DURATION` (1 s), a transition set without a duration keeping its current length or taking the default, capped at the maximum; tests added for each; one exit criterion added (the constants). [ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md) (Active) records Q1.10's rule and supersedes ADR-0004's overlap clauses, ADR-0004 unedited. Specification §3, §5.1, and §8 updated with the user's approval (overlap rule, C6's reach, default durations); architecture §5.2 states the same and links ADR-0011. API names in the plan checked against `packages/core/src` at `2bdfa42`. |
 | 2026-11-29 | **Stage 1.3 Complete.** Implemented by the Coder in `packages/core/src/commands/` and `history/` (`4d38892`), reviewed in two parts (schema version 1 unchanged on 10 226 inputs; rule table, a 12 000-project differential oracle, random walks, 41 mutations) with findings F1 to F7 fixed, then checked by the Reviewer in a fresh clone of `4d38892` (install and all six gate commands exit 0; 31 files, 3 121 tests, 924 in `core`; no hard violation). Three judgement calls fixed by the Coder in `00b0ae3` (`sequence-too-long` from `trimClip` at a speed below 1, the new rejection `after-timeline-limit` from `trimMusicClip`, tests of `sequence-too-long` through C6 for `removeClips` and `setPanZoom`); its gate (3 129 tests) is the Coder's report, and it gets no review of its own (§4). Every exit criterion checked on disk by the Planner (stage 1.3 *Check of the exit criteria*). The plan record annotated with what landed (Files, the `Rejection` union, C5, A2's `moved`, K5, K8, K9, H3). Architecture §5.2 and §6, the test instructions (*Command tests*), and the architecture-docs instructions updated; ADR-0004 gains its *Partly superseded by* line under a new status rule; specification §5.1 states the cap of a new transition, approved by the user. |
 | 2026-11-29 | **Stage 1.4 In progress.** File-level plan with rules E1 to E6, V1 to V5, G1 to G7, D1 to D5, sub-steps C1 to C5, and its test list, ready for the Coder; four exit criteria added; the Planner's decisions in §4. Q1.12 (gain curves, taking over Phase 4 Q4.4) and Q1.13 (provisional Slow, Medium, and Fast lengths) opened; they block Complete, not the start. The glossary gains *Diagnostic*. No ADR; the architecture is updated after the code lands. Then checked by the Planner against schema version 1, ADR-0002, architecture §7 and §10.1, specification §5.1, §6, §7, and §8, stage 1.2's limit, and Q1.3: G6 corrected (a gain ramp is stored by start and length, because a fade-out may end beyond the safe range), one test added, and Q1.14 (embedded audio at any speed) and Q1.15 (a fade-out past the end of the movie) opened, blocking Complete, not the start. Roadmap §7 notes the provisional fade lengths. |
+| 2026-11-30 | **Q1.12 to Q1.15 answered by the user, each as recommended** (§4): equal-power crossfade and linear fades (Phase 4 Q4.4 resolved with it), provisional fade lengths of 0.5, 1, and 2 s, embedded audio at any speed in the plan, and the fade-out past the end of the movie left where the clip ends. **Stage 1.4 Complete.** Implemented by the Coder in `packages/core/src/edit-plan/` (`3299cd7`); the Reviewer's fresh clone of `3299cd7` passed the gate (37 files, 3 378 tests, 1 181 in `core`), an independent oracle found no mismatch in about 78 000 compiles, and 36 mutations were all killed; the review's findings (test imports, `LayerBase`, thin pinning) fixed in `394ae03`, whose gate (3 385 tests, 1 188 in `core`) is the Coder's report. Every exit criterion checked on disk by the Planner (stage 1.4 *Check of the exit criteria*). Architecture §7 and §10.1, the glossary (*Segment*, *Layer*, *Gain envelope*), and the test instructions (*Edit plan tests*) describe what landed; Phase 2's handoff and Phase 4's stage 4.2 record what they consume. **Phase 1 Complete:** every stage is Complete and §1's goal holds. Not archived while U3 and U4 are open (§4). |
 
 ## 7. Handoff
 
-- **Done:** stages 1.1 and 1.2 are Complete (2026-11-27), and stage 1.3 is Complete
-  (2026-11-29): commands and history are in `packages/core/src/commands/` and `history/`.
-  **Schema version 1 is frozen as of 2026-11-27** (Q1.9). Stage 1.4 is planned (In progress) and
-  **ready for the Coder**.
-- **First, for the Orchestrator:** **stage 1.4**, by the Coder, sub-steps C1 to C5 of its plan.
-  Read first: the stage 1.4 *Plan*; stage 1.3's rules C6, C7, and A1 to A5 and
-  `commands/minimum-duration.ts`, `commands/anchors.ts`, and `commands/guards.ts`, which the
-  compiler reuses; architecture §5.2, §7, and §10.1;
-  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md) and
-  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); specification §1, §5.1, §6,
-  §7, and §8; the test instructions, *Command tests* included; and `packages/core/src/index.ts`,
-  `timing/sequence.ts`, `timing/source-time.ts`, the model types, and the fixtures. The Coder uses
-  the recommendations of Q1.12 and Q1.13 as named constants. The exit criteria that stand are the
-  seven first ones of stage 1.4 and the four added with the plan, one of them extended by its
-  check to Q1.14 and Q1.15. The Coder runs the gate once
-  after C4; the Reviewer follows in a fresh clone (which also runs `00b0ae3`'s tests
-  independently); the Planner checks the exit criteria on disk and, if they hold, closes Phase 1.
-- **For the user:** Q1.12 (gain curves), Q1.13 (provisional audio fade lengths), Q1.14 (embedded
-  audio at any speed in the plan), and Q1.15 (a fade-out past the end of the movie) before stage
-  1.4 is Complete; none blocks its start. U3 and U4 wait for Phase 6 (its §5).
+- **Done:** **Phase 1 is Complete (2026-11-30).** Stages 1.1 and 1.2 (2026-11-27), 1.3
+  (2026-11-29), and 1.4 (2026-11-30): timing, the model, project files, commands, history, and
+  the edit plan compiler are in `packages/core/src/`, all exported from `@moviemaker/core`.
+  **Schema version 1 is frozen as of 2026-11-27** (Q1.9). Q1.1 to Q1.15 and U1 are resolved.
+- **What later phases rely on:** the plan types in `packages/core/src/edit-plan/types.ts`,
+  `createCompiler(context)`, and `gainAt` (stage 1.4 *Handed on*; architecture §7). Phase 2
+  reads the visual segments, Phase 4 the audio segments and `gainAt`, Phases 3 and 5 build the
+  compile context in `app-state`.
+- **Open here:** U3 and U4, for Phase 6 (its §5); this document is archived once they are
+  settled (§4). The provisional Slow, Medium, and Fast lengths (Q1.13) and the margin are
+  confirmed in Phase 8.
+- **Next:** Phase 2 (engine) and the remaining Phase 7 items (roadmap handoff).
 - **Rule from now on:** every change to the project model raises `schemaVersion` and adds a
   migration tested from a stored fixture; no fixture of version 1 is ever edited (ADR-0010).

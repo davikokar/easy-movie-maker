@@ -123,11 +123,26 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | 2026-11-27 | Q2.7 updated: Phase 0 Q0.13 resolved and implemented, closing the route through a file outside `src/`. |
 | 2026-11-27 | Phase 0 Complete. Q2.7 updated: Phase 0 Q0.15 opened on redirecting an entry point through configuration. |
 | 2026-11-27 | Q2.7 updated: Phase 0 Q0.15's test landed, closing redirection through `exports` and tsconfig `paths` or `baseUrl`; 2.3 needs no extra exit criterion. |
+| 2026-11-30 | Phase 1 Complete: the handoff records what the edit plan gives this phase. Phase not started. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §7–§8, ADR-0002, ADR-0007, the test instructions.
-- **Do next:** after Phase 1 stage 1.4, answer the questions each stage needs and start stage 2.1:
+- **Do next:** answer the questions each stage needs and start stage 2.1:
   Q2.4 before 2.1; Q2.1 and Q2.5 before 2.3; Q2.2 and Q2.3 before 2.5. Q2.6 and Q2.7 are
-  resolved, and so are Phase 0 Q0.13 and Q0.15. Phase 0 is complete
-  (2026-11-27), so stage 2.1 and the harness in 2.5 wait only for Phase 1 stage 1.4.
+  resolved, and so are Phase 0 Q0.13 and Q0.15. Phases 0 and 1 are complete (2026-11-27 and
+  2026-11-30), so stage 2.1 waits only for Q2.4.
+- **What Phase 1 settles (2026-11-30):** the edit plan exists as code. Its types (`EditPlan`,
+  `VisualSegment`, `TransitionLayer`, `ClipLayer` with `PhotoLayer`, `VideoLayer`, `TextLayer`,
+  and `MissingLayer`, `LayerBase`, `PanZoomLayer`, `CaptionLayer`, `ResolvedMedia`, `Diagnostic`)
+  are in `packages/core/src/edit-plan/types.ts`, and `createCompiler(context)` produces plans;
+  all are exported from `@moviemaker/core`, with `toSourceTime`. The plan is plain data that
+  passes `structuredClone` (2.1's message criterion). Visual segments tile `[0, duration)`; a
+  transition segment holds the outgoing layer or `{ kind: 'background' }` and the transition's
+  whole interval for its progress; a missing layer and the background are drawn in
+  `canvas.background`; a video frame's source time is `toSourceTime(layer.mapping, layer.start,
+  t)`; Pan & Zoom's `from` and `to` are the keyframes at the layer's start and end; an unknown
+  preset is already left out of the plan, so 2.3's fallback is a second line of defence
+  (architecture §7; Phase 1 stage 1.4 *Handed on*). `gainAt` is for the mixer (Phase 4), not the
+  engine. The playground can build fixture plans with `createCompiler` and a resolver mapping
+  fixture assets to its own sources.

@@ -13,11 +13,12 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 
 > **The real unit tests are those of `packages/core/src/`**: the timing tests in `timing/` (Phase 1
 > stage 1.1), the project file tests in `project-file/` (stage 1.2), and the command and history
-> tests in `commands/` and `history/` (stage 1.3). Besides them there are only
+> tests in `commands/` and `history/` (stage 1.3), and the edit plan tests in `edit-plan/`
+> (stage 1.4). Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
-> commands*, *Unit test style*, *Stored project files*, and *Command tests* below are what these
-> established.
+> commands*, *Unit test style*, *Stored project files*, *Command tests*, and *Edit plan tests*
+> below are what these established.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
 > the first test of that level, not invented ahead of it.
 
@@ -158,6 +159,38 @@ file, as *Unit test style* requires.
 - **Random walks use a seeded generator written in the test** (a few lines, such as mulberry32),
   never `Math.random`, so a failing walk can be replayed from its seed; the walk checks its
   invariants after every step.
+
+## Edit plan tests
+
+Established by the compiler tests in `packages/core/src/edit-plan/` (Phase 1 stage 1.4). The
+helpers named here are local to each test file.
+
+- **The compile context is a local fake**, such as `makeContext(options)`: its resolver returns
+  `asset:<id>` as the source unless options mark the asset missing or proxied, its preset lookup
+  knows every preset unless told otherwise, and it records its calls. Choices that vary per ID
+  come from a deterministic hash of the ID, never from chance, so the same arguments get the same
+  answer. The context is injected, so its calls are observable results: tests assert that each
+  asset is resolved once per compile and that a cached plan calls nothing.
+- **Memoization is asserted by identity**: the same revision and mode return the same plan
+  (`toBe`), the other mode and another compiler return other objects, an equal but distinct
+  revision compiles again to an equal plan (`toStrictEqual`), and a compile that threw caches
+  nothing.
+- **Plain data is checked three ways**: `structuredClone(plan)` and a JSON round trip both
+  `toStrictEqual` the plan, and a local walker (`notPlainData`) lists every `undefined`, function,
+  non-plain object, non-finite number, and `-0`. The walker has its own test that feeds it each
+  of those and expects each to be found.
+- **Structural invariants are one checker** (`planProblems(project, plan)`) that returns one
+  string per violation, such as segments that do not tile `[0, duration)` or an envelope outside
+  its level. It runs over every stored fixture, in both modes, under several contexts (every asset
+  found, every asset missing, every preset unknown), and its result is asserted to equal `[]`.
+- **Every stored fixture compiles deeply frozen**, in both modes, without throwing.
+- **A random walk of commands is compiled after every applied command**, from each stored
+  fixture through the history, with a seeded generator and a context that mixes missing assets,
+  proxies, and unknown presets: each plan, in both modes, passes the invariant and plain-data
+  checkers and is memoized, and undoing everything returns the first plan by identity.
+- **A provisional value is pinned by a test that names its open question**, such as "pins the
+  provisional lengths: Fast 0.5 s, Medium 1 s, Slow 2 s, none 0" under `(G4, Q1.13)`, so the
+  decision changes one test, deliberately.
 
 ## Test levels
 

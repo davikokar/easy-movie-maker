@@ -372,18 +372,39 @@ Fingerprint references and the Android app media folder are recorded in [ADR-000
 
 ## 7. Edit plan
 
-The edit plan compiler (`core`) is a pure, memoized function: `compile(revision, mode) → EditPlan`. `mode` selects proxies for preview, or originals and intermediates (section 9) for export. The edit plan is plain serializable data, so it can cross to workers and to a native engine (section 13.3).
+The edit plan compiler (`core`) is a pure, memoized function: `compile(revision, mode) → EditPlan`, with `mode` either `'preview'` or `'export'` ([ADR-0002](adrs/0002-edit-plan-shared-by-preview-and-export.md)). `core` uses no platform API, so `createCompiler(context)` returns `compile` bound to a `CompileContext` that the apps inject through `app-state`:
 
-The edit plan contains:
+- **`resolveAsset(asset, mode)`** returns the media to read, `{ variant, source }`, where `variant` is `original`, `proxy`, or `intermediate` (section 9) and `source` is opaque to `core`, such as a URL; or nothing when the file is missing. The compiler resolves each asset once per compile, and only the assets that a clip uses. A proxy in an export is a programming error, never a fallback.
+- **`isKnownPreset(id, slot)`** asks the engine's catalog (section 8.4) whether it knows a preset ID for a slot: `transition`, `pan-zoom`, `effect`, `clip-fade`, `text-entry`, or `text-exit`.
 
-- **Visual segments.** Non-overlapping timeline ranges. Each segment lists its active layers:
-  - the clip layer: source, source-time mapping, rotation, stabilization reference, Pan & Zoom keyframes, effects, and fades
-  - for transition segments, the outgoing layer and the transition preset with its progress range
-  - for the first clip's transition, the project background as the outgoing layer
-  - the captions active in the segment, as overlay layers with resolved timeline times
-- **Audio segments.** Source ranges with time mapping, speed and pitch mode, and gain envelopes for each source: embedded video audio, music, and narration. Envelopes combine fades, volume, transition crossfades, and ducking.
+A revision is immutable, so its identity is the cache key: the same revision in the same mode returns the same plan object from the same compiler, and an equal but distinct revision is compiled again. A new state of the media or of the catalog takes a new compiler. A compile that throws caches nothing. Any revision that loads compiles, including a read-only one from a newer file (section 5.3); `core` refuses only to edit it.
+
+**Placement.** The compiler places the revision as commands do (section 6): it clamps transitions that break the minimum clip duration (section 5.2) and settles captions and narration clips, the earlier one giving way ([ADR-0011](adrs/0011-earlier-caption-or-narration-clip-gives-way.md)). It derives every time from the result, so a loaded project that breaks the rule plays like the revision a command would make of it. The project itself is unchanged.
+
+The edit plan is plain serializable data: plain objects, arrays, strings, finite numbers, and booleans, with no `undefined` value, so it can cross to workers and to a native engine (section 13.3). It contains:
+
+- **Mode and canvas.** The mode it was compiled for, and the project's aspect ratio and background as stored.
 - **Duration** of the movie.
-- **Diagnostics.** Examples: a transition shortened to keep part of a clip free, a missing asset, an unknown preset. The UI shows them, and they never stop preview.
+- **Visual segments.** Non-overlapping `[start, end)` timeline ranges in time order that cover `[0, duration)`. Each clip gives a transition segment over its incoming transition, if it has one, then a body segment up to the start of the following clip's transition. A segment holds:
+  - the **clip layer** of the clip shown, the incoming one in a transition segment. Every clip layer has the clip's whole interval, both overlaps included, its known effects in stored order, and its known entry and exit fades. By kind, it adds:
+    - **photo:** asset, fingerprint, resolved media, EXIF orientation, rotation, resolved media fit, and Pan & Zoom as its preset with keyframe rectangles at the layer's start and end
+    - **video:** asset, fingerprint, resolved media, source-time mapping (stored `in`, `out`, and speed), the source's rotation apart from the clip's rotation, and resolved media fit
+    - **text:** background colour and text block
+    - **missing:** a photo or video clip whose asset is missing, drawn as the project background with its own timing, effects, and fades
+  - in a transition segment, the **transition**: its preset, the interval of the whole transition for its progress, and the outgoing layer, which is the preceding clip's layer with its own timing, or the project background for the first clip
+  - every **caption** that meets the segment, by start, as an overlay layer with its resolved timeline interval, cut at the end of the movie, and its text block
+- **Audio segments.** One per audible source, in this order: embedded video audio in sequence order, then music by track and clip in stored order, then narration. A segment holds its source kind, clip, asset, fingerprint, timeline interval, source-time mapping (speed 1 for music and narration), pitch mode (`preserve` for music and narration), and gain envelope. A video clip has one when `audioEnabled` is set, its asset has an audio stream, and the asset is not missing; its interval is the clip's whole interval. A music or narration clip has one when its asset is not missing and it starts before the end of the movie, and is cut there.
+- **Diagnostics** (below).
+
+**Gain envelopes.** An envelope is a level and a list of ramps, each with a start, a length, a direction, and a shape. The gain at timeline time `t` is the level times every ramp's gain at `t`, and `core` exports that formula as `gainAt` so the shared mixer evaluates the same one (section 10.4, [ADR-0008](adrs/0008-shared-audio-mixer-with-prepared-pcm.md)). The compiler builds them by these rules:
+
+- **Level.** A video clip's volume; a music or narration clip's volume times its track's volume (section 5.2).
+- **Fades** are linear in amplitude. A video clip's audio fade-in and fade-out are None (0), Fast (0.5 s), Medium (1 s), or Slow (2 s); these lengths are provisional (specification §9). Music and narration fades use the stored lengths. A pair of fades longer than its clip is scaled down in proportion, rounding down.
+- **Crossfades** are equal-power: `sin` for the incoming ramp, `cos` for the outgoing one. Embedded video audio fades in over the clip's incoming transition and out over the following clip's transition, whether or not the other side has audio, so a crossfade can be one-sided.
+- **Cut at the end of the movie.** A music or narration ramp stays where the stored clip puts it, so a fade-out past the end of the movie is cut with the clip, and a ramp that would start at or after the cut is left out.
+- **Ducking** (section 5.2) is not in the envelopes. It joins them once its amount and ramps are decided (specification §9).
+
+**Diagnostics.** A diagnostic is a code with a severity and the numbers and IDs it concerns; `core` formats no UI text. Diagnostics come in a fixed order: the notices of placement, with the same codes as a command's notices (transitions shortened or removed, captions and narration clips shortened or removed, narration fades shortened); then those of the visual clips in sequence order, of the captions, and of the music and narration clips. The codes added by the compiler are `missing-asset`, once per asset at its first use; `unknown-preset`, with the slot and item, the reference being left out so that the neutral fallback applies (section 5.2); and `beyond-source`, a source range beyond the asset's probed duration, kept as stored. A movie that placement would lengthen beyond the largest safe time compiles to an empty plan of duration 0 with `movie-too-long`. No diagnostic stops preview or export; the UI shows them.
 
 **Time mapping.** For a video clip, `sourceTime = in + round((t − clipStart) × speed)`, limited to `out − 1` so that it stays inside `[in, out)`.
 
@@ -510,7 +531,7 @@ Three sources are mixed into a stereo bus at 48 kHz:
 2. **Music tracks**, each holding one or more songs with their start time, in and out points, fade in and out, and volume. Songs on different tracks can overlap and are mixed. Each track has its own volume.
 3. **Narration track**, with the same controls as music. Narration clips are anchored to visual clips (section 5.2).
 
-The edit plan compiler computes the gain envelopes: fades, volume, transition crossfades, and ducking of music under narration.
+The edit plan compiler computes the gain envelopes (section 7): volume, fades, and transition crossfades, and, once its amount and ramps are decided, ducking of music under narration.
 
 ### 10.2 Audio preparation, speed, and pitch
 

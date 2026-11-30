@@ -21,10 +21,10 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 in progress: stages 1.1 (time and sequence timing), 1.2 (project model, schema, and
-serialization), and 1.3 (commands and history) are complete; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9); stage 1.4 (edit plan compiler) is planned and
-ready for the Coder.**
+**Phase 1 complete (2026-11-30): timing, the project model and schema, project files, commands,
+history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 (engine) and the remaining Phase 7
+items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -39,7 +39,7 @@ Phase 7, architecture §15).
   2026-11-27 the user resolved Phase 0 Q0.14 and Q0.16 and approved the agent-file correction in
   its Appendix A, which is applied. Q0.15's test landed in `tools/lint/` (`04c92c8`) the same
   day, and the Phase 0 document is archived.
-- **Phase 1** (core model and edit plan) started on 2026-11-27. Stage 1.1 is Complete
+- **Phase 1** (core model and edit plan) ran from 2026-11-27 to 2026-11-30 and is complete. Stage 1.1 is Complete
   (2026-11-27): the timing functions of architecture §5.1 and §7 are in
   `packages/core/src/timing/` and exported from `@moviemaker/core`. The user answered Q1.1 to Q1.6
   on 2026-11-27 as recommended: Zod is approved, schema version 1 holds the full model, and the CI
@@ -61,9 +61,15 @@ Phase 7, architecture §15).
   Complete (2026-11-29): the eleven commands and the history with gestures are in
   `packages/core/src/commands/` and `packages/core/src/history/` (`4d38892`, review fixes
   `00b0ae3`), checked by the Reviewer in a fresh clone of `4d38892` and on disk by the Planner.
-  Stage 1.4 (edit plan compiler) is In progress with a file-level plan, ready for the Coder;
-  Phase 1 Q1.12 to Q1.15 (gain curves, provisional audio fade lengths, embedded audio at any
-  speed, a fade-out past the end of the movie) block its completion, not its start.
+  Stage 1.4 is Complete (2026-11-30): the edit plan compiler (`createCompiler`, the plan types,
+  `gainAt`) is in `packages/core/src/edit-plan/` (`3299cd7`, review fixes `394ae03`), checked by
+  the Reviewer in a fresh clone of `3299cd7` with an independent oracle and mutations, and on
+  disk by the Planner. On 2026-11-30 the user answered Phase 1 Q1.12 to Q1.15 as recommended:
+  equal-power transition crossfade and linear fades (also Phase 4 Q4.4), provisional audio fade
+  lengths Fast 0.5 s, Medium 1 s, Slow 2 s, embedded audio at any speed in the plan, and a
+  fade-out past the end of the movie left where the clip ends. Phase 1 U3 and U4 wait for
+  Phase 6, so the Phase 1 document is not archived yet.
+- **Phase 2** (engine) is next: it consumes the edit plan; its handoff says what it relies on.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -72,8 +78,9 @@ read first and do next. When a phase starts or finishes, the Planner updates thi
 
 The architecture still describes the **intended** system. Only the workspace, the package layout,
 the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
-file functions, commands, and history (§5.1 to §5.3, the command and history bullets of §6, §6.1,
-§7) exist as code. Do not read the rest
+file functions, commands, history, and edit plan compiler (§5.1 to §5.3, the command and history
+bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler) exist as
+code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map

@@ -9,7 +9,9 @@ and the preview clock ([ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-
 
 **In scope:** one music track, and embedded video audio at speed 1 (Phase 1 Q1.3, accepted
 2026-11-27). Gain
-envelopes for fades, volume, and the transition crossfade.
+envelopes for fades, volume, and the transition crossfade. (*2026-11-30, Phase 1 Q1.14:* the edit
+plan holds an audio segment for embedded audio at any speed; this phase prepares speed 1 only and
+plays silence for a segment it cannot prepare yet.)
 
 **Out of scope:** speed changes, pitch modes and time-stretch, narration, ducking, and waveforms
 (Phase 8).
@@ -50,6 +52,11 @@ envelopes for fades, volume, and the transition crossfade.
     and end, volume 0, 1, and 2, and the crossfade between two clips' embedded audio.
   - Mixing a range in one call or in many small chunks gives identical samples.
   - The mixer allocates nothing per chunk once running.
+  - *Added 2026-11-30 (Q4.4 resolved with Phase 1 Q1.12 and Q1.14):* the gain applied at every
+    sample equals `gainAt` from `@moviemaker/core` for the segment's envelope (equal-power
+    crossfade, linear fades); the mixer derives no gain or interval from the project. A segment
+    at a speed other than 1, and source times at or past the asset's probed duration, play
+    silence.
 
 ### 4.3 Preview host
 
@@ -89,7 +96,7 @@ envelopes for fades, volume, and the transition crossfade.
 | Q4.1 | Which resampler? | A small in-house windowed-sinc resampler in TypeScript, tested against reference signals. It avoids a dependency, and only one rate conversion target exists. Revisit if quality or speed falls short. | 4.1 |
 | Q4.2 | Is the playground cross-origin isolated? | Yes. Serve it with COOP and COEP headers so the `SharedArrayBuffer` path is exercised. Keep the fallback tested. | 4.3 |
 | Q4.3 | Format of the prepared PCM cache? | Raw interleaved 32-bit float with a small header (format version, rate, channels, frames). | 4.1 |
-| Q4.4 | Crossfade gain curve for embedded audio during a transition? | Equal-power. A linear crossfade dips audibly in the middle. | Moved 2026-11-29 to [Phase 1 Q1.12](phase-1-core-model.md#5-open-questions), because the edit plan compiler (stage 1.4) computes the envelopes; stage 4.2 evaluates them with `gainAt` |
+| Q4.4 | Crossfade gain curve for embedded audio during a transition? | Equal-power. A linear crossfade dips audibly in the middle. | Moved 2026-11-29 to [Phase 1 Q1.12](phase-1-core-model.md#5-open-questions), because the edit plan compiler (stage 1.4) computes the envelopes; stage 4.2 evaluates them with `gainAt`. **Resolved 2026-11-30** with Phase 1 Q1.12, as recommended: equal-power (`sin` in, `cos` out); fades linear in amplitude |
 | Q4.5 | May `audio` import `media` for decoding and the job scheduler, or are they connected in `app-state`? | Resolved 2026-11-26 ([Phase 0 Q0.8](phase-0-workspace-scaffold.md#5-open-questions)): `audio` does not import `media`. `audio` declares the prepared-PCM reader the mixer needs as its own interface, `media` implements it without importing `audio`, and `app-state` or the app's worker start-up connects them. Consequence for 4.1: decoding (Mediabunny, `AudioDecoder`) and the job scheduler are in `media`, which cannot import `audio`; the 4.1 plan says where resampling sits and how the job reaches it, together with Q4.1. | 4.1 |
 
 ## 6. Stage log
@@ -100,10 +107,13 @@ envelopes for fades, volume, and the transition crossfade.
 | 2026-11-26 | Q4.5 resolved through Phase 0 Q0.8. |
 | 2026-11-27 | Phase 1 Q1.3 accepted: embedded video audio at speed 1 is in scope. |
 | 2026-11-29 | Q4.4 moved to Phase 1 Q1.12 (gain curves), which stage 1.4 needs. |
+| 2026-11-30 | Q4.4 resolved with Phase 1 Q1.12 (equal-power crossfade, linear fades); Phase 1 Q1.14 answered (the plan holds embedded audio at any speed). Phase 1 Complete: stage 4.2 gains an exit criterion on `gainAt` and silence, and the scope notes Q1.14. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §10, ADR-0008, Phase 1 Q1.3.
-- **Do next:** after Phase 3 stage 3.5 and Phase 1 stage 1.4, answer Q4.1 and Q4.3 and start
-  stage 4.1 (Q4.5 is resolved; its consequence for 4.1 is part of that stage's plan). The curves of
-  Q4.4 are answered with Phase 1 Q1.12 before stage 1.4 is Complete. Answer Q4.2 before 4.3.
+- **Do next:** after Phase 3 stage 3.5, answer Q4.1 and Q4.3 and start stage 4.1 (Q4.5 is
+  resolved; its consequence for 4.1 is part of that stage's plan). Phase 1 is complete
+  (2026-11-30) and Q4.4 is resolved: stage 4.2 reads the plan's `AudioSegment` and `GainEnvelope`
+  types and evaluates envelopes with `gainAt`, all from `@moviemaker/core` (architecture §7;
+  Phase 1 stage 1.4 *Handed on*). Answer Q4.2 before 4.3.

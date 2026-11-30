@@ -68,7 +68,7 @@ flowchart LR
 | Phase | Document | Status | Milestone |
 |---|---|---|---|
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
-| 1 | [Core model and edit plan](phase-1-core-model.md) | In progress | Walking skeleton |
+| 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Not started | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
@@ -143,7 +143,7 @@ blocking open question.
 | Opening background colour choice | Phase 1 uses the model's `canvas.background`; the UI choice is Phase 8 |
 | Automatic Pan & Zoom behaviour | Phase 8, Pan & Zoom track |
 | Fit to Music margin, text clips, impossible fit | Phase 8, Fit to Music track |
-| Slow, Medium, Fast audio fade lengths | Phase 1 stage 1.4 compiles them with provisional lengths (Phase 1 Q1.13); final values in Phase 8, video editing track |
+| Slow, Medium, Fast audio fade lengths | Phase 1 stage 1.4 compiles them with provisional lengths, 0.5, 1, and 2 s (Phase 1 Q1.13, accepted by the user 2026-11-30); final values in Phase 8, video editing track |
 | Default ducking amount and ramps | Phase 8, audio track |
 | Caption styling, text presets, second Cinematic Burst | Phase 8, text track |
 | Custom aspect ratio input | Phase 8, project settings |
@@ -174,14 +174,15 @@ blocking open question.
 | 2026-11-27 | **Phase 1 stage 1.2 Complete:** the Reviewer's closing check in a fresh clone of `2bdfa42` passed (install and all six gate commands exit 0, 2 682 tests, 485 in `core`; attacks and 19 mutations, no hard violation), which also closes stage 1.1's caveat. The freeze record corrected: relaxing a rule later is not free for older apps, which cannot open a file that uses a relaxed value (Phase 1 U1, for the user); issue codes are code, not frozen. Phase 1 U2 to U4 recorded, U3 and U4 noted in Phase 6; Phase 1 Q1.11 opened (stage 1.3's transition shortening beyond specification §5.1). Architecture §5.3 states the two limits. Phase 1 stays In progress with stage 1.3. |
 | 2026-11-28 | Phase 1 U1, Q1.10, and Q1.11 and Phase 6 Q6.7 answered by the user as recommended: older apps do not open files that use a relaxed value (accepted, no change); when a clip command pushes captions or narration clips onto each other, the earlier one gives way and is removed only when it would become empty ([ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), superseding ADR-0004's overlap clauses); transitions are also shortened after adding, removing, or reordering clips; a new photo clip lasts 5 s and a new transition 1 s. Specification §3, §5.1, and §8 and architecture §5.2 updated. **Phase 1 stage 1.3's plan is ready for the Coder**, with no decision open. No milestone reached. |
 | 2026-11-29 | **Phase 1 stage 1.3 Complete:** the commands and history are in `packages/core/src/commands/` and `history/` (`4d38892`, review fixes `00b0ae3`); the Reviewer's check in a fresh clone of `4d38892` passed, and every exit criterion was checked on disk. Architecture §5.2 and §6 describe the commands and history; the test instructions gain *Command tests*; a partly superseded ADR now gets a header line (architecture-docs instructions), and ADR-0004 has one naming ADR-0011; specification §5.1 states the cap of a new transition, approved by the user. **Phase 1 stage 1.4 (edit plan compiler) In progress**, its plan ready for the Coder; Phase 1 Q1.12 to Q1.15 block its Complete, not its start. Phase 4 Q4.4 moved to Phase 1 Q1.12; §7 notes the provisional audio fade lengths. No milestone reached. |
+| 2026-11-30 | Phase 1 Q1.12 to Q1.15 answered by the user as recommended (equal-power crossfade and linear fades, which also resolves Phase 4 Q4.4; provisional fade lengths of 0.5, 1, and 2 s; embedded audio at any speed in the plan; a fade-out past the end of the movie left where the clip ends). **Phase 1 stage 1.4 Complete:** the edit plan compiler is in `packages/core/src/edit-plan/` (`3299cd7`, review fixes `394ae03`); the Reviewer's fresh-clone gate, oracle, and mutations passed on `3299cd7`, `394ae03`'s gate is the Coder's report, and every exit criterion was checked on disk. **Phase 1 Complete (2026-11-30);** its document is not archived while Phase 1 U3 and U4 wait for Phase 6. Architecture §7 and §10.1, the glossary, and the test instructions describe the compiler; Phase 2's handoff and Phase 4's stage 4.2 record what they consume. No milestone reached. |
 
 ## 9. Handoff
 
-- **Read first:** this roadmap, then [Phase 1](phase-1-core-model.md) and
-  [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived.
-- **Do next:** Phase 1 stage 1.4 (edit plan compiler) from its plan (Phase 1 handoff), which is
-  ready for the Coder; stages 1.1 to 1.3 are Complete and schema version 1 is frozen
-  (2026-11-27). The user answers Phase 1 Q1.12 to Q1.15 before stage 1.4 is Complete. Phase 7 is
+- **Read first:** this roadmap, then [Phase 2](phase-2-engine.md) and
+  [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived;
+  [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
+- **Do next:** Phase 2 (engine): answer Phase 2 Q2.4 and start stage 2.1 (Phase 2 handoff).
+  Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the
   Phase 7 handoff.
