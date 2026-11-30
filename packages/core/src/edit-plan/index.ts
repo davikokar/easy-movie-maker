@@ -1,0 +1,27 @@
+export { createCompiler } from './compile';
+export { gainAt } from './gain';
+export type {
+  AudioSegment,
+  AudioSourceKind,
+  CaptionLayer,
+  ClipLayer,
+  Compile,
+  CompileContext,
+  CompileMode,
+  Diagnostic,
+  DiagnosticCode,
+  EditPlan,
+  GainEnvelope,
+  GainRamp,
+  MediaVariant,
+  MissingLayer,
+  PanZoomLayer,
+  PhotoLayer,
+  PresetSlot,
+  RampShape,
+  ResolvedMedia,
+  TextLayer,
+  TransitionLayer,
+  VideoLayer,
+  VisualSegment,
+} from './types';

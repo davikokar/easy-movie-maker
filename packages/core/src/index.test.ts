@@ -15,11 +15,13 @@ import {
   canRedo,
   canUndo,
   commitGesture,
+  createCompiler,
   createHistory,
   currentRevision,
   effectiveDuration,
   execute,
   frameTime,
+  gainAt,
   maxTransitionDuration,
   minimumClipDuration,
   minimumDurationViolations,
@@ -117,5 +119,11 @@ describe('core entry point', () => {
     ];
 
     expect(functions.map((fn) => typeof fn)).toEqual(Array<string>(13).fill('function'));
+  });
+
+  it('exposes the edit plan compiler and gainAt', () => {
+    const functions = [createCompiler, gainAt];
+
+    expect(functions.map((fn) => typeof fn)).toEqual(['function', 'function']);
   });
 });
