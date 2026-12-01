@@ -14,13 +14,18 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > **The real unit tests are those of `packages/core/src/`**: the timing tests in `timing/` (Phase 1
 > stage 1.1), the project file tests in `project-file/` (stage 1.2), and the command and history
 > tests in `commands/` and `history/` (stage 1.3), and the edit plan tests in `edit-plan/`
-> (stage 1.4). Besides them there are only
+> (stage 1.4); the engine tests of `packages/engine/src/` in `protocol/`, `render/`, and `worker/`
+> (Phase 2 stage 2.1); and the playground's fixture test, `src/fixtures.test.ts` (stage 2.1).
+> Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
-> commands*, *Unit test style*, *Stored project files*, *Command tests*, and *Edit plan tests*
-> below are what these established.
+> commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*, and
+> *Engine tests* below are what these established. The one browser spec,
+> `apps/playground/tests/golden/engine-worker.spec.ts` (stage 2.1), is a smoke check of the engine
+> worker, not a golden frame.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
-> the first test of that level, not invented ahead of it.
+> the first test of that level, not invented ahead of it; for golden frames that is Phase 2
+> stage 2.5.
 
 ## Layout and commands
 
@@ -37,7 +42,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
   confirmed 2026-11-27). The playground allows `vitest` in unit tests and
-  `@playwright/test` in `tests/` and `*.spec.*` files. Any other specifier fails `pnpm lint`,
+  `@playwright/test` in `tests/` and `*.spec.*` files; `react` and `react-dom/client` are allowed
+  only in its source, so its tests and specs cannot import them. Any other specifier fails `pnpm lint`,
   including a Node built-in such as `node:path` and a subpath such as `vitest/config`, until it is
   added to that file group's list. A third-party package is a new dependency and needs approval
   first (AGENTS.md *What to ask before doing*).
@@ -93,8 +99,16 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   - A change to the dependency rules or to `entryIsolation` updates or adds cases there, and a
     bypass that is found gets a rejecting case in the same change as its fix.
 - **Every project runs in Vitest's Node environment.** For `core` this is a rule (below).
-- **Golden-frame specs live in `apps/playground/tests/golden`**, the Playwright `testDir` in
-  `apps/playground/playwright.config.ts`. Playwright browsers are not installed until Phase 2.
+- **Browser specs live in `apps/playground/tests/golden/`**, the Playwright `testDir` in
+  `apps/playground/playwright.config.ts`, as `*.spec.ts` files. The configuration has one project,
+  Chromium, and a `webServer` that builds the playground and serves it with `vite preview` on
+  `127.0.0.1:4173` with `--strictPort`, so a spec checks what ships and fails if the port is taken.
+  Playwright's Chromium must be installed first, once per machine:
+  `pnpm --filter @moviemaker/playground exec playwright install chromium` (CI adds
+  `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
+  A spec drives the playground through accessible names (roles and labels) and waits by polling
+  under a bounded timeout, never by sleeping. The file layout, naming, fixtures, and tolerance of
+  golden frames are stage 2.5's.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project, and
   `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*).
 
@@ -191,6 +205,31 @@ helpers named here are local to each test file.
 - **A provisional value is pinned by a test that names its open question**, such as "pins the
   provisional lengths: Fast 0.5 s, Medium 1 s, Slow 2 s, none 0" under `(G4, Q1.13)`, so the
   decision changes one test, deliberately.
+
+## Engine tests
+
+Established by the engine tests in `packages/engine/src/` and the playground's fixture test
+(Phase 2 stage 2.1). The helpers named here are local to each test file. They run in Node, like
+every Vitest project; what needs a browser is the browser spec's.
+
+- **The GPU is a local fake `RenderBackend`** (`makeBackend`, `makeFakeGpu`) that returns plain
+  `{ width, height }` targets and records each call, such as `clear:1,1,1,1`, so tests assert on
+  the calls the frame made. The fake of the worker tests also loses and restores its context the
+  way a browser does: with or without the loss event, and with the event dispatched later.
+- **The worker runs through a fake port**: `runEngineWorker(port, options, createBackend)` with a
+  port that collects what the worker posts and delivers what the test sends. Replies are summarised
+  as strings, such as `frame-ready:1` or `invalid-message:<type>`, and compared as an ordered
+  list. A test waits for the worker by yielding to zero-delay timers, never by a fixed wait.
+- **The WebGL2 backend runs only in a browser.** In Node it is reached only through
+  `startEngineWorker` with a fake canvas whose `getContext` returns `null`, which checks the
+  context attributes and `webgl2-unavailable`.
+- **The plan crosses a real channel**: the test that a plan arrives unchanged posts a plan from
+  `createCompiler` through Node's global `MessageChannel`, with no `node:` import.
+- **Plain data is checked with `structuredClone`**: every worker message, and every host message
+  but `init`, whose canvas is transferred, survives it `toStrictEqual`.
+- **Playground fixtures are typed `Project` literals** in `apps/playground/src/fixtures.ts`, not
+  stored project files. `fixtures.test.ts` checks that each passes `validateProject` and compiles
+  to the expected aspect, background, duration, and diagnostic codes.
 
 ## Test levels
 

@@ -21,9 +21,11 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 1 complete (2026-11-30): timing, the project model and schema, project files, commands,
+**Phase 2 (engine) in progress since 2026-12-01; stage 2.1 complete (2026-12-01), stage 2.2 next.
+Phase 1 complete
+(2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 (engine) and the remaining Phase 7
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.2 and the remaining Phase 7
 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -69,7 +71,15 @@ Phase 7, architecture §15).
   lengths Fast 0.5 s, Medium 1 s, Slow 2 s, embedded audio at any speed in the plan, and a
   fade-out past the end of the movie left where the clip ends. Phase 1 U3 and U4 wait for
   Phase 6, so the Phase 1 document is not archived yet.
-- **Phase 2** (engine) is next: it consumes the edit plan; its handoff says what it relies on.
+- **Phase 2** (engine) started on 2026-12-01: the user answered Q2.1 to Q2.5 and Q2.8 as
+  recommended (React in the playground with four MIT packages; the skeleton's two presets; the
+  golden-frame metric and references). Stage 2.1 (engine worker and render target) is Complete
+  (2026-12-01): the worker, its message protocol, the WebGL2 backend, the target pool, and
+  `renderFrame` drawing the project background are in `packages/engine/src/`, and the React
+  playground renders through the worker. Its exit criteria were checked on disk by the Planner and
+  its gate re-run by the Reviewer in a scratch export of the uncommitted tree. Phase 2 Q2.11 (a
+  second GPU for calibration, before stage 2.5) and Q2.12 (stage 2.1's known gaps G1 to G5) await
+  the user.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -79,8 +89,9 @@ read first and do next. When a phase starts or finishes, the Planner updates thi
 The architecture still describes the **intended** system. Only the workspace, the package layout,
 the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
 file functions, commands, history, and edit plan compiler (§5.1 to §5.3, the command and history
-bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler) exist as
-code. Do not read the rest
+bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler), and `engine`'s
+worker start-up, message protocol, render backend, target pool, and `renderFrame`, which draws only
+the project background so far (§8.1, §8.2), exist as code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -218,9 +229,12 @@ Run each command from the repository root, after `pnpm install`.
    `baseUrl`). Audio-level tests run here too.
 4. **When the renderer, a preset, the mixer, or export changed:** golden-frame, audio, and export
    smoke tests (architecture §14.2) pass. Golden frames run with `pnpm test:golden` (Playwright in
-   `apps/playground`); it passes with no specs until Phase 2 adds them. Audio tests are part of
-   `pnpm test`. Export smoke tests have no command yet; the change that adds the first one records
-   it here.
+   `apps/playground`), which builds the playground, serves it with `vite preview` on
+   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. The only
+   spec so far, `engine-worker.spec.ts` (Phase 2 stage 2.1), is a smoke check of the engine worker,
+   not yet a golden-frame comparison; stage 2.5 adds those and removes `--pass-with-no-tests`. Audio
+   tests are part of `pnpm test`. Export smoke tests have no command yet; the change that adds the
+   first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.
 
 A gate is reported as passed only with the command that ran and what it printed.
@@ -246,5 +260,11 @@ agents' *Who runs the gate* sections.
   added there as part of its approval.
 - `prototypes/` is outside the workspace. Each prototype has its own lockfile and is installed on
   its own.
+- `pnpm test:golden` needs Playwright's Chromium, downloaded once into the user's Playwright cache
+  (outside the repository) with `pnpm --filter @moviemaker/playground exec playwright install
+  chromium`; CI adds `--with-deps`. Only the playground declares `@playwright/test`, so
+  `pnpm exec playwright` from the root does not find it. The specs' web server uses port 4173 with
+  `--strictPort`: a leftover `vite preview` on that port makes the run fail until it is stopped.
+  Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
 - Repository memory lives under `/memories/repo/`. Read the notes relevant to your task before
   starting, and append a short note when you learn something that would have saved time.
