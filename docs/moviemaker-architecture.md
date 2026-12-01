@@ -293,11 +293,11 @@ interface NarrationClip extends AudioClipBase {
   offset: Micros;               // 0 ≤ offset < duration(anchor)
 }
 
-type Rotation = 0 | 90 | 180 | 270;
+type Rotation = 0 | 90 | 180 | 270;                    // degrees clockwise
 type Color = string;                                   // '#rrggbb', lowercase sRGB, no alpha
 interface Rect { x: number; y: number; width: number; height: number }  // 0–1, origin top left, y downward
 interface FrameRate { num: number; den: number }       // section 5.1
-type MediaFit = 'fit' | 'fill';                        // fit: black bars, fill: crop to fill
+type MediaFit = 'fit' | 'fill';                        // fit: bars in the project background, fill: crop to fill
 type AudioFade = 'none' | 'slow' | 'medium' | 'fast';
 interface PresetRef { id: string; params?: Record<string, number | string | boolean> }  // id is versioned
 ```
@@ -387,7 +387,7 @@ The edit plan is plain serializable data: plain objects, arrays, strings, finite
 - **Duration** of the movie.
 - **Visual segments.** Non-overlapping `[start, end)` timeline ranges in time order that cover `[0, duration)`. Each clip gives a transition segment over its incoming transition, if it has one, then a body segment up to the start of the following clip's transition. A segment holds:
   - the **clip layer** of the clip shown, the incoming one in a transition segment. Every clip layer has the clip's whole interval, both overlaps included, its known effects in stored order, and its known entry and exit fades. By kind, it adds:
-    - **photo:** asset, fingerprint, resolved media, EXIF orientation, rotation, resolved media fit, and Pan & Zoom as its preset with keyframe rectangles at the layer's start and end
+    - **photo:** asset, fingerprint, resolved media, EXIF orientation (already applied by decoding, section 9, so not used for drawing), rotation, resolved media fit, and Pan & Zoom as its preset with keyframe rectangles at the layer's start and end
     - **video:** asset, fingerprint, resolved media, source-time mapping (stored `in`, `out`, and speed), the source's rotation apart from the clip's rotation, and resolved media fit
     - **text:** background colour and text block
     - **missing:** a photo or video clip whose asset is missing, drawn as the project background with its own timing, effects, and fades
@@ -453,8 +453,9 @@ flowchart LR
 ```
 
 - Each step is a render pass into a pooled framebuffer (ping-pong textures).
-- The fit step uses the clip's resolved media fit. `fit` scales the whole picture inside the canvas over black. `fill` scales it to cover the canvas and crops around the center.
-- Pan & Zoom rectangles keep the source picture's proportions with `fit`, so the picture area and its black bars stay the same during the motion. With `fill`, they keep the canvas proportions.
+- The orientation and rotation step turns the source upright, then applies the clip's rotation, clockwise. A photo arrives upright, because decoding applied its EXIF orientation (section 9), so only the clip's rotation applies; a video frame arrives as coded, so the source's rotation applies first.
+- The fit step uses the clip's resolved media fit. `fit` scales the whole picture inside the canvas over the project background. `fill` scales it to cover the canvas and crops around the center.
+- Pan & Zoom rectangles keep the source picture's proportions with `fit`, so the picture area and its bars stay the same during the motion. With `fill`, they keep the canvas proportions.
 - Captions are an overlay above the sequence. Visual effects, clip fades, and transitions do not apply to them, so a caption spanning several clips stays stable. Their own entry and exit presets animate them.
 - Video frames are uploaded from `VideoFrame` to a texture and closed immediately.
 
@@ -518,9 +519,9 @@ The pipeline is 8-bit sRGB. HDR and 10-bit sources are converted to SDR during d
 |---|---|
 | **Probe** | Mediabunny reads container metadata: duration, tracks, codecs, dimensions, rotation, frame rate, and audio presence. The result is cached on the asset. |
 | **Fingerprint** | File size plus SHA-256 of the first, middle, and last 1 MiB. Used for relinking and as the cache key. |
-| **Video decode** | A pool of WebCodecs `VideoDecoder`s with a per-device instance limit, because Android limits hardware decoders. A seek starts at the nearest earlier keyframe. A small frame cache sits around the playhead. |
+| **Video decode** | A pool of WebCodecs `VideoDecoder`s with a per-device instance limit, because Android limits hardware decoders. A seek starts at the nearest earlier keyframe. A small frame cache sits around the playhead. Frames keep their coded orientation; the engine applies the track's rotation (section 8.3). |
 | **Intermediates (desktop)** | When WebCodecs cannot decode a source, for example HEVC on Windows without the HEVC extension or on Linux, the FFmpeg sidecar transcodes it once into a high-quality H.264 intermediate at source resolution, cached by fingerprint. Proxies and export use the intermediate. On Android, the app reports that the format is not supported on the device. |
-| **Image decode** | `createImageBitmap` downscaled to the largest size needed (export resolution × maximum Pan & Zoom factor) and clamped to the GPU's `MAX_TEXTURE_SIZE`. EXIF orientation is applied. HEIC goes through a platform adapter. |
+| **Image decode** | `createImageBitmap` downscaled to the largest size needed (export resolution × maximum Pan & Zoom factor) and clamped to the GPU's `MAX_TEXTURE_SIZE`. EXIF orientation is applied, so photos reach the engine upright (section 8.3). HEIC goes through a platform adapter. |
 | **Proxies** | Generated on demand in a background job when the capability profile says the original cannot be decoded and scrubbed smoothly, for example long-GOP 4K or HEVC on a mid-range phone. Clips nearest the playhead go first. Proxies are short-GOP H.264 at about 540p–720p, stored in the cache by fingerprint. Other sources preview from the original. Export never uses proxies. |
 | **Thumbnails and waveforms** | Filmstrip thumbnails and waveform peaks, generated in the background and cached by fingerprint. |
 | **Capabilities** | `isConfigSupported()` checks and WebGL limits at startup produce a capability profile. It drives export preset filtering, decoder limits, proxy decisions, and texture sizes. |

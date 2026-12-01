@@ -11,7 +11,7 @@ This document describes the intended product capabilities for desktop and Androi
 - A project saved by a newer version of MovieMaker opens read-only, with an explanation; updating the app makes it editable. It can still be played and exported, but it cannot be edited or saved.
 - **Export Movie** produces a playable video file from the current edit and output settings.
 - **Aspect Ratio** sets the proportions of the output canvas. The choices are Widescreen (16:9), Standard (4:3), and Custom.
-- **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with black bars and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.
+- **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with bars in the project background color and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.
 - **Fit to Music** adjusts the photo clips so that the visual sequence starts with the first song and ends with the last song to finish.
 
 ### 1.1 Fit to Music
@@ -91,7 +91,7 @@ Choose a preset and duration for a clip. A new transition lasts 1 second, or as 
 
 ### 5.2 Pan & Zoom (Ken Burns)
 
-Apply a **Pan & Zoom** preset (Ken Burns effect) to a photo clip to move or scale its framing over time. With Fit, Pan & Zoom moves within the picture area, and any black bars stay visible. With Crop to Fill, Pan & Zoom fills the canvas.
+Apply a **Pan & Zoom** preset (Ken Burns effect) to a photo clip to move or scale its framing over time. With Fit, Pan & Zoom moves within the picture area, and any bars stay visible. With Crop to Fill, Pan & Zoom fills the canvas.
 
 | Family | Presets |
 |---|---|

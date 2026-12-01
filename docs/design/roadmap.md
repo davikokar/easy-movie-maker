@@ -179,15 +179,17 @@ blocking open question.
 | 2026-12-01 | Phase 2 Q2.1, Q2.2, Q2.3, Q2.5, and Q2.8 answered by the user as recommended: Zoom In — Center and the IDs `transition.blend.crossfade@1` and `panzoom.zoom-in.center@1`, a golden-frame tolerance calibrated on two GPUs, references from software GL, and React's four packages (MIT; the change stops on any other licence or an install script). **Phase 2 In progress:** stage 2.1 (engine worker and render target) In progress with a file-level plan. Phase 2 Q2.9 (Playwright's Chromium download) and Q2.10 (JSX pragma) opened. No milestone reached. |
 | 2026-12-01 | Phase 2 Q2.9 and Q2.10 answered by the user as recommended: Playwright's Chromium is downloaded and installed in CI, and lint rejects `@jsxImportSource`. Stage 2.1 has no open question and stays In progress; the Coder is implementing it. No milestone reached. |
 | 2026-12-01 | **Phase 2 stage 2.1 Complete:** the engine worker, its message protocol, the WebGL2 backend, the target pool, and `renderFrame` drawing the project background are in `packages/engine/src/`, and the playground (React) renders through the worker; `pnpm test:golden` now runs three browser specs and needs Playwright's Chromium. Every exit criterion checked on disk; the Reviewer's independent gate ran on a scratch export of the uncommitted tree. Five known gaps recorded for the user (Phase 2 Q2.12) and Q2.11 opened (the second GPU for calibration, before stage 2.5). Architecture §4 and §8.2, the glossary, the test instructions, and AGENTS.md updated. Phase 2 stays In progress. No milestone reached. |
+| 2026-12-01 | Phase 2 stage 2.1 committed. Phase 2 Q2.11 and Q2.12 answered by the user as recommended: the second calibration GPU is an NVIDIA or AMD desktop GPU, else Chrome on the Phase 7 phone, named in stage 2.5; stage 2.1's gaps G1 to G3 go into stage 2.2, G4 into 2.5, G5 is a known limit. **Phase 2 stage 2.2 planned** (frame source, orientation, fit, clamp), waiting for Phase 2 Q2.13 (orientation contract) before its engine sub-step; Q2.14 (bar colour on a white background) and Q2.15 (what 2.2 verifies before 2.5's harness) block its Complete. No milestone reached. |
+| 2026-12-01 | Phase 2 Q2.13 to Q2.15 answered by the user as recommended: decoding applies a photo's EXIF orientation and a `Rotation` turns clockwise; `fit`'s bars are the project background colour, a specification change (specification §1 and §5.2, the glossary's *Media fit*, architecture §5.2, §7, §8.3, and §9 updated); stage 2.2 checks its rotations and fits against computed pixels and stage 2.5 adds the reference PNGs. **Phase 2 stage 2.2 In progress**, its plan ready for the Coder. No milestone reached. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 2](phase-2-engine.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived;
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
-- **Do next:** Phase 2 (engine): stage 2.1 is Complete (2026-12-01) and awaits its commit; stage
-  2.2 is next, planned after the user answers Phase 2 Q2.12, and Q2.11 is needed before stage 2.5
-  (Phase 2 handoff).
+- **Do next:** Phase 2 (engine): stage 2.1 is Complete and committed (2026-12-01); stage 2.2 is
+  In progress with no open question, its plan ready for the Coder; stage 2.5 needs the second-GPU
+  run of Q2.11 (Phase 2 handoff).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the

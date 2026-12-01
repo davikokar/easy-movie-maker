@@ -19,7 +19,7 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | Stage | Title | Status |
 |---|---|---|
 | 2.1 | Engine worker and render target | Complete (2026-12-01) |
-| 2.2 | Sources, orientation, and fit | Not started |
+| 2.2 | Sources, orientation, and fit | In progress (plan ready for the Coder) |
 | 2.3 | Preset catalog and generic passes | Not started |
 | 2.4 | Transition compositing | Not started |
 | 2.5 | Golden-frame harness | Not started |
@@ -482,14 +482,380 @@ user decides (Q2.12).
 
 - **Outcome:** an engine-side frame source interface that returns a `VideoFrame` or `ImageBitmap`
   for a source and source time. The playground backs it with fixture images and videos until Phase 3
-  replaces it. Uploads close each `VideoFrame` immediately. Passes for EXIF orientation and clip
-  rotation, and for media fit (`fit` with bars, `fill` cropping around the centre).
+  replaces it. Uploads close each `VideoFrame` immediately. Passes for orientation (a video's
+  source rotation; photos arrive upright, because the frame source applies EXIF orientation) and
+  clip rotation, and for media fit (`fit` with bars in the project background, `fill` cropping
+  around the centre).
 - **Owner:** Coder.
-- **Depends on:** 2.1, Phase 1 stage 1.4.
+- **Depends on:** 2.1, Phase 1 stage 1.4; Q2.13 to Q2.15 (resolved 2026-12-01).
 - **Exit criteria:**
   - Golden frames for each rotation and for both fits, with landscape and portrait sources on 16:9
     and 4:3 canvases.
   - Texture sizes are clamped to `MAX_TEXTURE_SIZE`.
+  - *(Note 2026-12-01, Q2.15: in this stage the first criterion is met by browser checks against
+    expected pixels computed by formulas, read back exactly through the worker (T15, X1); their
+    reference PNGs and tolerance are added in stage 2.5. The criterion's wording is unchanged.)*
+
+#### Plan (2026-12-01, ready for the Coder)
+
+**What is decided where.** [Doc] marks what a document or a user answer fixes, [Rec] a
+recommendation of this plan. Nothing here is stored in a project file and the edit plan does not
+change: every [Rec] is code.
+
+- [Doc] The frame source is `engine`'s own interface; `media` implements it in Phase 3 stage 3.3
+  without importing `engine`, and `app-state` or the app's worker start-up wires it (Q2.6, Phase 0
+  Q0.8; architecture §3, §4). The pipeline order is architecture §8.3's: source, orientation and
+  rotation, stabilization, Pan & Zoom, fit, visual effects, clip fade, transition, caption overlay;
+  each step a pass into a pooled ping-pong target. `fit` shows the whole picture with bars in the
+  project background, `fill` covers the canvas and crops around the centre (§8.3, specification §1
+  and §3, glossary *Media fit*). A `VideoFrame` is uploaded and closed immediately (§8.3). Image
+  decoding downscales, clamps to `MAX_TEXTURE_SIZE`, and applies EXIF orientation (§9, Phase 3
+  stage 3.3). A missing layer is the project background (§7). Pan & Zoom rectangles are
+  normalized to the rotated source image (§5.1). The plan crosses unchanged (ADR-0002, P2).
+- [Doc] What the plan carries (`packages/core/src/edit-plan/types.ts`, `layers.ts`): a
+  `PhotoLayer` has `media`, `fingerprint`, `orientation` (EXIF 1–8), `rotation`, and `fit`
+  (resolved: the clip's, else the project's default); a `VideoLayer` has `media`, `fingerprint`,
+  `mapping`, `sourceRotation` (the asset's), `rotation`, and `fit`. **Source pixel sizes are not in
+  the plan**; the engine takes them from the frame it receives, so no plan or model field is
+  missing.
+- [Doc] The user's answers of 2026-12-01: the frame source applies a photo's EXIF orientation and
+  the plan's `orientation` is not used for drawing; a `Rotation` turns clockwise; the source's
+  correction applies before the clip's rotation (Q2.13; S2, O1, O2, R7). `fit`'s bars are the
+  project background colour (Q2.14; F4). 2.2 checks every rotation and fit against computed
+  expected pixels and 2.5 adds their reference PNGs (Q2.15; T15).
+- [Rec] Everything else. Principle: **2.2 draws one clip layer per frame through the first real
+  steps of the pipeline; every later step is a pass-through in its fixed place.**
+
+**Sub-steps.** One Coder, in order.
+
+| Sub-step | Owner | Outcome | Depends on |
+|---|---|---|---|
+| C1 Gaps | Coder | G2, G3 with their tests | — |
+| C2 Math | Coder | O1 to O5, F1 to F6, S6 (pure functions) with unit tests T10 to T12 | — |
+| C3 Engine | Coder | S1 to S5, S7, S8, B6 to B10, R1 to R7, X1 to X3, G1, with tests T13 and T14 | C1, C2 |
+| C4 Playground | Coder | A7 to A11, with unit test T16 | C3 |
+| C5 Browser check | Coder | T15 | C4 |
+| C6 Gate and commit | Coder | the gate once (*Gate and review*), then a commit of the code | C5 |
+| R Review | Reviewer | *Gate and review*, in a fresh clone of C6's commit | C6 |
+| P2 Documents | Planner | *Documents* below; exit criteria checked on disk | R |
+
+**Files.** Unit tests colocated, one per module (test instructions).
+
+| File | Sub-step | Contents |
+|---|---|---|
+| `packages/engine/src/protocol/parse.ts`, `parse.test.ts` (modify) | C1, then C3 | G2; then X1 |
+| `packages/engine/src/worker/engine-worker.ts`, `engine-worker.test.ts` (modify) | C1, then C3 | G3; then S4, S8, X2, G1 |
+| `packages/engine/src/passes/` (new): `orientation.ts`, `fit.ts`, `index.ts`, a test for each of the first two | C2 | O1 to O5, F1 to F6 |
+| `packages/engine/src/source/` (new): `frame-source.ts`, `clamp.ts`, `clamp.test.ts`, `index.ts` | C2 (`clamp.ts`), C3 | S1, S2, S6 |
+| `packages/engine/src/source/`: `source-textures.ts`, `source-textures.test.ts` | C3 | S3 to S5, S7, B9 |
+| `packages/engine/src/backend/`: `backend.ts`, `webgl2.ts` (modify) | C3 | B6 to B8, B10; `webgl2.ts` runs only in a browser (T15) |
+| `packages/engine/src/render/`: `target-pool.ts`, `target-pool.test.ts`, `render-frame.ts`, `render-frame.test.ts` (modify) | C3 | B9, R1 to R7 |
+| `packages/engine/src/protocol/messages.ts` (modify) | C3 | S8's diagnostic, X1 |
+| `packages/engine/src/index.ts`, `index.test.ts` (modify) | C3 | the public API below; one added test: the root exposes `startEngineWorker` with a `frameSource` option |
+| `apps/playground/src/`: `fixture-patterns.ts`, `fixture-patterns.test.ts`, `fixture-source.ts` (new) | C4 | A7, A8 |
+| `apps/playground/src/`: `fixtures.ts`, `fixtures.test.ts`, `engine.worker.ts`, `engine-view.tsx`, `app.tsx` (modify) | C4 | A9 to A11 |
+| `apps/playground/tests/golden/sources.spec.ts` (new) | C5 | T15 |
+
+Shared files, edited by one sub-step at a time: `protocol/messages.ts`, `protocol/parse.ts`,
+`worker/engine-worker.ts` and its test (C1, then C3), and `packages/engine/src/index.ts`.
+**Unchanged on purpose:** everything in `packages/core` (the plan and the model do not change),
+`eslint.config.js`, `tools/lint/`, every `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`,
+`vitest.config.ts`, every tsconfig, `.github/workflows/ci.yml`, `playwright.config.ts`, and
+`--pass-with-no-tests` (2.5 removes it). `engine` imports only `@moviemaker/core` and its own
+files; the playground's source imports only `@moviemaker/core`, `@moviemaker/engine`, React, and
+its own files. If any of those lists must change, or a dependency seems needed, **stop and
+report**.
+
+**Public API** added to the `engine` root. Signatures are the contract; the bodies are the
+Coder's.
+
+```ts
+type FrameRequest =                                  // `media` is the plan's object, as received
+  | { kind: 'photo'; assetId: AssetId; fingerprint: Fingerprint; media: ResolvedMedia; maxSize: number }
+  | { kind: 'video'; assetId: AssetId; fingerprint: Fingerprint; media: ResolvedMedia;
+      sourceTime: Micros; maxSize: number };
+type SourceFrame = VideoFrame | ImageBitmap;
+interface FrameSource {
+  /** Resolves to a frame the engine then owns, or `undefined` when there is none. */
+  frame(request: FrameRequest): Promise<SourceFrame | undefined>;
+}
+interface EngineWorkerOptions {                      // 2.1's, extended
+  allowContextLossSimulation?: boolean;
+  allowFrameCapture?: boolean;                       // X1
+  frameSource?: FrameSource;                         // S4
+}
+// Added to HostMessage, WorkerMessage, and EngineDiagnostic:
+//   { type: 'capture'; requestId: number; t: Micros }
+//   { type: 'frame-captured'; requestId: number; t: Micros; width: number; height: number;
+//     pixels: ArrayBuffer }                         // RGBA, rows top to bottom, transferred
+//   { code: 'source-unavailable'; severity: 'warning'; assetId: string;
+//     reason: 'none' | 'error' | 'invalid-frame' }
+```
+
+**Frame source**
+
+- **S1 Shape.** `FrameSource`, `FrameRequest`, and `SourceFrame` live in `source/frame-source.ts`
+  and are exported from the root, so an app's worker start-up can type what it wires. `media`
+  (Phase 3) matches them structurally without importing them. It is **not a platform adapter**
+  under architecture §13.1: adapters are implemented once per platform, import no package, and
+  deal in bytes, paths, and URLs, while the frame source is an input of `engine` that `media`
+  implements identically on every platform, in terms of `core` types and decoded frames, like
+  `RenderBackend` (B1). No adapter interface is added.
+- **S2 The contract** [Q2.13]. A photo frame is **upright**: the source has applied EXIF
+  orientation, as `createImageBitmap` does in every current browser and architecture §9 requires.
+  A video frame has its **coded orientation**: the source does not rotate it, and a `VideoFrame`'s
+  `rotation` is 0 and `flip` false where the browser has those attributes (Chromium 138 and
+  later). `sourceTime` is `toSourceTime(layer.mapping, layer.start, t)` from `core`. `maxSize` is
+  the engine's limit (S6); a source should not return a larger frame, and the engine clamps one
+  that does (S6). A frame's size is a `VideoFrame`'s `displayWidth` and `displayHeight`, else an
+  `ImageBitmap`'s `width` and `height`, told apart by property, never by `instanceof` (Node has
+  neither class).
+- **S3 Ownership.** A returned frame belongs to the engine, which closes it **exactly once**:
+  right after its upload, before any other `await`; and also when another request of the frame
+  rejects, the upload throws, the context is lost while the frame waits, or the frame is invalid
+  (S8). A `VideoFrame` is never kept past its upload; an `ImageBitmap` neither: a photo's texture is
+  kept instead (S5). The engine never closes or keeps the request's `media`.
+- **S4 Where the source lives.** In the worker: the app's worker file passes it to
+  `startEngineWorker(port, { frameSource })`, as architecture §3 has an app's worker start-up wire
+  `engine`'s inputs. **No frame crosses a message**, so the protocol keeps P1. Without the option
+  every request resolves to `undefined` (S8). `runEngineWorker` takes the source with the other
+  options, so tests pass a fake.
+- **S5 Photo textures.** A photo is requested once and its uploaded texture kept, keyed by
+  `fingerprint`, `media.variant`, and `media.source`. Kept textures not used by the plan of the
+  latest `plan` message are deleted when that message arrives; all are forgotten without deletion
+  on a context loss (K2), so the next render requests and uploads them again. Video frames are
+  requested every frame; their texture is deleted, or reused for the same size, at the end of the
+  frame. Texture counts stay constant over repeated frames of one plan.
+- **S6 Clamp** (`source/clamp.ts`). The limit is `min(MAX_TEXTURE_SIZE, MAX_VIEWPORT_DIMS)`, as P4.
+  A frame of `w × h` with `max(w, h) ≤ limit` is uploaded as it is. Otherwise its longer side
+  becomes exactly `limit`, the other `max(1, round(other × limit / longer))` with JavaScript's
+  `Math.round`, so the proportions are kept within half a pixel. The backend downscales before
+  uploading (B7).
+- **S7 Requests per frame.** A frame requests the sources of the layers it draws (R2), all before
+  any upload, and waits for all of them; then it checks the context (K1) and, if it was lost
+  meanwhile, closes every frame and is answered `frame-skipped` with `context-lost`.
+- **S8 Missing and unavailable.** A `MissingLayer` makes no request and is drawn as the project
+  background (§7). A request that resolves `undefined` (reason `none`), rejects (`error`), or
+  yields an invalid frame (`invalid-frame`: a size of 0, a size that is not an integer, or a
+  `VideoFrame` with `rotation` other than 0 or `flip` true) draws that layer as the background,
+  closes what it got, and posts `source-unavailable` once per asset and reason until the next
+  `plan` message. The frame is still `frame-ready`: like the plan's diagnostics, this never stops
+  preview. The engine sets no timeout: a source must settle, and one that never does stalls the
+  queue (known limit; Phase 3 stage 3.3's decoder pool owns timeouts).
+
+**Backend, textures, and pool**
+
+- **B6 Textures.** `RenderBackend` gains textures (`BackendTexture`, with `width` and `height`):
+  create one from a `SourceFrame` at a given size, and delete one. Uploads use `RGBA8`,
+  `UNPACK_FLIP_Y_WEBGL` false (row 0 is the picture's top), `UNPACK_PREMULTIPLY_ALPHA_WEBGL` false,
+  the browser's default colour conversion, `CLAMP_TO_EDGE`, and no mipmaps. The backend does not
+  close the frame it was given (S3 keeps ownership in one place).
+- **B7 Downscale.** When the size asked for differs from the frame's, the backend first makes a
+  bitmap of that size with `createImageBitmap(frame, { resizeWidth, resizeHeight, resizeQuality:
+  'high' })`, uploads that, and closes it itself.
+- **B8 Draw.** One internal draw: an image (a texture or a target) onto a target, into a
+  destination rectangle in whole target pixels, with a 2×3 matrix from the destination's unit
+  square to the image's texture coordinates, a filter (`nearest` or `linear`), and a blend flag:
+  off for O4, which copies; on for F4, so transparent source pixels show the bar colour
+  (`SRC_ALPHA, ONE_MINUS_SRC_ALPHA`, output alpha kept at 1) [Rec]. Its GLSL ES 3.00 program is engine
+  code, not a preset: no catalog entry and no ID (ADR-0007 governs presets, which 2.3 adds). The
+  backend creates its program and buffers lazily and again after a restoration, before the first
+  draw (K4).
+- **B9 Pool of any size.** The pool also hands out targets of source size (O4). On top of 2.1's
+  rules: at the end of each frame, free targets that were not acquired during that frame are
+  deleted; a resize still deletes free targets of other sizes. Over 100 frames of one plan the
+  pool's count stays constant.
+- **B10 Readback.** For X1 only: read a target's pixels as RGBA bytes, rows top to bottom.
+
+**Orientation and rotation** [Q2.13 for O1 and O2; Rec otherwise]
+
+- **O1 One transform.** An orientation is an element of the square's symmetry group: a mirror
+  (horizontal, applied first) and a clockwise quarter-turn count. EXIF values map as: 1 none;
+  2 mirror; 3 180°; 4 mirror and 180°; 5 mirror and 270°; 6 90°; 7 mirror and 90°; 8 270°.
+  A `Rotation` of 90 is a quarter turn **clockwise** (Q2.13), as WebCodecs' `VideoFrame.rotation`
+  and Mediabunny's track rotation are (the latter to be confirmed in Phase 3 stage 3.2).
+- **O2 Order.** The source's correction first, then the clip's rotation: a photo `upright ∘
+  rotation` (S2: the source applied EXIF, so the engine's photo correction is identity and the
+  plan's `orientation` is not drawn); a video `sourceRotation ∘ rotation`. The pure functions also
+  take an EXIF value, which T10 tests, but no layer passes one.
+- **O3 Oriented size.** A quarter-turn count that is odd swaps width and height.
+- **O4 The pass.** It draws the source texture, at 1:1 and with `nearest` filtering, into a pooled
+  target of the oriented size, so it only permutes pixels, and it turns the top-down upload into
+  the bottom-up layout of every target (the one place that flips, so presenting by blit shows the
+  picture upright). Pan & Zoom (2.3) then works on this target, the rotated source image of §5.1.
+- **O5 Pass-throughs.** Stabilization, Pan & Zoom, visual effects, clip fade, and caption overlay
+  are functions in `passes/index.ts`, called in §8.3's order, that return their input and make no
+  backend call. A transition segment draws its incoming layer alone until 2.4.
+
+**Fit** (`passes/fit.ts`; pure rectangle math, then one draw)
+
+- **F1 Scale.** For an oriented source `w × h` and an output `W × H`: `fit` uses
+  `s = min(W / w, H / h)`, `fill` `s = max(W / w, H / h)`.
+- **F2 `fit` rectangle.** Width `round(w × s)` and height `round(h × s)`, each limited to `W` and
+  `H`; left `floor((W − width) / 2)` and top `floor((H − height) / 2)`, so an odd remainder puts
+  the extra pixel in the right or bottom bar. A source of the canvas's aspect fills it with no bar.
+- **F3 `fill` crop.** The destination is the whole output; the visible source rectangle is
+  `W / s × H / s` source pixels centred on the source's centre, in floating point, so the crop is
+  centred to a fraction of a source pixel.
+- **F4 Bars** [Q2.14]. The pass clears its target to the bar colour, then draws the picture with
+  `linear` filtering. The bar colour comes from one function and is the project background
+  (`canvas.background`, with B4's clear colours), so a white project has white bars.
+- **F5 Sampling** [Rec]. `linear` without mipmaps: minification beyond 2:1 can alias. Media's
+  downscale to the size needed (§9) keeps the ratio small; mipmaps or a pre-scale are left to a
+  later stage if golden frames show aliasing.
+- **F6 Inputs.** Only the layer's `fit`, the oriented size, and the output size; nothing reads the
+  project's default fit (the compiler resolved it).
+
+**Frame**
+
+- **R1 Segment.** `renderFrame` finds the visual segment with `start ≤ t < end`. A `t ≥ duration`,
+  or an empty plan, draws the background alone [Rec; the playback controller decides which `t` it
+  asks for at the end of the movie].
+- **R2 Layer.** Photo and video layers run O4, the pass-throughs, and F; a missing layer, and a
+  source that failed (S8), is the background; a text layer fills the output with its `background`
+  colour until text arrives (Phase 8).
+- **R3 Order of calls**, observable on the fake backend: requests, uploads and closes, the
+  orientation draw, the fit clear and draw, present, releases.
+- **R4 Release.** Every target and every per-frame texture is released or deleted, and every frame
+  closed, also on a throw (B4's rule extended).
+- **R5 Determinism.** Same plan, `t`, size, and GPU give the same calls and pixels (§8.1); no time
+  or random value is read.
+- **R6 Errors.** A backend error is a `render-failed` (W4); a source problem is S8, not an error.
+- **R7 What the plan is read for:** `canvas.background`, `duration`, `visual`, and of a layer its
+  kind, `start`, `media`, `fingerprint`, `assetId`, `mapping`, `sourceRotation`, `rotation`,
+  `fit`, and a text layer's `background`. Nothing else: a photo layer's `orientation` is not read
+  (O2, Q2.13).
+
+**Capture** (development only, like K5)
+
+- **X1 Messages.** With `allowFrameCapture`, `capture` renders `t` like `render`, reads the final
+  target back (B10) before presenting, and replies `frame-captured` with the pixels transferred, or
+  `frame-skipped` for the same reasons as a render. Without the option it is an
+  `invalid-message`. `parseHostMessage` checks `requestId` and `t` as for `render`. P1 gains its
+  second exception: `frame-captured.pixels`, a transferred `ArrayBuffer`.
+- **X2 Order.** A capture is a render for P6: one reply, in order.
+- **X3 Use.** The playground enables it so T15 compares exact pixels, alpha included, with no
+  screenshot or page layout in between. Whether 2.5's references use it is 2.5's choice.
+
+**Stage 2.1's gaps** (Q2.12, accepted 2026-12-01)
+
+- **G1 Plan identity.** A worker test posts a plan through the fake port (no clone) and checks
+  that each `FrameRequest.media` the fake source receives **is** (`toBe`) the `media` object of the
+  posted plan's layer. A worker that copies the plan (M4a) fails it. M4c, a change made by the
+  host before posting, stays an accepted limit.
+- **G2 Bounded echo.** `invalid-message.received` is cut to its first 64 UTF-16 code units, as
+  preset IDs are capped. Tests: a 64-unit `type` is echoed whole; 65 and 10 000 units give 64.
+- **G3 Flag before the call.** `simulate-context-loss` sets `restoreAfterLoss` before calling
+  `loseContext()` and clears it when the call returns `false`. Test: a fake backend that dispatches
+  the loss event synchronously inside `loseContext()` still gets `restoreContext()` in a later
+  task; one without the extension gets `context-loss-unavailable` and no restore.
+
+**Playground**
+
+- **A7 Patterns** (`fixture-patterns.ts`, pure). A fixture picture of `w × h` is a ring of
+  thickness `round(0.1 × min(w, h))` around four quadrants split at `floor(w / 2)` and
+  `floor(h / 2)`: top left red, top right green, bottom left blue, bottom right yellow (fully
+  saturated, opaque). A ring is cyan for photos; for video frame `n` it is
+  `(8 × (n mod 32) + 4, 251 − 8 × (n mod 32), 128)`. Any of the eight orientations of the
+  quadrants is distinct, so a wrong mirror or turn shows.
+- **A8 Fixture source** (`fixture-source.ts`, runs in the worker). It implements `FrameSource` for
+  `media.source` strings `fixture:<name>`, drawing the pattern on an `OffscreenCanvas` and returning
+  `createImageBitmap(canvas)` for a photo and `new VideoFrame(canvas, { timestamp, duration })` for
+  a video at 25 frames per second (frame `n` covers `[40 000 n, 40 000 (n + 1))` µs). Sources:
+  `landscape` 120×80 and `portrait` 81×121 (odd) photos; `video` with coded size 120×80;
+  `oversize`, a photo of width `maxSize + 1` and height 256, solid magenta, which ignores the hint
+  on purpose; `none`, which resolves `undefined`; `error`, which rejects. No file is read and no
+  binary is checked in.
+- **A9 Fixtures** (`fixtures.ts`), typed `Project` literals as in 2.1, compiled in `preview` with a
+  resolver that maps each fixture asset to `{ variant: 'original', source: 'fixture:<name>' }` or,
+  for missing assets, `undefined`. New fixtures: `fit-16x9`, `fit-4x3`, `fill-16x9`, `fill-4x3`,
+  each eight one-second photo clips (`landscape` and `portrait` at rotations 0, 90, 180, 270, set
+  by `defaultFit`, with one clip overriding `fit`; in `fit-16x9` one asset has EXIF orientation 6,
+  which the fixture source, like a real one, has already applied, so it must not turn again);
+  `fit-16x9-white` (two photo clips on white, whose bars are white, Q2.14); `video-rotations` (16:9, `fit`, six two-second video clips: assets with source rotation
+  0, 90, 180, 270 at clip rotation 0, and source rotation 90 with clip rotations 90 and 270, one of
+  them at speed 2); `oversize`; `unavailable` (white, 16:9: a missing asset, `fixture:none`, and
+  `fixture:error`). Asset metadata matches the fixture sources. 2.1's fixtures stay.
+- **A10 Worker file.** `startEngineWorker(self, { allowContextLossSimulation: true,
+  allowFrameCapture: true, frameSource: createFixtureFrameSource() })`, importing only the engine
+  and `./fixture-source`.
+- **A11 Capture hook.** While mounted, `EngineView` exposes
+  `globalThis.moviemakerPlayground.capture(t)`, resolving to `{ width, height, pixels }` from X1,
+  and removes it in its cleanup. The fixture list in `app.tsx` grows; no other control.
+
+**Tests**
+
+- **T10 Orientation** (`orientation.test.ts`): the eight EXIF values and four rotations as a table
+  of group elements, oriented sizes, and where each corner of the source lands; composition laws
+  (four quarter turns are identity; EXIF 6 then 270 is identity; a mirror twice is identity; order
+  matters once a mirror is involved).
+- **T11 Fit** (`fit.test.ts`): `fit` and `fill` for 120×80 and 81×121 sources at every rotation on
+  640×360 and 640×480; odd outputs (641×361); equal aspect (no bar); 1×1; extreme aspects
+  (8 193×256). Invariants checked on every row: the `fit` rectangle lies in the output, touches two
+  opposite edges, is centred within one pixel, and keeps the aspect within one pixel; the `fill`
+  crop lies within the source and is centred.
+- **T12 Clamp** (`clamp.test.ts`): at the limit, one over, both sides over, 1×(limit + 1),
+  (limit + 1)×1, and a 100 000:1 aspect (other side 1).
+- **T13 Sources** (`source-textures.test.ts`, `render-frame.test.ts`), with fake frames that
+  count `close()` and the fake backend: every frame closed exactly once on success, upload throw,
+  a sibling rejection, a loss during the wait, and each invalid frame; a photo requested once over
+  100 frames, again after a loss and after a plan without it; a photo layer with `orientation` 6
+  makes the same backend calls as with 1; video requests carry `toSourceTime`'s
+  value at segment boundaries; `source-unavailable` once per asset and reason; R1's boundaries
+  (`t` at a segment's start and `end − 1`, `t = duration`, empty plan); R3's order; pass-throughs
+  make no call; a transition segment draws its incoming layer; constant texture and target counts
+  over 100 frames.
+- **T14 Protocol and worker** (`parse.test.ts`, `engine-worker.test.ts`): `capture` valid and
+  invalid variants in T1's table; `frame-captured` survives `structuredClone`; capture without the
+  option; capture while the context is lost; G1, G2, G3.
+- **T15 Browser check** (`tests/golden/sources.spec.ts`; Q2.15). For each fixture of A9 and each
+  clip, capture at the clip's middle and check, **from formulas the spec restates itself** (it
+  imports no playground or engine code, so it is an independent oracle): the bar colour, the
+  project background, at bar centres; the quadrant colour at each displayed quadrant's centre, which identifies the
+  orientation; the ring on the sides `fit` keeps and its absence on the sides `fill` crops; the
+  picture's edge at F2's position (bar 2 px outside, picture 2 px inside); for video, the ring's
+  frame number from §7's mapping at times inside a source frame. Every sample lies at least 3 output
+  pixels from an expected edge, within 2 per channel, alpha 255. `oversize`: the strip's centre is
+  magenta and no `render-failed`. `unavailable`: white everywhere and three diagnostics
+  (`missing-asset`, `source-unavailable` with `none` and with `error`). Each test fails on a wrong
+  turn, mirror, scale, centring, or bar colour; **reference PNGs are not written here** (2.5).
+  If a `VideoFrame` made from an `OffscreenCanvas` is not an RGB format in the installed Chromium
+  (its `format`), **stop and report** rather than widening the tolerance.
+- **T16 Fixtures** (`fixtures.test.ts`, `fixture-patterns.test.ts`): each fixture validates and
+  compiles to the expected layer kinds, rotations, fits, and diagnostic codes; the pattern's ring
+  and quadrants for even and odd sizes; the ring colour for frames 0, 31, 32.
+
+**Gate and review.** The Coder is the sole implementer and owns the gate (C6): once, from the
+repository root, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`,
+`pnpm test:golden`, and `pnpm build`, each reported with its output; then T15 once headed on this
+machine's Intel GPU, reporting both renderer strings. Then the Coder **commits the code** (not
+pushed), so the Reviewer can use a fresh clone, unlike 2.1. The Reviewer, in a fresh clone of that
+commit: `pnpm install --frozen-lockfile` and the six commands; each rule against the code and a
+test that pins it; and these mutations, each expected to fail a test: rotation counter-clockwise;
+clip rotation before the source correction (with an EXIF mirror input); `min` and `max` swapped in
+F1; the `fill` crop anchored top left; F2's extra pixel on the left; no flip in O4; a `VideoFrame`
+not closed on a sibling rejection; the clamp skipped; the clamp's longer side `limit − 1`; the
+photo cache kept across a loss; bars always black; a photo's plan `orientation` applied as well;
+G1's copy (M4a); G2's cap removed; G3's
+old order; `t = duration` drawing the last segment. Attacks: a source that returns the same frame
+twice, a closed frame, a frame of 0×0, or never settles (expected: stall, the known limit of S8).
+
+**Documents.**
+
+- *Now:* this plan; Q2.11 and Q2.12 resolved; Q2.13 to Q2.15 opened, then resolved on 2026-12-01
+  as recommended; G4 carried into 2.5. For Q2.13 and Q2.14, in the same change: specification §1
+  and §5.2 and the glossary's *Media fit* (bars in the project background colour, the user's
+  decision), architecture §5.2 (`Rotation` clockwise, the bars), §7 (the photo layer's
+  orientation), §8.3 (the orientation step, the bars), and §9 (*Image decode*, *Video decode*);
+  Phase 3 stage 3.2 notes the clockwise check of Mediabunny's rotation.
+- *P2, after the code lands, from what landed:* architecture §8.2 (the frame source and its
+  ownership rules, textures, draw, readback, capture, `source-unavailable`, the options) and §8.3
+  (the pass-throughs, and the orientation and fit steps wherever what landed differs from what
+  §8.3 already says); the glossary gains *Frame source* (the engine's input that supplies decoded
+  pictures); the test instructions' *Engine tests* (fake frames, the capture hook, the
+  restated-formula oracle); then the exit criteria checked on disk.
+  No ADR: ADR-0002 and ADR-0007 govern, the frame source was settled by Q0.8, and every [Rec] is
+  code.
 
 ### 2.3 Preset catalog and generic passes
 
@@ -524,13 +890,23 @@ user decides (Q2.12).
   fixed times, and compares them with reference PNGs within a tolerance (architecture §14.2): a
   per-pixel channel threshold plus a maximum share of differing pixels, the numbers fixed after
   calibrating on two GPUs (Q2.2). References are generated in headless Chromium with software GL,
-  and the tests also run on a hardware GPU to calibrate (Q2.3).
+  and the tests also run on a hardware GPU to calibrate (Q2.3). The second GPU is an NVIDIA or AMD
+  desktop GPU run headed, or else Chrome on the Phase 7 Samsung phone loading the playground from
+  the dev server; software GL does not count (Q2.11, resolved 2026-12-01). Stage 2.1's gap G4 is
+  closed here (Q2.12): the context-loss check runs on a frame that differs from both the page and
+  an undrawn canvas, and the alpha check is dropped or reads pixels that keep alpha (stage 2.2's
+  capture, X1, does).
 - **Owner:** Coder; Planner adds the conventions to the test instructions.
-- **Depends on:** 2.1. Grows with 2.2–2.4.
+- **Depends on:** 2.1. Grows with 2.2–2.4. Before the numbers are fixed: the run on the second GPU
+  of Q2.11.
 - **Exit criteria:**
   - Every pipeline step and both presets have golden frames.
   - A deliberate one-pixel shader change fails the test; a GPU-level difference within tolerance
     passes.
+  - The tolerance numbers come from runs on SwiftShader, the Intel GPU of stage 2.1's T9, and the
+    second GPU of Q2.11, with the three renderer strings recorded. If no second GPU is available,
+    the user decides whether to fix them on the Intel GPU alone and recalibrate later (Q2.11).
+  - Stage 2.1's G4 holds as stated in the outcome.
   - The test instructions record the file layout, naming, fixtures, and command for golden frames.
   - `--pass-with-no-tests` is removed from the `test:golden` script in
     `apps/playground/package.json`, so the gate fails when no golden-frame spec runs. Phase 0 added
@@ -568,8 +944,11 @@ user decides (Q2.12).
 | Q2.8 | Approve the packages React in the playground adds (Q2.4), under ADR-0006? | Yes: `react` and `react-dom` (MIT) as dependencies of `apps/playground`, and `@types/react` and `@types/react-dom` (MIT) as its dev dependencies. No `@vitejs/plugin-react`: Vite 8 transforms `.tsx` itself with Oxc, and the plugin adds only Fast Refresh, which a minimal playground does not need. The change records each package's licence from its installed metadata, adds `react` and `react-dom/client` to the playground's import allowlist in `eslint.config.js`, and sets `jsx` to `react-jsx` in the playground's tsconfigs. Resolved 2026-12-01 by the user, as recommended, with one addition: the change stops and reports if any licence is not MIT or any package has an install script (stage 2.1, D2). | 2.1 |
 | Q2.9 | May stage 2.1 download Playwright's Chromium for its browser check (T8), and CI install it? | Yes. `pnpm --filter @moviemaker/playground exec playwright install chromium` downloads Chromium 159.0.8154.6 and its headless shell (revision 1255, which Playwright 1.65.1 requires; this machine's cache holds only 1208 and 1209) into the user's Playwright cache, outside the repository; CI adds `playwright install --with-deps chromium` before the golden-frame step. No npm dependency changes, and 2.5 needs the same browser for Q2.3. Declined: the spec is not added, since without a browser it fails `pnpm test:golden`, and the exit criteria are checked by hand (stage 2.1, *If Q2.9 is declined*). Resolved 2026-12-01 by the user, as recommended. | 2.1 (C4) |
 | Q2.10 | Close the `@jsxImportSource` route now that the playground sets `jsx`? | Yes (stage 2.1, L4): ESLint's built-in `no-warning-comments` rejects the pragma in package and app files. Otherwise a pragma in a playground `.tsx` file makes the compiled code import `<x>/jsx-runtime`, which no allowlist sees; architecture §4 lists the pragma among the unchecked forms, "effective only once a tsconfig sets `jsx`", which stage 2.1 does. The Coder implements the recommendation in C1, before the gate (C5). Resolved 2026-12-01 by the user, as recommended; implemented in stage 2.1, and architecture §4 now describes the rejection. | 2.1 (C1, L4) |
-| Q2.11 | Which second GPU calibrates the golden-frame tolerance (Q2.2, Q2.3)? Stage 2.1's T9 measured one hardware GPU, this Windows machine's Intel (`ANGLE Intel(R) Graphics (0x00007D41) Direct3D11`), besides SwiftShader. | A hardware GPU of another vendor, run headed as T9 was: another desktop with an NVIDIA or AMD GPU, or, if none is at hand, Chrome on the Samsung phone of Phase 7 loading the playground from the dev server. Software GL does not count as the second GPU, since it is where references are made. If no second GPU is available before 2.5, the user decides whether 2.5 fixes the numbers on the Intel GPU alone and recalibrates later. | 2.5 (the numbers) |
-| Q2.12 | Close stage 2.1's known gaps G1 to G5 (stage 2.1 *Result*), and when? | As proposed there: G1's identity test, G2's cap, and G3's flag order in stage 2.2's first engine change; G4 in stage 2.5; G5 and M4c accepted as known limits. None blocks the start of 2.2, but its plan should include G1 to G3 if accepted. | 2.2 (plan), 2.5 |
+| Q2.11 | Which second GPU calibrates the golden-frame tolerance (Q2.2, Q2.3)? Stage 2.1's T9 measured one hardware GPU, this Windows machine's Intel (`ANGLE Intel(R) Graphics (0x00007D41) Direct3D11`), besides SwiftShader. | A hardware GPU of another vendor, run headed as T9 was: another desktop with an NVIDIA or AMD GPU, or, if none is at hand, Chrome on the Samsung phone of Phase 7 loading the playground from the dev server. Software GL does not count as the second GPU, since it is where references are made. If no second GPU is available before 2.5, the user decides whether 2.5 fixes the numbers on the Intel GPU alone and recalibrates later. Resolved 2026-12-01 by the user, as recommended; stage 2.5's outcome, dependencies, and exit criteria name the run. | 2.5 (the numbers) |
+| Q2.12 | Close stage 2.1's known gaps G1 to G5 (stage 2.1 *Result*), and when? | As proposed there: G1's identity test, G2's cap, and G3's flag order in stage 2.2's first engine change; G4 in stage 2.5; G5 and M4c accepted as known limits. None blocks the start of 2.2, but its plan should include G1 to G3 if accepted. Resolved 2026-12-01 by the user, as recommended: G1 to G3 are rules of stage 2.2's plan (C1, C3), G4 is in stage 2.5's outcome and exit criteria, and G5 and M4c are known limits. | 2.2 (plan), 2.5 |
+| Q2.13 | The orientation contract of the frame source (stage 2.2, S2, O1, O2): (a) who applies a photo's EXIF orientation, (b) which way a `Rotation` of 90 turns, (c) in which order source and clip corrections apply. | (a) **The frame source**: it returns photos upright. Every current browser's `createImageBitmap` applies EXIF orientation and none can skip it (MDN compatibility data, checked 2026-12-01: `imageOrientation: 'none'` unsupported everywhere, `from-image` the default), and architecture §9 and Phase 3 stage 3.3 already say decoding applies it. Architecture §7 and §8.3, and stage 2.2's outcome, read as if the engine applied it too; doing both would turn a photo twice. The plan's `orientation` stays in the plan, unused for drawing, and stage 2.2's outcome loses "EXIF orientation" for photos (the engine still applies a video's source rotation). (b) **Clockwise**, as WebCodecs' `VideoFrame.rotation` is; schema version 1 stores `0 \| 90 \| 180 \| 270` without saying, so this fixes the meaning of a frozen field without changing it, and Phase 3 confirms that Mediabunny's probed rotation is clockwise too. (c) The source's correction, then the clip's rotation. Declined (a): media must deliver photos as stored, which the browser cannot do with `createImageBitmap`. Resolved 2026-12-01 by the user, as recommended: (a) the frame source, (b) clockwise, (c) source then clip; architecture §5.2, §7, §8.3, and §9 and stage 2.2's outcome now say so. | 2.2 (C3, Complete) |
+| Q2.14 | With `fit` on a white project background, are the bars black or the background? Specification §1 and §3, the glossary (*Media fit*), and architecture §5.2 and §8.3 say "black bars" or "over black"; a missing layer and the first transition's outgoing side are the project background (§7, specification §5.1). | **The project background**, so a white project is not framed in black and bars, missing layers, and the start of the first transition look the same; black projects are unchanged. If accepted, the Planner drafts the specification and glossary wording for approval and updates architecture §5.2 and §8.3. Declined: bars stay black on every project. Either way it is one function (stage 2.2, F4). Resolved 2026-12-01 by the user, as recommended: the bars are the project background colour on every project, a specification change the user decided; specification §1 and §5.2, the glossary's *Media fit*, and architecture §5.2 and §8.3 updated. | 2.2 (Complete) |
+| Q2.15 | How does stage 2.2 meet its exit criterion "golden frames for each rotation and for both fits" when the golden-frame harness (reference PNGs, tolerance, `--pass-with-no-tests` removed) is stage 2.5's? | 2.2 checks every one of those combinations in the browser against **expected pixels computed by formulas the spec restates** (T15), read back exactly through the worker (X1); 2.5 then adds their reference PNGs, as its first exit criterion requires for every pipeline step. The computed check is an independent oracle, stronger than a reference made by the same code. The criterion would read: "Browser checks against computed expected pixels for each rotation and both fits, with landscape and portrait sources on 16:9 and 4:3 canvases; their reference PNGs are added in 2.5." Alternative: run 2.5 before closing 2.2. Resolved 2026-12-01 by the user, as recommended (T15, X1), with the criterion's wording kept and a note beneath it recording the decision. | 2.2 (Complete) |
 
 ## 6. Stage log
 
@@ -585,16 +964,16 @@ user decides (Q2.12).
 | 2026-12-01 | Q2.1, Q2.2, Q2.3, Q2.5, and Q2.8 resolved by the user as recommended (Q2.8 with a stop on any licence other than MIT or any install script). **Phase In progress; stage 2.1 In progress** with its file-level plan. Q2.9 (Chromium download) and Q2.10 (JSX pragma) opened; neither blocks the start of 2.1. |
 | 2026-12-01 | Q2.9 and Q2.10 resolved by the user as recommended: Playwright's Chromium is downloaded and installed in CI (C4), and `no-warning-comments` rejects `@jsxImportSource` (L4, in C1). Sub-step C5 (the gate) made explicit in the file assignment. Stage 2.1 has no open question and stays In progress; the Coder is implementing it, uncommitted. |
 | 2026-12-01 | **Stage 2.1 Complete:** the engine worker, message protocol, WebGL2 backend, target pool, render target, and `renderFrame` (background only) are in `packages/engine/src/`, and the React playground renders through the worker (uncommitted). Every exit criterion checked on disk by the Planner; the Reviewer re-ran the gate in a scratch export of the working tree (all pass; 3 770 tests; 3 browser specs on SwiftShader) and found no hard violation. Licences recorded (all MIT, no install script). T9 ran on one hardware GPU (Intel, Direct3D11). Known gaps G1 to G5 recorded; Q2.11 (second GPU) and Q2.12 (the gaps) opened. Architecture §4 and §8.2, the glossary's *Diagnostic*, the test instructions, and AGENTS.md updated. Phase stays In progress. |
+| 2026-12-01 | Stage 2.1 committed (`338d043`, documents `2154271`). Q2.11 and Q2.12 resolved by the user as recommended: stage 2.5 names the second-GPU run and closes G4; G1 to G3 go into stage 2.2; G5 and M4c are known limits. **Stage 2.2 planned** (rules S1–S8, B6–B10, O1–O5, F1–F6, R1–R7, X1–X3, G1–G3, A7–A11, T10–T16; sub-steps C1–C6), waiting for Q2.13 (orientation contract) before C3; Q2.14 (bar colour on white) and Q2.15 (what 2.2 verifies of its golden-frame criterion) block its Complete. |
+| 2026-12-01 | Q2.13 to Q2.15 resolved by the user as recommended: the frame source applies a photo's EXIF orientation, a `Rotation` turns clockwise, source correction before clip rotation; `fit`'s bars are the project background colour (specification §1 and §5.2, glossary *Media fit*, architecture §5.2, §7, §8.3, and §9 updated); 2.2 checks against computed pixels and 2.5 adds reference PNGs (note under the exit criteria). **Stage 2.2 In progress**, its plan ready for the Coder with no open question (F4, R7, A9, T13, T15, and the review's mutations follow the answers). |
 
 ## 7. Handoff
 
-- **Read first:** stage 2.1's *Result* (its known gaps), stage 2.2's outcome, architecture
-  §7–§8, ADR-0002, ADR-0007, the test instructions (*Engine tests*).
-- **Do next:** commit stage 2.1 as reviewed (if the committed tree differs, the gate runs again).
-  Then the Planner writes stage 2.2's file-level plan, after the user answers Q2.12 so that the
-  accepted fixes of G1 to G3 can ride in it. Q2.11 must be answered before 2.5 fixes its numbers;
-  it does not block 2.2 to 2.4. Q2.1 to Q2.10 are resolved (Q2.2 and Q2.3 as a policy; the
-  calibration still lacks its second GPU).
+- **Read first:** stage 2.2's *Plan*, stage 2.1's *Result*, architecture §7–§8, ADR-0002,
+  ADR-0007, the test instructions (*Engine tests*).
+- **Do next:** the Coder implements stage 2.2 from its *Plan*, C1 to C6 in order, and C6 commits
+  before the review; no question is open. Stage 2.5 needs the second-GPU run of Q2.11 before it
+  fixes its numbers. Q2.1 to Q2.15 are resolved.
 - **What stage 2.1 gives the next stages (2026-12-01):** a frame is `renderFrame(plan, t, target)`
   in the worker: it acquires a ping-pong pair of the output size from the pool, clears the write
   target to the background, presents it, and releases the pair, also on a throw. New passes go

@@ -45,6 +45,8 @@ decoding and preparation belong to Phase 4.
   (architecture §9). Results fill the `Asset` fields from Phase 1. *(Added 2026-11-27:* the
   metadata per asset kind and the fingerprint's string form `fp1-<size>-<sha256 hex>` are Phase 1
   stage 1.2's rules M8 and M9; this stage pins which bytes are sampled for files under 3 MiB.)
+  *(Added 2026-12-01:* a `Rotation` turns clockwise (Phase 2 Q2.13); this stage confirms with the
+  rotated phone video that Mediabunny's probed rotation is clockwise too, or converts it.)
 - **Owner:** Coder.
 - **Depends on:** 3.1.
 - **Exit criteria:**

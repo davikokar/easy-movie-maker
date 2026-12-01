@@ -21,7 +21,8 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 2 (engine) in progress since 2026-12-01; stage 2.1 complete (2026-12-01), stage 2.2 next.
+**Phase 2 (engine) in progress since 2026-12-01; stage 2.1 complete (2026-12-01), stage 2.2 in
+progress.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
@@ -77,9 +78,13 @@ Phase 7, architecture §15).
   (2026-12-01): the worker, its message protocol, the WebGL2 backend, the target pool, and
   `renderFrame` drawing the project background are in `packages/engine/src/`, and the React
   playground renders through the worker. Its exit criteria were checked on disk by the Planner and
-  its gate re-run by the Reviewer in a scratch export of the uncommitted tree. Phase 2 Q2.11 (a
-  second GPU for calibration, before stage 2.5) and Q2.12 (stage 2.1's known gaps G1 to G5) await
-  the user.
+  its gate re-run by the Reviewer in a scratch export of the uncommitted tree. On 2026-12-01 the
+  user answered Q2.11 (the second calibration GPU, named in stage 2.5) and Q2.12 (stage 2.1's gaps:
+  G1 to G3 in stage 2.2, G4 in 2.5, G5 a known limit). The same day the user answered Q2.13 to
+  Q2.15 as recommended: decoding applies a photo's EXIF orientation and a `Rotation` turns
+  clockwise; `fit`'s bars are the project background colour (specification §1); stage 2.2 checks
+  against computed pixels and 2.5 adds reference PNGs. Stage 2.2 (sources, orientation, and fit)
+  is In progress, its plan ready for the Coder.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
