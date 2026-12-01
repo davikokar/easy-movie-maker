@@ -1,5 +1,5 @@
 import type { EditPlan } from '@moviemaker/core';
-import { createWebGL2Backend } from '../backend/index';
+import { createWebGL2Backend, largestSize } from '../backend/index';
 import type { BackendLimits, RenderBackend } from '../backend/index';
 import { describeReceived, parseHostMessage } from '../protocol/parse';
 import type {
@@ -11,18 +11,21 @@ import type {
 } from '../protocol/index';
 import { createRenderTarget, renderFrame } from '../render/index';
 import type { RenderTarget } from '../render/index';
+import { NO_FRAME_SOURCE, createSourceTextures } from '../source/index';
+import type { FrameSource, SourceTextures } from '../source/index';
 import { nextContextState } from './context-state';
 import type { ContextState } from './context-state';
 
 export interface EngineWorkerOptions {
   /** K5: honours `simulate-context-loss`; without it the message is invalid. */
   readonly allowContextLossSimulation?: boolean;
+  /** X1: honours `capture`; without it the message is invalid. */
+  readonly allowFrameCapture?: boolean;
+  /** S4: where decoded pictures come from; without it every source is unavailable. */
+  readonly frameSource?: FrameSource;
 }
 
 export type CreateBackend = (canvas: OffscreenCanvas) => RenderBackend | undefined;
-
-const largestSize = (limits: BackendLimits): number =>
-  Math.min(limits.maxTextureSize, limits.maxViewportWidth, limits.maxViewportHeight);
 
 const errorDetail = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -37,6 +40,7 @@ export function runEngineWorker(
   createBackend: CreateBackend,
 ): void {
   let target: RenderTarget | undefined;
+  let sources: SourceTextures | undefined;
   let plan: EditPlan | undefined;
   let contextState: ContextState = 'ready';
   let restoreAfterLoss = false;
@@ -45,7 +49,8 @@ export function runEngineWorker(
   const diagnostic = (value: EngineDiagnostic) => post({ type: 'diagnostic', diagnostic: value });
   const invalidMessage = (received: string) =>
     diagnostic({ code: 'invalid-message', severity: 'error', received });
-  const skip = (message: Extract<HostMessage, { type: 'render' }>, reason: FrameSkipReason) =>
+  type RenderRequest = Extract<HostMessage, { type: 'render' | 'capture' }>;
+  const skip = (message: RenderRequest, reason: FrameSkipReason) =>
     post({ type: 'frame-skipped', requestId: message.requestId, t: message.t, reason });
 
   // True when the size fits; otherwise answers with `invalid-size` (P4).
@@ -60,6 +65,7 @@ export function runEngineWorker(
   const handleLoss = () => {
     if (contextState !== 'lost') {
       target?.pool.invalidate();
+      sources?.forgetAll();
       diagnostic({ code: 'context-lost', severity: 'warning' });
     }
     contextState = nextContextState(contextState, 'loss');
@@ -71,6 +77,12 @@ export function runEngineWorker(
     if (backend === undefined) return diagnostic({ code: 'webgl2-unavailable', severity: 'error' });
     if (!sizeFits(backend.limits, message.width, message.height)) return;
     target = createRenderTarget(backend, message.width, message.height);
+    sources = createSourceTextures(
+      backend,
+      options.frameSource ?? NO_FRAME_SOURCE,
+      (assetId, reason) =>
+        diagnostic({ code: 'source-unavailable', severity: 'warning', assetId, reason }),
+    );
     // Without preventDefault the browser never restores the context.
     backend.onContextLost((event) => {
       event.preventDefault();
@@ -90,8 +102,8 @@ export function runEngineWorker(
     });
   };
 
-  const render = async (message: Extract<HostMessage, { type: 'render' }>) => {
-    if (target === undefined) {
+  const render = async (message: RenderRequest) => {
+    if (target === undefined || sources === undefined) {
       invalidMessage(message.type);
       return skip(message, 'not-initialised');
     }
@@ -100,17 +112,39 @@ export function runEngineWorker(
     if (contextState === 'lost') return skip(message, 'context-lost');
     if (plan === undefined) return skip(message, 'no-plan');
     const recovering = contextState === 'restored';
+    let result: Awaited<ReturnType<typeof renderFrame>>;
     try {
-      await renderFrame(plan, message.t, target);
+      result = await renderFrame(plan, message.t, target, sources, {
+        capture: message.type === 'capture',
+      });
     } catch (error) {
       diagnostic({ code: 'render-failed', severity: 'error', detail: errorDetail(error) });
       return skip(message, 'error');
+    }
+    if (result.status === 'context-lost') {
+      if (target.backend.isContextLost()) handleLoss();
+      return skip(message, 'context-lost');
     }
     if (recovering && contextState === 'restored') {
       contextState = nextContextState(contextState, 'recovery');
       diagnostic({ code: 'context-restored', severity: 'info' });
     }
-    post({ type: 'frame-ready', requestId: message.requestId, t: message.t });
+    if (result.pixels === undefined) {
+      post({ type: 'frame-ready', requestId: message.requestId, t: message.t });
+      return;
+    }
+    const pixels = result.pixels.buffer as ArrayBuffer;
+    port.postMessage(
+      {
+        type: 'frame-captured',
+        requestId: message.requestId,
+        t: message.t,
+        width: target.width,
+        height: target.height,
+        pixels,
+      },
+      { transfer: [pixels] },
+    );
   };
 
   const handle = async (data: unknown) => {
@@ -128,15 +162,23 @@ export function runEngineWorker(
       case 'plan':
         // Kept as received: no copy, no normalisation (P2).
         plan = message.plan;
+        sources?.setPlan(plan);
         return;
       case 'render':
+        return render(message);
+      case 'capture':
+        if (!options.allowFrameCapture) return invalidMessage(message.type);
         return render(message);
       case 'simulate-context-loss':
         if (!options.allowContextLossSimulation || target === undefined) {
           return invalidMessage(message.type);
         }
-        if (target.backend.loseContext()) restoreAfterLoss = true;
-        else diagnostic({ code: 'context-loss-unavailable', severity: 'info' });
+        // The loss event may fire inside loseContext(), so the flag is set first (G3).
+        restoreAfterLoss = true;
+        if (!target.backend.loseContext()) {
+          restoreAfterLoss = false;
+          diagnostic({ code: 'context-loss-unavailable', severity: 'info' });
+        }
         return;
     }
   };

@@ -9,6 +9,25 @@ export const canvasSizeFor = (aspect: { w: number; h: number }) => ({
   height: Math.round((CANVAS_WIDTH * aspect.h) / aspect.w),
 });
 
+/** The pixels of one frame, RGBA with rows top to bottom (X1). */
+export interface CapturedFrame {
+  width: number;
+  height: number;
+  pixels: ArrayBuffer;
+}
+
+interface PlaygroundHook {
+  /** Renders `t` and resolves with its pixels; rejects when the frame is skipped. */
+  capture(t: Micros): Promise<CapturedFrame>;
+}
+
+const hookHost = globalThis as typeof globalThis & { moviemakerPlayground?: PlaygroundHook };
+
+interface PendingCapture {
+  resolve(frame: CapturedFrame): void;
+  reject(error: Error): void;
+}
+
 interface EngineViewProps {
   plan: EditPlan;
   t: Micros;
@@ -45,7 +64,30 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     worker.current = created;
     postedSize.current = sizeRef.current;
     post({ type: 'init', canvas: offscreen, ...sizeRef.current }, [offscreen]);
+
+    const pending = new Map<number, PendingCapture>();
+    created.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
+      const message = event.data;
+      if (message.type !== 'frame-captured' && message.type !== 'frame-skipped') return;
+      const settle = pending.get(message.requestId);
+      if (settle === undefined) return;
+      pending.delete(message.requestId);
+      if (message.type === 'frame-captured') settle.resolve(message);
+      else settle.reject(new Error(`capture skipped: ${message.reason}`));
+    });
+    hookHost.moviemakerPlayground = {
+      capture: (t) =>
+        new Promise<CapturedFrame>((resolve, reject) => {
+          requestId.current += 1;
+          pending.set(requestId.current, { resolve, reject });
+          post({ type: 'capture', requestId: requestId.current, t });
+        }),
+    };
+
     return () => {
+      delete hookHost.moviemakerPlayground;
+      for (const settle of pending.values())
+        settle.reject(new Error('the engine view was unmounted'));
       created.terminate();
       canvas.remove();
       worker.current = undefined;

@@ -1,3 +1,5 @@
+import type { SourceFrame } from '../source/index';
+
 /** An RGBA colour, each channel 0–1. */
 export interface Rgba {
   readonly red: number;
@@ -12,11 +14,45 @@ export interface BackendTarget {
   readonly height: number;
 }
 
+/** An uploaded source picture; row 0 of the texture is the picture's top (B6). */
+export interface BackendTexture {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A whole-pixel rectangle of a target, origin at the bottom left (the framebuffer's), y upward. */
+export interface TargetRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * `[a, b, c, d, e, f]` maps a point (u, v) of the destination rectangle's unit square, origin at its bottom left,
+ * to the image's texture coordinates: `s = a·u + c·v + e`, `t = b·u + d·v + f`.
+ */
+export type ImageMatrix = readonly [number, number, number, number, number, number];
+
+/** B8: one image drawn onto a target. A target's rows run bottom up, an uploaded texture's top down. */
+export interface ImageDraw {
+  readonly image: BackendTarget | BackendTexture;
+  readonly destination: TargetRect;
+  readonly matrix: ImageMatrix;
+  readonly filter: 'nearest' | 'linear';
+  /** On: source alpha over what the target holds, output alpha kept; off: the target is overwritten. */
+  readonly blend: boolean;
+}
+
 export interface BackendLimits {
   readonly maxTextureSize: number;
   readonly maxViewportWidth: number;
   readonly maxViewportHeight: number;
 }
+
+/** The largest width or height of a target or texture (P4, S6). */
+export const largestSize = (limits: BackendLimits): number =>
+  Math.min(limits.maxTextureSize, limits.maxViewportWidth, limits.maxViewportHeight);
 
 /** What the worker needs of a loss event: the browser restores the context only if it is cancelled (K2). */
 export interface ContextLossEvent {
@@ -33,6 +69,12 @@ export interface RenderBackend {
   createTarget(width: number, height: number): BackendTarget;
   deleteTarget(target: BackendTarget): void;
   clear(target: BackendTarget, color: Rgba): void;
+  /** B6: uploads `frame` at `width × height`, downscaling first when that differs from its size (B7); never closes it. */
+  createTexture(frame: SourceFrame, width: number, height: number): BackendTexture;
+  deleteTexture(texture: BackendTexture): void;
+  draw(target: BackendTarget, draw: ImageDraw): void;
+  /** B10: RGBA bytes of a target, rows top to bottom. */
+  readPixels(target: BackendTarget): Uint8Array;
   /** Copies a target of the canvas size to the canvas. */
   present(target: BackendTarget): void;
   setCanvasSize(width: number, height: number): void;

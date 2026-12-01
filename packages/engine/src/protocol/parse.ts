@@ -41,8 +41,9 @@ export function parseHostMessage(data: unknown): HostMessage | undefined {
     case 'plan':
       return isPlan(data.plan) ? { type: 'plan', plan: data.plan } : undefined;
     case 'render':
+    case 'capture':
       return isNonNegativeInteger(data.requestId) && isNonNegativeInteger(data.t)
-        ? { type: 'render', requestId: data.requestId, t: data.t }
+        ? { type: data.type, requestId: data.requestId, t: data.t }
         : undefined;
     case 'simulate-context-loss':
       return { type: 'simulate-context-loss' };
@@ -51,8 +52,12 @@ export function parseHostMessage(data: unknown): HostMessage | undefined {
   }
 }
 
-/** What an `invalid-message` diagnostic reports: the message's `type` when it is a string, else its `typeof`. */
+const MAX_RECEIVED_LENGTH = 64;
+
+/** What an `invalid-message` diagnostic reports: the message's `type` when it is a string, else its `typeof`; cut to 64 UTF-16 code units (G2). */
 export function describeReceived(data: unknown): string {
-  if (isObject(data) && typeof data.type === 'string') return data.type;
+  if (isObject(data) && typeof data.type === 'string') {
+    return data.type.slice(0, MAX_RECEIVED_LENGTH);
+  }
   return typeof data;
 }

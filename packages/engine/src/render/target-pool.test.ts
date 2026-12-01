@@ -175,4 +175,63 @@ describe('the target pool (B3)', () => {
     expect(backend.created).toHaveLength(2);
     expect(backend.deleted).toEqual([]);
   });
+
+  it('keeps a free target of another size for the next frame when it was used in this one (B9)', () => {
+    const backend = makeBackend();
+    const pool = createTargetPool(backend);
+    pool.keepOnly(128, 128);
+    const source = pool.acquire(64, 32);
+    pool.release(source);
+
+    pool.endFrame();
+
+    expect(backend.deleted).toEqual([]);
+    expect(pool.acquire(64, 32)).toBe(source);
+  });
+
+  it('deletes a free target that no one acquired since the last endFrame (B9)', () => {
+    const backend = makeBackend();
+    const pool = createTargetPool(backend);
+    const output = pool.acquire(128, 128);
+    const odd = pool.acquire(64, 32);
+    pool.release(output);
+    pool.release(odd);
+    pool.endFrame();
+
+    pool.release(pool.acquire(128, 128));
+    pool.endFrame();
+
+    expect(backend.deleted).toEqual([odd]);
+    expect(pool.count).toBe(1);
+  });
+
+  it('does not delete a target that is still handed out at endFrame', () => {
+    const backend = makeBackend();
+    const pool = createTargetPool(backend);
+    const held = pool.acquire(64, 32);
+    pool.endFrame();
+    pool.endFrame();
+
+    pool.release(held);
+
+    expect(backend.deleted).toEqual([]);
+    expect(pool.count).toBe(1);
+  });
+
+  it('keeps a constant number of targets over 100 frames that change the source size every 10 frames (B9)', () => {
+    const backend = makeBackend();
+    const pool = createTargetPool(backend);
+    pool.keepOnly(128, 128);
+
+    for (let frame = 0; frame < 100; frame++) {
+      const output = pool.acquire(128, 128);
+      const source = pool.acquire(10 + Math.floor(frame / 10), 20);
+      pool.release(source);
+      pool.release(output);
+      pool.endFrame();
+      expect(pool.count).toBeLessThanOrEqual(2);
+    }
+
+    expect(pool.handedOut).toBe(0);
+  });
 });

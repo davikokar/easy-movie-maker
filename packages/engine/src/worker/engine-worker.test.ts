@@ -4,17 +4,22 @@ import {
   asClipId,
   createCompiler,
   type EditPlan,
+  type PhotoLayer,
   type Project,
+  type VideoLayer,
 } from '@moviemaker/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BackendLimits, ContextLossEvent, RenderBackend } from '../backend/index';
 import type { EnginePort, WorkerMessage } from '../protocol/index';
+import type { FrameRequest, FrameSource } from '../source/index';
 import { runEngineWorker, startEngineWorker } from './index';
 import type { EngineWorkerOptions } from './index';
 
 interface FakeOptions {
   canSimulate?: boolean;
+  /** `loseContext()` dispatches the loss event before it returns (G3). */
+  lossEventInsideCall?: boolean;
   limits?: BackendLimits;
 }
 
@@ -57,6 +62,17 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
       return { width, height };
     },
     deleteTarget: () => gl('delete'),
+    createTexture(_frame, width, height) {
+      gl(`texture:${width}x${height}`);
+      return { width, height };
+    },
+    deleteTexture: () => gl('delete-texture'),
+    draw: (_target, draw) =>
+      void gl(`draw:${draw.image.width}x${draw.image.height}:${draw.filter}`),
+    readPixels(target) {
+      gl('read');
+      return new Uint8Array(target.width * target.height * 4).fill(7);
+    },
     clear(_target, color) {
       gl(`clear:${color.red},${color.green},${color.blue},${color.alpha}`);
       if (state.failNextClear) throw new Error('clear failed');
@@ -69,7 +85,8 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
     loseContext() {
       if (options.canSimulate === false) return false;
       state.lost = true;
-      queueMicrotask(fireLoss);
+      if (options.lossEventInsideCall) fireLoss();
+      else queueMicrotask(fireLoss);
       return true;
     },
     restoreContext() {
@@ -115,6 +132,8 @@ const summarize = (message: WorkerMessage): string => {
       return `frame-ready:${message.requestId}`;
     case 'frame-skipped':
       return `frame-skipped:${message.requestId}:${message.reason}`;
+    case 'frame-captured':
+      return `frame-captured:${message.requestId}:${message.width}x${message.height}`;
     case 'diagnostic':
       return message.diagnostic.code === 'invalid-message'
         ? `invalid-message:${message.diagnostic.received}`
@@ -411,7 +430,7 @@ describe('losing the context (K2 to K4)', () => {
 
   it('recovers on the next render after restoration: new targets, context-restored before frame-ready', async () => {
     const worker = await ready();
-    expect(worker.gpu.state.created).toBe(2);
+    expect(worker.gpu.state.created).toBe(1);
     worker.gpu.lose();
     worker.gpu.restore();
     worker.take();
@@ -419,7 +438,7 @@ describe('losing the context (K2 to K4)', () => {
     await worker.send(render(2), render(3));
 
     expect(worker.take()).toEqual(['context-restored', 'frame-ready:2', 'frame-ready:3']);
-    expect(worker.gpu.state.created).toBe(4);
+    expect(worker.gpu.state.created).toBe(2);
   });
 
   it('skips the render that comes before the restoration and recovers on the one after', async () => {
@@ -457,7 +476,7 @@ describe('losing the context (K2 to K4)', () => {
       'frame-ready:4',
       'frame-ready:5',
     ]);
-    expect(worker.gpu.state.created).toBe(6);
+    expect(worker.gpu.state.created).toBe(3);
     expect(worker.gpu.lossEvents.map((event) => event.prevented)).toEqual([1, 1]);
   });
 
@@ -517,6 +536,37 @@ describe('simulated context loss (K5)', () => {
     expect(worker.take()).toEqual(['context-loss-unavailable', 'frame-ready:1']);
   });
 
+  it('makes no restore attempt without the extension, and a later real loss is not restored either', async () => {
+    const worker = start({ allowContextLossSimulation: true }, { canSimulate: false });
+    await worker.send(init, planMessage('black'));
+    worker.take();
+
+    await worker.send({ type: 'simulate-context-loss' });
+    worker.gpu.lose();
+    await worker.send(render(1));
+
+    expect(worker.gpu.log).not.toContain('restore-context');
+    expect(worker.take()).toEqual([
+      'context-loss-unavailable',
+      'context-lost',
+      'frame-skipped:1:context-lost',
+    ]);
+  });
+
+  it('still restores in a later task when the loss event comes inside loseContext() (G3)', async () => {
+    const worker = start({ allowContextLossSimulation: true }, { lossEventInsideCall: true });
+    await worker.send(init, planMessage('black'));
+    worker.take();
+
+    await worker.send({ type: 'simulate-context-loss' });
+    const afterLoss = worker.take();
+    await worker.send(render(1));
+
+    expect(afterLoss).toEqual(['context-lost']);
+    expect(worker.gpu.log).toContain('restore-context');
+    expect(worker.take()).toEqual(['context-restored', 'frame-ready:1']);
+  });
+
   it('loses the context, restores it in a later task once the loss is handled, and recovers on the next render', async () => {
     const worker = start({ allowContextLossSimulation: true });
     await worker.send(init, planMessage('black'));
@@ -530,6 +580,91 @@ describe('simulated context loss (K5)', () => {
     expect(worker.gpu.log).toContain('restore-context');
     expect(worker.take()).toEqual(['context-restored', 'frame-ready:1']);
     expect(worker.gpu.lossEvents.map((event) => event.prevented)).toEqual([1]);
+  });
+});
+
+describe('capture (X1, X2)', () => {
+  const capture = (requestId: number, t = 0) => ({ type: 'capture', requestId, t });
+
+  it('is an invalid-message without the option, with no reply and no readback', async () => {
+    const worker = start();
+    await worker.send(init, planMessage('black'));
+    worker.take();
+
+    await worker.send(capture(1));
+
+    expect(worker.take()).toEqual(['invalid-message:capture']);
+    expect(worker.gpu.log).not.toContain('read');
+  });
+
+  it('replies frame-captured with the pixels read before presenting, in order with renders', async () => {
+    const worker = start({ allowFrameCapture: true });
+    await worker.send(init, planMessage('black'));
+    worker.take();
+    worker.gpu.log.length = 0;
+
+    await worker.send(render(1), capture(2, 5), render(3));
+
+    expect(worker.take()).toEqual(['frame-ready:1', 'frame-captured:2:640x360', 'frame-ready:3']);
+    expect(worker.gpu.log.filter((entry) => entry === 'read' || entry === 'present')).toEqual([
+      'present',
+      'read',
+      'present',
+      'present',
+    ]);
+  });
+
+  it('carries 4 bytes per pixel in the reply', async () => {
+    const worker = start({ allowFrameCapture: true });
+    await worker.send(init, planMessage('black'));
+    worker.take();
+
+    await worker.send(capture(1));
+
+    expect(worker.sentMessages).toEqual([
+      expect.objectContaining({ type: 'frame-captured', t: 0, pixels: expect.any(ArrayBuffer) }),
+    ]);
+    const [reply] = worker.sentMessages;
+    expect((reply as { pixels: ArrayBuffer }).pixels.byteLength).toBe(640 * 360 * 4);
+  });
+
+  it('skips with the reasons of a render: no plan, and before init', async () => {
+    const worker = start({ allowFrameCapture: true });
+
+    await worker.send(capture(1));
+    await worker.send(init);
+    await worker.send(capture(2));
+
+    expect(worker.take()).toEqual([
+      'invalid-message:capture',
+      'frame-skipped:1:not-initialised',
+      'ready',
+      'frame-skipped:2:no-plan',
+    ]);
+  });
+
+  it('skips with context-lost while the context is lost, and makes no GL call', async () => {
+    const worker = start({ allowFrameCapture: true });
+    await worker.send(init, planMessage('black'), render(1));
+    worker.gpu.lose();
+    worker.take();
+
+    await worker.send(capture(2));
+
+    expect(worker.take()).toEqual(['frame-skipped:2:context-lost']);
+    expect(worker.gpu.state.glCallsWhileLost).toBe(0);
+  });
+
+  it('captures again after the context is restored, announcing the recovery first', async () => {
+    const worker = start({ allowFrameCapture: true });
+    await worker.send(init, planMessage('black'), render(1));
+    worker.gpu.lose();
+    worker.gpu.restore();
+    worker.take();
+
+    await worker.send(capture(2));
+
+    expect(worker.take()).toEqual(['context-restored', 'frame-captured:2:640x360']);
   });
 });
 
@@ -642,6 +777,35 @@ describe('the plan crosses unchanged (P2, T6)', () => {
     isKnownPreset: () => true,
   });
 
+  // Answers every request with a small valid frame and keeps the requests.
+  const recordingSource = (requests: FrameRequest[]): FrameSource => ({
+    frame: (request) => {
+      requests.push(request);
+      const frame =
+        request.kind === 'photo'
+          ? { width: 4, height: 3, close: () => undefined }
+          : { displayWidth: 4, displayHeight: 3, rotation: 0, flip: false, close: () => undefined };
+      return Promise.resolve(frame as unknown as VideoFrame);
+    },
+  });
+
+  it("renders the object it received, not a copy: each frame request carries the plan layer's own media (G1)", async () => {
+    const plan: EditPlan = compile(project, 'preview');
+    const photoLayer = plan.visual[0]!.layer as PhotoLayer;
+    const videoLayer = plan.visual[plan.visual.length - 1]!.layer as VideoLayer;
+    expect(photoLayer.kind).toBe('photo');
+    expect(videoLayer.kind).toBe('video');
+    const requests: FrameRequest[] = [];
+    const worker = start({ frameSource: recordingSource(requests) });
+
+    await worker.send(init, { type: 'plan', plan }, render(1, 0), render(2, 3_500_000));
+
+    expect(worker.take()).toEqual(['ready', 'frame-ready:1', 'frame-ready:2']);
+    expect(requests.map((request) => request.kind)).toEqual(['photo', 'video']);
+    expect(requests[0]!.media).toBe(photoLayer.media);
+    expect(requests[1]!.media).toBe(videoLayer.media);
+  });
+
   it('arrives equal through a MessageChannel, is kept as received, and renders its background', async () => {
     const plan: EditPlan = compile(project, 'preview');
     expect(plan.visual.length).toBeGreaterThanOrEqual(2);
@@ -656,7 +820,7 @@ describe('the plan crosses unchanged (P2, T6)', () => {
       'message',
       (event) => void atHost.push(event.data as WorkerMessage),
     );
-    runEngineWorker(channel.port1, {}, () => gpu.backend);
+    runEngineWorker(channel.port1, { frameSource: recordingSource([]) }, () => gpu.backend);
     channel.port1.start();
     channel.port2.start();
 

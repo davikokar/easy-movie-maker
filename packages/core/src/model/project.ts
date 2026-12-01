@@ -17,7 +17,7 @@ export interface Rect {
 
 export type Rotation = 0 | 90 | 180 | 270;
 
-/** `fit`: black bars, `fill`: crop to fill. */
+/** `fit`: bars in the project background colour, `fill`: crop to fill. */
 export type MediaFit = 'fit' | 'fill';
 
 export type AudioFade = 'none' | 'slow' | 'medium' | 'fast';

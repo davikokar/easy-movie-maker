@@ -27,6 +27,8 @@ const validHostMessages: [string, HostMessage][] = [
   ['render at zero', { type: 'render', requestId: 0, t: 0 }],
   ['render at the largest safe time', { type: 'render', requestId: 2 ** 53 - 1, t: 2 ** 53 - 1 }],
   ['simulate-context-loss', { type: 'simulate-context-loss' }],
+  ['capture', { type: 'capture', requestId: 7, t: 1_500_000 }],
+  ['capture at the largest safe time', { type: 'capture', requestId: 0, t: 2 ** 53 - 1 }],
 ];
 
 const withField = (message: object, field: string, value: unknown) => ({
@@ -50,6 +52,7 @@ const badIntegers: [string, unknown][] = [
 ];
 
 const render = { type: 'render', requestId: 1, t: 2 };
+const capture = { type: 'capture', requestId: 1, t: 2 };
 const resize = { type: 'resize', width: 640, height: 360 };
 const init = { type: 'init', canvas, width: 640, height: 360 };
 const planMessage = { type: 'plan', plan };
@@ -81,6 +84,7 @@ const invalidHostMessages: [string, unknown][] = [
   ['a type that is not a string', { type: 1 }],
   ['a type in another letter case', { type: 'Render', requestId: 1, t: 2 }],
   ...integerCases(render, ['requestId', 't']),
+  ...integerCases(capture, ['requestId', 't']),
   ...integerCases(resize, ['width', 'height']),
   ...integerCases(init, ['width', 'height']),
   ['init without a canvas', withoutField(init, 'canvas')],
@@ -155,6 +159,23 @@ describe('parseHostMessage', () => {
 
 describe('describeReceived', () => {
   it.each([
+    ['a type of 64 units', 64, 64],
+    ['a type of 65 units', 65, 64],
+    ['a type of 10 000 units', 10_000, 64],
+    ['a short type', 5, 5],
+  ])('echoes %s as at most 64 units (G2)', (_label, length, expected) => {
+    const received = describeReceived({ type: 'x'.repeat(length) });
+
+    expect(received).toBe('x'.repeat(expected));
+  });
+
+  it('cuts by UTF-16 code units, not by characters (G2)', () => {
+    const received = describeReceived({ type: '😀'.repeat(40) });
+
+    expect(received).toHaveLength(64);
+  });
+
+  it.each([
     ['a message with a type', { type: 'render', requestId: -1 }, 'render'],
     ['an unknown type', { type: 'nope' }, 'nope'],
     ['a type that is not a string', { type: 1 }, 'object'],
@@ -177,6 +198,9 @@ describe('plain data (P1)', () => {
     { code: 'invalid-message', severity: 'error', received: 'render' },
     { code: 'invalid-size', severity: 'error', width: 9000, height: 5, maximum: 8192 },
     { code: 'render-failed', severity: 'error', detail: 'boom' },
+    { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'none' },
+    { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'error' },
+    { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'invalid-frame' },
   ];
   const workerMessages: WorkerMessage[] = [
     { type: 'ready', maxTextureSize: 8192, renderer: 'fake' },
@@ -185,6 +209,14 @@ describe('plain data (P1)', () => {
     { type: 'frame-skipped', requestId: 1, t: 0, reason: 'no-plan' },
     { type: 'frame-skipped', requestId: 1, t: 0, reason: 'context-lost' },
     { type: 'frame-skipped', requestId: 1, t: 0, reason: 'error' },
+    {
+      type: 'frame-captured',
+      requestId: 2,
+      t: 5,
+      width: 1,
+      height: 2,
+      pixels: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]).buffer,
+    },
     ...diagnostics.map((diagnostic): WorkerMessage => ({ type: 'diagnostic', diagnostic })),
   ];
   const hostMessages = validHostMessages.filter(([, message]) => message.type !== 'init');
