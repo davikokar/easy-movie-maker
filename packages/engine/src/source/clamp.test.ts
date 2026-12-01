@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampSize } from './clamp';
+import { clampSize } from './index';
 
 const LIMIT = 4096;
 
