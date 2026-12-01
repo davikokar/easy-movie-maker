@@ -123,7 +123,7 @@ app code imports is also added to that file group's import allowlist in `eslint.
 |---|---|
 | 0 | Tooling dependencies: pnpm, TypeScript, Vite, Vitest, Playwright, a lint tool (ESLint with typescript-eslint, and Prettier), `@types/node`, and `@eslint/js`. All approved; `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7). |
 | 1 | Zod: approved 2026-11-27 (Phase 1 Q1.4). The first project file schema (`schemaVersion` 1): its scope approved 2026-11-27 (Q1.1, the full model; Q1.2, the `Asset` fields); its version policy approved 2026-11-27 (Q1.7, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)); its details approved as written in the user's freeze review on 2026-11-27 (Phase 1 Q1.9, the checklist in Phase 1 stage 1.2 *Freeze review*), with preset IDs capped at 64 characters. **Schema version 1 approved and frozen on 2026-11-27.** Freeze date: 2026-11-27 |
-| 2 | React (or none) for the playground UI |
+| 2 | React (or none) for the playground UI: React, minimally, decided 2026-12-01 (Phase 2 Q2.4); its packages and licence check await the user (Phase 2 Q2.8) |
 | 3 | TypeScript signatures of the platform adapter interfaces (Phase 3 Q3.2). Mediabunny approved on 2026-11-26 (Phase 3 Q3.1). |
 | 4 | A resampler (library or in-house) |
 | 5 | Zustand and Immer |
@@ -175,13 +175,15 @@ blocking open question.
 | 2026-11-28 | Phase 1 U1, Q1.10, and Q1.11 and Phase 6 Q6.7 answered by the user as recommended: older apps do not open files that use a relaxed value (accepted, no change); when a clip command pushes captions or narration clips onto each other, the earlier one gives way and is removed only when it would become empty ([ADR-0011](../adrs/0011-earlier-caption-or-narration-clip-gives-way.md), superseding ADR-0004's overlap clauses); transitions are also shortened after adding, removing, or reordering clips; a new photo clip lasts 5 s and a new transition 1 s. Specification §3, §5.1, and §8 and architecture §5.2 updated. **Phase 1 stage 1.3's plan is ready for the Coder**, with no decision open. No milestone reached. |
 | 2026-11-29 | **Phase 1 stage 1.3 Complete:** the commands and history are in `packages/core/src/commands/` and `history/` (`4d38892`, review fixes `00b0ae3`); the Reviewer's check in a fresh clone of `4d38892` passed, and every exit criterion was checked on disk. Architecture §5.2 and §6 describe the commands and history; the test instructions gain *Command tests*; a partly superseded ADR now gets a header line (architecture-docs instructions), and ADR-0004 has one naming ADR-0011; specification §5.1 states the cap of a new transition, approved by the user. **Phase 1 stage 1.4 (edit plan compiler) In progress**, its plan ready for the Coder; Phase 1 Q1.12 to Q1.15 block its Complete, not its start. Phase 4 Q4.4 moved to Phase 1 Q1.12; §7 notes the provisional audio fade lengths. No milestone reached. |
 | 2026-11-30 | Phase 1 Q1.12 to Q1.15 answered by the user as recommended (equal-power crossfade and linear fades, which also resolves Phase 4 Q4.4; provisional fade lengths of 0.5, 1, and 2 s; embedded audio at any speed in the plan; a fade-out past the end of the movie left where the clip ends). **Phase 1 stage 1.4 Complete:** the edit plan compiler is in `packages/core/src/edit-plan/` (`3299cd7`, review fixes `394ae03`); the Reviewer's fresh-clone gate, oracle, and mutations passed on `3299cd7`, `394ae03`'s gate is the Coder's report, and every exit criterion was checked on disk. **Phase 1 Complete (2026-11-30);** its document is not archived while Phase 1 U3 and U4 wait for Phase 6. Architecture §7 and §10.1, the glossary, and the test instructions describe the compiler; Phase 2's handoff and Phase 4's stage 4.2 record what they consume. No milestone reached. |
+| 2026-12-01 | Phase 2 Q2.4 answered by the user as recommended: the playground uses React, minimally. Phase 2 Q2.8 opened on the packages it adds and their licence check; stage 2.1 waits only for it. Phase 2 not started. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 2](phase-2-engine.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived;
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
-- **Do next:** Phase 2 (engine): answer Phase 2 Q2.4 and start stage 2.1 (Phase 2 handoff).
+- **Do next:** Phase 2 (engine): answer Phase 2 Q2.8 (React's packages; Q2.4 was answered
+  2026-12-01) and start stage 2.1 (Phase 2 handoff).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the

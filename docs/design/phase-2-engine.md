@@ -109,10 +109,11 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | Q2.1 | Which Pan & Zoom preset is in the skeleton? | Zoom In — Center (specification §5.2). It has no random choice and shows the motion clearly. | 2.3 |
 | Q2.2 | Golden-frame tolerance metric? | Per-pixel channel difference with a threshold, plus a maximum share of differing pixels. Calibrate on two GPUs before fixing the numbers. | 2.5 |
 | Q2.3 | Where are references generated? | Headless Chromium with its software GL renderer, for stable references. Also run on a hardware GPU to calibrate the tolerance. | 2.5 |
-| Q2.4 | Does the playground UI use React? | Yes, minimally, matching the apps. It hosts controls for loading a fixture and scrubbing. If yes, the change that adds React also sets the TypeScript `jsx` option, which Phase 0 left unset. | 2.1 |
+| Q2.4 | Does the playground UI use React? | Resolved 2026-12-01 by the user, as recommended: yes, minimally, matching the apps. It hosts controls for loading a fixture and scrubbing, and the change that adds React also sets the TypeScript `jsx` option, which Phase 0 left unset. The answer settles the choice, not the packages: which ones are added, and their licence check under ADR-0006, is Q2.8. | 2.1 |
 | Q2.5 | Preset ID scheme for the two presets? | Follow the example in architecture §5.2: `transition.blend.crossfade@1` and `panzoom.zoom-in.center@1`. | 2.3 |
 | Q2.6 | May `engine` import `media`, or does `media` implement the engine's frame source? | Resolved 2026-11-26 ([Phase 0 Q0.8](phase-0-workspace-scaffold.md#5-open-questions)): `engine` does not import `media`. The frame source of 2.2 is an `engine` interface; `media` implements it in Phase 3 stage 3.3 without importing `engine`, and `app-state` or the app's worker start-up connects them. | 2.2 |
 | Q2.7 | Does lint stop the catalog entry point from reaching the rest of `engine` (for example `export * from '../index'` in `src/catalog/index.ts`), which would give `ui-kit` the renderer? | Resolved 2026-11-26 ([Phase 0 Q0.12](phase-0-workspace-scaffold.md#5-open-questions)): yes. `moviemaker/entry-isolation` rejects any import from `src/catalog/` of the rest of `engine`'s `src/` or of `@moviemaker/engine`, with cases in the `lint-rules` suite, so 2.3 needs no extra exit criterion. The route through a file outside `src/` is closed too ([Phase 0 Q0.13](phase-0-workspace-scaffold.md#5-open-questions), resolved 2026-11-26 and implemented): a file under `src/` imports by path only inside its package's `src/`. The route through configuration is closed too ([Phase 0 Q0.15](phase-0-workspace-scaffold.md#5-open-questions), resolved and landed 2026-11-27 in `04c92c8`): `tools/lint/workspace-configuration.test.ts` fails when `engine`'s `exports` differ from its `entryPoints` row in `eslint.config.js` or any tsconfig sets `paths` or `baseUrl`, so 2.3 needs no extra exit criterion. The redirections that test does not read are accepted known limits (architecture §4, *Configuration matches the tables*). | 2.3 |
+| Q2.8 | Approve the packages React in the playground adds (Q2.4), under ADR-0006? | Yes: `react` and `react-dom` (MIT) as dependencies of `apps/playground`, and `@types/react` and `@types/react-dom` (MIT) as its dev dependencies. No `@vitejs/plugin-react`: Vite 8 transforms `.tsx` itself with Oxc, and the plugin adds only Fast Refresh, which a minimal playground does not need. The change records each package's licence from its installed metadata, adds `react` and `react-dom/client` to the playground's import allowlist in `eslint.config.js`, and sets `jsx` to `react-jsx` in the playground's tsconfigs. Open. | 2.1 |
 
 ## 6. Stage log
 
@@ -124,14 +125,15 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | 2026-11-27 | Phase 0 Complete. Q2.7 updated: Phase 0 Q0.15 opened on redirecting an entry point through configuration. |
 | 2026-11-27 | Q2.7 updated: Phase 0 Q0.15's test landed, closing redirection through `exports` and tsconfig `paths` or `baseUrl`; 2.3 needs no extra exit criterion. |
 | 2026-11-30 | Phase 1 Complete: the handoff records what the edit plan gives this phase. Phase not started. |
+| 2026-12-01 | Q2.4 resolved by the user as recommended (React in the playground, minimally). Q2.8 opened on the packages it adds; stage 2.1 now waits only for Q2.8. Phase not started. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §7–§8, ADR-0002, ADR-0007, the test instructions.
 - **Do next:** answer the questions each stage needs and start stage 2.1:
-  Q2.4 before 2.1; Q2.1 and Q2.5 before 2.3; Q2.2 and Q2.3 before 2.5. Q2.6 and Q2.7 are
-  resolved, and so are Phase 0 Q0.13 and Q0.15. Phases 0 and 1 are complete (2026-11-27 and
-  2026-11-30), so stage 2.1 waits only for Q2.4.
+  Q2.8 before 2.1; Q2.1 and Q2.5 before 2.3; Q2.2 and Q2.3 before 2.5. Q2.4 (2026-12-01), Q2.6,
+  and Q2.7 are resolved, and so are Phase 0 Q0.13 and Q0.15. Phases 0 and 1 are complete
+  (2026-11-27 and 2026-11-30), so stage 2.1 waits only for Q2.8, the approval of React's packages.
 - **What Phase 1 settles (2026-11-30):** the edit plan exists as code. Its types (`EditPlan`,
   `VisualSegment`, `TransitionLayer`, `ClipLayer` with `PhotoLayer`, `VideoLayer`, `TextLayer`,
   and `MissingLayer`, `LayerBase`, `PanZoomLayer`, `CaptionLayer`, `ResolvedMedia`, `Diagnostic`)
