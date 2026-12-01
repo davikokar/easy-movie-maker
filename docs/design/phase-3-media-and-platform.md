@@ -121,10 +121,22 @@ decoding and preparation belong to Phase 4.
 | 2026-11-27 | Phase 0 Complete. Q3.6 updated: Phase 0 Q0.15 opened on redirecting an entry point through configuration. |
 | 2026-11-27 | Q3.6 updated: Phase 0 Q0.15's test landed, closing redirection through `exports` and tsconfig `paths` or `baseUrl`; 3.1 needs no extra exit criterion. |
 | 2026-11-27 | Stage 3.2 notes that Phase 1 stage 1.2 fixes the `Asset` metadata and the fingerprint's string form. |
+| 2026-12-01 | Phase 2 stage 2.2 Complete: the handoff records the frame source contract that stage 3.3 implements. Phase not started. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §9, §12, §13.1, ADR-0005.
 - **Do next:** after Phase 1 stage 1.2, approve Q3.2 and start stage 3.1 (Q3.1, Q3.6, and Phase 0
   Q0.10, Q0.13, and Q0.15 are resolved). Answer Q3.4 before 3.2, and Q3.3
-  before 3.3 (Q3.5 is resolved). Stage 3.3 also needs Phase 2 stage 2.2.
+  before 3.3 (Q3.5 is resolved). Stage 3.3 also needs Phase 2 stage 2.2, Complete since
+  2026-12-01.
+- **What Phase 2 stage 2.2 gives stage 3.3 (2026-12-01):** the frame source `media` implements is
+  code: `FrameSource`, `FrameRequest`, and `SourceFrame`, exported from the `engine` root for the
+  worker start-up to type what it wires; `media` matches them structurally without importing
+  `engine` (architecture §8.2). A request carries the plan's own resolved media object, the
+  fingerprint, a size limit (`maxSize`), and for video the source time. Photos must come back
+  upright, video frames as coded with no rotation or flip of their own; the engine closes every
+  frame it gets, sets no timeout (the decoder pool must settle every request), and downscales a
+  frame above `maxSize` itself on a 2D canvas, so honouring `maxSize` keeps that fallback unused
+  (Phase 2 stage 2.2 *Result*, G7). Rotation is clockwise, and stage 3.2 confirms that
+  Mediabunny's is too (Phase 2 G8).

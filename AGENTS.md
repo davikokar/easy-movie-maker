@@ -21,13 +21,13 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 2 (engine) in progress since 2026-12-01; stage 2.1 complete (2026-12-01), stage 2.2 in
-progress.
+**Phase 2 (engine) in progress since 2026-12-01; stages 2.1 and 2.2 complete (2026-12-01), stage
+2.3 next.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.2 and the remaining Phase 7
-items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.3 (after the user's answer
+to Phase 2 Q2.16 on stage 2.2's known gaps) and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -84,7 +84,12 @@ Phase 7, architecture §15).
   Q2.15 as recommended: decoding applies a photo's EXIF orientation and a `Rotation` turns
   clockwise; `fit`'s bars are the project background colour (specification §1); stage 2.2 checks
   against computed pixels and 2.5 adds reference PNGs. Stage 2.2 (sources, orientation, and fit)
-  is In progress, its plan ready for the Coder.
+  is Complete (2026-12-01): the engine's frame source interface, the orientation and fit passes
+  with pass-throughs for the later pipeline steps, the texture clamp, and capture are in
+  `packages/engine/src/` (`81f250e`, review fix `5e50212`), and the playground draws its fixture pictures in code and
+  checks them in `tests/golden/sources.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
+  `81f250e` and the Planner checked the exit criteria on disk. Its known gaps G6 to G12 await the
+  user (Phase 2 Q2.16); stage 2.3 (preset catalog and generic passes) is next.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -95,8 +100,10 @@ The architecture still describes the **intended** system. Only the workspace, th
 the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
 file functions, commands, history, and edit plan compiler (§5.1 to §5.3, the command and history
 bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler), and `engine`'s
-worker start-up, message protocol, render backend, target pool, and `renderFrame`, which draws only
-the project background so far (§8.1, §8.2), exist as code. Do not read the rest
+worker start-up, message protocol, frame source interface, render backend, target pool, and
+`renderFrame`, which so far draws one photo or video layer through the orientation and fit steps
+over the project background, the other pipeline steps passing it on unchanged (§8.1 to §8.3),
+exist as code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -235,9 +242,11 @@ Run each command from the repository root, after `pnpm install`.
 4. **When the renderer, a preset, the mixer, or export changed:** golden-frame, audio, and export
    smoke tests (architecture §14.2) pass. Golden frames run with `pnpm test:golden` (Playwright in
    `apps/playground`), which builds the playground, serves it with `vite preview` on
-   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. The only
-   spec so far, `engine-worker.spec.ts` (Phase 2 stage 2.1), is a smoke check of the engine worker,
-   not yet a golden-frame comparison; stage 2.5 adds those and removes `--pass-with-no-tests`. Audio
+   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. Neither
+   spec is a golden-frame comparison yet: `engine-worker.spec.ts` (Phase 2 stage 2.1) is a smoke
+   check of the engine worker, and `sources.spec.ts` (stage 2.2) checks rendered rotations, fits,
+   and bars against pixels its own formulas compute; stage 2.5 adds reference images and removes
+   `--pass-with-no-tests`. Audio
    tests are part of `pnpm test`. Export smoke tests have no command yet; the change that adds the
    first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.

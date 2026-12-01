@@ -15,14 +15,16 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > stage 1.1), the project file tests in `project-file/` (stage 1.2), and the command and history
 > tests in `commands/` and `history/` (stage 1.3), and the edit plan tests in `edit-plan/`
 > (stage 1.4); the engine tests of `packages/engine/src/` in `protocol/`, `render/`, and `worker/`
-> (Phase 2 stage 2.1); and the playground's fixture test, `src/fixtures.test.ts` (stage 2.1).
+> (Phase 2 stage 2.1) and in `passes/` and `source/` (stage 2.2); and the playground's fixture
+> tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2).
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
-> commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*, and
-> *Engine tests* below are what these established. The one browser spec,
-> `apps/playground/tests/golden/engine-worker.spec.ts` (stage 2.1), is a smoke check of the engine
-> worker, not a golden frame.
+> commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
+> *Engine tests*, and *Browser checks* below are what these established. The two browser specs in
+> `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a smoke check of the
+> engine worker, and `sources.spec.ts` (stage 2.2), which checks rendered pixels against values its
+> own formulas compute; neither is a golden frame, since neither compares with a reference image.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
 > the first test of that level, not invented ahead of it; for golden frames that is Phase 2
 > stage 2.5.
@@ -107,7 +109,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `pnpm --filter @moviemaker/playground exec playwright install chromium` (CI adds
   `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
   A spec drives the playground through accessible names (roles and labels) and waits by polling
-  under a bounded timeout, never by sleeping. The file layout, naming, fixtures, and tolerance of
+  under a bounded timeout, never by sleeping. A spec reads rendered pixels through the capture hook
+  (*Browser checks*), not from a screenshot. The file layout, naming, fixtures, and tolerance of
   golden frames are stage 2.5's.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project, and
   `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*).
@@ -209,8 +212,8 @@ helpers named here are local to each test file.
 ## Engine tests
 
 Established by the engine tests in `packages/engine/src/` and the playground's fixture test
-(Phase 2 stage 2.1). The helpers named here are local to each test file. They run in Node, like
-every Vitest project; what needs a browser is the browser spec's.
+(Phase 2 stages 2.1 and 2.2). The helpers named here are local to each test file. They run in Node,
+like every Vitest project; what needs a browser is the browser specs'.
 
 - **The GPU is a local fake `RenderBackend`** (`makeBackend`, `makeFakeGpu`) that returns plain
   `{ width, height }` targets and records each call, such as `clear:1,1,1,1`, so tests assert on
@@ -230,6 +233,48 @@ every Vitest project; what needs a browser is the browser spec's.
 - **Playground fixtures are typed `Project` literals** in `apps/playground/src/fixtures.ts`, not
   stored project files. `fixtures.test.ts` checks that each passes `validateProject` and compiles
   to the expected aspect, background, duration, and diagnostic codes.
+- **Frames are local fakes** (`bitmap(width, height)`, `videoFrame(width, height, extra)`): plain
+  objects shaped like an `ImageBitmap` (`width`, `height`) or a `VideoFrame` (`displayWidth`,
+  `displayHeight`, `rotation`, `flip`) whose `close()` counts its calls. Tests assert that every
+  frame is closed exactly once on each path, success and failure alike. Code under test tells the
+  two kinds apart by property, never by `instanceof`, since Node has neither class.
+- **The frame source is a local fake** (`makeSource(answer)`) that answers each request from a
+  function, returning a frame, nothing, or throwing as the case needs, and records the requests,
+  so tests assert on what was asked, such as the plan's own `media` object (`toBe`) and the source
+  time at a segment's boundaries.
+- **Pure geometry is tested as tables and laws**: orientations as group elements with where each
+  corner lands and the composition laws, fit and fill rectangles over sizes, rotations, odd and
+  extreme outputs with invariants checked on every row (`passes/`), and the clamp at and beyond
+  its limit (`source/clamp.test.ts`).
+- **Fixture pictures are drawn in code** (`apps/playground/src/fixture-patterns.ts`): a coloured
+  ring around four coloured quadrants, whose eight orientations all differ, with a ring colour that
+  numbers a video frame. No binary picture or video is checked in; `fixture-patterns.test.ts` pins
+  the pattern for even and odd sizes.
+
+## Browser checks
+
+Established by `apps/playground/tests/golden/sources.spec.ts` (Phase 2 stage 2.2, Q2.15). These
+are checks of rendered pixels against expected values the spec computes; reference images and the
+golden-frame tolerance are stage 2.5's.
+
+- **Pixels come from the capture hook.** While the engine view is mounted, the playground exposes
+  `globalThis.moviemakerPlayground.capture(t)`, which renders `t` through the worker's `capture`
+  message and resolves to `{ width, height, pixels }`, RGBA with rows top to bottom, read from the
+  final target before presenting. The spec calls it through `page.evaluate` and returns the bytes as
+  base64. No screenshot, page layout, or compositing lies in between, so alpha is checked too.
+- **The oracle is the spec's own.** It restates the fixture picture and the rules (rotation, fit
+  and fill, bars, the time mapping of architecture §7) as formulas and imports no playground or
+  engine code, so it does not share a bug with the code it checks.
+- **Samples avoid edges; probes test them.** Grid samples count only where the formulas give one
+  colour at the sample and at points a margin away on every side; the margin is at least
+  `max(3, ceil(scale / 2) + 1)` output pixels, since linear magnification blends half a source
+  pixel each way. A frame must yield more than a minimum number of samples. Edges are then checked
+  by exact probes on the pixel either side of each expected edge.
+- **Tolerance 2 per channel, alpha 255.** Wider is not allowed to make a check pass; a source
+  format that breaks it stops the work and is reported.
+- **The check proves it can fail.** One test runs the oracle on a real capture with deliberate
+  flaws (a turn the other way, a mirror, the other fit, the other bar colour, a one-pixel shift)
+  and expects each to be rejected.
 
 ## Test levels
 

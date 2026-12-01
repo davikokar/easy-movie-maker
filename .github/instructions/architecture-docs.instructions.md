@@ -26,8 +26,9 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 
 > **The architecture currently describes the intended system.** Only the workspace scaffold; the
 > timing functions, model types, project file functions, commands, history, and edit plan compiler
-> in `core`; and `engine`'s worker start-up, message protocol, render backend, target pool, and
-> `renderFrame`, which draws only the project background so far, exist as code (AGENTS.md
+> in `core`; and `engine`'s worker start-up, message protocol, frame source interface, render
+> backend, target pool, and `renderFrame`, which so far draws one photo or video layer through the
+> orientation and fit steps over the project background, exist as code (AGENTS.md
 > *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
