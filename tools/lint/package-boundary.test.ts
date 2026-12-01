@@ -11,6 +11,7 @@ const eslint = new ESLint({ cwd: repoRoot });
 const BOUNDARY = 'moviemaker/package-boundary';
 const ISOLATION = 'moviemaker/entry-isolation';
 const DIRECTIVE = '@typescript-eslint/triple-slash-reference';
+const PRAGMA = 'no-warning-comments';
 
 interface Case {
   name: string;
@@ -29,7 +30,10 @@ const errorsFor = async (file: string, code: string) => {
   return messages.filter(
     (message) =>
       message.severity === 2 &&
-      (message.ruleId === BOUNDARY || message.ruleId === ISOLATION || message.ruleId === DIRECTIVE),
+      (message.ruleId === BOUNDARY ||
+        message.ruleId === ISOLATION ||
+        message.ruleId === DIRECTIVE ||
+        message.ruleId === PRAGMA),
   );
 };
 
@@ -1459,4 +1463,138 @@ describe('Phase 1 Q1.4: only core may import zod, and only by that exact name', 
   it.each(refusedInCore)('rejects: $name', expectRejected);
   it.each(refusedElsewhere)('rejects: $name', expectRejected);
   it.each(importForms('zod'))('rejects zod in media by every import form: $name', expectRejected);
+});
+
+describe('Phase 2 stage 2.1 L1 and L3: only the playground source imports react and react-dom/client', () => {
+  const importForm = (specifier: string) => `import '${specifier}';`;
+  const accepted: Case[] = [
+    {
+      name: "playground source (.ts) imports 'react'",
+      file: 'apps/playground/src/x.ts',
+      code: importForm('react'),
+    },
+    {
+      name: "playground source (.tsx) imports 'react'",
+      file: 'apps/playground/src/x.tsx',
+      code: importForm('react'),
+    },
+    {
+      name: "playground source (.ts) imports 'react-dom/client'",
+      file: 'apps/playground/src/x.ts',
+      code: importForm('react-dom/client'),
+    },
+    {
+      name: "playground source (.tsx) imports 'react-dom/client'",
+      file: 'apps/playground/src/x.tsx',
+      code: `import { createRoot } from 'react-dom/client'; export const r = createRoot;`,
+    },
+    {
+      name: 'the playground worker file imports the engine',
+      file: 'apps/playground/src/engine.worker.ts',
+      code: `import { startEngineWorker } from '@moviemaker/engine'; export const s = startEngineWorker;`,
+    },
+  ];
+  const refusedInPlaygroundSource = [
+    'react-dom',
+    'React',
+    'REACT',
+    'react/',
+    'react/jsx-runtime',
+    'react/jsx-dev-runtime',
+    'react-dom/client/',
+    'react-dom/server',
+    'react-dom/client.js',
+    'react-dom/Client',
+  ].flatMap((specifier): Case[] =>
+    ['ts', 'tsx'].map((extension) => ({
+      name: `playground source (.${extension}) imports '${specifier}'`,
+      file: `apps/playground/src/x.${extension}`,
+      code: importForm(specifier),
+    })),
+  );
+  const refusedWhereReactIsNotAllowed: Case[] = [
+    ...['react', 'react-dom/client'].flatMap((specifier) => [
+      {
+        name: `playground unit test imports '${specifier}'`,
+        file: 'apps/playground/src/x.test.ts',
+        code: importForm(specifier),
+      },
+      {
+        name: `playground unit test (.tsx) imports '${specifier}'`,
+        file: 'apps/playground/src/x.test.tsx',
+        code: importForm(specifier),
+      },
+      {
+        name: `playground golden spec imports '${specifier}'`,
+        file: 'apps/playground/tests/golden/x.spec.ts',
+        code: importForm(specifier),
+      },
+      {
+        name: `playground vite.config.ts imports '${specifier}'`,
+        file: 'apps/playground/vite.config.ts',
+        code: importForm(specifier),
+      },
+      {
+        name: `playground playwright.config.ts imports '${specifier}'`,
+        file: 'apps/playground/playwright.config.ts',
+        code: importForm(specifier),
+      },
+    ]),
+    ...packageNames.flatMap((name) =>
+      ['x.ts', 'x.tsx', 'x.test.ts', 'nested/x.ts'].map((file) => ({
+        name: `packages/${name}/src/${file} imports 'react'`,
+        file: `packages/${name}/src/${file}`,
+        code: importForm('react'),
+      })),
+    ),
+  ];
+
+  it.each(accepted)('accepts: $name', expectAccepted);
+  it.each(refusedInPlaygroundSource)('rejects: $name', expectRejected);
+  it.each(refusedWhereReactIsNotAllowed)('rejects: $name', expectRejected);
+});
+
+describe('Phase 2 stage 2.1 L4 (Q2.10): the @jsxImportSource pragma is rejected in every package and app file', () => {
+  const comments = [
+    ['a line comment', '// @jsxImportSource preact'],
+    ['a block comment', '/* @jsxImportSource preact */'],
+    ['a JSDoc comment', '/** @jsxImportSource preact */'],
+    ['a trailing line comment', 'export const x = 1; // @jsxImportSource preact'],
+    ['a comment with other words', '// uses the @jsxImportSource pragma'],
+    ['a pragma in another letter case', '// @JSXIMPORTSOURCE preact'],
+    [
+      'a pragma after an eslint-disable comment',
+      '/* eslint-disable no-warning-comments */\n/** @jsxImportSource preact */',
+    ],
+  ] as const;
+  const files = [
+    'apps/playground/src/x.ts',
+    'apps/playground/src/x.tsx',
+    'apps/playground/src/x.test.tsx',
+    'apps/playground/tests/golden/x.spec.ts',
+    'apps/playground/vite.config.ts',
+    ...packageNames.map((name) => `packages/${name}/src/x.ts`),
+    'packages/engine/src/x.tsx',
+    'packages/ui-kit/src/x.test.tsx',
+  ];
+  const rejected = files.flatMap((file) =>
+    comments.map(([kind, comment]): Case => ({
+      name: `${file} with ${kind}`,
+      file,
+      code: `${comment}\nexport const y = 1;\n`,
+      rule: PRAGMA,
+    })),
+  );
+
+  it.each(rejected)('rejects: $name', expectRejected);
+
+  it.each([
+    ['a plain comment', '// the jsx runtime is automatic'],
+    ['a TODO comment', '// TODO: later'],
+    ['a similar word', '// jsx import source'],
+  ])('accepts %s', async (_kind, comment) => {
+    const file = 'apps/playground/src/x.tsx';
+
+    await expectAccepted({ name: _kind, file, code: `${comment}\nexport const y = 1;\n` });
+  });
 });

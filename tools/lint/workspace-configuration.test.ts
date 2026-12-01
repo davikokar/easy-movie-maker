@@ -16,7 +16,10 @@ interface LintTables {
   allowedImports: Record<string, string[]>;
   entryIsolation: { package: string }[];
   packageTestImports: string[];
-  apps: Record<string, { unitTest: string[]; golden: string[]; configs: Record<string, string[]> }>;
+  apps: Record<
+    string,
+    { source: string[]; unitTest: string[]; golden: string[]; configs: Record<string, string[]> }
+  >;
 }
 
 // A dynamic import of the real file: eslint.config.js is plain JavaScript, which tsconfig.tools.json does not compile.
@@ -66,6 +69,13 @@ const packageOf = (specifier: string): string =>
     .join('/');
 
 const isWorkspaceName = (name: string) => name.startsWith('@moviemaker/');
+
+// '@types/react' -> 'react', '@types/scope__name' -> '@scope/name'; undefined for any other name.
+const typedPackage = (name: string): string | undefined => {
+  if (!name.startsWith('@types/')) return undefined;
+  const typed = name.slice('@types/'.length);
+  return typed.includes('__') ? `@${typed.replace('__', '/')}` : typed;
+};
 
 const unique = (values: string[]) => [...new Set(values)].sort();
 
@@ -183,8 +193,13 @@ const compareDeclared = (
       }
     }
   }
+  // The types of an allowed package are allowed with it and never required.
   for (const dependency of declaredThirdParty) {
-    if (!allowedThirdParty.includes(dependency)) {
+    const typed = typedPackage(dependency);
+    const allowed =
+      allowedThirdParty.includes(dependency) ||
+      (typed !== undefined && allowedThirdParty.includes(typed));
+    if (!allowed) {
       problems.push(`${where} declares ${dependency}, which its lint allowlist does not allow`);
     }
   }
@@ -219,14 +234,14 @@ const findDependencyProblems = (root: string, tables: LintTables): string[] => {
   }
   // An app may import every package, so it may declare any of them but is not required to declare one.
   const everyPackage = unique(Object.values(tables.entryPoints).flat().map(packageOf));
-  for (const [name, { unitTest, golden, configs }] of Object.entries(tables.apps)) {
+  for (const [name, { source, unitTest, golden, configs }] of Object.entries(tables.apps)) {
     problems.push(
       ...compareDeclared(
         `apps/${name}/package.json`,
         readManifest(root, `apps/${name}`),
         rootNames,
         everyPackage,
-        thirdParty([...unitTest, ...golden, ...Object.values(configs).flat()]),
+        thirdParty([...source, ...unitTest, ...golden, ...Object.values(configs).flat()]),
         true,
       ),
     );
@@ -317,7 +332,9 @@ describe('the checks on temporary trees', () => {
     allowedImports: { a: [], b: ['@moviemaker/a'] },
     entryIsolation: [{ package: 'b' }],
     packageTestImports: ['vitest'],
-    apps: { site: { unitTest: ['vitest'], golden: [], configs: { 'vite.config': ['vite'] } } },
+    apps: {
+      site: { source: [], unitTest: ['vitest'], golden: [], configs: { 'vite.config': ['vite'] } },
+    },
   };
   const validFiles = (): Record<string, unknown> => ({
     'package.json': { devDependencies: { vitest: '^1.0.0' } },
@@ -532,6 +549,95 @@ describe('the checks on temporary trees', () => {
     });
 
     expect(findDependencyProblems(root, tables)).toEqual([]);
+  });
+
+  it('accepts @types/react in an app whose source allows react, and does not require it', () => {
+    const withReact: LintTables = {
+      ...tables,
+      apps: { site: { ...tables.apps.site!, source: ['react', 'react-dom/client'] } },
+    };
+    const declared = (devDependencies: Record<string, string>) =>
+      makeTree({
+        'apps/site/package.json': {
+          dependencies: { react: '^1.0.0', 'react-dom': '^1.0.0' },
+          devDependencies: { vite: '^1.0.0', ...devDependencies },
+        },
+      });
+
+    expect(
+      findDependencyProblems(
+        declared({ '@types/react': '^1.0.0', '@types/react-dom': '^1.0.0' }),
+        withReact,
+      ),
+    ).toEqual([]);
+    expect(findDependencyProblems(declared({}), withReact)).toEqual([]);
+  });
+
+  it('accepts the types of a package that the allowlist of a package names', () => {
+    const root = makeTree(
+      withPackage('a', {
+        dependencies: { react: '^1.0.0' },
+        devDependencies: { '@types/react': '1' },
+      }),
+    );
+    const withReact: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['react'] },
+    };
+
+    expect(findDependencyProblems(root, withReact)).toEqual([]);
+  });
+
+  it('accepts the types of a scoped package as @types/<scope>__<name>', () => {
+    const root = makeTree(
+      withPackage('a', {
+        dependencies: { '@scope/lib': '^1.0.0' },
+        devDependencies: { '@types/scope__lib': '1' },
+      }),
+    );
+    const withScoped: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, a: ['@scope/lib'] },
+    };
+
+    expect(findDependencyProblems(root, withScoped)).toEqual([]);
+  });
+
+  it('reports @types/left-pad when nothing allows left-pad, in an app and in a package', () => {
+    const root = makeTree({
+      ...withPackage('a', { devDependencies: { '@types/left-pad': '1' } }),
+      'apps/site/package.json': { devDependencies: { vite: '^1.0.0', '@types/left-pad': '1' } },
+    });
+
+    expect(findDependencyProblems(root, tables)).toEqual([
+      'packages/a/package.json declares @types/left-pad, which its lint allowlist does not allow',
+      'apps/site/package.json declares @types/left-pad, which its lint allowlist does not allow',
+    ]);
+  });
+
+  it('reports @types/react in a package that does not allow react', () => {
+    const root = makeTree(withPackage('a', { devDependencies: { '@types/react': '1' } }));
+    const reactInB: LintTables = {
+      ...tables,
+      allowedImports: { ...tables.allowedImports, b: ['@moviemaker/a', 'react'] },
+    };
+
+    expect(findDependencyProblems(root, reactInB)).toEqual([
+      'packages/a/package.json declares @types/react, which its lint allowlist does not allow',
+      'packages/b/package.json does not declare react, which its lint allowlist allows',
+    ]);
+  });
+
+  it('reports an app dependency that only its source allowlist names when nothing declares it', () => {
+    const root = makeTree();
+    const withReact: LintTables = {
+      ...tables,
+      apps: { site: { ...tables.apps.site!, source: ['react'] } },
+    };
+
+    expect(findDependencyProblems(root, withReact)).toEqual([
+      'apps/site/package.json does not declare react, which its lint allowlist allows',
+    ]);
   });
 
   it.each([

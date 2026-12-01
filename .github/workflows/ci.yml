@@ -51,7 +51,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      # No specs and no browsers yet; the Playwright browser install is added with the first spec.
+      # The browser spec renders in Chromium's headless shell, on SwiftShader (software WebGL2).
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @moviemaker/playground exec playwright install --with-deps chromium
+
       - name: Golden-frame tests
         run: pnpm test:golden
 

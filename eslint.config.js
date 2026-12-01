@@ -66,8 +66,10 @@ const packageTestImports = ['vitest'];
 
 // Apps may import every entry point of every package, and each lists its own third-party specifiers.
 const everyEntryPoint = Object.values(entryPoints).flat();
+// `source` is every TypeScript file of the app that no other group below claims.
 const apps = {
   playground: {
+    source: ['react', 'react-dom/client'],
     unitTest: ['vitest'],
     golden: ['@playwright/test'],
     configs: { 'vite.config': ['vite'], 'playwright.config': ['@playwright/test'] },
@@ -259,8 +261,18 @@ const guarded = {
   linterOptions: { noInlineConfig: true },
 };
 
+// A `@jsxImportSource` pragma makes compiled JSX import '<x>/jsx-runtime', which no allowlist sees (Phase 2 Q2.10).
+const noJsxImportSourcePragma = {
+  ...guarded,
+  files: [`packages/**/*.{${allExtensions}}`, `apps/**/*.{${allExtensions}}`],
+  rules: {
+    'no-warning-comments': ['error', { terms: ['@jsxImportSource'], location: 'anywhere' }],
+  },
+};
+
 // Later entries override earlier ones for the files they match: source, then tests, then app-specific files.
 const dependencyRules = [
+  noJsxImportSourcePragma,
   ...Object.keys(allowedImports).flatMap((name) => {
     const root = `packages/${name}`;
     const allowed = [...entryPoints[name], ...allowedImports[name]];
@@ -320,14 +332,14 @@ const dependencyRules = [
       rules: { 'moviemaker/entry-isolation': ['error', { target, reason }] },
     };
   }),
-  ...Object.entries(apps).flatMap(([name, { unitTest, golden, configs }]) => {
+  ...Object.entries(apps).flatMap(([name, { source, unitTest, golden, configs }]) => {
     const root = `apps/${name}`;
     const rules = (bare) => boundaryRules('apps', 'apps', name, [...everyEntryPoint, ...bare]);
     return [
       {
         ...guarded,
         files: [`${root}/**/*.{${tsExtensions}}`, `${root}/{src,tests}/**/*.{${allExtensions}}`],
-        rules: { ...rules([]), '@typescript-eslint/triple-slash-reference': noDirectives },
+        rules: { ...rules(source), '@typescript-eslint/triple-slash-reference': noDirectives },
       },
       { ...guarded, files: [`${root}/**/*.test.{${allExtensions}}`], rules: rules(unitTest) },
       {
