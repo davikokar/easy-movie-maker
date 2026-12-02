@@ -155,6 +155,37 @@ describe('parseHostMessage', () => {
       plan: shallow,
     });
   });
+  it('keeps a plan with transitions and Pan & Zoom as received, and it survives structuredClone', () => {
+    const rectangle = { x: 0, y: 0, width: 1, height: 1 };
+    const layer = {
+      kind: 'photo',
+      start: 0,
+      end: 1,
+      panZoom: { presetId: 'panzoom.zoom-in.center@1', from: rectangle, to: rectangle },
+    };
+    const rich = {
+      ...plan,
+      visual: [
+        {
+          start: 0,
+          end: 1,
+          layer,
+          transition: {
+            preset: { id: 'transition.blend.crossfade@1' },
+            start: 0,
+            end: 1,
+            outgoing: { kind: 'background' },
+          },
+          captions: [],
+        },
+      ],
+    } as unknown as EditPlan;
+
+    const parsed = parseHostMessage({ type: 'plan', plan: rich });
+
+    expect(parsed?.type === 'plan' && parsed.plan).toBe(rich);
+    expect(structuredClone(rich)).toStrictEqual(rich);
+  });
 });
 
 describe('describeReceived', () => {
@@ -201,6 +232,22 @@ describe('plain data (P1)', () => {
     { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'none' },
     { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'error' },
     { code: 'source-unavailable', severity: 'warning', assetId: 'a1', reason: 'invalid-frame' },
+    ...(['unknown', 'invalid'] as const).flatMap((reason) =>
+      (['transition', 'pan-zoom'] as const).map((slot): EngineDiagnostic => ({
+        code: 'preset-unavailable',
+        severity: 'warning',
+        presetId: 'transition.blend.crossfade@1',
+        slot,
+        reason,
+      })),
+    ),
+    ...(['compile', 'link'] as const).map((stage): EngineDiagnostic => ({
+      code: 'preset-program-failed',
+      severity: 'error',
+      presetId: 'transition.blend.crossfade@1',
+      stage,
+      detail: 'ERROR: 0:7: syntax error',
+    })),
   ];
   const workerMessages: WorkerMessage[] = [
     { type: 'ready', maxTextureSize: 8192, renderer: 'fake' },

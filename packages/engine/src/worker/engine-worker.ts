@@ -10,7 +10,7 @@ import type {
   WorkerMessage,
 } from '../protocol/index';
 import { createRenderTarget, renderFrame } from '../render/index';
-import type { RenderTarget } from '../render/index';
+import type { PresetUnavailable, RenderTarget } from '../render/index';
 import { NO_FRAME_SOURCE, createSourceTextures } from '../source/index';
 import type { FrameSource, SourceTextures } from '../source/index';
 import { nextContextState } from './context-state';
@@ -30,6 +30,9 @@ export type CreateBackend = (canvas: OffscreenCanvas) => RenderBackend | undefin
 const errorDetail = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+const MAX_PRESET_ID_LENGTH = 64;
+const MAX_PROGRAM_LOG_LENGTH = 512;
+
 /**
  * The message loop of the engine worker. Messages are handled one at a time, in arrival order, and every valid
  * `render` gets exactly one reply (P6). `createBackend` is injected so tests can pass a fake GPU (W1).
@@ -44,6 +47,8 @@ export function runEngineWorker(
   let plan: EditPlan | undefined;
   let contextState: ContextState = 'ready';
   let restoreAfterLoss = false;
+  // Keys of the unavailable presets already reported for the current plan.
+  const reportedPresets = new Set<string>();
 
   const post = (message: WorkerMessage) => port.postMessage(message);
   const diagnostic = (value: EngineDiagnostic) => post({ type: 'diagnostic', diagnostic: value });
@@ -65,10 +70,25 @@ export function runEngineWorker(
   const handleLoss = () => {
     if (contextState !== 'lost') {
       target?.pool.invalidate();
+      target?.programs.forgetAll();
       sources?.forgetAll();
       diagnostic({ code: 'context-lost', severity: 'warning' });
     }
     contextState = nextContextState(contextState, 'loss');
+  };
+
+  const reportPresetUnavailable = (preset: PresetUnavailable) => {
+    const presetId = preset.presetId.slice(0, MAX_PRESET_ID_LENGTH);
+    const key = JSON.stringify([presetId, preset.slot, preset.reason]);
+    if (reportedPresets.has(key)) return;
+    reportedPresets.add(key);
+    diagnostic({
+      code: 'preset-unavailable',
+      severity: 'warning',
+      presetId,
+      slot: preset.slot,
+      reason: preset.reason,
+    });
   };
 
   const initialise = (message: Extract<HostMessage, { type: 'init' }>) => {
@@ -76,7 +96,15 @@ export function runEngineWorker(
     const backend = createBackend(message.canvas);
     if (backend === undefined) return diagnostic({ code: 'webgl2-unavailable', severity: 'error' });
     if (!sizeFits(backend.limits, message.width, message.height)) return;
-    target = createRenderTarget(backend, message.width, message.height);
+    target = createRenderTarget(backend, message.width, message.height, (presetId, error) =>
+      diagnostic({
+        code: 'preset-program-failed',
+        severity: 'error',
+        presetId,
+        stage: error.stage,
+        detail: error.log.slice(0, MAX_PROGRAM_LOG_LENGTH),
+      }),
+    );
     sources = createSourceTextures(
       backend,
       options.frameSource ?? NO_FRAME_SOURCE,
@@ -116,6 +144,7 @@ export function runEngineWorker(
     try {
       result = await renderFrame(plan, message.t, target, sources, {
         capture: message.type === 'capture',
+        onPresetUnavailable: reportPresetUnavailable,
       });
     } catch (error) {
       diagnostic({ code: 'render-failed', severity: 'error', detail: errorDetail(error) });
@@ -163,6 +192,7 @@ export function runEngineWorker(
         // Kept as received: no copy, no normalisation (P2).
         plan = message.plan;
         sources?.setPlan(plan);
+        reportedPresets.clear();
         return;
       case 'render':
         return render(message);

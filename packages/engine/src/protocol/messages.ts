@@ -44,6 +44,22 @@ export type EngineDiagnostic =
       severity: 'warning';
       assetId: string;
       reason: 'none' | 'error' | 'invalid-frame';
+    }
+  /** The frame is drawn without the preset; once per preset, slot, and reason until the next plan. `presetId` is cut to 64 UTF-16 code units. */
+  | {
+      code: 'preset-unavailable';
+      severity: 'warning';
+      presetId: string;
+      slot: 'transition' | 'pan-zoom';
+      reason: 'unknown' | 'invalid';
+    }
+  /** The preset's program did not compile or link; once per preset until the context is restored. `detail` is the driver's log cut to 512 UTF-16 code units. */
+  | {
+      code: 'preset-program-failed';
+      severity: 'error';
+      presetId: string;
+      stage: 'compile' | 'link';
+      detail: string;
     };
 
 /** The part of a worker global scope or `MessagePort` that the engine uses (W2). */

@@ -1,7 +1,16 @@
 import { asAssetId, asClipId, toSourceTime } from '@moviemaker/core';
-import type { ClipLayer, EditPlan, MediaFit, Rotation } from '@moviemaker/core';
+import type {
+  ClipLayer,
+  EditPlan,
+  MediaFit,
+  PanZoomLayer,
+  PhotoLayer,
+  Rotation,
+  VisualSegment,
+} from '@moviemaker/core';
 import { describe, expect, it } from 'vitest';
 
+import { ProgramError } from '../backend/index';
 import type {
   BackendProgram,
   BackendTarget,
@@ -12,9 +21,11 @@ import type {
   Rgba,
 } from '../backend/index';
 import { orientedSize, rotationOrientation, uploadToTargetMatrix } from '../passes/index';
+import { PRESET_PROGRAMS } from '../presets/index';
 import { createSourceTextures } from '../source/index';
 import type { SourceFrame, UnavailableReason } from '../source/index';
 import { createRenderTarget, renderFrame } from './index';
+import type { PresetUnavailable } from './index';
 
 type Call =
   | { call: 'create'; target: BackendTarget }
@@ -48,6 +59,8 @@ interface RigOptions {
   /** A source that rejects, resolves nothing, or yields a bad frame; others give 120x80 or 81x121 pictures. */
   sources?: Record<string, 'reject' | 'none' | 'zero-size'>;
   limit?: number;
+  /** Every `createProgram` throws it, after logging the attempt. */
+  programError?: ProgramError;
 }
 
 // A backend, a frame source, and the textures between them, all logging into one list of calls.
@@ -86,6 +99,7 @@ const makeRig = (options: RigOptions = {}) => {
     createProgram(fragment) {
       const program = { id: ++programs };
       calls.push({ call: 'create-program', program, fragment });
+      if (options.programError !== undefined) throw options.programError;
       return program;
     },
     deleteProgram: (program) => void calls.push({ call: 'delete-program', program }),
@@ -139,8 +153,9 @@ const photo = (
     rotation?: Rotation;
     fit?: MediaFit;
     orientation?: 1 | 6;
+    panZoom?: PanZoomLayer;
   } = {},
-): ClipLayer => ({
+): PhotoLayer => ({
   kind: 'photo',
   clipId: asClipId(`clip-${source}`),
   start: options.start ?? 0,
@@ -152,6 +167,7 @@ const photo = (
   orientation: options.orientation ?? 1,
   rotation: options.rotation ?? 0,
   fit: options.fit ?? 'fit',
+  ...(options.panZoom === undefined ? {} : { panZoom: options.panZoom }),
 });
 
 // Consecutive layers of one second each.
@@ -197,6 +213,10 @@ const sequence = (calls: Call[]): string[] =>
         return ['read'];
       case 'delete-texture':
         return ['delete-texture'];
+      case 'create-program':
+        return ['create-program'];
+      case 'run-program':
+        return ['run-program'];
       default:
         return [];
     }
@@ -726,5 +746,360 @@ describe('the render target (B5)', () => {
       { width: 640, height: 360 },
       { width: 320, height: 180 },
     ]);
+  });
+});
+
+const CROSSFADE = 'transition.blend.crossfade@1';
+const ZOOM_IN = 'panzoom.zoom-in.center@1';
+const FULL = { x: 0, y: 0, width: 1, height: 1 };
+const HALF = { x: 0.25, y: 0.25, width: 0.5, height: 0.5 };
+
+type Transition = NonNullable<VisualSegment['transition']>;
+type TransitionPreset = Transition['preset'];
+
+// The layer's first 500 ms are a transition segment; the rest is a body segment.
+const withTransition = (
+  background: 'black' | 'white',
+  layer: ClipLayer,
+  preset: TransitionPreset | undefined,
+  outgoing: Transition['outgoing'] = { kind: 'background' },
+): EditPlan => {
+  const transition = preset && { preset, start: 0, end: 500_000, outgoing };
+  const visual: VisualSegment[] = [
+    { start: 0, end: 500_000, layer, ...(transition ? { transition } : {}), captions: [] },
+    { start: 500_000, end: 2_000_000, layer, captions: [] },
+  ];
+  return { ...planOf(background, [layer]), duration: 2_000_000, visual };
+};
+
+// What a frame did that a viewer could see, without program bookkeeping.
+const shapeOf = (calls: Call[]) => ({
+  steps: sequence(calls).filter((step) => step !== 'create-program'),
+  draws: only(calls, 'draw').map(({ draw }) => [draw.destination, draw.matrix, draw.filter]),
+  clears: only(calls, 'clear').map(({ color }) => color),
+});
+
+const renderAt = async (
+  plan: EditPlan,
+  times: number[],
+  rigOptions: RigOptions = {},
+  onProgramFailed?: (presetId: string, error: ProgramError) => void,
+) => {
+  const rig = makeRig(rigOptions);
+  const target = createRenderTarget(rig.backend, 640, 360, onProgramFailed);
+  const unavailable: PresetUnavailable[] = [];
+  rig.sources.setPlan(plan);
+  for (const t of times) {
+    await renderFrame(plan, t, target, rig.sources, {
+      onPresetUnavailable: (preset) => void unavailable.push(preset),
+    });
+  }
+  return { ...rig, target, unavailable };
+};
+
+describe('the first clip fades in from the project background', () => {
+  const layer = photo('fixture:landscape', { end: 2_000_000 });
+  const plan = withTransition('white', layer, { id: CROSSFADE });
+
+  it('draws the layer, clears the outgoing target to the project background, and runs the shader pass', async () => {
+    const { calls } = await renderAt(plan, [0]);
+
+    expect(sequence(calls)).toEqual([
+      'request:photo:fixture:landscape',
+      'texture:120x80',
+      'close',
+      'create-program',
+      'draw:120x80<-120x80:nearest:copy',
+      'clear:1',
+      'draw:640x360<-120x80:linear:blend',
+      'clear:1',
+      'run-program',
+      'present',
+    ]);
+    expect(only(calls, 'create-program')[0]?.fragment).toBe(
+      (PRESET_PROGRAMS[CROSSFADE] as { fragment: string }).fragment,
+    );
+  });
+
+  it('reads the cleared target as the outgoing picture and the fitted layer as the incoming one', async () => {
+    const { calls } = await renderAt(plan, [0]);
+
+    const [incomingClear, outgoingClear] = only(calls, 'clear');
+    const { run, target: output } = only(calls, 'run-program')[0]!;
+    expect(outgoingClear?.color).toEqual(WHITE);
+    expect(run.inputs.map((input) => [input.uniform, input.image])).toEqual([
+      ['u_from', outgoingClear?.target],
+      ['u_to', incomingClear?.target],
+    ]);
+    expect(output).toBe(only(calls, 'present')[0]?.target);
+    expect(new Set([incomingClear?.target, outgoingClear?.target, output]).size).toBe(3);
+    expect(run.program).toBe(only(calls, 'create-program')[0]?.program);
+  });
+
+  it.each([
+    ['its start', 0, 0],
+    ['its middle', 250_000, 0.5],
+    ['its last microsecond', 499_999, 499_999 / 500_000],
+  ])('runs the pass at the progress of %s', async (_label, t, expected) => {
+    const { calls } = await renderAt(plan, [t]);
+
+    const { run } = only(calls, 'run-program')[0]!;
+    expect(run.uniforms).toEqual({ u_progress: expected, u_resolution: [640, 360] });
+  });
+
+  it('draws the body segment after the transition with no pass', async () => {
+    const { calls } = await renderAt(plan, [500_000]);
+
+    expect(only(calls, 'run-program')).toEqual([]);
+    expect(only(calls, 'create-program')).toEqual([]);
+  });
+
+  it('creates the program once and keeps the target counts constant over 100 frames', async () => {
+    const { calls, target } = await renderAt(
+      plan,
+      Array.from({ length: 100 }, (_unused, frame) => frame * 4_000),
+    );
+
+    expect(only(calls, 'create-program')).toHaveLength(1);
+    expect(only(calls, 'run-program')).toHaveLength(100);
+    expect(only(calls, 'create')).toHaveLength(4);
+    expect(only(calls, 'delete')).toHaveLength(0);
+    expect(target.pool.count).toBe(4);
+    expect(target.pool.handedOut).toBe(0);
+  });
+
+  it('releases every target when the shader pass throws', async () => {
+    const rig = makeRig();
+    const target = createRenderTarget(rig.backend, 640, 360);
+    rig.backend.runProgram = () => {
+      throw new Error('run failed');
+    };
+
+    await expect(renderFrame(plan, 0, target, rig.sources)).rejects.toThrow('run failed');
+
+    expect(target.pool.handedOut).toBe(0);
+  });
+});
+
+describe('a transition the engine cannot draw is a cut', () => {
+  const layer = photo('fixture:landscape', { end: 2_000_000 });
+  const baseline = withTransition('white', layer, undefined);
+
+  it.each([
+    ['an unknown ID', 'transition.blend.nowhere@1'],
+    ['a Pan & Zoom ID', ZOOM_IN],
+    ['the prototype key', '__proto__'],
+    ['an empty ID', ''],
+  ])('draws %s as the incoming layer alone and reports it', async (_label, id) => {
+    const expected = await renderAt(baseline, [0, 250_000]);
+
+    const result = await renderAt(withTransition('white', layer, { id }), [0, 250_000]);
+
+    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+    expect(only(result.calls, 'create-program')).toEqual([]);
+    expect(only(result.calls, 'run-program')).toEqual([]);
+    expect(result.unavailable).toEqual([
+      { presetId: id, slot: 'transition', reason: 'unknown' },
+      { presetId: id, slot: 'transition', reason: 'unknown' },
+    ]);
+  });
+
+  it.each(['compile', 'link'] as const)(
+    'draws a program that fails to %s as the incoming layer alone and tells the failure once',
+    async (stage) => {
+      const failures: [string, ProgramError][] = [];
+      const error = new ProgramError(stage, 'bad shader');
+      const expected = await renderAt(baseline, [0, 100_000, 200_000]);
+
+      const result = await renderAt(
+        withTransition('white', layer, { id: CROSSFADE }),
+        [0, 100_000, 200_000],
+        { programError: error },
+        (presetId, failure) => void failures.push([presetId, failure]),
+      );
+
+      expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+      expect(only(result.calls, 'create-program')).toHaveLength(1);
+      expect(only(result.calls, 'run-program')).toEqual([]);
+      expect(failures).toEqual([[CROSSFADE, error]]);
+      expect(result.unavailable).toEqual([]);
+    },
+  );
+
+  it('draws a transition between two clips as the incoming layer alone, whatever its preset', async () => {
+    const expected = await renderAt(baseline, [0, 250_000]);
+    const outgoing = photo('fixture:outgoing');
+
+    const result = await renderAt(
+      withTransition('white', layer, { id: CROSSFADE }, outgoing),
+      [0, 250_000],
+    );
+
+    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+    expect(only(result.calls, 'create-program')).toEqual([]);
+    expect(only(result.calls, 'run-program')).toEqual([]);
+    expect(only(result.calls, 'request').map((entry) => entry.source)).toEqual([
+      'fixture:landscape',
+    ]);
+    expect(result.unavailable).toEqual([]);
+  });
+
+  it('still reports an unknown preset of a transition between two clips', async () => {
+    const result = await renderAt(
+      withTransition('white', layer, { id: 'transition.blend.nowhere@1' }, photo('fixture:out')),
+      [0],
+    );
+
+    expect(result.unavailable).toEqual([
+      { presetId: 'transition.blend.nowhere@1', slot: 'transition', reason: 'unknown' },
+    ]);
+  });
+
+  it('ignores a transition reference\u2019s parameters', async () => {
+    const plain = await renderAt(withTransition('white', layer, { id: CROSSFADE }), [250_000]);
+
+    const withParams = await renderAt(
+      withTransition('white', layer, { id: CROSSFADE, params: { softness: 3, mode: 'x' } }),
+      [250_000],
+    );
+
+    expect(shapeOf(withParams.calls)).toEqual(shapeOf(plain.calls));
+    expect(only(withParams.calls, 'run-program')[0]?.run.uniforms).toEqual(
+      only(plain.calls, 'run-program')[0]?.run.uniforms,
+    );
+  });
+
+  it('renders a plan whose objects carry only the fields the engine reads the same as a complete one', async () => {
+    const complete = photo('fixture:landscape', {
+      end: 2_000_000,
+      panZoom: { presetId: ZOOM_IN, from: FULL, to: HALF },
+    });
+    const minimal = {
+      kind: 'photo',
+      start: 0,
+      end: 2_000_000,
+      media: complete.media,
+      fingerprint: complete.fingerprint,
+      assetId: complete.assetId,
+      rotation: 0,
+      fit: 'fit',
+      panZoom: { presetId: ZOOM_IN, from: FULL, to: HALF },
+    } as unknown as ClipLayer;
+    const minimalTransition = {
+      preset: { id: CROSSFADE },
+      start: 0,
+      end: 500_000,
+      outgoing: { kind: 'background' },
+    } as Transition;
+    const fullPlan = withTransition('white', complete, { id: CROSSFADE });
+    const minimalPlan: EditPlan = {
+      ...fullPlan,
+      visual: [
+        { start: 0, end: 500_000, layer: minimal, transition: minimalTransition },
+        { start: 500_000, end: 2_000_000, layer: minimal },
+      ] as unknown as VisualSegment[],
+    };
+
+    const full = await renderAt(fullPlan, [250_000, 1_000_000]);
+    const stripped = await renderAt(minimalPlan, [250_000, 1_000_000]);
+
+    expect(shapeOf(stripped.calls)).toEqual(shapeOf(full.calls));
+  });
+});
+
+describe('Pan & Zoom in the fit draw', () => {
+  const zoom = (options: { start?: number; end?: number; fit?: MediaFit } = {}) =>
+    photo('fixture:landscape', {
+      start: options.start ?? 0,
+      end: options.end ?? 2_000_000,
+      ...(options.fit === undefined ? {} : { fit: options.fit }),
+      panZoom: { presetId: ZOOM_IN, from: FULL, to: HALF },
+    });
+  const segmentPlan = (layer: ClipLayer, start: number, end: number): EditPlan => ({
+    ...planOf('black', [layer]),
+    visual: [{ start, end, layer, captions: [] }],
+  });
+
+  it.each([
+    ['its start', 0, [1, 0, 0, 1, 0, 0]],
+    ['its middle', 1_000_000, [0.75, 0, 0, 0.75, 0.125, 0.125]],
+  ])(
+    'draws the region at the progress of the layer at %s, the bars staying put',
+    async (_label, t, matrix) => {
+      const { calls } = await renderAt(segmentPlan(zoom(), 0, 2_000_000), [t]);
+
+      const fit = only(calls, 'draw')[1]!;
+      expect(fit.draw.destination).toEqual({ x: 50, y: 0, width: 540, height: 360 });
+      expect(fit.draw.matrix).toEqual(matrix);
+    },
+  );
+
+  it('takes the progress from the layer\u2019s own start, which a transition overlap puts before its segment', async () => {
+    const layer = zoom({ start: 1_000_000, end: 3_000_000 });
+
+    const { calls } = await renderAt(segmentPlan(layer, 2_000_000, 3_000_000), [2_000_000]);
+
+    expect(only(calls, 'draw')[1]?.draw.matrix).toEqual([0.75, 0, 0, 0.75, 0.125, 0.125]);
+  });
+
+  it('crops the region around its centre with fill', async () => {
+    const { calls } = await renderAt(segmentPlan(zoom({ fit: 'fill' }), 0, 2_000_000), [1_000_000]);
+
+    const fit = only(calls, 'draw')[1]!;
+    expect(fit.draw.destination).toEqual({ x: 0, y: 0, width: 640, height: 360 });
+    expect(fit.draw.matrix[0]).toBeCloseTo(0.75, 12);
+    expect(fit.draw.matrix[3]).toBeCloseTo(50.625 / 80, 12);
+    expect(fit.draw.matrix[4]).toBeCloseTo(0.125, 12);
+    expect(fit.draw.matrix[5]).toBeCloseTo(1 - (14.6875 + 50.625) / 80, 12);
+  });
+
+  it.each([
+    ['NaN', { ...FULL, x: Number.NaN }],
+    ['negative', { ...FULL, x: -0.1 }],
+    ['beyond the picture', { x: 0.5, y: 0, width: 0.6, height: 1 }],
+    ['empty', { ...FULL, width: 0 }],
+  ])('draws the whole picture for a %s rectangle and reports it as invalid', async (_label, to) => {
+    const layer = photo('fixture:landscape', {
+      end: 2_000_000,
+      panZoom: { presetId: ZOOM_IN, from: FULL, to },
+    });
+    const expected = await renderAt(
+      segmentPlan(photo('fixture:landscape', { end: 2_000_000 }), 0, 2_000_000),
+      [1_000_000],
+    );
+
+    const result = await renderAt(segmentPlan(layer, 0, 2_000_000), [1_000_000]);
+
+    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+    expect(result.unavailable).toEqual([
+      { presetId: ZOOM_IN, slot: 'pan-zoom', reason: 'invalid' },
+    ]);
+  });
+
+  it.each([
+    ['an unknown ID', 'panzoom.zoom-in.nowhere@1'],
+    ['a transition ID', CROSSFADE],
+  ])('draws the whole picture for %s and reports it as unknown', async (_label, presetId) => {
+    const layer = photo('fixture:landscape', {
+      end: 2_000_000,
+      panZoom: { presetId, from: FULL, to: HALF },
+    });
+    const expected = await renderAt(
+      segmentPlan(photo('fixture:landscape', { end: 2_000_000 }), 0, 2_000_000),
+      [1_000_000],
+    );
+
+    const result = await renderAt(segmentPlan(layer, 0, 2_000_000), [1_000_000]);
+
+    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+    expect(result.unavailable).toEqual([{ presetId, slot: 'pan-zoom', reason: 'unknown' }]);
+  });
+
+  it('reports nothing for a photo without Pan & Zoom', async () => {
+    const layer = photo('fixture:landscape', { end: 2_000_000 });
+
+    const result = await renderAt(segmentPlan(layer, 0, 2_000_000), [1_000_000]);
+
+    expect(result.unavailable).toEqual([]);
   });
 });

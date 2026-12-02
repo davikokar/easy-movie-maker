@@ -9,9 +9,12 @@ export const captionOverlay = (input: BackendTarget): BackendTarget => input;
 /** Between orientation and fit; Pan & Zoom makes no pass, `panZoomRegion` gives the fit step its region. */
 export const beforeFit = (input: BackendTarget): BackendTarget => stabilize(input);
 
-/** After fit; a transition (2.4) goes between the clip fade and the caption overlay. */
-export const afterFit = (input: BackendTarget): BackendTarget =>
-  captionOverlay(clipFade(visualEffects(input)));
+/** After fit, up to the transition: visual effects and the clip fade. */
+export const beforeTransition = (input: BackendTarget): BackendTarget =>
+  clipFade(visualEffects(input));
+
+/** After the transition: the caption overlay, which transitions do not touch. */
+export const afterTransition = (input: BackendTarget): BackendTarget => captionOverlay(input);
 
 export {
   IDENTITY_ORIENTATION,

@@ -1,34 +1,59 @@
-import type { ClipLayer, EditPlan, Micros } from '@moviemaker/core';
-import type { BackendTarget, RenderBackend, Rgba } from '../backend/index';
+import type {
+  ClipLayer,
+  EditPlan,
+  Micros,
+  PhotoLayer,
+  PresetSlot,
+  VisualSegment,
+} from '@moviemaker/core';
+import type {
+  BackendProgram,
+  BackendTarget,
+  ProgramError,
+  RenderBackend,
+  Rgba,
+} from '../backend/index';
+import { isKnownPreset } from '../catalog/index';
 import {
-  afterFit,
+  afterTransition,
   beforeFit,
+  beforeTransition,
   composeOrientation,
   fitDraw,
   orientedSize,
+  panZoomRegion,
+  progress,
   rotationOrientation,
+  runShaderPass,
   uploadToTargetMatrix,
 } from '../passes/index';
-import type { Orientation } from '../passes/index';
-import type { SourceLayer, SourceTextures } from '../source/index';
+import type { Orientation, TopDownRect } from '../passes/index';
+import { PRESET_PROGRAMS } from '../presets/index';
+import type { SourceLayer, SourceSet, SourceTextures } from '../source/index';
+import { createProgramCache } from './programs';
+import type { ProgramCache } from './programs';
 import { createTargetPool } from './target-pool';
 import type { TargetPool } from './target-pool';
 
-/** The output the engine draws into: its backend, its size, and the pool of intermediate targets (B5). */
+/** The output the engine draws into: its backend, its size, the pool of intermediate targets (B5), and the preset programs. */
 export interface RenderTarget {
   readonly backend: RenderBackend;
   readonly pool: TargetPool;
+  readonly programs: ProgramCache;
   readonly width: number;
   readonly height: number;
   resize(width: number, height: number): void;
 }
 
+/** `onProgramFailed` is called once per preset whose program fails to compile or link, until the programs are forgotten. */
 export function createRenderTarget(
   backend: RenderBackend,
   width: number,
   height: number,
+  onProgramFailed: (presetId: string, error: ProgramError) => void = () => undefined,
 ): RenderTarget {
   const pool = createTargetPool(backend);
+  const programs = createProgramCache(backend, onProgramFailed);
   let size = { width, height };
   const apply = () => {
     backend.setCanvasSize(size.width, size.height);
@@ -38,6 +63,7 @@ export function createRenderTarget(
   return {
     backend,
     pool,
+    programs,
     get width() {
       return size.width;
     },
@@ -78,22 +104,111 @@ function layerOrientation(layer: SourceLayer): Orientation {
 const isSourceLayer = (layer: ClipLayer | undefined): layer is SourceLayer =>
   layer !== undefined && (layer.kind === 'photo' || layer.kind === 'video');
 
-/** R1: the layer shown at `t`; in a transition segment the incoming one, until 2.4. */
-function layerAt(plan: EditPlan, t: Micros): ClipLayer | undefined {
-  return plan.visual.find((segment) => segment.start <= t && t < segment.end)?.layer;
-}
+/** R1: the segment shown at `t`. */
+const segmentAt = (plan: EditPlan, t: Micros): VisualSegment | undefined =>
+  plan.visual.find((segment) => segment.start <= t && t < segment.end);
 
 export type RenderResult =
   { readonly status: 'drawn'; readonly pixels?: Uint8Array } | { readonly status: 'context-lost' };
 
+/** A preset the frame drew without: unknown to the engine in that slot, or with an invalid rectangle. */
+export interface PresetUnavailable {
+  readonly presetId: string;
+  readonly slot: Extract<PresetSlot, 'transition' | 'pan-zoom'>;
+  readonly reason: 'unknown' | 'invalid';
+}
+
 export interface RenderOptions {
   /** X1: reads the final target back, RGBA rows top to bottom, before presenting it. */
   readonly capture?: boolean;
+  /** Called for every such preset in every frame that draws it; the caller decides how often to tell anyone. */
+  readonly onPresetUnavailable?: (preset: PresetUnavailable) => void;
+}
+
+// A plan can come from another catalog, so the engine's own catalog and programs decide.
+const isShaderTransition = (presetId: string): boolean =>
+  isKnownPreset(presetId, 'transition') &&
+  Object.hasOwn(PRESET_PROGRAMS, presetId) &&
+  PRESET_PROGRAMS[presetId]?.kind === 'shader';
+
+interface LayerContext {
+  readonly backend: RenderBackend;
+  readonly loaded: SourceSet;
+  readonly bars: Rgba;
+  acquire(width: number, height: number): BackendTarget;
+  report(preset: PresetUnavailable): void;
+}
+
+// The part of the picture Pan & Zoom shows at `t`; none without one or when it cannot apply.
+function photoRegion(
+  layer: PhotoLayer,
+  t: Micros,
+  picture: BackendTarget,
+  report: (preset: PresetUnavailable) => void,
+): TopDownRect | undefined {
+  const { panZoom } = layer;
+  if (panZoom === undefined) return undefined;
+  const outcome = panZoomRegion(layer, t, picture);
+  if (outcome.status === 'unavailable') {
+    report({ presetId: panZoom.presetId, slot: 'pan-zoom', reason: outcome.reason });
+  }
+  return outcome.status === 'applied' ? outcome.region : undefined;
+}
+
+// Draws one clip layer into `into`: orientation, Pan & Zoom, and fit over the bars; a missing layer is the bars.
+function drawLayer(
+  context: LayerContext,
+  layer: ClipLayer | undefined,
+  t: Micros,
+  into: BackendTarget,
+): void {
+  const { backend, loaded, bars } = context;
+  const texture = isSourceLayer(layer) ? loaded.textureOf(layer) : undefined;
+  if (!isSourceLayer(layer) || texture === undefined) {
+    backend.clear(into, layer?.kind === 'text' ? parseColor(layer.background) : bars);
+    return;
+  }
+  const orientation = layerOrientation(layer);
+  const size = orientedSize(orientation, texture.width, texture.height);
+  const oriented = context.acquire(size.width, size.height);
+  backend.draw(oriented, {
+    image: texture,
+    destination: { x: 0, y: 0, width: size.width, height: size.height },
+    matrix: uploadToTargetMatrix(orientation),
+    filter: 'nearest',
+    blend: false,
+  });
+  const ready = beforeFit(oriented);
+  const region = layer.kind === 'photo' ? photoRegion(layer, t, ready, context.report) : undefined;
+  backend.clear(into, bars);
+  backend.draw(into, {
+    image: ready,
+    ...fitDraw(layer.fit, ready.width, ready.height, into.width, into.height, region),
+    filter: 'linear',
+    blend: true,
+  });
+}
+
+// The program of a transition that fades in from the background; a transition between two clips is a cut for now.
+function backgroundTransitionProgram(
+  segment: VisualSegment | undefined,
+  target: RenderTarget,
+  report: (preset: PresetUnavailable) => void,
+): BackendProgram | undefined {
+  const transition = segment?.transition;
+  if (transition === undefined) return undefined;
+  const presetId = transition.preset.id;
+  if (!isShaderTransition(presetId)) {
+    report({ presetId, slot: 'transition', reason: 'unknown' });
+    return undefined;
+  }
+  return transition.outgoing.kind === 'background' ? target.programs.get(presetId) : undefined;
 }
 
 /**
- * Draws the frame at `t` into the output (architecture 8.1): one clip layer through the orientation and fit passes
- * (8.3). Sources are requested before any target is taken, so nothing awaits while the frame holds GPU objects.
+ * Draws the frame at `t` into the output (architecture 8.1): one clip layer through the orientation, Pan & Zoom, and
+ * fit steps (8.3), and over the first clip's transition the crossfade from the project background. Sources are
+ * requested before any target is taken, so nothing awaits while the frame holds GPU objects.
  */
 export async function renderFrame(
   plan: EditPlan,
@@ -106,7 +221,8 @@ export async function renderFrame(
     throw new RangeError(`t must be a non-negative safe integer, got ${t}`);
   }
   const { backend, pool, width, height } = target;
-  const layer = layerAt(plan, t);
+  const segment = segmentAt(plan, t);
+  const layer = segment?.layer;
   const loaded = await sources.load(isSourceLayer(layer) ? [layer] : [], t);
   if (loaded === undefined) return { status: 'context-lost' };
 
@@ -116,33 +232,30 @@ export async function renderFrame(
     acquired.push(acquiredTarget);
     return acquiredTarget;
   };
+  const report = (preset: PresetUnavailable) => options.onPresetUnavailable?.(preset);
   try {
     const output = acquire(width, height);
     const bars = backgroundColor(plan);
-    const texture = isSourceLayer(layer) ? loaded.textureOf(layer) : undefined;
-    if (isSourceLayer(layer) && texture !== undefined) {
-      const orientation = layerOrientation(layer);
-      const size = orientedSize(orientation, texture.width, texture.height);
-      const oriented = acquire(size.width, size.height);
-      backend.draw(oriented, {
-        image: texture,
-        destination: { x: 0, y: 0, width: size.width, height: size.height },
-        matrix: uploadToTargetMatrix(orientation),
-        filter: 'nearest',
-        blend: false,
+    const context: LayerContext = { backend, loaded, bars, acquire, report };
+    const program = backgroundTransitionProgram(segment, target, report);
+    let final: BackendTarget;
+    if (segment?.transition !== undefined && program !== undefined) {
+      const incoming = acquire(width, height);
+      const outgoing = acquire(width, height);
+      drawLayer(context, layer, t, incoming);
+      backend.clear(outgoing, bars);
+      runShaderPass(backend, {
+        program,
+        from: outgoing,
+        to: beforeTransition(incoming),
+        output,
+        progress: progress(t, segment.transition.start, segment.transition.end),
       });
-      const ready = beforeFit(oriented);
-      backend.clear(output, bars);
-      backend.draw(output, {
-        image: ready,
-        ...fitDraw(layer.fit, ready.width, ready.height, width, height),
-        filter: 'linear',
-        blend: true,
-      });
+      final = afterTransition(output);
     } else {
-      backend.clear(output, layer?.kind === 'text' ? parseColor(layer.background) : bars);
+      drawLayer(context, layer, t, output);
+      final = afterTransition(beforeTransition(output));
     }
-    const final = afterFit(output);
     const pixels = options.capture ? backend.readPixels(final) : undefined;
     backend.present(final);
     return pixels === undefined ? { status: 'drawn' } : { status: 'drawn', pixels };

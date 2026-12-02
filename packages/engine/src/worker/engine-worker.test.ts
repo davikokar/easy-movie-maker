@@ -10,6 +10,7 @@ import {
 } from '@moviemaker/core';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ProgramError } from '../backend/index';
 import type { BackendLimits, ContextLossEvent, RenderBackend } from '../backend/index';
 import type { EnginePort, WorkerMessage } from '../protocol/index';
 import type { FrameRequest, FrameSource } from '../source/index';
@@ -29,7 +30,14 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
   const lossEvents: { prevented: number; preventDefault(): void }[] = [];
   const lostListeners: ((event: ContextLossEvent) => void)[] = [];
   const restoredListeners: (() => void)[] = [];
-  const state = { lost: false, glCallsWhileLost: 0, failNextClear: false, created: 0, programs: 0 };
+  const state = {
+    lost: false,
+    glCallsWhileLost: 0,
+    failNextClear: false,
+    created: 0,
+    programs: 0,
+    programError: undefined as ProgramError | undefined,
+  };
 
   const gl = (entry: string) => {
     if (state.lost) state.glCallsWhileLost++;
@@ -69,6 +77,7 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
     deleteTexture: () => gl('delete-texture'),
     createProgram() {
       gl('create-program');
+      if (state.programError !== undefined) throw state.programError;
       return { id: ++state.programs };
     },
     deleteProgram: () => gl('delete-program'),
@@ -845,5 +854,205 @@ describe('the plan crosses unchanged (P2, T6)', () => {
     };
     expect(arrived.plan).toStrictEqual(plan);
     expect(gpu.log).toContain('clear:1,1,1,1');
+  });
+});
+
+describe('presets the engine cannot draw', () => {
+  const CROSSFADE = 'transition.blend.crossfade@1';
+  const ZOOM_IN = 'panzoom.zoom-in.center@1';
+  const rectangle = { x: 0, y: 0, width: 1, height: 1 };
+  const smallPicture: FrameSource = {
+    frame: () =>
+      Promise.resolve({ width: 4, height: 3, close: () => undefined } as unknown as ImageBitmap),
+  };
+
+  // A first clip that fades in over its first 500 ms, then a body segment.
+  const presetPlan = (transitionId: string, panZoomId: string): EditPlan => {
+    const layer: PhotoLayer = {
+      kind: 'photo',
+      clipId: asClipId('clip-1'),
+      start: 0,
+      end: 2_000_000,
+      effects: [],
+      assetId: asAssetId('asset-1'),
+      fingerprint: 'fp1-1-x',
+      media: { variant: 'original', source: 'photo' },
+      orientation: 1,
+      rotation: 0,
+      fit: 'fit',
+      panZoom: { presetId: panZoomId, from: rectangle, to: rectangle },
+    };
+    return {
+      mode: 'preview',
+      duration: 2_000_000,
+      canvas: { aspect: { w: 16, h: 9 }, background: 'white' },
+      visual: [
+        {
+          start: 0,
+          end: 500_000,
+          layer,
+          transition: {
+            preset: { id: transitionId },
+            start: 0,
+            end: 500_000,
+            outgoing: { kind: 'background' },
+          },
+          captions: [],
+        },
+        { start: 500_000, end: 2_000_000, layer, captions: [] },
+      ],
+      audio: [],
+      diagnostics: [],
+    };
+  };
+  const planOf = (transitionId: string, panZoomId: string) => ({
+    type: 'plan',
+    plan: presetPlan(transitionId, panZoomId),
+  });
+  const diagnosticsOf = (worker: ReturnType<typeof start>, code: string) =>
+    worker.sentMessages.flatMap((message) =>
+      message.type === 'diagnostic' && message.diagnostic.code === code ? [message.diagnostic] : [],
+    );
+  const programCreations = (worker: ReturnType<typeof start>) =>
+    worker.gpu.log.filter((entry) => entry === 'create-program').length;
+
+  it('reports an unknown preset once per slot and reason until the next plan, and still answers every frame', async () => {
+    const worker = start({ frameSource: smallPicture });
+    const unknown = planOf('transition.blend.nowhere@1', 'panzoom.zoom-in.nowhere@1');
+
+    await worker.send(init, unknown, render(1, 0), render(2, 100_000), render(3, 1_000_000));
+
+    const expected = [
+      {
+        code: 'preset-unavailable',
+        severity: 'warning',
+        presetId: 'transition.blend.nowhere@1',
+        slot: 'transition',
+        reason: 'unknown',
+      },
+      {
+        code: 'preset-unavailable',
+        severity: 'warning',
+        presetId: 'panzoom.zoom-in.nowhere@1',
+        slot: 'pan-zoom',
+        reason: 'unknown',
+      },
+    ];
+    expect(diagnosticsOf(worker, 'preset-unavailable')).toEqual(expected);
+
+    await worker.send(unknown, render(4, 0));
+
+    expect(diagnosticsOf(worker, 'preset-unavailable')).toEqual([...expected, ...expected]);
+    expect(worker.sentMessages.filter((message) => message.type === 'frame-ready')).toHaveLength(4);
+  });
+
+  it('reports an invalid Pan & Zoom rectangle as invalid', async () => {
+    const worker = start({ frameSource: smallPicture });
+    const message = planOf(CROSSFADE, ZOOM_IN);
+    const layer = message.plan.visual[1]!.layer as PhotoLayer;
+
+    await worker.send(
+      init,
+      {
+        type: 'plan',
+        plan: {
+          ...message.plan,
+          visual: [
+            {
+              ...message.plan.visual[1]!,
+              layer: {
+                ...layer,
+                panZoom: { presetId: ZOOM_IN, from: rectangle, to: { ...rectangle, width: 2 } },
+              },
+            },
+          ],
+        },
+      },
+      render(1, 500_000),
+    );
+
+    expect(diagnosticsOf(worker, 'preset-unavailable')).toEqual([
+      {
+        code: 'preset-unavailable',
+        severity: 'warning',
+        presetId: ZOOM_IN,
+        slot: 'pan-zoom',
+        reason: 'invalid',
+      },
+    ]);
+  });
+
+  it.each([65, 10_000])('cuts a preset ID of %i UTF-16 code units to 64', async (length) => {
+    const worker = start({ frameSource: smallPicture });
+
+    await worker.send(init, planOf('t'.repeat(length), CROSSFADE), render(1, 0));
+
+    expect(
+      diagnosticsOf(worker, 'preset-unavailable').map(
+        (diagnostic) => 'presetId' in diagnostic && diagnostic.presetId,
+      ),
+    ).toEqual(['t'.repeat(64), CROSSFADE]);
+  });
+
+  it('draws a known first-clip transition with no diagnostic', async () => {
+    const worker = start({ frameSource: smallPicture });
+
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0), render(2, 1_000_000));
+
+    expect(worker.take()).toEqual(['ready', 'frame-ready:1', 'frame-ready:2']);
+    expect(worker.gpu.log).toContain('run-program');
+  });
+
+  it('tells a failed program once with its stage and a log cut to 512 units, and falls back to a cut', async () => {
+    const worker = start({ frameSource: smallPicture });
+    worker.gpu.state.programError = new ProgramError('link', 'e'.repeat(10_000));
+
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0), render(2, 100_000));
+
+    expect(diagnosticsOf(worker, 'preset-program-failed')).toEqual([
+      {
+        code: 'preset-program-failed',
+        severity: 'error',
+        presetId: CROSSFADE,
+        stage: 'link',
+        detail: 'e'.repeat(512),
+      },
+    ]);
+    expect(programCreations(worker)).toBe(1);
+    expect(worker.gpu.log).not.toContain('run-program');
+    expect(worker.sentMessages.filter((message) => message.type === 'frame-ready')).toHaveLength(2);
+  });
+
+  it('forgets the programs on a loss and creates them again after the restoration', async () => {
+    const worker = start({ frameSource: smallPicture });
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0), render(2, 100_000));
+    expect(programCreations(worker)).toBe(1);
+    worker.take();
+
+    worker.gpu.lose();
+    worker.gpu.restore();
+    await worker.send(render(3, 200_000), render(4, 300_000));
+
+    expect(worker.take()).toEqual([
+      'context-lost',
+      'context-restored',
+      'frame-ready:3',
+      'frame-ready:4',
+    ]);
+    expect(programCreations(worker)).toBe(2);
+    expect(worker.gpu.log).not.toContain('delete-program');
+  });
+
+  it('tells a failed program again after a restoration', async () => {
+    const worker = start({ frameSource: smallPicture });
+    worker.gpu.state.programError = new ProgramError('compile', 'bad');
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0));
+
+    worker.gpu.lose();
+    worker.gpu.restore();
+    await worker.send(render(2, 0), render(3, 0));
+
+    expect(diagnosticsOf(worker, 'preset-program-failed')).toHaveLength(2);
+    expect(programCreations(worker)).toBe(2);
   });
 });
