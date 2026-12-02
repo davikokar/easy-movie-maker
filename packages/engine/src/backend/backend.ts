@@ -56,7 +56,7 @@ export interface ProgramInput {
   readonly filter: 'nearest' | 'linear';
 }
 
-/** B11: one program run over `destination`; `inputs` take texture units 0, 1, … in this order. */
+/** One program run over `destination`; `inputs` take texture units 0, 1, … in this order. */
 export interface ProgramRun {
   readonly program: BackendProgram;
   readonly destination: TargetRect;
@@ -64,7 +64,7 @@ export interface ProgramRun {
   readonly uniforms: Readonly<Record<string, number | readonly [number, number]>>;
 }
 
-/** B13: a shader that did not compile or a program that did not link, with the driver's info log. */
+/** A shader that did not compile or a program that did not link, with the driver's info log. */
 export class ProgramError extends Error {
   readonly stage: 'compile' | 'link';
   readonly log: string;
@@ -106,11 +106,11 @@ export interface RenderBackend {
   createTexture(frame: SourceFrame, width: number, height: number): BackendTexture;
   deleteTexture(texture: BackendTexture): void;
   draw(target: BackendTarget, draw: ImageDraw): void;
-  /** B11: `fragment` is a whole GLSL ES 3.00 shader reading `v_uv`; throws `ProgramError`. */
+  /** `fragment` is a whole GLSL ES 3.00 shader reading `v_uv`; throws `ProgramError`. */
   createProgram(fragment: string): BackendProgram;
-  /** B15: throws for a handle the backend no longer knows, such as one from before a context loss. */
+  /** Throws for a handle the backend no longer knows, such as one from before a context loss. */
   deleteProgram(program: BackendProgram): void;
-  /** B14, B16: throws before any GL call for a feedback input, more than 8 inputs, or an unknown handle. */
+  /** Throws before any GL call for a feedback input, more than 8 inputs, or an unknown handle. */
   runProgram(target: BackendTarget, run: ProgramRun): void;
   /** B10: RGBA bytes of a target, rows top to bottom. */
   readPixels(target: BackendTarget): Uint8Array;

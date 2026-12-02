@@ -37,7 +37,7 @@ void main() {
   out_color = texture(u_image, v_texcoord);
 }`;
 
-// B12: the vertex shader of every program run; `v_uv` is the position in the unit square over the viewport.
+// The vertex shader of every program run; `v_uv` is the position in the unit square over the viewport.
 const PROGRAM_VERTEX_SHADER = `#version 300 es
 layout(location = 0) in vec2 a_unit;
 out vec2 v_uv;
@@ -92,7 +92,7 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
 
   let loseContextExtension: WEBGL_lose_context | null = null;
 
-  // B13: on any failure every shader and the program are deleted; on success the shaders go once linked.
+  // On any failure every shader and the program are deleted; on success the shaders go once linked.
   const linkProgram = (vertexSource: string, fragmentSource: string): WebGLProgram => {
     const program = gl.createProgram();
     const shaders: WebGLShader[] = [];
@@ -126,7 +126,7 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
     return program;
   };
 
-  // K4, B15: created on first use and again after a loss, since the context owned them.
+  // Created on first use and again after a loss, since the context owned them.
   let drawProgram: DrawProgram | undefined;
   let quad: Quad | undefined;
   let nextProgramId = 1;

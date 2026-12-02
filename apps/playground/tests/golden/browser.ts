@@ -9,6 +9,8 @@ export const TOLERANCE = 2;
 export const CANVAS_WIDTH = 640;
 export const MIN_SAMPLES = 1000;
 export const MIN_FILL_EDGES = 4;
+// A `fit` picture with bars has bars on two opposite sides, so two edge probes where a pure line exists.
+export const MIN_FIT_EDGES = 2;
 const SAMPLE_STEP = 3;
 
 export interface Captured {
@@ -124,13 +126,13 @@ export function fillEdgeCheck(
   return { edges: edges.length, mismatches };
 }
 
-// Samples on a grid away from every expected edge, then the picture's edge pixels exactly (F2), and for
+// Samples on a grid away from every expected edge, then the picture's edge pixels exactly, and for
 // `fill` the crossing probes of every colour boundary the crop leaves visible.
 export function checkView(
   frame: Captured,
   view: View,
   fit: Fit,
-): { samples: number; edges: number; mismatches: string[] } {
+): { samples: number; edges: number; fitEdges: number; mismatches: string[] } {
   const { width, height } = frame;
   const { at, pictureAt, rect, scale } = view;
   const margin = marginFor(scale);
@@ -149,6 +151,7 @@ export function checkView(
     }
   }
 
+  let fitEdges = 0;
   if (fit === 'fit') {
     // A probe sits at the picture's edge on the line nearest the middle where the picture is pure along
     // it and for `margin` pixels beyond it; an edge with no such line gets no probe.
@@ -217,6 +220,7 @@ export function checkView(
       if (x !== undefined) probes.push([x, bottom - 1], [x, bottom]);
     }
     for (const [x, y] of probes) report(pixelMismatch(frame, x, y, at(x, y)));
+    fitEdges = probes.length / 2;
   }
 
   let edges = 0;
@@ -225,7 +229,7 @@ export function checkView(
     edges = result.edges;
     result.mismatches.forEach(report);
   }
-  return { samples, edges, mismatches };
+  return { samples, edges, fitEdges, mismatches };
 }
 
 export const canvasSizeOf = (aspect: { w: number; h: number }) => ({

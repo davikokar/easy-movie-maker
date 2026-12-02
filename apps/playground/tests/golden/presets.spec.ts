@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 
 import {
   MIN_FILL_EDGES,
+  MIN_FIT_EDGES,
   MIN_SAMPLES,
   canvasSizeOf,
   capture,
@@ -176,12 +177,20 @@ async function expectFrame(
   fixture: FixtureCase,
   clip: ClipCase,
   t: number,
+  minFitEdges = 0,
 ): Promise<Captured> {
   const frame = await capture(page, t);
   expect(frame, 'the captured size').toMatchObject(canvasSizeOf(fixture.aspect));
-  const { samples, mismatches } = checkView(frame, viewOf(frame, fixture, clip, t), clip.fit);
+  const { samples, fitEdges, mismatches } = checkView(
+    frame,
+    viewOf(frame, fixture, clip, t),
+    clip.fit,
+  );
   expect.soft(mismatches, describeClip(clip, t)).toEqual([]);
   expect.soft(samples, `${describeClip(clip, t)}: samples compared`).toBeGreaterThan(MIN_SAMPLES);
+  expect
+    .soft(fitEdges, `${describeClip(clip, t)}: picture edges probed`)
+    .toBeGreaterThanOrEqual(minFitEdges);
   return frame;
 }
 
@@ -194,7 +203,14 @@ test('panzoom-fit-16x9 keeps the bars and shows each clip zoomed as the rules sa
   for (const clip of panZoomFit.clips) {
     const middle = clip.start + clip.duration / 2;
     for (const t of timesOf(clip)) {
-      const frame = await expectFrame(page, panZoomFit, clip, t);
+      // Pan & Zoom starts on the whole picture; zoomed frames may have no plain line to probe.
+      const frame = await expectFrame(
+        page,
+        panZoomFit,
+        clip,
+        t,
+        t === clip.start ? MIN_FIT_EDGES : 0,
+      );
       if (t !== middle) continue;
       const view = viewOf(frame, panZoomFit, clip, t);
       const { edges, mismatches } = fillEdgeCheck(frame, view.at, marginFor(view.scale));
@@ -262,13 +278,19 @@ test('transition-crossfade fades the first clip in from white and cuts to clip 2
     const frame = await capture(page, t);
     const view = viewOf(frame, crossfadeFixture, first, t);
     const amount = crossfadeAmount(t, CROSSFADE.start, CROSSFADE.end);
-    const { samples, mismatches } = checkView(
+    const { samples, fitEdges, mismatches } = checkView(
       frame,
       crossfadeView(view, crossfadeFixture.background, amount),
       'fit',
     );
     expect.soft(mismatches, `the crossfade at t ${t}`).toEqual([]);
     expect.soft(samples, `the crossfade at t ${t}: samples compared`).toBeGreaterThan(MIN_SAMPLES);
+    // The earlier frames are blends with white bars, which leave no plain line to probe.
+    if (t === 999_999) {
+      expect
+        .soft(fitEdges, `the crossfade at t ${t}: picture edges probed`)
+        .toBeGreaterThanOrEqual(MIN_FIT_EDGES);
+    }
   }
 
   for (const [clip, times] of [
@@ -276,7 +298,9 @@ test('transition-crossfade fades the first clip in from white and cuts to clip 2
     [second, [2_000_000, 2_500_000, 2_999_999, 4_000_000, 4_999_999]],
     [third, [6_000_000]],
   ] as const) {
-    for (const t of times) await expectFrame(page, crossfadeFixture, clip, t);
+    for (const t of times) {
+      await expectFrame(page, crossfadeFixture, clip, t, t === times[0] ? MIN_FIT_EDGES : 0);
+    }
   }
   await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);
 });
@@ -292,7 +316,9 @@ test('unknown presets draw as a cut and no motion, whether the compiler or the e
     await openFixture(page, name);
     const captured: Captured[] = [];
     for (const [t, which] of UNKNOWN_TIMES) {
-      captured.push(await expectFrame(page, { ...fixture, name }, unknownClips[which], t));
+      captured.push(
+        await expectFrame(page, { ...fixture, name }, unknownClips[which], t, MIN_FIT_EDGES),
+      );
     }
     frames.set(name, captured);
 

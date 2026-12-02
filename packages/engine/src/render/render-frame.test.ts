@@ -827,10 +827,9 @@ describe('the first clip fades in from the project background', () => {
     const [incomingClear, outgoingClear] = only(calls, 'clear');
     const { run, target: output } = only(calls, 'run-program')[0]!;
     expect(outgoingClear?.color).toEqual(WHITE);
-    expect(run.inputs.map((input) => [input.uniform, input.image])).toEqual([
-      ['u_from', outgoingClear?.target],
-      ['u_to', incomingClear?.target],
-    ]);
+    expect(run.inputs.map((input) => input.uniform)).toEqual(['u_from', 'u_to']);
+    expect(run.inputs[0]?.image).toBe(outgoingClear?.target);
+    expect(run.inputs[1]?.image).toBe(incomingClear?.target);
     expect(output).toBe(only(calls, 'present')[0]?.target);
     expect(new Set([incomingClear?.target, outgoingClear?.target, output]).size).toBe(3);
     expect(run.program).toBe(only(calls, 'create-program')[0]?.program);

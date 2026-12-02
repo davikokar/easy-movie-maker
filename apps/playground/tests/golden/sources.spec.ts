@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import {
   MIN_FILL_EDGES,
+  MIN_FIT_EDGES,
   MIN_SAMPLES,
   canvasSizeOf,
   capture,
@@ -138,13 +139,17 @@ for (const fixture of FIXTURES) {
       expect(frame, 'the captured size').toMatchObject(canvas);
       expect(frame.pixels.length).toBe(canvas.width * canvas.height * 4);
 
-      const { samples, edges, mismatches } = checkFrame(frame, fixture, clip, t);
+      const { samples, edges, fitEdges, mismatches } = checkFrame(frame, fixture, clip, t);
       expect.soft(mismatches, `${describeClip(clip)} at t ${t}`).toEqual([]);
       expect.soft(samples, `${describeClip(clip)}: samples compared`).toBeGreaterThan(MIN_SAMPLES);
       if (clip.fit === 'fill') {
         expect
           .soft(edges, `${describeClip(clip)}: edges probed`)
           .toBeGreaterThanOrEqual(MIN_FILL_EDGES);
+      } else {
+        expect
+          .soft(fitEdges, `${describeClip(clip)}: picture edges probed`)
+          .toBeGreaterThanOrEqual(MIN_FIT_EDGES);
       }
     }
     await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);

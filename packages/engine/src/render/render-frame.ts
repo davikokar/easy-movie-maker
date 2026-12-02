@@ -35,7 +35,7 @@ import type { ProgramCache } from './programs';
 import { createTargetPool } from './target-pool';
 import type { TargetPool } from './target-pool';
 
-/** The output the engine draws into: its backend, its size, the pool of intermediate targets (B5), and the preset programs. */
+/** The output the engine draws into: its backend, its size, the pool of intermediate targets, and the preset programs. */
 export interface RenderTarget {
   readonly backend: RenderBackend;
   readonly pool: TargetPool;
@@ -104,7 +104,7 @@ function layerOrientation(layer: SourceLayer): Orientation {
 const isSourceLayer = (layer: ClipLayer | undefined): layer is SourceLayer =>
   layer !== undefined && (layer.kind === 'photo' || layer.kind === 'video');
 
-/** R1: the segment shown at `t`. */
+/** The segment shown at `t`. */
 const segmentAt = (plan: EditPlan, t: Micros): VisualSegment | undefined =>
   plan.visual.find((segment) => segment.start <= t && t < segment.end);
 
