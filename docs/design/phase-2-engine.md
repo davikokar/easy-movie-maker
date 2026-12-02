@@ -22,7 +22,7 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | 2.2 | Sources, orientation, and fit | Complete (2026-12-01) |
 | 2.3 | Preset catalog and generic passes | Complete (2026-12-02) |
 | 2.4 | Transition compositing | Complete (2026-12-02) |
-| 2.5 | Golden-frame harness | Not started |
+| 2.5 | Golden-frame harness | In progress (since 2026-12-02; C4 waits for Q2.25, C5 for Q2.26, Complete for the second-GPU run and Q2.27) |
 
 ## 3. Stages
 
@@ -1691,7 +1691,8 @@ the playground's `app.tsx` (its fixture list comes from `FIXTURE_NAMES`), `engin
 of these lists must change, or a package seems needed, **stop and report**. *(Note 2026-12-02:
 `cb23cc1` changed `source/source-textures.ts` and its test for OL1. The Coder reported OL1 unmet
 and the Orchestrator directed the fix; the user has not approved the change to this list, which is
-Q2.22.)*
+Q2.22.)* *(Ratified 2026-12-02 by the user, Q2.22: keeping `source/` unchanged was wrong, because
+OL1 needed the end limit there and `core` does not give it; the row above records the change.)*
 
 **Comments (G12).** A new or changed comment states the rule it enforces, not its tag: no `XF5`,
 `OL1`, `G13`, or other tag of this document, alone or as a prefix, in any line 2.4 adds or changes.
@@ -2016,7 +2017,7 @@ specs pass on both; the plan asked for the two pixel specs headed, and the whole
 and report". The change was reported (the Coder reported OL1 unmet and the Orchestrator directed
 the fix), but the user has not approved it. The Reviewer's verdict: the change is correct,
 minimal, and pinned by unit tests, and the plan's line attributing the limit to `core` was wrong.
-The user's ratification is Q2.22. Of 27 mutations (the Reviewer's 13 and the Coder's 14), all were
+The user's ratification is Q2.22 (ratified 2026-12-02). Of 27 mutations (the Reviewer's 13 and the Coder's 14), all were
 killed; none survived. No comment that 2.4 adds or changes carries a plan tag (checked by the Planner
 in `git --no-pager diff 889093e..HEAD -- packages/engine apps/playground`). Six judgement calls
 are recorded below as known gaps.
@@ -2087,6 +2088,10 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
   (architecture §8.2) on the same path as the first clip's. *Proposal:* stage 2.5's review runs the
   attack; a fault it finds gets a worker test with its fix.
 
+*(Decided 2026-12-02 by the user, every proposal as written (Q2.23, Q2.24): G17 becomes stage 2.5's
+VL1, in its first sub-step; G18 is its A19 and T33; G19's zero-length mapping is a known limit,
+stated in VL2's comment; G20 is VL3; G21 is T34; G22 is an attack of 2.5's review.)*
+
 ### 2.5 Golden-frame harness
 
 - **Outcome:** a Playwright project that loads the playground headless, renders fixture plans at
@@ -2101,7 +2106,8 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
   capture, X1, does).
 - **Owner:** Coder; Planner adds the conventions to the test instructions.
 - **Depends on:** 2.1. Grows with 2.2–2.4. Before the numbers are fixed: the run on the second GPU
-  of Q2.11.
+  of Q2.11. *(Added 2026-12-02 with the plan:)* Q2.25 before sub-step C4, Q2.26 before C5, Q2.27
+  before Complete; C1 to C3 depend on no open question.
 - **Exit criteria:**
   - Every pipeline step and both presets have golden frames.
   - A deliberate one-pixel shader change fails the test; a GPU-level difference within tolerance
@@ -2124,6 +2130,351 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
   - `--pass-with-no-tests` is removed from the `test:golden` script in
     `apps/playground/package.json`, so the gate fails when no golden-frame spec runs. Phase 0 added
     the flag only because no spec existed.
+  - *(Added 2026-12-02 with the plan, Q2.23 and Q2.24:)* VL1 to VL3 hold, pinned by their tests;
+    G18's browser check of a video layer past its end and before its start, with real video
+    frames, and G21's flaw checks on `transition-crossfade` pass; the review ran G22's attack.
+
+#### Plan (2026-12-02, ready for the Coder: C1 to C3 now, C4 after Q2.25, C5 after Q2.26)
+
+**What is decided where.** [Doc] marks what a document or a user answer fixes, [Rec] a
+recommendation of this plan. No preset is added and no preset's look changes; the edit plan and
+`packages/core` are untouched.
+
+- [Doc] Architecture §14.2: a golden frame is `renderFrame` at a fixed time, for every preset and
+  pipeline step, compared with a reference PNG within a tolerance, by Playwright and headless
+  Chromium in the playground. §8.1: different GPUs differ only within that tolerance.
+- [Doc] Q2.2 and Q2.3 (2026-12-01): the tolerance is a per-pixel channel threshold plus a maximum
+  share of differing pixels, the numbers fixed after calibrating on two GPUs; references come from
+  headless Chromium with software GL, and the tests also run on a hardware GPU. Q2.11: the second
+  GPU is an NVIDIA or AMD desktop GPU run headed, else Chrome on the Phase 7 phone; software GL
+  does not count.
+- [Doc] Test instructions: pixels come from the capture hook, never a screenshot (*Browser
+  checks*); golden frames compare within a tolerance, never exactly, and "a reference image is
+  updated only when a preset gets a new version; the old version's reference stays" (*Rules the
+  architecture already fixes*; GF9 reads it for steps without a preset).
+- [Doc] Q2.12, Q2.16, and Q2.21: G4, G7, G12, and G16 are this stage's (exit criteria). Q2.22 to
+  Q2.24 (2026-12-02, as recommended): `cb23cc1`'s end limit stands; a video layer that starts after
+  `t` draws its first frame (VL1, the first sub-step); G18 and G21 here; G19's zero-length mapping
+  a known limit; G20 with VL1's change; G22 in the review.
+- [Rec] Everything else. Principle: **the computed-pixel specs stay, as the independent oracle; the
+  golden frames add what they cannot: every pixel of a frame, edges included, compared with a
+  stored reference, so a change anywhere in a frame and a GPU's drift are both seen.**
+
+**What 2.5 adds.** A Playwright spec, `golden.spec.ts`, that captures 76 cases (fixture × time,
+*Cases* below) through the capture hook and compares each with its PNG under
+`tests/golden/references/`; a harness spec that proves the comparison can fail and pass; an
+explicit update command that writes references only on SwiftShader; calibration statistics for
+every run; the engine's lower source-time limit (VL1) with a fixture that reaches both limits with
+real video frames; and the gaps G4, G7, G12, G16, G18, G21, and G22.
+
+**Sub-steps.** One Coder, in order, each a session of its own that ends with its checks and a
+local commit (not pushed), so a later session starts from a clean tree. The full gate runs once,
+in C6. Each session's report lists the rules it implemented, the tests that pin each, and the
+commands it ran with their output; a session that cannot finish stops at a commit that passes its
+checks and says which rules are left. No new comment carries a plan tag (G12).
+
+| Sub-step | Owner | Outcome | Ends with | Depends on |
+|---|---|---|---|---|
+| C1 Video limits | Coder | VL1 to VL3 with T32 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm exec vitest run --project engine`; commit | — |
+| C2 Browser checks | Coder | A19, A20, T33 (G18), T34 (G21), T35 (G4) | the same plus `pnpm exec vitest run --project playground` and `pnpm test:golden`; commit | C1 |
+| C3 Comments | Coder | G12's rewrite (*Comments*), comment lines only | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`; commit | C2 |
+| C4 Harness | Coder | LN1, GF1 to GF3, GF5 to GF8, GF10, GF11, PT1, SC3 | the C1 checks plus `pnpm exec vitest run --project lint-rules` and `pnpm test:golden`; commit | C3; Q2.25 |
+| C5 References | Coder | GF4, GF9, GF12, *Cases*, SC1, SC2; references generated headless | `pnpm test:golden:update`, then `pnpm test:golden` twice and `git --no-pager status` clean after both; commit with the reference sizes in the report | C4; Q2.26 |
+| C6 Gate | Coder | the gate once, the headed run on the Intel GPU with its statistics (CAL1), a final commit if anything changed | the commit's hash in the report | C5 |
+| R Review | Reviewer | *Gate and review*, in a fresh clone of C6's commit | report | C6 |
+| U Second GPU | **User** | *The user's second-GPU run* below | the files it lists, sent back | C6 (its commit pushed or copied) |
+| C7 Numbers | Coder | CAL3, only if CAL2's numbers differ from GF6's | `pnpm test:golden`; commit | U; Q2.27 |
+| P2 Documents | Planner | *Documents* below; exit criteria checked on disk | — | R, and C7 or Q2.27's alternative |
+
+**Files.** Unit tests colocated, one per module (test instructions).
+
+| File | Sub-step | Contents |
+|---|---|---|
+| `packages/engine/src/source/source-textures.ts`, `source-textures.test.ts` (modify) | C1 | VL1 to VL3, T32 |
+| `packages/engine/src/render/render-frame.test.ts` (modify) | C1 | T32's frame cases |
+| `apps/playground/src/fixtures.ts`, `fixtures.test.ts` (modify) | C2 | A19, A20 |
+| `apps/playground/tests/golden/oracle.ts`, `transitions.spec.ts` (modify) | C2 | T33, T34 |
+| `apps/playground/tests/golden/engine-worker.spec.ts` (modify) | C2 | T35 |
+| comment lines in `packages/engine/src/**` and `apps/playground/{src,tests}/**`, `apps/playground/*.ts` | C3 | G12 |
+| `eslint.config.js`, `tools/lint/package-boundary.test.ts` (modify) | C4 | LN1 |
+| `apps/playground/tests/golden/png.ts`, `golden.ts`, `golden-harness.spec.ts` (new) | C4 | GF1 to GF3, GF5 to GF8, GF10, GF11, SC3 |
+| `apps/playground/package.json`, root `package.json` (modify) | C4 | PT1; the `test:golden:update` scripts (GF7) |
+| `apps/playground/tests/golden/golden-cases.ts`, `golden.spec.ts` (new); `golden-harness.spec.ts` (modify) | C5 | GF4, GF12, SC1, SC2 |
+| `apps/playground/tests/golden/references/*.png` (new, 76 files) | C5 | the references |
+| `.gitattributes` (modify) | C5 | `*.png binary` (Q2.26) |
+| `apps/playground/tests/golden/golden.ts`, `golden-harness.spec.ts` (modify) | C7 | CAL3, if needed |
+
+Shared hotspots, each edited by one sub-step only unless the table says otherwise:
+`source/source-textures.ts` (C1, C3 for its comments), `fixtures.ts` (C2, C3), `oracle.ts` and
+`transitions.spec.ts` (C2, C3), `golden.ts` and `golden-harness.spec.ts` (C4, C5, C7), both
+`package.json` files and `eslint.config.js` (C4), `.gitattributes` (C5). **Unchanged on purpose:**
+`packages/core`; every `engine` file except `source/source-textures.ts` and the test files above
+(C3 edits comments only); `browser.ts` (`capture` and `openFixture` are imported as they are; if
+it must change, the change is C4's and is reported); `playwright.config.ts` (the harness needs no
+snapshot setting); `.github/workflows/ci.yml` (`pnpm test:golden` already runs there; PT1);
+`vitest.config.ts`, every tsconfig (the playground's test tsconfig already includes `tests/**` with
+Node's types), `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.gitignore` (`test-results/` is ignored
+already); the playground's `app.tsx`, `engine-view.tsx`, `engine.worker.ts`,
+`fixture-source.ts`, and `fixture-patterns.ts` (C3 edits their comments only). No dependency is
+added. If any of these must change, or a package seems needed, **stop and report**.
+
+**Comments (G12, C3).** Every comment in `packages/engine/src/`, `apps/playground/src/`,
+`apps/playground/tests/`, and the playground's root `.ts` files that cites a tag of this document
+(`S8`, `K2`, `X1`, `T9`, `A9`, and the like), alone, as a prefix, or in parentheses, is rewritten to
+state the rule it enforces in one short line, or loses the tag where the rest of the comment
+already says it. Find them with `grep -rnE
+"(//|/\*|\*).*\b(S|O|B|F|R|X|G|A|T|D|L|P|K|W|M|U|C|CA|PR|SH|TR|XF|UP|OL)[0-9]+[a-z]?\b"
+packages/engine/src apps/playground/src apps/playground/tests apps/playground/*.ts` (60 lines in 18
+files on 2026-12-02; some may be false hits, which stay). Constraints: comment text only, so
+`git --no-pager diff -U0` of the commit shows nothing but comment lines; no identifier, string, or
+test title changes (test titles keep the rule they pin, as *Unit test style* requires);
+architecture section numbers and other documents' question numbers in comments stay. The search
+after C3 finds no tag of this document in a comment, which the review repeats.
+
+**Video layer limits** (Q2.22, Q2.23; `source/source-textures.ts`)
+
+- **VL1 A video request stays inside `[in, out)`.** `sourceTimeAt` asks for `mapping.in` when
+  `t < layer.start`, `mapping.out − 1` when `t − layer.start ≥ effectiveDuration(mapping)` (`cb23cc1`,
+  ratified by Q2.22), and `toSourceTime(mapping, layer.start, t)` otherwise, unchanged. It serves
+  every video layer, on either side of a transition and in a body segment, so no plan fails its
+  frame because of a layer's timing alone, as a photo's Pan & Zoom progress is already limited to
+  `[0, 1]`. A plan from `createCompiler` reaches neither limit (architecture §7).
+- **VL2 The comment states the rule for every video layer (G19):** a layer asks for its first
+  source time before it starts and its last from its end on; a zero-length mapping (`in == out`,
+  which validation rejects in a project) asks for `in` before its start and `in − 1` from it, a
+  known limit of hand-built plans (Q2.24).
+- **VL3 The test block says what it holds (G20).** The block "a video layer that ended before t"
+  becomes one about the source time at and beyond a layer's ends, with rows long before the start
+  and one microsecond before it (`in`), at the start (`in`), inside, at the last microsecond, at the
+  end, and long after (`out − 1`); the test "still rejects a time before the layer starts" is
+  replaced by those rows. No row for the zero-length mapping.
+- **T32** (C1): `source-textures.test.ts` as VL3, every row also asserting no report and one
+  texture; `render-frame.test.ts`, with `handPlan`: a transition between two video layers where
+  the incoming layer starts after `t`, and one where the outgoing layer does, each drawn without a
+  throw, the late layer's request at its `mapping.in`, both layers drawn and the pass run.
+
+**Playground** (`apps/playground/src/fixtures.ts`)
+
+- **A19 `engine-video-limits`** (G18, VL1): `transition-video`'s project compiled as usual, then
+  edited in a copy, as `engine-unknown-presets` stands in for a plan from another catalog: (a) clip
+  1's layer gets `mapping.out = 1 770 000`, so its source runs out at 1 750 000 µs while its
+  transition into clip 2 runs to 2 000 000; (b) clip 2's layer gets `start = 1 750 000`, so in
+  `[1 500 000, 1 750 000)` the incoming video starts after `t`. Each edit replaces the layer object
+  in every segment that holds it, so one layer stays one object. The fixture is in
+  `FIXTURE_NAMES`, and `compileFixture` applies the edit by name. The checked times (T33) are ones
+  where the limited request shows another frame number than the unlimited mapping would; if (a) or
+  (b) do not give that, the Coder changes the edit's values and reports them.
+- **A20** `fixtures.test.ts`: the edited plan differs from `transition-video`'s only in those two
+  fields of those two layers, keeps one object per layer, and survives `structuredClone`.
+
+**Browser checks** (`tests/golden/`)
+
+- **T33 Limits with real video frames (G18, VL1)** (`transitions.spec.ts`): on `engine-video-limits`,
+  mixed checks at 1 600 000 (the incoming video before its start shows its first frame; the
+  outgoing one inside), 1 875 000 and 1 999 999 (the outgoing video past its end shows the frame at
+  `out − 1`); no engine diagnostic, so no `render-failed`. The oracle's time mapping gains the lower
+  limit, `in` before the start, beside its `out − 1`; the spec's case for the fixture restates the
+  two edits as data.
+- **T34 Flaw checks on `transition-crossfade` (G21)**: its second transition joins the flaw loop.
+  The frozen and jumped flaws need outgoing motion (Pan & Zoom or video) and are skipped, not
+  counted, where the outgoing clip has neither; there the reversed, swapped, outgoing-ignored, and
+  incoming-zoom-ignored flaws must each be rejected.
+- **T35 The worker spec tells drawn from undrawn (G4)** (`engine-worker.spec.ts`): (a) the context
+  loss test opens `fit-16x9`, whose frame at 0 shows a picture over black bars, captures `t = 0`
+  before the loss and after the recovery, byte-equal; the presented canvas (its screenshot, outer
+  ring skipped) matches the capture within 2 per RGB channel at every grid sample where the capture
+  is one colour for 3 pixels around; and more than 10 % of the frame's pixels are more than 2 away
+  from both black and white in some channel, so neither an undrawn canvas nor the page passes.
+  (b) Screenshot comparisons check RGB only; the alpha expectation leaves them (a screenshot is
+  opaque whatever the canvas holds), and alpha is checked on captures. (c) The two background
+  tests also capture `t = 0` and expect every pixel within 2 of the background and alpha 255,
+  because a screenshot of black cannot tell a drawn canvas from an undrawn one.
+
+**Golden-frame harness** (Q2.25; `tests/golden/png.ts`, `golden.ts`)
+
+- **LN1 Lint.** The playground's `golden` group in `eslint.config.js` gains `node:fs`, `node:path`,
+  and `node:zlib`, exactly, and nothing else; source and unit tests gain nothing.
+  `package-boundary.test.ts` gains accepted cases for the three in `tests/golden/x.ts` and in a spec,
+  rejected cases for each in playground source and in a unit test, and a rejected
+  `node:child_process` in a spec. `workspace-configuration.test.ts` ignores `node:` names, so no
+  manifest changes.
+- **GF1 A frame** is what the capture hook returns (`browser.ts`'s `capture`): RGBA, rows top to
+  bottom, read from the final target before presenting. No screenshot.
+- **GF2 PNG, in-house** (`png.ts`, `node:zlib`). The writer emits the signature, `IHDR` (8-bit RGBA,
+  colour type 6, no interlace), one `IDAT` (filter 0 on every row, `deflateSync` at level 9), and
+  `IEND`, with no other chunk and CRCs from `zlib.crc32`, so the same pixels give the same bytes for
+  a given zlib. The reader checks the signature and every CRC, accepts the `IHDR` the writer
+  writes, concatenates `IDAT`s, and undoes filters 0 to 4; anything else is an error naming the
+  file and the fault. Alpha is kept.
+- **GF3 Layout and naming.** `apps/playground/tests/golden/references/<fixture>-t<micros>.png`,
+  `<micros>` the integer time without separators, one file per case and nothing else in the folder.
+- **GF5 Comparator** (`compareFrames`, pure, no I/O): sizes must match, or the case fails naming
+  both; a pixel differs when any of its four channels differs by more than the channel threshold;
+  the frame passes when the differing pixels are at most the maximum share of all its pixels. It
+  returns the largest channel difference, the count and share of differing pixels, and a histogram
+  of each pixel's largest channel difference (0 to 255).
+- **GF6 Provisional tolerance:** channel threshold 2; maximum share 0.1 % (230 pixels at 640 × 360,
+  307 at 640 × 480). The constants sit in `golden.ts` with a comment saying they are provisional
+  until the calibration on two hardware GPUs. Why: every computed-pixel check passes at 2 per
+  channel on both SwiftShader and the Intel GPU (stages 2.2 to 2.4, 25 specs on each); those
+  checks skip edges, where filtering precision differs between GPUs, so the share leaves room for a
+  few hundred edge pixels, while a one-pixel shift of a picture changes more than that (SC1 checks
+  it on every case it lists).
+- **GF7 Update modes,** read from `test.info().config.updateSnapshots`, which Playwright's
+  `--update-snapshots` sets (`FullConfig.updateSnapshots`, checked in Playwright's documentation
+  2026-12-02; if the property is missing, stop and report). `none` and `default`, every ordinary run
+  (`pnpm test:golden`, CI): compare only, never write under `references/`; a missing reference
+  fails its case with the update command in the message. `missing`: write absent references only;
+  `pnpm test:golden:update` (root, calling the playground's `playwright test golden.spec.ts
+  --update-snapshots=missing`). `changed`: also overwrite the references that fail; `all`:
+  overwrite every reference whose pixels differ at all. A reference whose decoded pixels equal the
+  capture is never rewritten. The overwriting modes are typed by hand (`pnpm --filter
+  @moviemaker/playground exec playwright test golden.spec.ts --update-snapshots=changed`), and the
+  change's report lists every file rewritten.
+- **GF8 Only SwiftShader writes** (Q2.3). In a writing mode the case reads the playground's
+  `Renderer:` line; unless it contains `SwiftShader`, the case fails ("references come from
+  headless software GL") and writes nothing. A pure `mayWriteReferences(renderer)` holds the
+  check, so the harness spec tests it. Comparisons run on any renderer.
+- **GF9 When a reference changes.** A preset's references never change: a new preset version gets
+  fixtures and references of its own, and the old ones stay (test instructions). A reference of a
+  step without a preset (background, missing layer, orientation, rotation, fit, downscale) changes
+  only in a change that alters that step on purpose, with the reason in its report. P2 rewords the
+  test instructions' rule to say so.
+- **GF10 Failure output.** A failing case writes `<case>-actual.png`, `<case>-expected.png`, and
+  `<case>-diff.png` (differing pixels red, the rest the expected picture's luminance at a quarter)
+  to `test.info().outputPath()`, under the gitignored `apps/playground/test-results/`, attaches
+  them, and its message names the case, the renderer, the largest difference, the differing count
+  and share, and the tolerance.
+- **GF11 Calibration statistics.** Every comparing run writes, **before** asserting,
+  `golden-stats/<fixture>.json` under the project's output folder
+  (`apps/playground/test-results/golden-stats/`): the renderer string and, per case, its size, the
+  largest channel difference, the differing count and share at the provisional threshold, and the
+  histogram. A failing run still reports.
+- **GF12 The folder stays exact.** A harness test fails on a PNG under `references/` that no case
+  names, on a case without its reference (outside the writing modes), on a reference above 100 KB,
+  and on a folder above 3 MB (Q2.26).
+- **PT1** `--pass-with-no-tests` leaves the `test:golden` script in
+  `apps/playground/package.json`. Nothing else depends on it (searched 2026-12-02: only that script
+  sets it; AGENTS.md and this document mention it), and CI already runs `pnpm test:golden`.
+
+**Cases** (GF4; `golden-cases.ts`, 76 references). `golden.spec.ts` has one test per fixture: it
+opens the fixture once, captures its times in order, compares each, writes GF11's statistics, and
+reports every failing case of the fixture before failing.
+
+| Fixture | Times (µs) | Covers |
+|---|---|---|
+| `black-16x9`, `white-4x3` | 0 each | the background, both colours and aspects |
+| `missing-photos` | 2 500 000 | a missing layer |
+| `fit-16x9` | 500 000 + k × 1 000 000, k = 0 to 7 | each rotation, landscape and portrait, EXIF 6 applied by the source, the last clip `fill` |
+| `fill-4x3` | the same eight | `fill` at each rotation, the last clip `fit` |
+| `fit-4x3`, `fill-16x9` | 500 000 and 5 500 000 each | the other aspect of each fit |
+| `fit-16x9-white` | 500 000, 1 500 000 | bars in the white background |
+| `video-rotations` | 1 000 000 + k × 2 000 000, k = 0 to 5 | video frames, source and clip rotation, speed 2 |
+| `oversize` | 500 000 | the 2D-canvas downscale (G7) |
+| `unavailable` | 500 000, 1 500 000, 2 500 000 | a missing file, no frame, a failing source |
+| `panzoom-fit-16x9` | each of its 4 clips at its start, middle, and last microsecond | Zoom In — Center with `fit`, the hand-made rectangle |
+| `panzoom-fill-4x3` | each of its 3 clips likewise | Zoom In — Center with `fill` |
+| `transition-crossfade` | 0, 500 000, 2 500 000, 4 000 000 | the first clip from white, a crossfade between clips, a body with Pan & Zoom |
+| `transition-panzoom` | 1 250 000, 1 500 000, 1 999 999, 3 250 000, 3 500 000, 3 999 999 | crossfades between moving clips, into `fill` |
+| `transition-video` | 1 625 000, 1 750 000, 3 250 000 | video into video, video into photo |
+| `unknown-presets`, `engine-unknown-presets` | 500 000, 1 500 000 each | the fallback cut and no motion, from the compiler and from the engine |
+| `engine-video-limits` | 1 600 000, 1 875 000, 1 999 999 | VL1 at both ends |
+
+Every pipeline step that draws (orientation and rotation, Pan & Zoom, fit, transition) and both
+presets have cases; the pass-through steps (stabilization, effects, clip fade, captions) are in
+every frame unchanged.
+
+**The harness proves it can fail and pass** (exit criterion 2; `golden-harness.spec.ts`)
+
+- **SC1 A one-pixel change fails.** On real captures of `fit-16x9-t500000`, `fill-4x3-t500000`,
+  `panzoom-fit-16x9-t1000000`, `transition-panzoom-t1500000`, `video-rotations-t1000000`, and
+  `oversize-t500000`, compared with their references: the capture shifted by one pixel right,
+  left, down, and up (the edge row or column repeated) fails, and so does the capture with 3 added
+  to the red channel of every pixel. The test also asserts that each shift's differing share is at
+  least twice the maximum share, so the margin is visible, not only the outcome.
+- **SC2 A GPU-level difference passes.** The same captures with every RGB channel moved by a seeded
+  ±1 or ±2 (alpha unchanged) pass; with, in addition, exactly `floor(maxShare × pixels)` pixels
+  moved by 40 they pass, and with one pixel more they fail.
+- **SC3 The parts on their own** (no page): the comparator at exactly the threshold (passes) and
+  one above (counts), alpha counted, sizes that differ rejected; `mayWriteReferences` for the three
+  renderer strings recorded so far; PNG round trips of seeded RGBA at 1 × 1, 3 × 2, and 640 × 360,
+  equal pixels after decoding and equal bytes from two encodings; a bad CRC, another colour type,
+  and truncated data rejected.
+- **SC4 Manual mutations for the Reviewer:** the fit draw's destination moved one pixel right in
+  `passes/`; the crossfade's GLSL with `u_progress * 0.98` (the locked-preset unit test fails too, by
+  design); the Pan & Zoom region scaled by 1.002. Each must fail `golden.spec.ts` and pass again
+  after `git checkout`.
+
+**Calibration** (Q2.11, G16)
+
+- **CAL1 Data.** SwiftShader: the references themselves, and CI's Linux SwiftShader run once C6's
+  commit is pushed. The Intel GPU: C6's headed run of every spec, `golden-stats/` summarised in the
+  report (per case the largest difference and the differing share). The second GPU: the user's run
+  U. Each with its renderer string.
+- **CAL2 The final numbers,** from both hardware GPUs: the threshold is the smallest value, at least
+  2, under which at least 99.9 % of every case's pixels stay; the maximum share is twice the largest
+  share of pixels above that threshold in any case, at least 0.05 %. Both must keep SC1's smallest
+  one-pixel-shift share at least twice the maximum share. If they cannot, stop and report to the
+  user; no per-case tolerance (for `oversize`'s downscale, say, G7) without the user.
+- **CAL3** If CAL2's numbers differ from GF6's, C7 sets the constants and SC1 and SC2 follow; the
+  Planner records the three renderer strings and the numbers in the *Result*.
+
+**The user's second-GPU run (U).** On a desktop with an NVIDIA or AMD GPU and a display, from C6's
+commit: `pnpm install --frozen-lockfile`; `pnpm --filter @moviemaker/playground exec playwright
+install chromium`; then `pnpm --filter @moviemaker/playground exec playwright test --headed 2>&1 |
+tee golden-run.txt`, leaving the browser window alone until it ends. Send back `golden-run.txt` (it
+holds the pass and fail lines and the `Renderer:` lines, which must not say SwiftShader), the folder
+`apps/playground/test-results/golden-stats/` zipped, for any failure its folder under
+`apps/playground/test-results/` with the three PNGs of GF10, and the GPU model and driver version
+(`chrome://gpu` shows both). The run covers every spec, `presets.spec.ts` and `transitions.spec.ts`
+included (G16). The harness, references, and tests do not wait for U; only the numbers (CAL2, C7)
+and Complete do. Playwright's runner drives desktop Chromium only: a run on the phone needs an
+in-page runner this plan does not build (Q2.27).
+
+**Gate and review.** The Coder is the sole implementer and owns the gate (C6): once, from the
+repository root, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`,
+`pnpm test:golden`, and `pnpm build`, each reported with its output and counts; then every spec
+once headed on this machine's Intel GPU (CAL1), with both renderer strings; then the commit (not
+pushed). The Reviewer, in a fresh clone of that commit: `pnpm install --frozen-lockfile` and the
+six commands; `pnpm test:golden:update` leaves `git --no-pager status` clean; each rule against the
+code and the test that pins it; C3's search finding no tag of this document in a comment, and C3's
+diff holding comment lines only; SC4's three mutations and these, each expected to fail a test:
+VL1's lower limit removed (unit and browser); VL1's upper limit removed; the comparator's `>`
+made `>=` and the share check dropped; alpha skipped; the size check dropped; a missing reference
+written in compare mode; `mayWriteReferences` accepting any renderer. Attacks: **G22**, a
+10 000-character transition ID between two clips, in a throwaway worker test with a hand-made plan
+and in the browser through a scratch edit of `engine-unknown-presets` (expected: one
+`preset-unavailable` with the ID cut to 64 UTF-16 code units, the incoming layer alone, no
+`render-failed`; a fault gets a worker test with its fix); a corrupted reference; a reference of
+another size; a stray PNG; a capture skipped by a context loss in a writing mode (writes nothing);
+`pnpm test:golden:update` run headed (refused).
+
+**Documents.**
+
+- *Now:* this plan; Q2.22 to Q2.24 resolved and Q2.25 to Q2.27 opened; stage 2.4's records
+  annotated; the roadmap and AGENTS.md *Current phase*.
+- *P2, after the code lands, from what landed:* architecture §4 (the playground's golden group
+  allows `node:fs`, `node:path`, and `node:zlib`, if Q2.25 is accepted), §8.2 (VL1: before the
+  layer's start the request asks for `in`; today it says such a time fails the frame), and §14.2
+  (references from software GL, the two-number tolerance, and the numbers once fixed); the test
+  instructions: the opening callout, *Layout and commands* (the Node built-ins of the golden group,
+  the sentence leaving layout to 2.5), a new *Golden frames* section (GF1 to GF12, *Cases*, the
+  update command, SwiftShader-only writes, failure output, statistics, SC1 to SC3), *Browser
+  checks* (T33 to T35), *Engine tests* (VL1's rows), and *Rules the architecture already fixes*
+  (GF9); AGENTS.md *Definition of done* step 4 (five spec files, the reference comparison, no
+  `--pass-with-no-tests`) and *Environment* (`pnpm test:golden:update`, headless only); then the
+  exit criteria checked on disk. No ADR: the harness is test tooling inside §14.2's levels and
+  follows ADR-0002 and ADR-0007. The glossary is unchanged (a golden frame is a test term, not a
+  domain term).
+
+**Edge cases.** CI's Linux SwiftShader against references made on Windows SwiftShader is only seen
+once C6's commit is pushed; a failure there is calibration data (CAL1), not a reason to widen
+GF6. A Playwright or Chromium upgrade can move SwiftShader's output; the upgrade is a dependency
+change asked for first, and its references are rewritten under GF9 with the reason. A headed window
+scaled by the desktop does not touch captures (the worker's target); T35's screenshot samples skip
+edges for that reason. The `VideoFrame` format differs by GPU (`BGRA` on SwiftShader, `RGBA` on the
+Intel GPU), so video cases are where a second GPU most likely differs. A stray `vite preview` on
+port 4173 fails the run before any case.
 
 ## 4. Decisions already taken
 
@@ -2168,9 +2519,12 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
 | Q2.19 | Does Pan & Zoom get a render pass of its own? Architecture §8.3: "A step that changes the picture is a render pass into a pooled target: ping-pong targets where a step reads and writes the same size, a target of its own size where the size changes." | **No** (stage 2.3, TR3, F7 to F9): the Pan & Zoom step computes the region of the oriented picture at `t` and the fit step draws that region in its one draw, so the picture is resampled once and no target's size follows the motion; with `fit` and a rectangle of the picture's proportions the bars stay exactly where they are without Pan & Zoom, and a rectangle of other proportions changes the picture area rather than stretching the picture. Alternative: its own pass into a target of the size the picture will have on the canvas, then fit copies it 1:1 (two draws, a target sized by the fit step, the same pixels). Architecture §8.3 is updated after the code lands. Resolved 2026-12-02 by the user, as recommended: no pass of its own, applied in the fit step's one draw; architecture §8.3 and §8.4 describe it now, and P2 checks them against what lands. | 2.3 (C4) |
 | Q2.20 | May `ui-kit` name the catalog's types in full? The catalog entry point's public types use `PresetSlot` (`PresetMetadata.slot`, `presetsFor`, `isKnownPreset`), `Rect` (`resolvePanZoom`'s result), and `MediaFit` (its `fit` argument) from `core`, which `ui-kit` may not import (architecture §4), so `ui-kit` can only write them as `PresetMetadata['slot']` and the like. Found in stage 2.3's review; a change to a package's public shape (AGENTS.md *What to ask before doing*). | **Re-export them as types from `@moviemaker/engine/catalog`**: `export type { MediaFit, PresetSlot, Rect } from '@moviemaker/core'` in `catalog/index.ts`, and any other `core` type that the metadata or its functions expose later. Type-only, so no `core` code reaches the UI bundle; the catalog already imports `core`'s types, and the dependency rules do not change. Alternatives: let `ui-kit` import `core`'s types (a dependency-rule change in architecture §4 and `eslint.config.js`), or leave the indexed-access names. If accepted, a Coder change adds the line with a type test, and architecture §4's catalog sentence names the re-exports. Resolved 2026-12-02 by the user, as recommended: stage 2.4's CA9 (sub-step C1) re-exports `PresetSlot`, `Rect`, and `MediaFit` as types, with T26; no lint change is needed (CA9); architecture §4 is updated after the code lands. | Phase 6 stage 6.3 (skeleton UI), the first `ui-kit` code to name a preset slot; nothing in Phase 2 |
 | Q2.21 | Close stage 2.3's known gaps G13 to G16 (stage 2.3 *Result*), and when? | As proposed there: G13 (a loss during a compile reported as a failed program) and G14 (no test with a transition interval apart from its segment) in stage 2.4's plan; G15 (`fill`'s base frame invisible for a centred zoom) a known limit until the first off-centre Pan & Zoom preset (Phase 8) gets a `fill` golden frame; G16 (programs exercised on two drivers) in stage 2.5's second-GPU run, and on the phone in Phase 9 stage 9.5 if the second GPU is not the phone. None blocks the start of 2.4's planning, but its plan should include whatever is accepted for it. Resolved 2026-12-02 by the user, as recommended: G13 and G14 are rules of stage 2.4's plan (C2, C3), with tests T27 and T28; G15 is a known limit, named in Phase 8 stage 8.6; G16 is an exit criterion of stage 2.5, with Phase 9 stage 9.5 covering the phone if the second GPU is not the phone. | 2.4 (plan), 2.5 |
-| Q2.22 | Ratify `cb23cc1`'s change to `source/`? Stage 2.4's *Files* kept `source/` unchanged ("if one of them must change, stop and report"); OL1 required a plan whose outgoing video ended before `t` to draw without error and said `core` limits the source time, which it does not (OL1, corrected). The Coder reported OL1 unmet and the Orchestrator directed the fix: `sourceTimeAt` in `source/source-textures.ts` requests `out − 1` from the layer's end on, with unit tests (stage 2.4 *Result*). | **Yes**: the plan's line was wrong, not the code; the change is one small helper (`sourceTimeAt`) and the one call that uses it, limited to the video request's source time, and pinned by `source-textures.test.ts`, and the Reviewer judged it correct. Declined: the change is reverted, OL1's sentence on a layer that ended is dropped, and such a plan fails its frame with `render-failed`, as G17's case does. | Nothing (stage 2.4 is Complete either way; a decline is a Coder change) |
-| Q2.23 | What does the engine draw for a video layer that starts after `t` (stage 2.4, G17)? Today the frame fails with `render-failed`; a photo layer in the same place draws at Pan & Zoom progress 0. Only a hand-built plan has such a layer: the compiler gives every clip layer its clip's whole interval, so a layer drawn at `t` starts at or before it (architecture §7). | **Draw its first frame**: `sourceTimeAt` also limits a time before the layer's start to `mapping.in`, so the request stays inside `[in, out)` on both sides, like the photo's progress limited to `[0, 1]` and like the end limit Q2.22 ratifies; `renderFrame` then draws every structurally valid plan without failing on its layers' timing. A small change in `source/source-textures.ts` and its test (the test "still rejects a time before the layer starts" is rewritten, and G19's comment and G20's title go with it), in stage 2.5's first engine change. Alternative: accept as a known limit of hand-built plans, keeping `render-failed` as the report of a plan that breaks section 7's intervals; the photo case then stays different. | 2.5 (plan) |
-| Q2.24 | Close stage 2.4's known gaps G18 to G22 (stage 2.4 *Result*), and when? | As proposed there: G18 (no browser check of the end limit) by a stage 2.5 fixture that edits a compiled plan, checked in the browser; G19's zero-length mapping a known limit of hand-built plans; G20 (a test title) in Q2.23's change, else 2.5's comment rewrite; G21 (no flaw check on `transition-crossfade`) in stage 2.5's spec rework; G22 (a 10 000-character transition ID between clips) in stage 2.5's review. None blocks the start of 2.5's planning, but its plan should include whatever is accepted for it. | 2.5 (plan) |
+| Q2.22 | Ratify `cb23cc1`'s change to `source/`? Stage 2.4's *Files* kept `source/` unchanged ("if one of them must change, stop and report"); OL1 required a plan whose outgoing video ended before `t` to draw without error and said `core` limits the source time, which it does not (OL1, corrected). The Coder reported OL1 unmet and the Orchestrator directed the fix: `sourceTimeAt` in `source/source-textures.ts` requests `out − 1` from the layer's end on, with unit tests (stage 2.4 *Result*). | **Yes**: the plan's line was wrong, not the code; the change is one small helper (`sourceTimeAt`) and the one call that uses it, limited to the video request's source time, and pinned by `source-textures.test.ts`, and the Reviewer judged it correct. Declined: the change is reverted, OL1's sentence on a layer that ended is dropped, and such a plan fails its frame with `render-failed`, as G17's case does. Resolved 2026-12-02 by the user, as recommended: the change stands, and the plan's line keeping `source/` unchanged is corrected by a note under stage 2.4's *Files*. | Nothing (stage 2.4 is Complete either way; a decline is a Coder change) |
+| Q2.23 | What does the engine draw for a video layer that starts after `t` (stage 2.4, G17)? Today the frame fails with `render-failed`; a photo layer in the same place draws at Pan & Zoom progress 0. Only a hand-built plan has such a layer: the compiler gives every clip layer its clip's whole interval, so a layer drawn at `t` starts at or before it (architecture §7). | **Draw its first frame**: `sourceTimeAt` also limits a time before the layer's start to `mapping.in`, so the request stays inside `[in, out)` on both sides, like the photo's progress limited to `[0, 1]` and like the end limit Q2.22 ratifies; `renderFrame` then draws every structurally valid plan without failing on its layers' timing. A small change in `source/source-textures.ts` and its test (the test "still rejects a time before the layer starts" is rewritten, and G19's comment and G20's title go with it), in stage 2.5's first engine change. Alternative: accept as a known limit of hand-built plans, keeping `render-failed` as the report of a plan that breaks section 7's intervals; the photo case then stays different. Resolved 2026-12-02 by the user, as recommended: stage 2.5's VL1 to VL3 (sub-step C1, with T32, and the browser check T33); architecture §8.2's "a time before the layer's start fails the frame" changes after the code lands (P2). | 2.5 (plan) |
+| Q2.24 | Close stage 2.4's known gaps G18 to G22 (stage 2.4 *Result*), and when? | As proposed there: G18 (no browser check of the end limit) by a stage 2.5 fixture that edits a compiled plan, checked in the browser; G19's zero-length mapping a known limit of hand-built plans; G20 (a test title) in Q2.23's change, else 2.5's comment rewrite; G21 (no flaw check on `transition-crossfade`) in stage 2.5's spec rework; G22 (a 10 000-character transition ID between clips) in stage 2.5's review. None blocks the start of 2.5's planning, but its plan should include whatever is accepted for it. Resolved 2026-12-02 by the user, as recommended: G18 is stage 2.5's A19 and T33 (real video frames past the end, and before the start for VL1); G19 a known limit stated in VL2; G20 is VL3, in C1; G21 is T34; G22 an attack of 2.5's review. | 2.5 (plan) |
+| Q2.25 | How does the golden-frame harness compare and store frames (stage 2.5, LN1, GF2, GF5)? Playwright's own `toMatchSnapshot` compares PNGs with a `threshold` that its documentation defines as a perceived colour difference in YIQ space, not a per-channel difference; Q2.2 chose a per-pixel channel threshold. A harness of our own needs file access and a PNG codec, which the playground's golden group may not import today (`eslint.config.js`, architecture §4). | **Our own comparator over the captured RGBA bytes, an in-house PNG writer and reader on `node:zlib`, and references read and written with `node:fs` and `node:path`**: `eslint.config.js` adds exactly those three Node built-ins to the playground's `golden` group, with lint-rule cases (LN1); no third-party dependency, no manifest change, and architecture §4 is updated after the code lands. It keeps Q2.2's metric exactly, gives reference bytes that depend on the pixels and zlib only, and lets the update command and the statistics live in one place. Alternatives: (a) `toMatchSnapshot`, with the frame encoded to PNG in the page: no lint change and Playwright's update flag and diff images, but Q2.2's metric would change to YIQ, and its default path holds the platform, so references made on Windows are not found on CI's Linux without a path template; (b) our comparator with PNGs encoded and decoded by the page's 2D canvas and only `node:fs` and `node:path` allowed: no zlib, but the reference bytes depend on Chromium's encoder version. | 2.5 (C4) |
+| Q2.26 | May the 76 reference PNGs be committed, and how? They are binary files in the repository. | **Yes, in plain Git**, with a budget enforced by a test (GF12): at most 100 KB each and 3 MB in all (the fixtures are flat colours on a 640-pixel-wide canvas, so most should be a few kilobytes; C5 reports the real sizes), and `*.png binary` in `.gitattributes`, which today has `* text=auto eol=lf` only. No Git LFS: it would need `git-lfs` on every clone and in CI, and a clone without it checks out pointer files that the PNG reader rejects with an obscure error. If the sizes exceed the budget, C5 stops and the Planner cuts the case list. | 2.5 (C5) |
+| Q2.27 | When is the second-GPU run (Q2.11), and what if it cannot happen soon? The harness, references, and tests do not wait for it; the tolerance numbers and stage 2.5's Complete do (its exit criteria). | **Run U on an NVIDIA or AMD desktop as soon as C6's commit is available** (the steps are in stage 2.5's plan, *The user's second-GPU run*), and keep stage 2.5 In progress until CAL2 fixes the numbers. If no such desktop is available, the exit criterion's own alternative applies: the user fixes the numbers on SwiftShader and the Intel GPU (GF6's, confirmed by C6's statistics), stage 2.5 closes with them recorded as provisional, and the Planner makes recalibration on a second GPU an exit criterion of Phase 9 stage 9.5, which runs on the phone anyway. A run on the phone in this stage needs an in-page runner in the playground (Playwright's runner drives desktop Chromium), which this plan does not build; if the phone is the only second GPU and the user wants it now, the Planner plans that sub-step. | 2.5 (Complete) |
 
 ## 6. Stage log
 
@@ -2194,23 +2548,19 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
 | 2026-12-02 | **Stage 2.3 Complete:** the preset catalog (`@moviemaker/engine/catalog`) and the renderer-side programs of the crossfade and Zoom In — Center, program support in the backend, the shader pass, the program cache and its recovery after a loss, Pan & Zoom drawn in the fit step's one draw, the first clip's crossfade from the project background, the `preset-unavailable` and `preset-program-failed` diagnostics, and stage 2.2's G6 and G9 are in `packages/engine/src/` (`e9b70f6` to `53d6095`), checked in the browser by `presets.spec.ts`. Every exit criterion checked on disk by the Planner; the Reviewer's gate in a fresh clone of `53d6095` passed (4 316 tests; 19 browser specs on SwiftShader and on the Intel GPU). One standards violation (plan tags in new comments), fixed by the Coder in `6c3ce69`, which also pins the crossfade's direction in a unit test and counts the `fit` edge probes (`MIN_FIT_EDGES`); its golden run passed (19). Known gaps G13 to G16 recorded; Q2.20 (`core` types through the catalog entry point) and Q2.21 (the gaps) opened, neither blocking stage 2.4's planning. R7 amended. Architecture §8.1 to §8.4, the glossary's *Diagnostic*, the test instructions, the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated. Phase stays In progress; stage 2.4 next. |
 | 2026-12-02 | Q2.20 and Q2.21 resolved by the user as recommended: the catalog entry point re-exports `PresetSlot`, `Rect`, and `MediaFit` as types (CA9); G13 and G14 go into stage 2.4; G15 is a known limit until Phase 8 stage 8.6; G16 is an exit criterion of stage 2.5 (and Phase 9 stage 9.5 for the phone). **Stage 2.4 In progress** with its file-level plan (rules CA9, G13, G14, XF5–XF9, OL1–OL3, UP6, A16–A18, T26–T31; sub-steps C1–C6, each a session ending in its checks and a local commit). The exit criteria gain a note that Q2.15's computed-pixel checks stand for golden frames, and CA9, G13, and G14. No open question. |
 | 2026-12-02 | **Stage 2.4 Complete:** transition compositing between two clips (the outgoing and incoming layers each drawn at `t` from their own timing into targets of their own and crossfaded), the catalog entry point's `core` type re-exports (CA9), stage 2.3's G13 (a loss during a compile or a render is answered as a loss) and G14, and a source time of `out − 1` for a video layer that has ended are in `packages/engine/src/` (`36f6bbb` to `11de81e`), with the fixtures `transition-panzoom` and `transition-video` and the browser spec `transitions.spec.ts`. Every exit criterion checked on disk by the Planner; the Reviewer's gate in a fresh clone of `11de81e` passed (4 369 tests; 25 browser specs on SwiftShader and on the Intel GPU); 27 mutations all killed; no remediation needed. One process violation: `cb23cc1` changed `source/`, which the plan kept unchanged, reported but not approved by the user (Q2.22). OL1's sentence on `core`'s limit, T30's margin, and *Files* corrected. Known gaps G17 to G22 recorded; Q2.22 to Q2.24 opened, none blocking stage 2.5's start. Architecture §4 and §8.1 to §8.3, the test instructions, the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated; the glossary unchanged. Phase stays In progress; stage 2.5 next. |
+| 2026-12-02 | Q2.22 to Q2.24 resolved by the user as recommended: `cb23cc1`'s end limit in `source/` is ratified and stage 2.4's *Files* annotated; a video layer that starts after `t` draws its first frame (VL1, stage 2.5's first sub-step, with G19's comment and G20's title); G18 and G21 go into stage 2.5's browser checks, G22 into its review, G19's zero-length mapping is a known limit. **Stage 2.5 In progress** with its file-level plan (rules VL1–VL3, A19, A20, T32–T35, LN1, GF1–GF12, SC1–SC4, CAL1–CAL3, PT1, G12's comment rewrite; sub-steps C1–C7, each a session ending in its checks and a local commit, and the user's second-GPU run U). Exit criteria gain VL1 to VL3, G18, G21, and G22. Q2.25 (own comparator and PNG codec, three Node built-ins in the golden group's allowlist) blocks C4; Q2.26 (committing 76 reference PNGs, budget, no LFS) blocks C5; Q2.27 (when the second-GPU run happens, and closing without it) blocks Complete. C1 to C3 may start. |
 
 ## 7. Handoff
 
-- **Read first:** stage 2.5's outcome and exit criteria, stage 2.4's *Result* (known gaps G17 to
-  G22), Q2.22 to Q2.24, architecture §8.1 to §8.4 and §14.2, the test instructions (*Engine
-  tests*, *Browser checks*).
-- **Do next:** the user answers Q2.22 (ratify `cb23cc1`'s change to `source/`), Q2.23 (a video
-  layer that starts after `t`), and Q2.24 (G18 to G22); none blocks the start of stage 2.5's
-  planning, but Q2.23 and Q2.24 shape its plan. Before stage 2.5 fixes its tolerance numbers, run
-  the four specs headed on the second GPU of Q2.11 (an NVIDIA or AMD desktop GPU, else Chrome on
-  the Phase 7 phone from the dev server), `presets.spec.ts` and `transitions.spec.ts` included
-  (G16), and record its renderer string. Then the Planner plans stage 2.5 (golden-frame harness):
-  reference PNGs and the tolerance (Q2.2, Q2.3), G4, G7 (the `oversize` reference), the rest of
-  G12 (the tags in comments older than 2.3), G16, and what Q2.23 and Q2.24 accept, as proposed:
-  G17's limit at the layer's start with G19's comment and G20's title in its first engine change,
-  G18's browser check of the end limit on a fixture that edits a compiled plan, G21's flaw checks
-  on `transition-crossfade`, and G22's attack in its review.
+- **Read first:** stage 2.5's outcome, exit criteria, and plan (2026-12-02), stage 2.4's *Result*
+  (known gaps G17 to G22, decided), Q2.25 to Q2.27, architecture §8.2 and §14.2, the test
+  instructions (*Engine tests*, *Browser checks*).
+- **Do next:** the Coder runs stage 2.5's C1 (VL1 to VL3), C2 (the browser checks of G4, G18, and
+  G21), and C3 (G12's comment rewrite), each ending in its checks and a local commit; C4 (the
+  harness) waits for Q2.25 and C5 (the references) for Q2.26. The user answers Q2.25 to Q2.27 and,
+  once C6's commit exists, makes the second-GPU run U as the plan describes (*The user's
+  second-GPU run*); the tolerance numbers and stage 2.5's Complete wait for it or for Q2.27's
+  alternative. Then the Reviewer's check, C7 if the numbers change, and P2.
 - **What stage 2.4 gives the next stages (2026-12-02):** `renderFrame` draws every transition
   whose preset is known with a shader program and whose program compiled the same way: the
   incoming layer and then the outgoing one, each through `drawLayer` at the frame's `t` from its
@@ -2220,7 +2570,8 @@ it (architecture §7), so G17 to G19 concern hand-built plans only.
   incoming one, and the transition's progress over its own interval. Both layers' sources come
   from one `sources.load`, the same layer object once; an unknown preset or failed program is the
   incoming layer alone. A video layer's request asks for `out − 1` from the layer's end on and
-  still throws before its start (G17, Q2.23). A frame holds at most five targets. A render that
+  still throws before its start (G17; Q2.23 accepted 2026-12-02, stage 2.5's VL1 changes it to
+  `in`). A frame holds at most five targets. A render that
   throws while the context is lost is answered as the loss (G13). **For 2.5:**
   `transitions.spec.ts` (six tests) beside the other three specs, 25 tests in all; `oracle.ts`'s
   `transitionSides` and its flaws and `browser.ts`'s `mixedView` and `mixed` mode, which a

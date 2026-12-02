@@ -28,9 +28,9 @@ first clip's crossfade from the background and crossfades between clips) are in
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.5 (golden-frame harness,
-after the second-GPU run of Q2.11; Phase 2 Q2.22 to Q2.24 wait for the user) and the remaining
-Phase 7 items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Now: Phase 2 stage 2.5 (golden-frame harness) is
+In progress since 2026-12-02, its harness waiting for Phase 2 Q2.25 and Q2.26 and its tolerance
+numbers for the user's second-GPU run (Q2.11, Q2.27); and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -112,8 +112,10 @@ Phase 7, architecture §15).
   and a loss during a compile or a render is answered as a loss (`36f6bbb` to `11de81e`), checked
   in `tests/golden/transitions.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
   `11de81e` and the Planner checked the exit criteria on disk. `cb23cc1` changed the engine's
-  `source/`, which the plan kept unchanged; the user's ratification is Phase 2 Q2.22, and Q2.23
-  and Q2.24 (stage 2.4's known gaps G17 to G22) are open too.
+  `source/`, which the plan kept unchanged; the user ratified it on 2026-12-02 (Phase 2 Q2.22) and
+  accepted Q2.23 and Q2.24 as recommended: a video layer that starts after `t` will draw its first
+  frame, and stage 2.4's other gaps go into stage 2.5 or are known limits. Stage 2.5 (golden-frame
+  harness) is In progress since 2026-12-02 with its file-level plan; Q2.25 to Q2.27 are open.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

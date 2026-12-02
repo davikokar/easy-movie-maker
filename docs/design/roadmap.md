@@ -69,7 +69,7 @@ flowchart LR
 |---|---|---|---|
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
-| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.4 Complete) | Walking skeleton |
+| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.4 Complete, 2.5 In progress) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
@@ -187,6 +187,7 @@ blocking open question.
 | 2026-12-02 | **Phase 2 stage 2.3 Complete:** the preset catalog (`@moviemaker/engine/catalog`) with the crossfade and Zoom In — Center, program support in the backend, the shader pass and program cache, Pan & Zoom in the fit step's draw, the first clip's crossfade from the project background, and the preset diagnostics are in `packages/engine/src/` (`e9b70f6` to `53d6095`); `pnpm test:golden` now runs 19 browser specs, `presets.spec.ts` among them. The Reviewer's gate in a fresh clone of `53d6095` passed, and every exit criterion was checked on disk. One standards violation (plan tags in new comments) is fixed in `6c3ce69`, with the review's two test fixes. Known gaps G13 to G16 recorded; Phase 2 Q2.20 (`core` types through the catalog entry point, for `ui-kit`) and Q2.21 (the gaps) opened for the user. Architecture §8.1 to §8.4, the glossary (*Diagnostic*), the test instructions, and AGENTS.md updated. Phase 2 stays In progress; stage 2.4 next. No milestone reached. |
 | 2026-12-02 | Phase 2 Q2.20 and Q2.21 answered by the user as recommended: the catalog entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types; stage 2.3's gaps G13 and G14 go into stage 2.4, G15 is a known limit until Phase 8 stage 8.6, and G16 is covered by stage 2.5's second-GPU run (Phase 9 stage 9.5 for the phone). **Phase 2 stage 2.4 (transition compositing) In progress** with a file-level plan in six Coder sessions; no open question. |
 | 2026-12-02 | **Phase 2 stage 2.4 Complete:** a transition between two clips draws the outgoing and incoming layers, each at its own timing, and crossfades them; the catalog entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types; a loss during a compile or a render is answered as a loss (`36f6bbb` to `11de81e`). `pnpm test:golden` now runs 25 browser specs in four files, `transitions.spec.ts` among them. The Reviewer's gate in a fresh clone of `11de81e` passed, and every exit criterion was checked on disk; no remediation needed. One process violation: `cb23cc1` changed the engine's `source/`, which the plan kept unchanged, reported but not approved by the user (Phase 2 Q2.22). Known gaps G17 to G22 recorded; Phase 2 Q2.22 to Q2.24 opened for the user. Architecture §4 and §8.1 to §8.3, the test instructions, and AGENTS.md updated. Phase 2 stays In progress; stage 2.5 next, after the second-GPU run of Q2.11 for its numbers. No milestone reached. |
+| 2026-12-02 | Phase 2 Q2.22 to Q2.24 answered by the user as recommended: stage 2.4's change to the engine's `source/` is ratified; a video layer that starts after `t` draws its first frame; stage 2.4's remaining gaps go into stage 2.5 or are known limits. **Phase 2 stage 2.5 (golden-frame harness) In progress** with a file-level plan in seven Coder sessions and one run by the user on a second GPU; its first three sessions may start, the harness waits for Phase 2 Q2.25 (our own comparator and PNG codec, with three Node built-ins allowed in the playground's golden specs), the references for Q2.26 (76 PNGs committed in plain Git), and its Complete for the second-GPU run or Q2.27. No milestone reached. |
 
 ## 9. Handoff
 
@@ -195,9 +196,9 @@ blocking open question.
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
 - **Do next:** Phase 2 (engine): stages 2.1 and 2.2 are Complete (2026-12-01) and stages 2.3
   (preset catalog and generic passes) and 2.4 (transition compositing) Complete (2026-12-02), all
-  committed; Phase 2 Q2.22 to Q2.24 (stage 2.4's `source/` change and known gaps) wait for the
-  user; stage 2.5 (golden-frame harness) is next, and needs the second-GPU run of Q2.11 before
-  it fixes its numbers (Phase 2 handoff).
+  committed; stage 2.5 (golden-frame harness) is In progress: its first three Coder sessions may
+  start, Phase 2 Q2.25 to Q2.27 wait for the user, and the tolerance numbers wait for the user's
+  run on a second GPU (Phase 2 handoff).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the
