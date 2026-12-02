@@ -10,9 +10,12 @@ const CROSSFADE = 'transition.blend.crossfade@1';
 const makeBackend = (failures: Error[] = []) => {
   const created: string[] = [];
   const deleted: BackendProgram[] = [];
+  const state = { lost: false };
   return {
     created,
     deleted,
+    state,
+    isContextLost: () => state.lost,
     createProgram(fragment: string): BackendProgram {
       created.push(fragment);
       const failure = failures.shift();
@@ -78,6 +81,40 @@ describe('program cache', () => {
       expect(reports[0]?.[1]).toBe(failure);
     },
   );
+
+  it.each(['compile', 'link'] as const)(
+    'rethrows a %s failure while the context is lost, reports nothing, and tries again later',
+    (stage) => {
+      const failure = new ProgramError(stage, '');
+      const backend = makeBackend([failure]);
+      const { cache, reports } = makeCache(backend);
+      backend.state.lost = true;
+
+      expect(() => cache.get(CROSSFADE)).toThrow(failure);
+      backend.state.lost = false;
+
+      expect(cache.get(CROSSFADE)).toEqual({ id: 2 });
+      expect(backend.created).toHaveLength(2);
+      expect(reports).toHaveLength(0);
+    },
+  );
+
+  it('reports a failure that persists after the loss, once, when the context is back', () => {
+    const backend = makeBackend([
+      new ProgramError('compile', ''),
+      new ProgramError('compile', 'bad'),
+    ]);
+    const { cache, reports } = makeCache(backend);
+    backend.state.lost = true;
+    expect(() => cache.get(CROSSFADE)).toThrow(ProgramError);
+    backend.state.lost = false;
+
+    const results = [cache.get(CROSSFADE), cache.get(CROSSFADE)];
+
+    expect(results).toEqual([undefined, undefined]);
+    expect(backend.created).toHaveLength(2);
+    expect(reports.map(([, error]) => error.log)).toEqual(['bad']);
+  });
 
   it('rethrows any other error and tries again on the next request', () => {
     const backend = makeBackend([new Error('out of memory')]);

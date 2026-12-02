@@ -34,6 +34,8 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
     lost: false,
     glCallsWhileLost: 0,
     failNextClear: false,
+    /** The next call of this kind loses the context, without the event, and throws. */
+    loseDuringNext: undefined as 'clear' | 'create-program' | undefined,
     created: 0,
     programs: 0,
     programError: undefined as ProgramError | undefined,
@@ -77,6 +79,11 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
     deleteTexture: () => gl('delete-texture'),
     createProgram() {
       gl('create-program');
+      if (state.loseDuringNext === 'create-program') {
+        state.loseDuringNext = undefined;
+        state.lost = true;
+        throw state.programError ?? new Error('context lost');
+      }
       if (state.programError !== undefined) throw state.programError;
       return { id: ++state.programs };
     },
@@ -90,6 +97,11 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
     },
     clear(_target, color) {
       gl(`clear:${color.red},${color.green},${color.blue},${color.alpha}`);
+      if (state.loseDuringNext === 'clear') {
+        state.loseDuringNext = undefined;
+        state.lost = true;
+        throw new Error('context lost');
+      }
       if (state.failNextClear) throw new Error('clear failed');
     },
     present: () => gl('present'),
@@ -406,6 +418,22 @@ describe('errors while rendering (W4)', () => {
       { type: 'frame-skipped', requestId: 1, t: 0, reason: 'error' },
     ]);
     expect(worker.take()).toEqual(['frame-ready:2']);
+  });
+
+  it('answers a render that throws while the context is lost as a loss, and recovers after the restoration', async () => {
+    const worker = start();
+    await worker.send(init, planMessage('black'));
+    worker.take();
+    worker.gpu.state.loseDuringNext = 'clear';
+
+    await worker.send(render(1));
+    worker.gpu.dispatchLossEvent();
+    const duringLoss = worker.take();
+    worker.gpu.restore();
+    await worker.send(render(2));
+
+    expect(duringLoss).toEqual(['context-lost', 'frame-skipped:1:context-lost']);
+    expect(worker.take()).toEqual(['context-restored', 'frame-ready:2']);
   });
 });
 
@@ -1041,6 +1069,50 @@ describe('presets the engine cannot draw', () => {
     ]);
     expect(programCreations(worker)).toBe(2);
     expect(worker.gpu.log).not.toContain('delete-program');
+  });
+
+  it('does not tell a program failure that the loss caused, and compiles again after the restoration', async () => {
+    const worker = start({ frameSource: smallPicture });
+    worker.gpu.state.loseDuringNext = 'create-program';
+    worker.gpu.state.programError = new ProgramError('compile', 'lost');
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0));
+    worker.gpu.state.programError = undefined;
+
+    worker.gpu.restore();
+    await worker.send(render(2, 0));
+
+    expect(worker.take()).toEqual([
+      'ready',
+      'context-lost',
+      'frame-skipped:1:context-lost',
+      'context-restored',
+      'frame-ready:2',
+    ]);
+    expect(diagnosticsOf(worker, 'preset-program-failed')).toEqual([]);
+    expect(programCreations(worker)).toBe(2);
+    expect(worker.gpu.log).toContain('run-program');
+  });
+
+  it('tells a program failure that persists after the restoration, once, with its log', async () => {
+    const worker = start({ frameSource: smallPicture });
+    worker.gpu.state.loseDuringNext = 'create-program';
+    worker.gpu.state.programError = new ProgramError('compile', 'bad');
+    await worker.send(init, planOf(CROSSFADE, ZOOM_IN), render(1, 0));
+
+    worker.gpu.restore();
+    await worker.send(render(2, 0), render(3, 0));
+
+    expect(diagnosticsOf(worker, 'preset-program-failed')).toEqual([
+      {
+        code: 'preset-program-failed',
+        severity: 'error',
+        presetId: CROSSFADE,
+        stage: 'compile',
+        detail: 'bad',
+      },
+    ]);
+    expect(programCreations(worker)).toBe(2);
+    expect(worker.sentMessages.filter((m) => m.type === 'frame-ready')).toHaveLength(2);
   });
 
   it('tells a failed program again after a restoration', async () => {

@@ -5,7 +5,8 @@ import { PRESET_PROGRAMS } from '../presets/index';
 export interface ProgramCache {
   /**
    * The compiled program of a shader preset, created on first use; `undefined` for an ID with no shader program and
-   * for one whose compile or link failed, which is not tried again.
+   * for one whose compile or link failed, which is not tried again. A compile or link error while the context is lost
+   * is thrown, not remembered.
    */
   get(presetId: string): BackendProgram | undefined;
   /** Forgets every program and every failure without deleting anything: the context that owned them is gone. */
@@ -14,7 +15,7 @@ export interface ProgramCache {
 
 /** `report` is called once per preset with a failed program, until `forgetAll`. */
 export function createProgramCache(
-  backend: Pick<RenderBackend, 'createProgram'>,
+  backend: Pick<RenderBackend, 'createProgram' | 'isContextLost'>,
   report: (presetId: string, error: ProgramError) => void,
 ): ProgramCache {
   // `null` is a remembered failure.
@@ -33,7 +34,8 @@ export function createProgramCache(
         programs.set(presetId, program);
         return program;
       } catch (error) {
-        if (!(error instanceof ProgramError)) throw error;
+        // A compile that fails because the context is lost says nothing about the shader.
+        if (!(error instanceof ProgramError) || backend.isContextLost()) throw error;
         programs.set(presetId, null);
         report(presetId, error);
         return undefined;

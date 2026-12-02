@@ -147,6 +147,11 @@ export function runEngineWorker(
         onPresetUnavailable: reportPresetUnavailable,
       });
     } catch (error) {
+      // Whatever the GPU threw on a lost context is the loss, not a failed frame.
+      if (target.backend.isContextLost()) {
+        handleLoss();
+        return skip(message, 'context-lost');
+      }
       diagnostic({ code: 'render-failed', severity: 'error', detail: errorDetail(error) });
       return skip(message, 'error');
     }
