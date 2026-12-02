@@ -1,4 +1,4 @@
-import { toSourceTime } from '@moviemaker/core';
+import { effectiveDuration, toSourceTime } from '@moviemaker/core';
 import type { EditPlan, Micros, PhotoLayer, VideoLayer } from '@moviemaker/core';
 import { largestSize } from '../backend/index';
 import type { BackendTexture, RenderBackend } from '../backend/index';
@@ -34,6 +34,12 @@ export interface SourceTextures {
 
 /** S4: what the engine has without a frame source option. */
 export const NO_FRAME_SOURCE: FrameSource = { frame: () => Promise.resolve(undefined) };
+
+// `toSourceTime` rejects a time after the clip; a layer that ended holds source time `out − 1`.
+const sourceTimeAt = (layer: VideoLayer, t: Micros): Micros =>
+  t - layer.start >= effectiveDuration(layer.mapping)
+    ? layer.mapping.out - 1
+    : toSourceTime(layer.mapping, layer.start, t);
 
 const photoKey = (layer: PhotoLayer): string =>
   JSON.stringify([layer.fingerprint, layer.media.variant, layer.media.source]);
@@ -79,7 +85,7 @@ export function createSourceTextures(
           assetId: layer.assetId,
           fingerprint: layer.fingerprint,
           media: layer.media,
-          sourceTime: toSourceTime(layer.mapping, layer.start, t),
+          sourceTime: sourceTimeAt(layer, t),
           maxSize,
         };
 

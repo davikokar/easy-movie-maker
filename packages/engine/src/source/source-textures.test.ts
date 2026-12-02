@@ -1,5 +1,6 @@
 import { asAssetId, asClipId } from '@moviemaker/core';
 import type { EditPlan, PhotoLayer, VideoLayer } from '@moviemaker/core';
+
 import { describe, expect, it } from 'vitest';
 
 import type { BackendTexture } from '../backend/index';
@@ -176,6 +177,51 @@ describe('requests (S2, S4, G1)', () => {
     await sources.load([video('v')], t);
 
     expect(requests).toEqual([expect.objectContaining({ kind: 'video', sourceTime })]);
+  });
+
+  describe('a video layer that ended before t', () => {
+    // Source [1 s, 5 s) at speed 2 on the timeline [3 s, 5 s).
+    const fast: VideoLayer = {
+      ...video('v', 'v1', 3_000_000),
+      end: 5_000_000,
+      mapping: { in: 1_000_000, out: 5_000_000, speed: 2 },
+    };
+
+    it.each([
+      ['inside the layer', 3_500_000, 2_000_000],
+      ['at its last microsecond', 4_999_999, 4_999_998],
+      ['at its end', 5_000_000, 4_999_999],
+      ['long after its end', 5_400_000, 4_999_999],
+    ])('asks for the source time %s', async (_label, t, sourceTime) => {
+      const { backend } = makeBackend();
+      const { source, requests } = makeSource(() => videoFrame(120, 80));
+      const { reports, onUnavailable } = unavailable();
+      const sources = createSourceTextures(backend, source, onUnavailable);
+
+      const set = await sources.load([fast], t);
+
+      expect(requests).toEqual([expect.objectContaining({ kind: 'video', sourceTime })]);
+      expect(set?.textureOf(fast)).toBeDefined();
+      expect(reports).toEqual([]);
+    });
+
+    it('still rejects a time before the layer starts', async () => {
+      const { backend } = makeBackend();
+      const { source } = makeSource(() => videoFrame(120, 80));
+      const sources = createSourceTextures(backend, source, () => undefined);
+
+      await expect(sources.load([fast], 2_999_999)).rejects.toThrow();
+    });
+
+    it('leaves a photo layer alone', async () => {
+      const { backend } = makeBackend();
+      const { source, requests } = makeSource(() => bitmap(10, 10));
+      const sources = createSourceTextures(backend, source, () => undefined);
+
+      await sources.load([photo('p')], 5_400_000);
+
+      expect(requests).toEqual([expect.objectContaining({ kind: 'photo' })]);
+    });
   });
 
   it('answers every request with none when it has no frame source option', async () => {
