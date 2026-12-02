@@ -84,7 +84,13 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   every result names the device run that produced it. *(Added 2026-12-02, Phase 2 Q2.21, its gap
   G16:)* if Phase 2 stage 2.5's second GPU was not the Phase 7 phone, the playground's
   `presets.spec.ts` and `transitions.spec.ts` run on the phone's WebView and the result is
-  recorded with its renderer string.
+  recorded with its renderer string. *(Added 2026-12-02, Phase 2 Q2.27:)* if Phase 2 stage 2.5
+  closed with its golden-frame tolerance marked provisional (no second GPU), the same run on the
+  phone also covers `golden.spec.ts`, its statistics recalibrate the threshold and the maximum
+  share by stage 2.5's rule (CAL2, with the Intel GPU's statistics), and the numbers are recorded
+  as final with the phone's renderer string; if they change, the golden-frame constants change in
+  the same change and the references do not. Both runs need a way to run the playground's specs on
+  the phone, which Playwright's desktop runner does not give; this stage's plan provides it.
 
 ## 4. Decisions already taken
 
@@ -106,6 +112,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-11-24 | Document created. |
 | 2026-12-01 | Stage 9.4 gains an exit criterion from Phase 2 Q2.16 (G10): the app's engine worker leaves out the playground's development switches. |
 | 2026-12-02 | Stage 9.5 gains an exit criterion from Phase 2 Q2.21 (G16): the preset and transition browser specs run on the phone if Phase 2 stage 2.5's second GPU was not the phone. |
+| 2026-12-02 | Stage 9.5's G16 criterion extended from Phase 2 Q2.27: if stage 2.5 closed with provisional golden-frame numbers, the phone run also recalibrates them. Both runs need an on-phone way to run the specs, which this stage plans. |
 
 ## 7. Handoff
 
