@@ -15,16 +15,18 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > stage 1.1), the project file tests in `project-file/` (stage 1.2), and the command and history
 > tests in `commands/` and `history/` (stage 1.3), and the edit plan tests in `edit-plan/`
 > (stage 1.4); the engine tests of `packages/engine/src/` in `protocol/`, `render/`, and `worker/`
-> (Phase 2 stage 2.1) and in `passes/` and `source/` (stage 2.2); and the playground's fixture
+> (Phase 2 stage 2.1), in `passes/` and `source/` (stage 2.2), and in `backend/`, `catalog/`, and
+> `presets/` (stage 2.3); and the playground's fixture
 > tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2).
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, and *Browser checks* below are what these established. The two browser specs in
+> *Engine tests*, and *Browser checks* below are what these established. The three browser specs in
 > `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a smoke check of the
-> engine worker, and `sources.spec.ts` (stage 2.2), which checks rendered pixels against values its
-> own formulas compute; neither is a golden frame, since neither compares with a reference image.
+> engine worker, and `sources.spec.ts` (stage 2.2) and `presets.spec.ts` (stage 2.3), which check
+> rendered pixels against values their own formulas compute; none is a golden frame, since none
+> compares with a reference image.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
 > the first test of that level, not invented ahead of it; for golden frames that is Phase 2
 > stage 2.5.
@@ -212,7 +214,7 @@ helpers named here are local to each test file.
 ## Engine tests
 
 Established by the engine tests in `packages/engine/src/` and the playground's fixture test
-(Phase 2 stages 2.1 and 2.2). The helpers named here are local to each test file. They run in Node,
+(Phase 2 stages 2.1 to 2.3). The helpers named here are local to each test file. They run in Node,
 like every Vitest project; what needs a browser is the browser specs'.
 
 - **The GPU is a local fake `RenderBackend`** (`makeBackend`, `makeFakeGpu`) that returns plain
@@ -223,9 +225,24 @@ like every Vitest project; what needs a browser is the browser specs'.
   port that collects what the worker posts and delivers what the test sends. Replies are summarised
   as strings, such as `frame-ready:1` or `invalid-message:<type>`, and compared as an ordered
   list. A test waits for the worker by yielding to zero-delay timers, never by a fixed wait.
-- **The WebGL2 backend runs only in a browser.** In Node it is reached only through
-  `startEngineWorker` with a fake canvas whose `getContext` returns `null`, which checks the
-  context attributes and `webgl2-unavailable`.
+- **The WebGL2 backend is tested against a fake GL context** (`backend/webgl2.test.ts`, stage
+  2.3): `makeFakeGl(options)` is a local recording fake of the WebGL2 calls the backend makes,
+  returned by a fake canvas's `getContext`, so `createWebGL2Backend` runs in Node. It records each
+  call as a string, such as `deleteTexture:3` or `uniform1f:u_progress:0.5`, and options make a
+  call throw, a GL error or an incomplete framebuffer appear, a shader fail to compile or a program
+  to link, or a program declare given uniforms; the canvas's listeners let a test dispatch the
+  loss and restoration events. `OffscreenCanvas`, for the downscale's scratch canvas, is stubbed
+  with `vi.stubGlobal` and restored with `vi.unstubAllGlobals()` after each test. What the fake
+  cannot show, a real driver's compile and pixels, is the browser specs'. `startEngineWorker` with
+  a fake canvas whose `getContext` returns `null` still checks the context attributes and
+  `webgl2-unavailable`.
+- **Released presets are locked** (`presets/programs.test.ts`): a table maps each preset ID to
+  the SHA-256 (`crypto.subtle`, no `node:` import) of its program and framing, so changing or
+  removing a released preset fails. The fix for a failure is a new preset version, never an edit
+  of the table; a new preset adds its row once its look is approved.
+- **Data that must be plain is walked**: catalog entries and programs are checked value by value
+  (strings, finite numbers, booleans, plain objects and arrays only), deeply frozen, and equal
+  after `structuredClone` and a JSON round trip.
 - **The plan crosses a real channel**: the test that a plan arrives unchanged posts a plan from
   `createCompiler` through Node's global `MessageChannel`, with no `node:` import.
 - **Plain data is checked with `structuredClone`**: every worker message, and every host message
@@ -253,28 +270,50 @@ like every Vitest project; what needs a browser is the browser specs'.
 
 ## Browser checks
 
-Established by `apps/playground/tests/golden/sources.spec.ts` (Phase 2 stage 2.2, Q2.15). These
-are checks of rendered pixels against expected values the spec computes; reference images and the
-golden-frame tolerance are stage 2.5's.
+Established by `apps/playground/tests/golden/sources.spec.ts` (Phase 2 stage 2.2, Q2.15) and
+extended by `presets.spec.ts` (stage 2.3), which checks Pan & Zoom, the first clip's crossfade,
+unknown presets, and a context loss during a crossfade. These are checks of rendered pixels
+against expected values the specs compute; reference images and the golden-frame tolerance are
+stage 2.5's.
 
+- **Two shared helpers, no shared code under test.** `tests/golden/oracle.ts` restates the
+  fixtures and the rules as formulas (the fixture picture, rotation, fit and fill, bars, the time
+  mapping, Pan & Zoom's rectangles and progress, the crossfade's mix), with deliberate flaws a
+  self-test can switch on. `tests/golden/browser.ts` opens a fixture, captures a frame, and
+  compares it with the oracle's view (grid samples, edge probes, crossing probes, the tolerance
+  and minimum counts). A spec imports these two and `@playwright/test`, never playground or
+  engine code.
 - **Pixels come from the capture hook.** While the engine view is mounted, the playground exposes
   `globalThis.moviemakerPlayground.capture(t)`, which renders `t` through the worker's `capture`
   message and resolves to `{ width, height, pixels }`, RGBA with rows top to bottom, read from the
   final target before presenting. The spec calls it through `page.evaluate` and returns the bytes as
   base64. No screenshot, page layout, or compositing lies in between, so alpha is checked too.
-- **The oracle is the spec's own.** It restates the fixture picture and the rules (rotation, fit
-  and fill, bars, the time mapping of architecture §7) as formulas and imports no playground or
-  engine code, so it does not share a bug with the code it checks.
+- **The oracle is the specs' own.** It restates the fixture picture and the rules (rotation, fit
+  and fill, bars, the time mapping of architecture §7, Pan & Zoom, the crossfade) as formulas and
+  imports no playground or engine code, so it does not share a bug with the code it checks.
 - **Samples avoid edges; probes test them.** Grid samples count only where the formulas give one
   colour at the sample and at points a margin away on every side; the margin is at least
   `max(3, ceil(scale / 2) + 1)` output pixels, since linear magnification blends half a source
-  pixel each way. A frame must yield more than a minimum number of samples. Edges are then checked
-  by exact probes on the pixel either side of each expected edge.
+  pixel each way. A frame must yield more than a minimum number of samples. With `fit`, the
+  picture's edges are then checked by exact probes on the pixel either side, each on the line
+  nearest the middle where the picture is one colour for the margin beyond the edge (a zoomed
+  region's edge can cut through the picture, and the colour beyond it blends in); an edge with no
+  such line gets no probe, so the check also counts the edges it probed and the specs assert at
+  least `MIN_FIT_EDGES` (2) wherever a probeable edge must exist. With `fill`, each
+  colour boundary the crop leaves visible is checked by its **crossing**: the pure colours at the
+  margin on each side, and the first pixel nearer the far colour than the near one within one
+  pixel of the formula's boundary, with at least a minimum number of boundaries per frame. The
+  one-pixel allowance is the rule; a failure is reported, not widened.
 - **Tolerance 2 per channel, alpha 255.** Wider is not allowed to make a check pass; a source
   format that breaks it stops the work and is reported.
-- **The check proves it can fail.** One test runs the oracle on a real capture with deliberate
-  flaws (a turn the other way, a mirror, the other fit, the other bar colour, a one-pixel shift)
-  and expects each to be rejected.
+- **The check proves it can fail.** Each spec runs the oracle on a real capture with deliberate
+  flaws and expects each to be rejected: a turn the other way, a mirror, the other fit, the other
+  bar colour, and a one-pixel shift (`sources.spec.ts`); a `fill` crop moved by 2 pixels (both);
+  Pan & Zoom reversed, ignored, or eased, `fill` drawn with bars, and the crossfade reversed or
+  eased (`presets.spec.ts`).
+- **Compare whole frames when two routes must agree.** Where two fixtures must draw the same
+  thing, such as an unknown preset found by the compiler and by the engine, or a frame before and
+  after a context loss, the spec compares the captured bytes for equality.
 
 ## Test levels
 

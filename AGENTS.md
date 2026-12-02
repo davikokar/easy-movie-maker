@@ -22,13 +22,13 @@ Capacitor). It is a personal learning project that may become open source.
 ## Current phase
 
 **Phase 2 (engine) in progress since 2026-12-01; stages 2.1 and 2.2 complete (2026-12-01), stage
-2.3 in progress (its first sub-step committed; Phase 2 Q2.17 to Q2.19 answered on 2026-12-02, so
-the rest may proceed).
+2.3 complete (2026-12-02): the preset catalog, Pan & Zoom, and the first clip's crossfade are in
+`packages/engine`.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.3 and the remaining Phase 7
-items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.4 (its plan) and the
+remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -91,12 +91,18 @@ Phase 7, architecture §15).
   checks them in `tests/golden/sources.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
   `81f250e` and the Planner checked the exit criteria on disk. The user answered Q2.16 on
   2026-12-01 as recommended (G6 and G9 in stage 2.3, G7 and G12 in 2.5, G10 in Phase 6 stage 6.1
-  and Phase 9 stage 9.4, G8 and G11 known limits). Stage 2.3 (preset catalog and generic passes)
-  is in progress with its file-level plan; its first sub-step is committed (`e9b70f6`). The user
-  answered Q2.17 to Q2.19 on 2026-12-02 as recommended: the catalog entry point exports metadata,
-  `isKnownPreset`, and `resolvePanZoom`, with programs on the renderer side; the crossfade is a
-  linear sRGB mix and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn
-  in the fit step's one draw (architecture §4, §8.3, §8.4).
+  and Phase 9 stage 9.4, G8 and G11 known limits). The user answered Q2.17 to Q2.19 on
+  2026-12-02 as recommended: the catalog entry point exports metadata, `isKnownPreset`, and
+  `resolvePanZoom`, with programs on the renderer side; the crossfade is a linear sRGB mix and
+  Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's
+  one draw (architecture §4, §8.3, §8.4). Stage 2.3 (preset catalog and generic passes) is
+  Complete (2026-12-02): the catalog entry point `@moviemaker/engine/catalog`, the crossfade and
+  Zoom In — Center programs, the shader pass and program cache, Pan & Zoom in the fit draw, the
+  first clip's crossfade, and the `preset-unavailable` and `preset-program-failed` diagnostics
+  are in `packages/engine/src/` (`e9b70f6` to `53d6095`, review fixes `6c3ce69`), checked in
+  `tests/golden/presets.spec.ts`. The Reviewer re-ran the gate in a fresh clone of `53d6095` and
+  the Planner checked the exit criteria on disk. Known gaps G13 to G16 and Phase 2 Q2.20 (`core`
+  types through the catalog entry point, for `ui-kit`) and Q2.21 (the gaps) wait for the user.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -107,10 +113,13 @@ The architecture still describes the **intended** system. Only the workspace, th
 the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
 file functions, commands, history, and edit plan compiler (§5.1 to §5.3, the command and history
 bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler), and `engine`'s
-worker start-up, message protocol, frame source interface, render backend, target pool, and
-`renderFrame`, which so far draws one photo or video layer through the orientation and fit steps
-over the project background, the other pipeline steps passing it on unchanged (§8.1 to §8.3),
-exist as code. Do not read the rest
+worker start-up, message protocol, frame source interface, render backend with its fragment
+programs, target pool, program cache, preset catalog entry point (`@moviemaker/engine/catalog`,
+with the crossfade and Zoom In — Center and their renderer-side programs), and `renderFrame`,
+which so far draws one photo or video layer through the orientation, Pan & Zoom, and fit steps
+over the project background and crossfades the first clip in from the background, a transition
+between two clips still showing the incoming clip alone and the other pipeline steps passing the
+picture on unchanged (§8.1 to §8.4), exist as code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -249,10 +258,12 @@ Run each command from the repository root, after `pnpm install`.
 4. **When the renderer, a preset, the mixer, or export changed:** golden-frame, audio, and export
    smoke tests (architecture §14.2) pass. Golden frames run with `pnpm test:golden` (Playwright in
    `apps/playground`), which builds the playground, serves it with `vite preview` on
-   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. Neither
-   spec is a golden-frame comparison yet: `engine-worker.spec.ts` (Phase 2 stage 2.1) is a smoke
-   check of the engine worker, and `sources.spec.ts` (stage 2.2) checks rendered rotations, fits,
-   and bars against pixels its own formulas compute; stage 2.5 adds reference images and removes
+   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. None of
+   the three specs is a golden-frame comparison yet: `engine-worker.spec.ts` (Phase 2 stage 2.1)
+   is a smoke check of the engine worker, `sources.spec.ts` (stage 2.2) checks rendered rotations,
+   fits, and bars, and `presets.spec.ts` (stage 2.3) checks Pan & Zoom, the first clip's
+   crossfade, and unknown presets, each against pixels computed by the shared oracle
+   (`oracle.ts`, `browser.ts`); stage 2.5 adds reference images and removes
    `--pass-with-no-tests`. Audio
    tests are part of `pnpm test`. Export smoke tests have no command yet; the change that adds the
    first one records it here.
