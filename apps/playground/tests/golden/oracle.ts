@@ -204,10 +204,11 @@ export function transitionSides(
   return { from, to, amount };
 }
 
-// Section 7's mapping: `in + round((t - start) × speed)`, limited to `out - 1`; then the frame number.
+// Section 7's mapping: `in + round((t - start) × speed)`, limited to `[in, out - 1]`; then the frame number.
 function videoFrameAt(clip: ClipCase, t: number): number {
   const out = clip.sourceIn + clip.duration * clip.speed;
-  const sourceTime = Math.min(clip.sourceIn + Math.round((t - clip.start) * clip.speed), out - 1);
+  const mapped = clip.sourceIn + Math.round((t - clip.start) * clip.speed);
+  const sourceTime = Math.max(clip.sourceIn, Math.min(mapped, out - 1));
   return Math.floor(sourceTime / FRAME_US);
 }
 

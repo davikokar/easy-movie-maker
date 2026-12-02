@@ -1,4 +1,5 @@
 import { toSourceTime, validateProject } from '@moviemaker/core';
+import type { ClipLayer } from '@moviemaker/core';
 import { resolvePanZoom } from '@moviemaker/engine/catalog';
 import { describe, expect, it } from 'vitest';
 
@@ -426,6 +427,70 @@ describe('the playground fixtures (A5)', () => {
     expect(plan.visual[0]?.layer.kind === 'photo' && plan.visual[0].layer.panZoom?.presetId).toBe(
       'panzoom.zoom-in.nowhere@1',
     );
+  });
+
+  describe('engine-video-limits', () => {
+    const base = compileFixture('transition-video');
+    const plan = compileFixture('engine-video-limits');
+    const clipOf = (layer: ClipLayer | { kind: 'background' } | undefined, clipId: string) =>
+      layer !== undefined && layer.kind === 'video' && layer.clipId === clipId ? layer : undefined;
+
+    it('differs from transition-video only in clip 1’s source end and clip 2’s start', () => {
+      const edited = (layer: ClipLayer): ClipLayer => {
+        if (layer.kind !== 'video') return layer;
+        if (layer.clipId === 'clip-1') {
+          return { ...layer, mapping: { in: 20_000, out: 1_770_000, speed: 1 } };
+        }
+        return layer.clipId === 'clip-2' ? { ...layer, start: 1_750_000 } : layer;
+      };
+
+      expect(plan.diagnostics).toEqual([]);
+      expect(plan.visual).toHaveLength(base.visual.length);
+      expect(plan.visual).toStrictEqual(
+        base.visual.map((segment) => ({
+          ...segment,
+          layer: edited(segment.layer),
+          ...(segment.transition === undefined
+            ? {}
+            : {
+                transition: {
+                  ...segment.transition,
+                  outgoing:
+                    segment.transition.outgoing.kind === 'background'
+                      ? segment.transition.outgoing
+                      : edited(segment.transition.outgoing),
+                },
+              }),
+        })),
+      );
+      expect({ ...plan, visual: [] }).toStrictEqual({ ...base, visual: [] });
+    });
+
+    it('moves the two layers off the limits a compiled plan keeps to', () => {
+      const first = clipOf(plan.visual[0]?.layer, 'clip-1');
+      const second = clipOf(plan.visual[1]?.layer, 'clip-2');
+
+      expect(first?.mapping).toEqual({ in: 20_000, out: 1_770_000, speed: 1 });
+      expect(first !== undefined && toSourceTime(first.mapping, first.start, 1_749_999)).toBe(
+        1_769_999,
+      );
+      expect(second?.start).toBe(1_750_000);
+      expect(second?.mapping).toEqual({ in: 4_020_000, out: 6_020_000, speed: 1 });
+      expect(plan.visual[1]?.transition).toMatchObject({ start: 1_500_000, end: 2_000_000 });
+    });
+
+    it('keeps one object for each layer in every segment that holds it', () => {
+      const [first, incoming, body, third] = [0, 1, 2, 3].map((index) => plan.visual[index]);
+
+      expect(first?.layer).toBe(incoming?.transition?.outgoing);
+      expect(incoming?.layer).toBe(body?.layer);
+      expect(incoming?.layer).toBe(third?.transition?.outgoing);
+      expect(first?.layer).not.toBe(incoming?.layer);
+    });
+
+    it('survives structuredClone', () => {
+      expect(structuredClone(plan)).toStrictEqual(plan);
+    });
   });
 
   it.each([

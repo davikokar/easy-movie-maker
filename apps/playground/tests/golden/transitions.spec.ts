@@ -55,6 +55,22 @@ const transitionVideo: TransitionFixture = {
   ],
 };
 
+// `engine-video-limits` edits two layers of the compiled plan: clip 1's source ends at 1 770 000 (its layer
+// at 1 750 000) and clip 2's layer starts at 1 750 000, inside the transition.
+const videoLimits: TransitionFixture = {
+  name: 'engine-video-limits',
+  aspect: ASPECT_16X9,
+  background: BLACK,
+  transitions: [
+    {
+      start: 1_500_000,
+      end: 2_000_000,
+      outgoing: { ...video.first, duration: 1_750_000 },
+      incoming: { ...video.second, start: 1_750_000 },
+    },
+  ],
+};
+
 const transitionCrossfade: TransitionFixture = {
   name: 'transition-crossfade',
   aspect: ASPECT_16X9,
@@ -147,6 +163,41 @@ for (const fixture of [transitionPanZoom, transitionVideo, transitionCrossfade])
   });
 }
 
+test('a video layer before its start shows its first frame and after its end its last', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openFixture(page, videoLimits.name);
+  const [transition] = videoLimits.transitions;
+  if (transition === undefined) throw new Error('the fixture changed');
+  // The same transition with the source running on past the layer's end, or from before its start.
+  const outgoingRunsOn = { ...transition, outgoing: video.first };
+  const incomingStartsEarly = { ...transition, incoming: video.second };
+
+  for (const t of [1_600_000, 1_875_000, 1_999_999]) {
+    const frame = await capture(page, t);
+    const { samples, mismatches } = mixedCheck(frame, videoLimits, transition, t);
+    expect.soft(mismatches, `t ${t}`).toEqual([]);
+    expect.soft(samples, `t ${t}: samples compared`).toBeGreaterThan(MIN_SAMPLES);
+
+    if (t === 1_875_000) {
+      const unlimited = mixedCheck(frame, videoLimits, outgoingRunsOn, t).mismatches;
+      expect(
+        unlimited.length,
+        'the check must reject an outgoing layer past its end',
+      ).toBeGreaterThan(0);
+    }
+    if (t === 1_600_000) {
+      const unlimited = mixedCheck(frame, videoLimits, incomingStartsEarly, t).mismatches;
+      expect(
+        unlimited.length,
+        'the check must reject an incoming layer before its start',
+      ).toBeGreaterThan(0);
+    }
+  }
+  await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);
+});
+
 test('the same plan and time draw the same bytes twice, also after another time', async ({
   page,
 }) => {
@@ -187,10 +238,20 @@ const FLAWS: readonly {
   label: string;
   flaw: TransitionFlaw;
   at: 'quarter' | 'middle' | 'last';
-  needs?: 'outgoing zoom' | 'incoming zoom';
+  needs?: 'outgoing motion' | 'outgoing zoom' | 'incoming zoom';
 }[] = [
-  { label: 'the outgoing clip frozen at its start', flaw: 'outgoing-frozen', at: 'middle' },
-  { label: 'the outgoing clip jumped to its end', flaw: 'outgoing-jumped', at: 'middle' },
+  {
+    label: 'the outgoing clip frozen at its start',
+    flaw: 'outgoing-frozen',
+    at: 'middle',
+    needs: 'outgoing motion',
+  },
+  {
+    label: 'the outgoing clip jumped to its end',
+    flaw: 'outgoing-jumped',
+    at: 'middle',
+    needs: 'outgoing motion',
+  },
   {
     label: 'the outgoing Pan & Zoom over the transition',
     flaw: 'outgoing-zoom-over-transition',
@@ -213,7 +274,7 @@ test('the checks fail on an outgoing clip frozen or jumped, progress reversed, s
 }) => {
   test.setTimeout(120_000);
 
-  for (const fixture of [transitionPanZoom, transitionVideo]) {
+  for (const fixture of [transitionPanZoom, transitionVideo, transitionCrossfade]) {
     await openFixture(page, fixture.name);
     for (const transition of fixture.transitions) {
       const times = timesOf(transition);
@@ -231,7 +292,14 @@ test('the checks fail on an outgoing clip frozen or jumped, progress reversed, s
         ).toEqual([]);
       }
       for (const { label, flaw, at, needs } of FLAWS) {
-        if (needs === 'outgoing zoom' && transition.outgoing.panZoom === undefined) continue;
+        const { outgoing } = transition;
+        if (
+          needs === 'outgoing motion' &&
+          outgoing.panZoom === undefined &&
+          outgoing.source !== 'video'
+        )
+          continue;
+        if (needs === 'outgoing zoom' && outgoing.panZoom === undefined) continue;
         if (needs === 'incoming zoom' && transition.incoming.panZoom === undefined) continue;
         const { mismatches } = mixedCheck(frames[at], fixture, transition, times[at], flaw);
         expect(

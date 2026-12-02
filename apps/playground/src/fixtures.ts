@@ -1,6 +1,7 @@
 import { CURRENT_SCHEMA_VERSION, asAssetId, asClipId, createCompiler } from '@moviemaker/core';
 import type {
   Asset,
+  ClipLayer,
   EditPlan,
   MediaFit,
   PhotoAsset,
@@ -36,6 +37,7 @@ export const FIXTURE_NAMES = [
   'transition-video',
   'unknown-presets',
   'engine-unknown-presets',
+  'engine-video-limits',
 ] as const;
 export type FixtureName = (typeof FIXTURE_NAMES)[number];
 export const DEFAULT_FIXTURE: FixtureName = 'black-16x9';
@@ -349,7 +351,7 @@ const transitionPanZoom = (): Project => {
 };
 
 // One video asset at two source times, then a photo; 0.5 s transitions fit two-second video clips.
-const transitionVideo = (): Project => {
+const transitionVideo = (id: string): Project => {
   const assets = [fixtureVideo(1, 0), picturePhoto(2, 'landscape')];
   const transitionIn = { id: CROSSFADE, duration: 500_000 };
   const sequence = [
@@ -357,7 +359,7 @@ const transitionVideo = (): Project => {
     fixtureVideoClip('clip-2', 'asset-1', 0, 4_020_000, 1, transitionIn),
     photoClip('clip-3', 'asset-2', { duration: 2_000_000, transitionIn }),
   ];
-  return withClips(emptyProject('transition-video', ASPECT_16X9, 'black'), assets, sequence);
+  return withClips(emptyProject(id, ASPECT_16X9, 'black'), assets, sequence);
 };
 
 // IDs no catalog has, and a Pan & Zoom ID in the transition slot. Clip 1 is as short as its two transitions and
@@ -404,9 +406,11 @@ export const fixtures: Readonly<Record<FixtureName, Project>> = {
   'panzoom-fill-4x3': panZoomFixture('panzoom-fill-4x3', { w: 4, h: 3 }, 'fill'),
   'transition-crossfade': transitionCrossfade(),
   'transition-panzoom': transitionPanZoom(),
-  'transition-video': transitionVideo(),
+  'transition-video': transitionVideo('transition-video'),
   'unknown-presets': unknownPresets('unknown-presets'),
   'engine-unknown-presets': unknownPresets('engine-unknown-presets'),
+  // Compiled as `transition-video`; `compileFixture` then edits two of its layers.
+  'engine-video-limits': transitionVideo('engine-video-limits'),
 };
 
 // The fixture source serves the named fixtures.
@@ -420,8 +424,55 @@ const compile = createCompiler({ resolveAsset, isKnownPreset });
 // Stands in for a plan from another catalog: the compiler keeps every preset and the engine decides.
 const compileForeign = createCompiler({ resolveAsset, isKnownPreset: () => true });
 
-export const compileFixture = (name: FixtureName): EditPlan =>
-  (name === 'engine-unknown-presets' ? compileForeign : compile)(fixtures[name], 'preview');
+// Clip 1's source runs out at 1 750 000 µs of its layer, 250 000 µs before its transition ends; clip 2's
+// layer starts 250 000 µs after its transition does. A compiled plan has neither.
+const VIDEO_LIMITS_CLIP_1_OUT = 1_770_000;
+const VIDEO_LIMITS_CLIP_2_START = 1_750_000;
+
+const editedLayer = (layer: ClipLayer): ClipLayer => {
+  if (layer.kind !== 'video') return layer;
+  if (layer.clipId === 'clip-1') {
+    return { ...layer, mapping: { ...layer.mapping, out: VIDEO_LIMITS_CLIP_1_OUT } };
+  }
+  if (layer.clipId === 'clip-2') return { ...layer, start: VIDEO_LIMITS_CLIP_2_START };
+  return layer;
+};
+
+// A layer is edited once, so it stays one object wherever the plan holds it.
+const withVideoLimits = (plan: EditPlan): EditPlan => {
+  const edited = new Map<string, ClipLayer>();
+  const edit = (layer: ClipLayer): ClipLayer => {
+    const known = edited.get(layer.clipId);
+    if (known !== undefined) return known;
+    const result = editedLayer(layer);
+    edited.set(layer.clipId, result);
+    return result;
+  };
+  return {
+    ...plan,
+    visual: plan.visual.map((segment) => ({
+      ...segment,
+      layer: edit(segment.layer),
+      ...(segment.transition === undefined
+        ? {}
+        : {
+            transition: {
+              ...segment.transition,
+              outgoing:
+                segment.transition.outgoing.kind === 'background'
+                  ? segment.transition.outgoing
+                  : edit(segment.transition.outgoing),
+            },
+          }),
+    })),
+  };
+};
+
+export const compileFixture = (name: FixtureName): EditPlan => {
+  if (name === 'engine-unknown-presets') return compileForeign(fixtures[name], 'preview');
+  const plan = compile(fixtures[name], 'preview');
+  return name === 'engine-video-limits' ? withVideoLimits(plan) : plan;
+};
 
 /** The fixture named by `?fixture=<name>`, else the default. */
 export function fixtureFromSearch(search: string): FixtureName {
