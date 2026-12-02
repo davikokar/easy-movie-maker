@@ -1,43 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// An independent oracle: this spec restates the picture and the pipeline's rules and imports no
-// playground or engine code. Pixels are read exactly through the worker's capture message (Q2.15).
-type Rgb = readonly [number, number, number];
-type Fit = 'fit' | 'fill';
+import { BLACK, MAGENTA, WHITE, colorAwayFromEdges, expectation, ringColor, same } from './oracle';
+import type { ClipCase, Fit, Flaw, Rgb } from './oracle';
 
-const RED: Rgb = [255, 0, 0];
-const GREEN: Rgb = [0, 255, 0];
-const BLUE: Rgb = [0, 0, 255];
-const YELLOW: Rgb = [255, 255, 0];
-const CYAN: Rgb = [0, 255, 255];
-const MAGENTA: Rgb = [255, 0, 255];
-const BLACK: Rgb = [0, 0, 0];
-const WHITE: Rgb = [255, 255, 255];
-
+// Pixels are read exactly through the worker's capture message; the oracle is in `oracle.ts`.
 const TOLERANCE = 2;
 const CANVAS_WIDTH = 640;
-const FRAME_US = 40_000;
 const SAMPLE_STEP = 3;
 const MIN_SAMPLES = 1000;
-
-const SIZES = {
-  landscape: { width: 120, height: 80 },
-  portrait: { width: 81, height: 121 },
-  video: { width: 120, height: 80 },
-} as const;
-type Source = keyof typeof SIZES;
-
-interface ClipCase {
-  source: Source;
-  sourceRotation: number;
-  rotation: number;
-  fit: Fit;
-  duration: number;
-  speed: number;
-  sourceIn: number;
-  start: number;
-}
+const MIN_FILL_EDGES = 4;
 
 interface FixtureCase {
   name: string;
@@ -115,103 +87,6 @@ const FIXTURES: FixtureCase[] = [
   },
 ];
 
-// Section 7's mapping: `in + round((t - start) × speed)`, limited to `out - 1`; then the frame number.
-function videoFrameAt(clip: ClipCase, t: number): number {
-  const out = clip.sourceIn + clip.duration * clip.speed;
-  const sourceTime = Math.min(clip.sourceIn + Math.round((t - clip.start) * clip.speed), out - 1);
-  return Math.floor(sourceTime / FRAME_US);
-}
-
-function ringColor(clip: ClipCase, t: number): Rgb {
-  if (clip.source !== 'video') return CYAN;
-  const step = videoFrameAt(clip, t) % 32;
-  return [8 * step + 4, 251 - 8 * step, 128];
-}
-
-// The picture at a point of a `width × height` source: a ring around four quadrants.
-function pictureColor(width: number, height: number, x: number, y: number, ring: Rgb): Rgb {
-  const edge = Math.round(0.1 * Math.min(width, height));
-  if (x < edge || y < edge || x >= width - edge || y >= height - edge) return ring;
-  if (y < Math.floor(height / 2)) return x < Math.floor(width / 2) ? RED : GREEN;
-  return x < Math.floor(width / 2) ? BLUE : YELLOW;
-}
-
-interface Flaw {
-  mirror?: boolean;
-  shiftX?: number;
-}
-
-// What the output should show at pixel (X, Y), from the rules alone.
-function expectation(
-  canvas: { width: number; height: number },
-  background: Rgb,
-  clip: ClipCase,
-  ring: Rgb,
-  flaw: Flaw = {},
-) {
-  const turns = (clip.rotation + clip.sourceRotation) % 360;
-  const { width: w, height: h } = SIZES[clip.source];
-  const swapped = turns === 90 || turns === 270;
-  const orientedWidth = swapped ? h : w;
-  const orientedHeight = swapped ? w : h;
-  const scaleX = canvas.width / orientedWidth;
-  const scaleY = canvas.height / orientedHeight;
-  const scale = clip.fit === 'fit' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
-  const rect = {
-    width: Math.min(canvas.width, Math.round(orientedWidth * scale)),
-    height: Math.min(canvas.height, Math.round(orientedHeight * scale)),
-    left: 0,
-    top: 0,
-  };
-  rect.left = Math.floor((canvas.width - rect.width) / 2);
-  rect.top = Math.floor((canvas.height - rect.height) / 2);
-
-  const at = (rawX: number, y: number): Rgb => {
-    const x = rawX - (flaw.shiftX ?? 0);
-    let u: number;
-    let v: number;
-    if (clip.fit === 'fit') {
-      const outside =
-        x < rect.left || x >= rect.left + rect.width || y < rect.top || y >= rect.top + rect.height;
-      if (outside) return background;
-      u = ((x + 0.5 - rect.left) / rect.width) * orientedWidth;
-      v = ((y + 0.5 - rect.top) / rect.height) * orientedHeight;
-    } else {
-      u = orientedWidth / 2 + (x + 0.5 - canvas.width / 2) / scale;
-      v = orientedHeight / 2 + (y + 0.5 - canvas.height / 2) / scale;
-    }
-    // A rotation turns clockwise; this undoes it to find the point of the upright source.
-    const [sx, sy] =
-      turns === 0
-        ? [u, v]
-        : turns === 90
-          ? [v, h - u]
-          : turns === 180
-            ? [w - u, h - v]
-            : [w - v, u];
-    return pictureColor(w, h, flaw.mirror ? w - sx : sx, sy, ring);
-  };
-  return { at, rect, scale };
-}
-
-const same = (a: Rgb, b: Rgb): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-
-// A sample counts only where the rules give one colour all round it, so a blend at an edge never decides.
-function colorAwayFromEdges(
-  at: (x: number, y: number) => Rgb,
-  x: number,
-  y: number,
-  margin: number,
-): Rgb | undefined {
-  const centre = at(x, y);
-  for (const dx of [-margin, 0, margin]) {
-    for (const dy of [-margin, 0, margin]) {
-      if (!same(at(x + dx, y + dy), centre)) return undefined;
-    }
-  }
-  return centre;
-}
-
 interface Captured {
   width: number;
   height: number;
@@ -226,6 +101,90 @@ function pixelMismatch(frame: Captured, x: number, y: number, expected: Rgb): st
   return off ? `(${x}, ${y}) is [${got.join(', ')}], expected [${wanted.join(', ')}]` : undefined;
 }
 
+const colorAt = (frame: Captured, x: number, y: number): Rgb => {
+  const index = (y * frame.width + x) * 4;
+  return [frame.pixels[index] ?? -1, frame.pixels[index + 1] ?? -1, frame.pixels[index + 2] ?? -1];
+};
+const colorGap = (a: Rgb, b: Rgb): number =>
+  Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+
+// A linear blend spans one source pixel, so a sample this far from an edge is pure.
+const marginFor = (scale: number): number => Math.max(3, Math.ceil(scale / 2) + 1);
+
+interface FillEdge {
+  axis: 'x' | 'y';
+  line: number;
+  edge: number;
+  near: Rgb;
+  far: Rgb;
+}
+
+// Each colour boundary the crop leaves visible, once, along a row or column that is pure on both sides.
+function fillEdges(
+  at: (x: number, y: number) => Rgb,
+  size: { width: number; height: number },
+  margin: number,
+): FillEdge[] {
+  const found = new Map<string, FillEdge>();
+  for (const axis of ['x', 'y'] as const) {
+    const length = axis === 'x' ? size.width : size.height;
+    const lines = axis === 'x' ? size.height : size.width;
+    const along = (line: number, position: number) =>
+      axis === 'x' ? at(position, line) : at(line, position);
+    for (let line = margin; line < lines - margin; line += SAMPLE_STEP) {
+      for (let edge = margin + 1; edge + margin < length; edge += 1) {
+        const near = along(line, edge - 1);
+        const far = along(line, edge);
+        if (same(near, far)) continue;
+        const pure = [-margin, 0, margin].every((offset) => {
+          for (let position = edge - 1 - margin; position <= edge + margin; position += 1) {
+            const wanted = position < edge ? near : far;
+            if (!same(along(line + offset, position), wanted)) return false;
+          }
+          return true;
+        });
+        const key = `${axis} ${edge} ${near.join()} ${far.join()}`;
+        if (pure && !found.has(key)) found.set(key, { axis, line, edge, near, far });
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+// At the margin on each side the pure colours; between them the crossing, the first pixel nearer the
+// far colour than the near one, within one pixel of where the formula puts the boundary.
+function fillEdgeCheck(
+  frame: Captured,
+  at: (x: number, y: number) => Rgb,
+  margin: number,
+): { edges: number; mismatches: string[] } {
+  const mismatches: string[] = [];
+  const edges = fillEdges(at, frame, margin);
+  for (const { axis, line, edge, near, far } of edges) {
+    const point = (position: number): [number, number] =>
+      axis === 'x' ? [position, line] : [line, position];
+    const first = edge - 1 - margin;
+    const last = edge + margin;
+    const label = `${axis} edge ${edge} along ${line}`;
+    for (const [position, color] of [
+      [first, near],
+      [last, far],
+    ] as const) {
+      const text = pixelMismatch(frame, ...point(position), color);
+      if (text !== undefined) mismatches.push(`${label}: ${text}`);
+    }
+    let crossing: number | undefined;
+    for (let position = first; position <= last && crossing === undefined; position += 1) {
+      const pixel = colorAt(frame, ...point(position));
+      if (colorGap(pixel, far) < colorGap(pixel, near)) crossing = position;
+    }
+    if (crossing === undefined || Math.abs(crossing - edge) > 1) {
+      mismatches.push(`${label}: crossing at ${crossing ?? 'none'}, expected ${edge} ± 1`);
+    }
+  }
+  return { edges: edges.length, mismatches };
+}
+
 // Samples on a grid away from every expected edge, then the picture's edge pixels exactly (F2).
 function checkFrame(
   frame: Captured,
@@ -233,7 +192,7 @@ function checkFrame(
   clip: ClipCase,
   t: number,
   flaw: Flaw = {},
-): { samples: number; mismatches: string[] } {
+): { samples: number; edges: number; mismatches: string[] } {
   const { width, height } = frame;
   const { at, rect, scale } = expectation(
     frame,
@@ -242,7 +201,7 @@ function checkFrame(
     ringColor(clip, t),
     flaw,
   );
-  const margin = Math.max(3, Math.ceil(scale / 2) + 1); // a linear blend spans one source pixel
+  const margin = marginFor(scale);
   const mismatches: string[] = [];
   const report = (text: string | undefined) => {
     if (text !== undefined && mismatches.length < 5) mismatches.push(text);
@@ -270,7 +229,14 @@ function checkFrame(
     if (bottom < height) probes.push([midX, bottom - 1], [midX, bottom]);
     for (const [x, y] of probes) report(pixelMismatch(frame, x, y, at(x, y)));
   }
-  return { samples, mismatches };
+
+  let edges = 0;
+  if (clip.fit === 'fill') {
+    const result = fillEdgeCheck(frame, at, margin);
+    edges = result.edges;
+    result.mismatches.forEach(report);
+  }
+  return { samples, edges, mismatches };
 }
 
 const canvasSizeOf = (aspect: { w: number; h: number }) => ({
@@ -339,15 +305,20 @@ for (const fixture of FIXTURES) {
       expect(frame, 'the captured size').toMatchObject(canvas);
       expect(frame.pixels.length).toBe(canvas.width * canvas.height * 4);
 
-      const { samples, mismatches } = checkFrame(frame, fixture, clip, t);
+      const { samples, edges, mismatches } = checkFrame(frame, fixture, clip, t);
       expect.soft(mismatches, `${describeClip(clip)} at t ${t}`).toEqual([]);
       expect.soft(samples, `${describeClip(clip)}: samples compared`).toBeGreaterThan(MIN_SAMPLES);
+      if (clip.fit === 'fill') {
+        expect
+          .soft(edges, `${describeClip(clip)}: edges probed`)
+          .toBeGreaterThanOrEqual(MIN_FILL_EDGES);
+      }
     }
     await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);
   });
 }
 
-test('the check fails on a wrong turn, mirror, fit, bar colour, or one pixel of centring', async ({
+test('the check fails on a wrong turn, mirror, fit, bar colour, or a picture moved by pixels', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -370,6 +341,23 @@ test('the check fails on a wrong turn, mirror, fit, bar colour, or one pixel of 
     expect(
       checkFrame(frame, wrongFixture, wrongClip, t, flaw).mismatches.length,
       `the check must reject ${label}`,
+    ).toBeGreaterThan(0);
+  }
+
+  const fillClip = fixture.clips.find((candidate) => candidate.fit === 'fill');
+  if (fillClip === undefined) throw new Error('the fit-16x9 fixture has no fill clip');
+  const fillTime = middleOf(fillClip);
+  const fillFrame = await capture(page, fillTime);
+  const fillView = (flaw: Flaw) =>
+    expectation(fillFrame, fixture.background, fillClip, ringColor(fillClip, fillTime), flaw);
+  const unflawed = fillView({});
+  const fillMargin = marginFor(unflawed.scale);
+
+  expect(fillEdgeCheck(fillFrame, unflawed.at, fillMargin).mismatches).toEqual([]);
+  for (const flaw of [{ shiftX: 2 }, { shiftY: 2 }]) {
+    expect(
+      fillEdgeCheck(fillFrame, fillView(flaw).at, fillMargin).mismatches.length,
+      `the fill edge probes must reject a crop moved by ${JSON.stringify(flaw)}`,
     ).toBeGreaterThan(0);
   }
 });

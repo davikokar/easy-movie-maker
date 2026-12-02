@@ -107,14 +107,24 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
   canvas.addEventListener('webglcontextlost', forgetProgram);
   canvas.addEventListener('webglcontextrestored', forgetProgram);
 
+  // A canvas's memory is freed by shrinking it, since nothing else lets go of it early.
+  const release = (scratch: OffscreenCanvas): void => {
+    scratch.width = 0;
+    scratch.height = 0;
+  };
   // B7: a synchronous downscale, so the frame is uploaded and closed with no await between.
   const downscaled = (frame: SourceFrame, width: number, height: number): OffscreenCanvas => {
     const scratch = new OffscreenCanvas(width, height);
-    const context = scratch.getContext('2d');
-    if (context === null) throw new Error('no 2d context to downscale a frame');
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(frame, 0, 0, width, height);
-    return scratch;
+    try {
+      const context = scratch.getContext('2d');
+      if (context === null) throw new Error('no 2d context to downscale a frame');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(frame, 0, 0, width, height);
+      return scratch;
+    } catch (cause) {
+      release(scratch);
+      throw cause;
+    }
   };
 
   const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
@@ -134,20 +144,34 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
     createTarget(width: number, height: number): BackendTarget {
       const texture = gl.createTexture();
       const framebuffer = gl.createFramebuffer();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA8,
+          width,
+          height,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          null,
+        );
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+          throw new Error(`incomplete framebuffer (status 0x${status.toString(16)})`);
+        }
+      } catch (cause) {
         gl.deleteFramebuffer(framebuffer);
         gl.deleteTexture(texture);
-        throw new Error(`incomplete framebuffer (status 0x${status.toString(16)})`);
+        throw cause;
       }
       const target: BackendTarget = { width, height };
       objects.set(target, { texture, framebuffer });
@@ -172,25 +196,27 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
     createTexture(frame: SourceFrame, width: number, height: number): BackendTexture {
       const size = frameSize(frame);
       const needsDownscale = size.width !== width || size.height !== height;
-      const source = needsDownscale ? downscaled(frame, width, height) : frame;
+      const scratch = needsDownscale ? downscaled(frame, width, height) : undefined;
       const texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      if (needsDownscale) {
-        (source as OffscreenCanvas).width = 0;
-        (source as OffscreenCanvas).height = 0;
-      }
-      const error = gl.getError();
-      if (error !== gl.NO_ERROR) {
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, scratch ?? frame);
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR) {
+          throw new Error(`texture upload failed (error 0x${error.toString(16)})`);
+        }
+      } catch (cause) {
         gl.deleteTexture(texture);
-        throw new Error(`texture upload failed (error 0x${error.toString(16)})`);
+        throw cause;
+      } finally {
+        if (scratch !== undefined) release(scratch);
       }
       const handle: BackendTexture = { width, height };
       textures.set(handle, texture);
