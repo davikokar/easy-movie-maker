@@ -3,9 +3,11 @@ import type { ClipLayer, EditPlan, MediaFit, Rotation } from '@moviemaker/core';
 import { describe, expect, it } from 'vitest';
 
 import type {
+  BackendProgram,
   BackendTarget,
   BackendTexture,
   ImageDraw,
+  ProgramRun,
   RenderBackend,
   Rgba,
 } from '../backend/index';
@@ -19,6 +21,9 @@ type Call =
   | { call: 'delete'; target: BackendTarget }
   | { call: 'clear'; target: BackendTarget; color: Rgba }
   | { call: 'draw'; target: BackendTarget; draw: ImageDraw }
+  | { call: 'create-program'; program: BackendProgram; fragment: string }
+  | { call: 'delete-program'; program: BackendProgram }
+  | { call: 'run-program'; target: BackendTarget; run: ProgramRun }
   | { call: 'present'; target: BackendTarget }
   | { call: 'read'; target: BackendTarget }
   | { call: 'canvas-size'; width: number; height: number }
@@ -50,6 +55,7 @@ const makeRig = (options: RigOptions = {}) => {
   const calls: Call[] = [];
   const reports: [string, UnavailableReason][] = [];
   let created = 0;
+  let programs = 0;
   const limit = options.limit ?? 4096;
   const backend: RenderBackend = {
     limits: { maxTextureSize: limit, maxViewportWidth: limit, maxViewportHeight: limit },
@@ -77,6 +83,13 @@ const makeRig = (options: RigOptions = {}) => {
       if (options.failOn === 'draw') throw new Error('draw failed');
       calls.push({ call: 'draw', target, draw });
     },
+    createProgram(fragment) {
+      const program = { id: ++programs };
+      calls.push({ call: 'create-program', program, fragment });
+      return program;
+    },
+    deleteProgram: (program) => void calls.push({ call: 'delete-program', program }),
+    runProgram: (target, run) => void calls.push({ call: 'run-program', target, run }),
     readPixels(target) {
       calls.push({ call: 'read', target });
       return new Uint8Array([target.width, target.height]);

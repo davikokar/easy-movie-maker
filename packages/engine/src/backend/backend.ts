@@ -44,6 +44,39 @@ export interface ImageDraw {
   readonly blend: boolean;
 }
 
+/** A compiled and linked fragment program; the backend knows what is behind the handle. */
+export interface BackendProgram {
+  readonly id: number;
+}
+
+/** One image a program samples, bound to the sampler `uniform` of its shader. */
+export interface ProgramInput {
+  readonly uniform: string;
+  readonly image: BackendTarget | BackendTexture;
+  readonly filter: 'nearest' | 'linear';
+}
+
+/** B11: one program run over `destination`; `inputs` take texture units 0, 1, … in this order. */
+export interface ProgramRun {
+  readonly program: BackendProgram;
+  readonly destination: TargetRect;
+  readonly inputs: readonly ProgramInput[];
+  readonly uniforms: Readonly<Record<string, number | readonly [number, number]>>;
+}
+
+/** B13: a shader that did not compile or a program that did not link, with the driver's info log. */
+export class ProgramError extends Error {
+  readonly stage: 'compile' | 'link';
+  readonly log: string;
+
+  constructor(stage: 'compile' | 'link', log: string) {
+    super(`program ${stage} failed: ${log}`);
+    this.name = 'ProgramError';
+    this.stage = stage;
+    this.log = log;
+  }
+}
+
 export interface BackendLimits {
   readonly maxTextureSize: number;
   readonly maxViewportWidth: number;
@@ -73,6 +106,12 @@ export interface RenderBackend {
   createTexture(frame: SourceFrame, width: number, height: number): BackendTexture;
   deleteTexture(texture: BackendTexture): void;
   draw(target: BackendTarget, draw: ImageDraw): void;
+  /** B11: `fragment` is a whole GLSL ES 3.00 shader reading `v_uv`; throws `ProgramError`. */
+  createProgram(fragment: string): BackendProgram;
+  /** B15: throws for a handle the backend no longer knows, such as one from before a context loss. */
+  deleteProgram(program: BackendProgram): void;
+  /** B14, B16: throws before any GL call for a feedback input, more than 8 inputs, or an unknown handle. */
+  runProgram(target: BackendTarget, run: ProgramRun): void;
   /** B10: RGBA bytes of a target, rows top to bottom. */
   readPixels(target: BackendTarget): Uint8Array;
   /** Copies a target of the canvas size to the canvas. */

@@ -29,7 +29,7 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
   const lossEvents: { prevented: number; preventDefault(): void }[] = [];
   const lostListeners: ((event: ContextLossEvent) => void)[] = [];
   const restoredListeners: (() => void)[] = [];
-  const state = { lost: false, glCallsWhileLost: 0, failNextClear: false, created: 0 };
+  const state = { lost: false, glCallsWhileLost: 0, failNextClear: false, created: 0, programs: 0 };
 
   const gl = (entry: string) => {
     if (state.lost) state.glCallsWhileLost++;
@@ -67,6 +67,12 @@ const makeFakeGpu = (options: FakeOptions = {}) => {
       return { width, height };
     },
     deleteTexture: () => gl('delete-texture'),
+    createProgram() {
+      gl('create-program');
+      return { id: ++state.programs };
+    },
+    deleteProgram: () => gl('delete-program'),
+    runProgram: () => gl('run-program'),
     draw: (_target, draw) =>
       void gl(`draw:${draw.image.width}x${draw.image.height}:${draw.filter}`),
     readPixels(target) {
