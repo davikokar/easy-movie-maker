@@ -81,7 +81,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Owner:** Coder; verification phase owns the device gate.
 - **Depends on:** 9.3, 9.4.
 - **Exit criteria:** A/V sync within the criterion confirmed in prototype 7.5 on every matrix device;
-  every result names the device run that produced it.
+  every result names the device run that produced it. *(Added 2026-12-02, Phase 2 Q2.21, its gap
+  G16:)* if Phase 2 stage 2.5's second GPU was not the Phase 7 phone, the playground's
+  `presets.spec.ts` and `transitions.spec.ts` run on the phone's WebView and the result is
+  recorded with its renderer string.
 
 ## 4. Decisions already taken
 
@@ -102,6 +105,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 |---|---|
 | 2026-11-24 | Document created. |
 | 2026-12-01 | Stage 9.4 gains an exit criterion from Phase 2 Q2.16 (G10): the app's engine worker leaves out the playground's development switches. |
+| 2026-12-02 | Stage 9.5 gains an exit criterion from Phase 2 Q2.21 (G16): the preset and transition browser specs run on the phone if Phase 2 stage 2.5's second GPU was not the phone. |
 
 ## 7. Handoff
 

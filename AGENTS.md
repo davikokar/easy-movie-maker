@@ -27,8 +27,8 @@ Capacitor). It is a personal learning project that may become open source.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.4 (its plan) and the
-remaining Phase 7 items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.4 (In progress since
+2026-12-02, its plan ready for the Coder) and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -101,8 +101,10 @@ Phase 7, architecture §15).
   first clip's crossfade, and the `preset-unavailable` and `preset-program-failed` diagnostics
   are in `packages/engine/src/` (`e9b70f6` to `53d6095`, review fixes `6c3ce69`), checked in
   `tests/golden/presets.spec.ts`. The Reviewer re-ran the gate in a fresh clone of `53d6095` and
-  the Planner checked the exit criteria on disk. Known gaps G13 to G16 and Phase 2 Q2.20 (`core`
-  types through the catalog entry point, for `ui-kit`) and Q2.21 (the gaps) wait for the user.
+  the Planner checked the exit criteria on disk. On 2026-12-02 the user answered Q2.20 (the catalog
+  entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types) and Q2.21 (G13
+  and G14 in stage 2.4, G15 a known limit, G16 in stage 2.5) as recommended. Stage 2.4
+  (transition compositing) is In progress, its plan ready for the Coder.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

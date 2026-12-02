@@ -69,7 +69,7 @@ flowchart LR
 |---|---|---|---|
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
-| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.3 Complete) | Walking skeleton |
+| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.3 Complete, 2.4 In progress) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
@@ -185,6 +185,7 @@ blocking open question.
 | 2026-12-01 | Phase 2 Q2.16 answered by the user as recommended: stage 2.2's gaps G6 and G9 are fixed in stage 2.3, G7 and G12 are stage 2.5 exit criteria, G10 is an exit criterion of Phase 6 stage 6.1 and Phase 9 stage 9.4, G8 and G11 are known limits. **Phase 2 stage 2.3 (preset catalog and generic passes) In progress** with a file-level plan in seven Coder sessions; its first two may start, the rest wait for Phase 2 Q2.17 (the catalog's public shape), Q2.18 (the look of the crossfade and of Zoom In — Center), and Q2.19 (Pan & Zoom drawn in the fit step's one draw). No milestone reached. |
 | 2026-12-02 | Phase 2 stage 2.3's first sub-step committed (`e9b70f6`). Phase 2 Q2.17 to Q2.19 answered by the user as recommended: the catalog entry point exports metadata, `isKnownPreset`, and `resolvePanZoom`, with programs on the renderer side keyed by the same IDs; the crossfade is a linear mix of sRGB values and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's one draw. Architecture §4, §8.3, and §8.4 updated; ADR-0007 holds. The rest of stage 2.3 is unblocked. No milestone reached. |
 | 2026-12-02 | **Phase 2 stage 2.3 Complete:** the preset catalog (`@moviemaker/engine/catalog`) with the crossfade and Zoom In — Center, program support in the backend, the shader pass and program cache, Pan & Zoom in the fit step's draw, the first clip's crossfade from the project background, and the preset diagnostics are in `packages/engine/src/` (`e9b70f6` to `53d6095`); `pnpm test:golden` now runs 19 browser specs, `presets.spec.ts` among them. The Reviewer's gate in a fresh clone of `53d6095` passed, and every exit criterion was checked on disk. One standards violation (plan tags in new comments) is fixed in `6c3ce69`, with the review's two test fixes. Known gaps G13 to G16 recorded; Phase 2 Q2.20 (`core` types through the catalog entry point, for `ui-kit`) and Q2.21 (the gaps) opened for the user. Architecture §8.1 to §8.4, the glossary (*Diagnostic*), the test instructions, and AGENTS.md updated. Phase 2 stays In progress; stage 2.4 next. No milestone reached. |
+| 2026-12-02 | Phase 2 Q2.20 and Q2.21 answered by the user as recommended: the catalog entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types; stage 2.3's gaps G13 and G14 go into stage 2.4, G15 is a known limit until Phase 8 stage 8.6, and G16 is covered by stage 2.5's second-GPU run (Phase 9 stage 9.5 for the phone). **Phase 2 stage 2.4 (transition compositing) In progress** with a file-level plan in six Coder sessions; no open question. |
 
 ## 9. Handoff
 
@@ -192,8 +193,8 @@ blocking open question.
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived;
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
 - **Do next:** Phase 2 (engine): stages 2.1 and 2.2 are Complete (2026-12-01) and stage 2.3
-  (preset catalog and generic passes) Complete (2026-12-02), all committed; the Planner plans
-  stage 2.4 (transition compositing), with the user's answers to Phase 2 Q2.20 and Q2.21 pending;
+  (preset catalog and generic passes) Complete (2026-12-02), all committed; stage 2.4 (transition
+  compositing) is In progress, its plan ready for the Coder (Phase 2 Q2.20 and Q2.21 answered);
   stage 2.5 needs the second-GPU run of Q2.11 (Phase 2 handoff).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:

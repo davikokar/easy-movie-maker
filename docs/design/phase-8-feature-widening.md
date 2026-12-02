@@ -77,7 +77,10 @@ fade presets.
 
 Specification §5.2. Every Pan & Zoom preset, including Automatic, resolved into stored rectangles
 when applied.
-**Exit:** the same project renders the same framing on every run and device.
+**Exit:** the same project renders the same framing on every run and device. *(Added 2026-12-02,
+Phase 2 Q2.21, its gap G15:)* the first Pan & Zoom preset whose framing is not centred gets a
+`fill` golden frame, so `resolvePanZoom`'s `fill` base frame is checked in pixels, not only by its
+unit test.
 
 ### 8.7 Text and captions
 
@@ -169,6 +172,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | 2026-11-24 | Document created. |
 | 2026-11-27 | Phase 1 Q1.1 accepted: schema version 1 holds the full model (§4). |
 | 2026-11-27 | Phase 1 Q1.7 accepted and recorded in ADR-0010: what a schema change means for older apps noted in §4. |
+| 2026-12-02 | Stage 8.6 gains an exit criterion from Phase 2 Q2.21 (G15): a `fill` golden frame for the first Pan & Zoom preset whose framing is not centred. |
 
 ## 7. Handoff
 
