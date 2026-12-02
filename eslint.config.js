@@ -71,7 +71,7 @@ const apps = {
   playground: {
     source: ['react', 'react-dom/client'],
     unitTest: ['vitest'],
-    golden: ['@playwright/test'],
+    golden: ['@playwright/test', 'node:fs', 'node:path', 'node:zlib'],
     configs: { 'vite.config': ['vite'], 'playwright.config': ['@playwright/test'] },
   },
 };

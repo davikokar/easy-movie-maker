@@ -1598,3 +1598,80 @@ describe('Phase 2 stage 2.1 L4 (Q2.10): the @jsxImportSource pragma is rejected 
     await expectAccepted({ name: _kind, file, code: `${comment}\nexport const y = 1;\n` });
   });
 });
+
+describe('Phase 2 stage 2.5 (Q2.25): only the playground golden group imports node:fs, node:path, and node:zlib', () => {
+  const allowedNode = ['node:fs', 'node:path', 'node:zlib'];
+  const forms = (specifier: string) => [
+    ['static import', `import x from '${specifier}'; export { x };`],
+    ['side-effect import', `import '${specifier}';`],
+    ['import type', `import type { X } from '${specifier}'; export type Y = X;`],
+    ['dynamic import()', `export const load = () => import('${specifier}');`],
+    ['require()', `const x = require('${specifier}'); export { x };`],
+  ];
+  const goldenFiles = [
+    'apps/playground/tests/golden/x.ts',
+    'apps/playground/tests/golden/x.spec.ts',
+    'apps/playground/tests/golden/nested/x.ts',
+  ];
+  const accepted = allowedNode.flatMap((specifier) =>
+    goldenFiles.flatMap((file) =>
+      forms(specifier).map(([form, code]): Case => ({
+        name: `${file}: ${form} of '${specifier}'`,
+        file,
+        code: code!,
+      })),
+    ),
+  );
+
+  const refusedInGolden = [
+    'node:child_process',
+    'child_process',
+    'node:fs/promises',
+    'node:crypto',
+    'node:os',
+    'node:http',
+    'node:net',
+    'node:vm',
+    'node:worker_threads',
+    'fs',
+    'path',
+    'zlib',
+    'fs/promises',
+    'node:Fs',
+    'node:PATH',
+    'node:zlib/',
+    'node:fs.js',
+    'node',
+  ].flatMap((specifier) =>
+    goldenFiles.flatMap((file) =>
+      forms(specifier).map(([form, code]): Case => ({
+        name: `${file}: ${form} of '${specifier}'`,
+        file,
+        code: code!,
+      })),
+    ),
+  );
+
+  const refusedOutsideGolden = allowedNode.flatMap((specifier) =>
+    [
+      'apps/playground/src/x.ts',
+      'apps/playground/src/x.tsx',
+      'apps/playground/src/x.test.ts',
+      'apps/playground/src/nested/x.ts',
+      'apps/playground/vite.config.ts',
+      'apps/playground/playwright.config.ts',
+      ...packageNames.flatMap((name) => [
+        `packages/${name}/src/x.ts`,
+        `packages/${name}/src/x.test.ts`,
+      ]),
+    ].map((file): Case => ({
+      name: `${file} imports '${specifier}'`,
+      file,
+      code: `import '${specifier}';`,
+    })),
+  );
+
+  it.each(accepted)('accepts: $name', expectAccepted);
+  it.each(refusedInGolden)('rejects: $name', expectRejected);
+  it.each(refusedOutsideGolden)('rejects: $name', expectRejected);
+});
