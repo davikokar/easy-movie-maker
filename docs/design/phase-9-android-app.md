@@ -68,6 +68,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Depends on:** 9.1; the feature tracks of Phase 8 the release includes.
 - **Exit criteria:** every Phase 8 capability in release scope is reachable on the phone; touch
   gestures are one undo step each.
+  - *Added 2026-12-01 ([Phase 2](phase-2-engine.md) Q2.16, G10):* the mobile app's engine worker
+    file starts the engine without `allowFrameCapture` and `allowContextLossSimulation`, the
+    playground's development switches, and a test fails if either is passed. If an earlier stage
+    (such as 9.1) writes the worker file first, the test moves to that stage.
 
 ### 9.5 Lifecycle and device testing
 
@@ -97,6 +101,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | Date | Change |
 |---|---|
 | 2026-11-24 | Document created. |
+| 2026-12-01 | Stage 9.4 gains an exit criterion from Phase 2 Q2.16 (G10): the app's engine worker leaves out the playground's development switches. |
 
 ## 7. Handoff
 

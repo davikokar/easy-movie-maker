@@ -20,7 +20,7 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 |---|---|---|
 | 2.1 | Engine worker and render target | Complete (2026-12-01) |
 | 2.2 | Sources, orientation, and fit | Complete (2026-12-01) |
-| 2.3 | Preset catalog and generic passes | Not started |
+| 2.3 | Preset catalog and generic passes | In progress (since 2026-12-01; C1 committed, C2 under way; C3 to C7 unblocked, Q2.17 to Q2.19 answered 2026-12-02) |
 | 2.4 | Transition compositing | Not started |
 | 2.5 | Golden-frame harness | Not started |
 
@@ -967,23 +967,499 @@ the user decides (Q2.16). Numbering continues stage 2.1's.
 ### 2.3 Preset catalog and generic passes
 
 - **Outcome:** the single preset catalog in `engine` (metadata for UIs, programs for the renderer),
-  a generic pass for the `shader` kind and one for the `transform` kind, a crossfade transition
+  a generic pass for the `shader` kind and generic handling of the `transform` kind, which Pan &
+  Zoom applies in the fit step's draw (Q2.19; wording amended 2026-12-02), a crossfade transition
   (`transition.blend.crossfade@1`), and the Pan & Zoom preset Zoom In — Center
   (`panzoom.zoom-in.center@1`) applying resolved start and end rectangles (architecture §8.4;
   [ADR-0007](../adrs/0007-webgl2-renderer-with-data-only-presets.md); Q2.1, Q2.5). Unknown IDs
-  render the neutral fallback.
+  render the neutral fallback. *(Added 2026-12-01 with the plan: the first clip's transition, whose
+  outgoing side is the project background, is composited here (XF1), brought forward from 2.4
+  because it needs no outgoing layer; stage 2.2's gaps G6 and G9 are closed here, Q2.16.)*
 - **Owner:** Coder.
-- **Depends on:** 2.2.
+- **Depends on:** 2.2; Q2.17 to Q2.19 for sub-steps C3 to C6 (not for C1 and C2), answered
+  2026-12-02.
 - **Exit criteria:**
   - Preset definitions contain no JavaScript; shaders are GLSL ES 3.00.
   - Pan & Zoom with `fit` keeps the picture's proportions and bars; with `fill` it fills the canvas.
   - An unknown ID renders a hard cut or no effect and reports a diagnostic.
+  - *(Added 2026-12-01 with the plan:)* the first clip's crossfade from the project background
+    matches computed pixels at its start, middle, and end (XF1, T25); stage 2.2's G6 and G9 hold
+    as the rules G6 and G9 below state, each pinned by its test.
+
+#### Plan (2026-12-01; Q2.17 to Q2.19 answered 2026-12-02, C3 to C7 unblocked)
+
+**What is decided where.** [Doc] marks what a document or a user answer fixes, [Q] what an open
+question below decides, [Rec] a recommendation of this plan. Nothing is stored in a project file
+and the edit plan does not change: `packages/core` is untouched.
+
+- [Doc] Presets are data with no JavaScript, shaders GLSL ES 3.00, IDs stable and versioned; an
+  unknown ID is kept and renders a neutral fallback with a diagnostic; the catalog lives in one
+  place in `engine` and supplies UI metadata and renderer programs (ADR-0007; architecture §5.2,
+  §8.4). `src/catalog/` may not import the rest of `engine`, the reverse is allowed (Phase 0 Q0.12,
+  enforced by `moviemaker/entry-isolation`; Q2.7). The skeleton's presets are
+  `transition.blend.crossfade@1` and `panzoom.zoom-in.center@1`, Zoom In — Center (Q2.1, Q2.5);
+  no other preset is added (AGENTS.md).
+- [Doc] What the plan carries (`packages/core/src/edit-plan/types.ts`): a transition segment's
+  `transition` has `preset` (`id`, optional `params`), the whole transition's `start` and `end`,
+  and `outgoing`, a clip layer or `{ kind: 'background' }`; a `PhotoLayer`'s optional `panZoom` has
+  `presetId`, `from`, and `to`, the keyframes at the layer's `start` and `end`, normalized to the
+  rotated picture, origin top left (architecture §5.1, §5.2). The compiler asks
+  `CompileContext.isKnownPreset(id, slot)` and leaves an unknown reference out with its own
+  `unknown-preset` diagnostic, the transition's timing kept (architecture §7, Phase 1 stage 1.4).
+  A rectangle in a project passes `setPanZoom`'s check: finite, `x, y ≥ 0`, size `> 0`,
+  `x + width ≤ 1`, `y + height ≤ 1`.
+- [Doc] Spec §5.2: "With Fit, Pan & Zoom moves within the picture area, and any bars stay visible.
+  With Crop to Fill, Pan & Zoom fills the canvas." Architecture §8.3: rectangles keep the
+  picture's proportions with `fit` and the canvas's with `fill`. Spec §5.2 names Zoom In — Center
+  but defines neither its rectangles nor its curve, and spec §5.1 lists Crossfade without a curve:
+  their look is Q2.18. The equal-power curve is the **audio** crossfade's (architecture §7, Phase 1
+  Q1.12, glossary *Gain envelope*); nothing applies it to pixels, and the pipeline is 8-bit sRGB
+  (architecture §8.6).
+- [Doc] Q2.16 (2026-12-01): G6 and G9 are rules of this plan; new code follows G12.
+- [Doc] Q2.17 to Q2.19 (2026-12-02, as recommended): the catalog entry point exports metadata,
+  `isKnownPreset`, and `resolvePanZoom`, and programs sit on the renderer side keyed by the same
+  IDs (CA1, CA2, CA8); the crossfade is a linear mix of sRGB values and Zoom In — Center goes
+  linearly from the unzoomed frame to 80 % of it about the centre (CA3, CA7, PR3, PR4); Pan & Zoom
+  has no pass of its own and is drawn in the fit step's one draw (TR3, F7 to F9). Architecture
+  §4, §8.3, and §8.4 describe this contract. The rules below are the answers.
+- [Rec] Everything else. Principle: **2.3 adds the catalog, the two generic passes, and Pan & Zoom
+  to the one layer 2.2 draws, and composites only the transition that needs no outgoing layer;
+  2.4 adds the outgoing layer.**
+
+**What 2.3 renders and the playground shows.** A body segment draws its layer with Pan & Zoom when
+it has a known one. A transition segment from the project background (the first clip) crossfades
+from the background colour into the incoming layer (XF1). A transition segment between two clips
+still draws its incoming layer alone, whatever its preset (2.2's O5), so the playground shows it as
+a cut at the transition's start until 2.4. An unknown or invalid preset gives a hard cut or no
+motion and a diagnostic (UP1 to UP3).
+
+**Sub-steps.** One Coder, in order, each a session of its own that ends with its checks and a
+local commit (not pushed), so a later session starts from a clean tree. The full gate runs once,
+in C7.
+
+| Sub-step | Owner | Outcome | Ends with | Depends on |
+|---|---|---|---|---|
+| C1 Gaps | Coder | G6 with T17's upload cases; G9 in `sources.spec.ts`, with the spec's formulas moved to `tests/golden/oracle.ts` | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm exec vitest run --project engine`, `pnpm test:golden`; commit | — |
+| C2 Backend programs | Coder | B11 to B16 with the rest of T17; the fake backends of the existing tests gain the new methods | typecheck, lint, format:check, the `engine` project; commit | C1 |
+| C3 Catalog and programs | Coder | CA1 to CA8, PR1 to PR4, with T18 and T19 | the same; commit | C2; Q2.17, Q2.18 (answered 2026-12-02) |
+| C4 Passes | Coder | TR1 to TR4, F7 to F9, SH1 to SH4, with T20 and T21 | the same; commit | C3; Q2.19 (answered 2026-12-02) |
+| C5 Frame and worker | Coder | XF1 to XF4, UP1 to UP5, with T22 and T23 | the same; commit | C4 |
+| C6 Playground | Coder | A12 to A15, with T24 and T25 | the same plus the `playground` project and `pnpm test:golden`; commit | C5 |
+| C7 Gate | Coder | the gate once (*Gate and review*), the headed run, the final commit | the commit's hash in the report | C6 |
+| R Review | Reviewer | *Gate and review*, in a fresh clone of C7's commit | report | C7 |
+| P2 Documents | Planner | *Documents* below; exit criteria checked on disk | — | R |
+
+Each session's report lists the rules it implemented, the tests that pin each, and the commands it
+ran with their output. A session that cannot finish stops at a commit that passes its checks and
+says which rules are left.
+
+**Files.** Unit tests colocated, one per module (test instructions).
+
+| File | Sub-step | Contents |
+|---|---|---|
+| `packages/engine/src/backend/webgl2.ts` (modify), `webgl2.test.ts` (new) | C1, then C2 | G6; then B11 to B16; T17 |
+| `apps/playground/tests/golden/oracle.ts` (new), `sources.spec.ts` (modify) | C1 | the restated formulas moved out of the spec unchanged; G9 |
+| `packages/engine/src/backend/backend.ts`, `index.ts` (modify) | C2 | B11 to B16's types |
+| the fake backends in `render/render-frame.test.ts`, `render/target-pool.test.ts`, `source/source-textures.test.ts`, `worker/engine-worker.test.ts` (modify) | C2 | the new methods, recording their calls; no test changes otherwise |
+| `packages/engine/src/catalog/`: `types.ts`, `catalog.ts`, `resolve-pan-zoom.ts` (new), `index.ts` (rewrite), `catalog.test.ts`, `resolve-pan-zoom.test.ts` (new) | C3 | CA1 to CA8, T18 |
+| `packages/engine/src/presets/` (new): `types.ts`, `programs.ts`, `index.ts`, `programs.test.ts` | C3 | PR1 to PR4, CA6's lock, T19 |
+| `packages/engine/src/passes/`: `transform.ts`, `transform.test.ts`, `shader.ts`, `shader.test.ts` (new); `fit.ts`, `fit.test.ts`, `index.ts` (modify) | C4 | TR1 to TR4, F7 to F9, SH1, SH2, T20, T21 |
+| `packages/engine/src/render/`: `programs.ts`, `programs.test.ts` (new), `index.ts` (modify) | C4 | SH3, SH4, T21 |
+| `packages/engine/src/render/render-frame.ts`, `render-frame.test.ts` (modify) | C5 | XF1 to XF4, UP1, UP4, T22 |
+| `packages/engine/src/protocol/messages.ts`, `parse.test.ts` (modify) | C5 | UP2, UP3, UP5, T23 |
+| `packages/engine/src/worker/engine-worker.ts`, `engine-worker.test.ts` (modify) | C5 | the diagnostics' once-rules, the program cache's loss and restore, T23 |
+| `apps/playground/src/fixtures.ts`, `fixtures.test.ts`, `app.tsx` (modify) | C6 | A12 to A14, T24 |
+| `apps/playground/tests/golden/presets.spec.ts` (new), `oracle.ts` (extend) | C6 | T25 |
+
+Shared files, edited by one sub-step at a time: `backend/webgl2.ts` and its test (C1, C2), the four
+fake backends (C2, then C4 and C5 for their own tests), `tests/golden/oracle.ts` (C1, C6).
+**Unchanged on purpose:** everything in `packages/core`, `eslint.config.js`, `tools/lint/`, every
+`package.json` (`engine`'s `exports` already has `./catalog`), `pnpm-lock.yaml`,
+`pnpm-workspace.yaml`, `vitest.config.ts`, every tsconfig, `.github/workflows/ci.yml`,
+`playwright.config.ts`, `--pass-with-no-tests` (2.5 removes it), `packages/engine/src/index.ts`
+(the new diagnostics reach apps through the exported `EngineDiagnostic`), and the playground's
+`engine.worker.ts`, `engine-view.tsx`, `fixture-source.ts`, and `fixture-patterns.ts`. `engine`
+imports only `@moviemaker/core` and its own files; `src/catalog/` imports only `@moviemaker/core`
+types and its own files; the playground's source adds only `@moviemaker/engine/catalog`. No
+dependency is added: if any of these lists must change, or a GLSL tool, catalog library, or other
+package seems needed, **stop and report**.
+
+**Comments (G12).** A new or changed comment states the rule it enforces, not its tag: no `S8`,
+`O4`, `CA6`, or other tag of this document, alone or as a prefix, in any line 2.3 adds or changes.
+Untouched comments keep their tags until stage 2.5 rewrites them.
+
+**Catalog** (`src/catalog/`; Q2.17 for CA1, CA2, and CA8, Q2.18 for CA3 and CA7)
+
+- **CA1 Two sides of one catalog.** `src/catalog/` holds the metadata of every preset, as data,
+  and the functions UIs and `app-state` need over it; it is the `@moviemaker/engine/catalog` entry
+  point. `src/presets/` holds the programs, on the renderer side, keyed by the same IDs, and may
+  import the catalog. A definition never contains a function.
+- **CA2 Types** (`catalog/types.ts`). Signatures are the contract.
+
+  ```ts
+  type PresetKind = 'shader' | 'transform';           // 'mesh' and 'particles' come with Phase 8
+  interface PresetMetadata {
+    readonly id: string;                              // `family.name@version`; the version is the suffix, no field
+    readonly slot: PresetSlot;                        // core's
+    readonly kind: PresetKind;
+    readonly family: string;                          // the specification's family name
+    readonly displayName: string;                     // the specification's preset name
+    readonly framing?: PanZoomFraming;                // the pan-zoom slot only
+  }
+  interface PanZoomFraming { readonly start: Framing; readonly end: Framing }
+  /** A share of the base frame (CA7), placed by its anchor: 0 left or top, 0.5 centre, 1 right or bottom. */
+  interface Framing { readonly scale: number; readonly anchorX: number; readonly anchorY: number }
+  ```
+
+  No parameter schema, thumbnail, or default duration in 2.3 (Q2.17 b): neither preset has
+  parameters, preset pickers come later, and a new transition's 1 s is `core`'s
+  `DEFAULT_TRANSITION_DURATION` (Phase 6 Q6.7), not the catalog's.
+- **CA3 Entries,** in this order: `transition.blend.crossfade@1` (slot `transition`, kind
+  `shader`, family `Blends and pixel effects`, name `Crossfade`); `panzoom.zoom-in.center@1` (slot
+  `pan-zoom`, kind `transform`, family `Zoom In`, name `Center`, framing `start` scale 1 and `end`
+  scale 0.8, both anchored at 0.5, 0.5 [Q2.18]). No other entry.
+- **CA4 Lookup.** `PRESET_CATALOG: readonly PresetMetadata[]` in CA3's order;
+  `getPreset(id): PresetMetadata | undefined`; `isKnownPreset(id, slot): boolean`, with exactly
+  `CompileContext['isKnownPreset']`'s type so `app-state` passes it as it is (an ID known for
+  another slot is unknown); `presetsFor(slot): readonly PresetMetadata[]`. Lookup by own key only
+  (a `Map`), so `__proto__`, `toString`, `constructor`, the empty string, and any ID not in CA3 are
+  unknown. Every entry, framing, and array is deeply frozen, and each call returns the same objects.
+- **CA5 IDs.** Each ID is a well-formed preset ID by `core`'s rule (dot-separated lowercase
+  kebab-case segments, `@`, a positive version without leading zeros, at most 64 characters); its
+  first segment is `transition` for the `transition` slot and `panzoom` for `pan-zoom`; IDs are
+  unique.
+- **CA6 Versions.** Changing a preset's program or framing means a new ID with the next version,
+  and the old entry and program stay; `family` and `displayName` may change without one. A lock
+  table in `programs.test.ts` maps each ID to the SHA-256 of the JSON of its program and framing
+  (`crypto.subtle`, a global; no `node:` import), so editing or removing a locked preset fails the
+  test. The table is written once, in C3 (Q2.18 is answered); the fix for a failure is a new version,
+  never an edit of the table.
+- **CA7 Resolving Pan & Zoom** (`resolve-pan-zoom.ts`):
+  `resolvePanZoom(presetId, picture: { width; height }, canvasAspect: { w; h }, fit: MediaFit):
+  { start: Rect; end: Rect } | undefined`, `undefined` for an ID that is not a known `pan-zoom`
+  preset. `picture` is the size drawn before fit: upright, then turned by the clip's rotation.
+  The **base frame** is `{ x: 0, y: 0, width: 1, height: 1 }` for `fit`; for `fill`, with
+  `a = (width / height) / (w / h)`, it is `{ x: (1 − 1 / a) / 2, y: 0, width: 1 / a, height: 1 }`
+  when `a > 1`, else `{ x: 0, y: (1 − a) / 2, width: 1, height: a }`, the largest centred rectangle
+  of the canvas's proportions. A framing `{ scale: k, anchorX: u, anchorY: v }` gives width
+  `base.width × k`, height `base.height × k`, `x = base.x + (base.width − width) × u`, and
+  `y = base.y + (base.height − height) × v`. So with `fit` every resolved rectangle has
+  `width === height` (the picture's proportions) and with `fill` the canvas's, and the start of
+  Zoom In — Center is the frame without Pan & Zoom. Every result passes `setPanZoom`'s check.
+  Applying a preset from a UI (Phase 6) calls this function; nothing in 2.3 but the playground does.
+- **CA8 Entry point** (`catalog/index.ts`): CA2's types, `PRESET_CATALOG`, `getPreset`,
+  `isKnownPreset`, `presetsFor`, and `resolvePanZoom`. The placeholder
+  `PRESET_CATALOG_ENTRY_POINT` goes. `engine`'s root exports nothing new.
+
+**Programs** (`src/presets/`)
+
+- **PR1 Map.** `PRESET_PROGRAMS`, deeply frozen, from ID to `PresetProgram`, with exactly the
+  catalog's IDs, each of its entry's kind:
+
+  ```ts
+  type PresetProgram =
+    | { readonly kind: 'shader'; readonly fragment: string }      // a whole GLSL ES 3.00 shader
+    | { readonly kind: 'transform'; readonly easing: 'linear' };  // Pan & Zoom: how `from` becomes `to`
+  ```
+
+- **PR2 The shader interface of a transition,** documented in `presets/types.ts` as the contract a
+  native renderer would also meet. The first line is exactly `#version 300 es`; the shader declares
+  `precision highp float;`, `in vec2 v_uv;` (0 to 1 over the output, origin bottom left), and
+  `out vec4 out_color;`; it declares no uniform but `sampler2D u_from` (the outgoing picture),
+  `sampler2D u_to` (the incoming one), `float u_progress` (0 at the transition's start, towards 1
+  at its end), and `vec2 u_resolution` (the output size in pixels); no `#extension`.
+- **PR3 Crossfade** [Q2.18]: `out_color = mix(texture(u_from, v_uv), texture(u_to, v_uv),
+  u_progress);`, a linear mix of the sRGB values, not equal-power.
+- **PR4 Zoom In — Center** [Q2.18]: `{ kind: 'transform', easing: 'linear' }`.
+
+**Backend** (`backend/`)
+
+- **B11 Programs.** `RenderBackend` gains:
+
+  ```ts
+  interface BackendProgram { readonly id: number }        // a handle; the backend knows what is behind it
+  interface ProgramInput {
+    readonly uniform: string;
+    readonly image: BackendTarget | BackendTexture;
+    readonly filter: 'nearest' | 'linear';
+  }
+  interface ProgramRun {
+    readonly program: BackendProgram;
+    readonly destination: TargetRect;
+    readonly inputs: readonly ProgramInput[];              // texture units 0, 1, … in this order
+    readonly uniforms: Readonly<Record<string, number | readonly [number, number]>>;
+  }
+  // RenderBackend:
+  createProgram(fragment: string): BackendProgram;         // throws ProgramError
+  deleteProgram(program: BackendProgram): void;
+  runProgram(target: BackendTarget, run: ProgramRun): void;
+  // ProgramError extends Error: readonly stage: 'compile' | 'link'; readonly log: string
+  ```
+
+- **B12 Vertex shader.** The backend's own GLSL ES 3.00 vertex shader for programs, engine code
+  like 2.2's draw program, writes `v_uv` as the position in the unit square, origin bottom left,
+  over the destination's viewport.
+- **B13 Errors.** A compile or link failure throws `ProgramError` with its stage and the driver's
+  info log, after deleting every shader and program it created; a successful link detaches and
+  deletes its shaders.
+- **B14 Uniforms.** Locations are looked up once, when the program is created. A uniform the
+  shader does not declare is skipped without error; a number sets a `float`, a pair a `vec2`; each
+  input's sampler is set to its unit. An input that is the target itself, or more than 8 inputs,
+  throws before any GL call.
+- **B15 Lifetime.** A program belongs to its context: on a loss the backend forgets every program
+  handle without deleting it, as it forgets its draw program, and `runProgram` or `deleteProgram`
+  with a forgotten handle throws. Creating it again is the engine's job (SH4).
+- **B16 State.** `runProgram` leaves blending off and unbinds what it bound, as `draw` does.
+
+**Stage 2.2's gaps** (Q2.16, accepted 2026-12-01)
+
+- **G6 No leak on a throwing upload.** In `createTexture` the new GL texture and a downscale's
+  scratch canvas are released on every exit: when `texImage2D` throws, the texture is deleted, the
+  scratch canvas shrunk to 0×0, and the same exception rethrown; a reported GL error is handled as
+  today. `createTarget` releases its texture and framebuffer when a call between their creation
+  and the completeness check throws. Pinned by T17.
+- **G9 `fill` edges in the browser** (`sources.spec.ts`). For every `fill` clip of `fill-16x9` and
+  `fill-4x3`, and the `fill` clip of `fit-16x9` and `fit-4x3`, and for each colour boundary the
+  crop leaves visible (the quadrant split lines, and the ring's inner edge where visible), along
+  one row or column through the middle of a single-colour stretch on both sides: (a) the pure
+  colours at the spec's margin on each side; (b) the **crossing**, the first pixel walking from
+  the near side whose colour is nearer the far colour than the near one (sum of absolute channel
+  differences), lies within one output pixel of the formula's position, the first output pixel
+  whose centre maps past the boundary's source coordinate through the `fill` crop. The self-test
+  gains a `fill` crop moved by 2 output pixels, which must be rejected. The one-pixel allowance is
+  the rule: if it fails, **stop and report** rather than widening it.
+- G7 and G12 are stage 2.5's (its exit criteria); G10 is Phase 6 stage 6.1's and Phase 9 stage
+  9.4's; G8 and G11 are known limits.
+
+**Shader pass** (`passes/shader.ts`, `render/programs.ts`)
+
+- **SH1 Pass.** One `runProgram` over the whole output target with `u_from` and `u_to` (filter
+  `nearest`: the inputs have the output's size, so each fragment reads its own pixel exactly),
+  `u_progress`, and `u_resolution`. The output target differs from both inputs.
+- **SH2 Progress.** `progress(t, start, end) = (t − start) / (end − start)` in double precision,
+  limited to `[0, 1]`; `end ≤ start` gives 1. A transition uses its own `start` and `end`; Pan &
+  Zoom uses its layer's (TR1).
+- **SH3 Program cache** (`render/programs.ts`), one per worker, keyed by preset ID: a program is
+  created on first use from `PRESET_PROGRAMS`, and kept for the worker's life (the catalog is small
+  and fixed). A `ProgramError` is remembered as a failure, not retried, and reported once (UP3).
+- **SH4 Loss.** On a context loss the cache is forgotten without deleting anything, failures
+  included, like the kept photo textures (K2), so the first frame after the restoration compiles
+  again.
+
+**Pan & Zoom** (`passes/transform.ts`, `passes/fit.ts`; Q2.19 for TR3 and F7 to F9)
+
+- **TR1 Rectangle at `t`.** For a photo layer whose `panZoom.presetId` is known for `pan-zoom`
+  with a `transform` program: `p = progress(t, layer.start, layer.end)`, `e = p` for `linear`, and
+  each of `x`, `y`, `width`, `height` is `from + (to − from) × e`. The layer's whole interval, its
+  overlaps included, so the motion runs through its incoming transition and, from 2.4, its
+  outgoing one.
+- **TR2 Region.** The rectangle is normalized to the oriented picture (`w × h`, architecture
+  §5.1): the region is `{ left: x·w, top: y·h, width: width·w, height: height·h }`, top down like
+  `fitPlacement`'s `source`, limited to the picture.
+- **TR3 One resample** [Q2.19]. The Pan & Zoom step draws nothing: it hands the region to the fit
+  step, which draws that region of the oriented target in its one draw. No target follows the
+  motion's size. Stabilization stays a pass-through.
+- **TR4 Validity.** `from` and `to` must each pass `setPanZoom`'s check restated (finite,
+  `x, y ≥ 0`, `width, height > 0`, `x + width ≤ 1`, `y + height ≤ 1`); otherwise the layer is drawn
+  without Pan & Zoom and reported (UP2, reason `invalid`).
+- **F7 Region in `fitPlacement`.** It takes an optional region; without one, F1 to F6 are
+  unchanged and T11's rows still pass.
+- **F8 `fit` with a region.** When the rectangle has `width === height`, the picture's proportions,
+  the destination is exactly the one without a region, so the bars do not move during the motion;
+  otherwise F2 applies to the region's size, in floating point, so the picture area follows the
+  rectangle's proportions and is never stretched. The source is the region.
+- **F9 `fill` with a region.** `s = max(W / region.width, H / region.height)`; the visible part is
+  `W / s × H / s`, limited to the region and centred in it; the destination is the whole output.
+  A region of the canvas's proportions is shown whole, with no bar.
+
+**Transitions in 2.3** (`render/render-frame.ts`)
+
+- **XF1 From the background.** A transition segment whose `outgoing` is `{ kind: 'background' }`
+  and whose preset is known for `transition` with a `shader` program: the incoming layer is drawn
+  as in a body segment (orientation, Pan & Zoom, fit, the effects and clip-fade pass-throughs)
+  into an output-size target A; a second output-size target B is cleared to the project
+  background; the shader pass writes into a third, C, at `progress(t, transition.start,
+  transition.end)`; the caption pass-through and present follow on C. At `t = transition.start`
+  the frame is the background exactly.
+- **XF2 Between clips.** A transition segment whose `outgoing` is a clip layer draws its incoming
+  layer alone, whatever its preset, until 2.4.
+- **XF3 Order.** `afterFit` splits into the steps before the transition (effects, clip fade) and
+  after it (caption overlay), as architecture §8.3 orders them.
+- **XF4 Release.** A, B, and C come from the pool and are released like every target (R4); over
+  100 frames of a first-clip transition the target and program counts stay constant.
+
+**Unknown presets and diagnostics** (`render/`, `protocol/messages.ts`, `worker/`)
+
+- **UP1 Second line of defence.** A plan can come from another catalog (a newer app's, a native
+  engine's), so the engine checks each preset with the catalog's `isKnownPreset` and
+  `PRESET_PROGRAMS`. A transition preset unknown for `transition`, or whose program failed (SH3),
+  gives a hard cut: the incoming layer alone throughout the segment, the first clip's included.
+  A Pan & Zoom preset unknown for `pan-zoom` gives no effect: the layer as without it. A known ID in
+  the wrong slot is unknown.
+- **UP2** `{ code: 'preset-unavailable'; severity: 'warning'; presetId: string; slot: 'transition' |
+  'pan-zoom'; reason: 'unknown' | 'invalid' }`, `presetId` cut to its first 64 UTF-16 code units
+  (G2's rule), posted once per `presetId` as cut, slot, and reason until the next `plan` message.
+  The frame is still `frame-ready`.
+- **UP3** `{ code: 'preset-program-failed'; severity: 'error'; presetId: string; stage: 'compile' |
+  'link'; detail: string }`, `detail` the info log cut to 512 UTF-16 code units, posted once per
+  preset until the context is restored (SH3, SH4); the frame falls back as UP1 and is still
+  `frame-ready`.
+- **UP4 Parameters.** A reference's `params` are ignored: neither preset has any.
+- **UP5 Plain data.** Both diagnostics pass `structuredClone`; no host message changes. R7 grows by
+  exactly a segment's `transition` (`preset.id`, `start`, `end`, `outgoing.kind`) and a photo
+  layer's `panZoom` (`presetId`, `from`, `to`).
+
+**Playground** (`apps/playground/`)
+
+- **A12 The real catalog.** `fixtures.ts` compiles with `isKnownPreset` from
+  `@moviemaker/engine/catalog` and builds every Pan & Zoom rectangle with `resolvePanZoom`, on the
+  oriented fixture size (`PICTURE_SIZES`, swapped at rotations 90 and 270), except where A13 gives
+  rectangles by hand.
+- **A13 Fixtures,** photos only (`landscape` 120×80, `portrait` 81×121):
+  - `panzoom-fit-16x9` (black, `fit`): four 2 s clips with Zoom In — Center: `landscape` at
+    rotation 0, `portrait` at 0, `landscape` at 90, and a `landscape` clip at 0 with rectangles
+    by hand from `{ 0, 0, 1, 1 }` to `{ x: 0.1, y: 0.2, width: 0.5, height: 0.3 }` (F8's other
+    branch).
+  - `panzoom-fill-4x3` (black, `fill`): the first three clips above, with `fill` rectangles.
+  - `transition-crossfade` (white, 16:9, `fit`): clip 1 `landscape`, 3 s, with a 1 s crossfade
+    from the background; clip 2 `portrait`, 3 s, with a 1 s crossfade from clip 1 and Zoom In —
+    Center, so its motion starts at its layer's start, inside the transition; clip 3 `landscape`,
+    2 s.
+  - `unknown-presets` (black, 16:9, `fit`), compiled with the real catalog: clip 1 `landscape`,
+    2 s, with a 1 s transition `transition.blend.nowhere@1` from the background and Pan & Zoom
+    `panzoom.zoom-in.nowhere@1` with Zoom In — Center's rectangles; clip 2 `portrait`, 2 s, with a
+    1 s transition whose ID is `panzoom.zoom-in.center@1`, a Pan & Zoom ID in the transition slot.
+    The compiler reports three `unknown-preset`.
+  - `engine-unknown-presets`: the same project compiled with a context whose `isKnownPreset`
+    accepts every ID, standing in for a plan from another catalog: no plan diagnostic about
+    presets; the engine posts three `preset-unavailable` with `unknown` and draws what
+    `unknown-presets` draws.
+- **A14 Page.** The fixture list in `app.tsx` grows; the engine diagnostics list shows
+  `preset-unavailable (<reason>)` and `preset-program-failed (<stage>)` as it shows
+  `source-unavailable (<reason>)`. No other control.
+- **A15 What it shows:** the Pan & Zoom fixtures moving, the first clip of `transition-crossfade`
+  fading in from white, and its second clip appearing as a cut at its transition's start (XF2).
+
+**Tests**
+
+- **T17 Fake GL** (`backend/webgl2.test.ts`, a new convention for the test instructions): a local
+  recording fake of the WebGL2 calls the backend makes (`makeFakeGl`), returned by a fake canvas's
+  `getContext('webgl2')`, with `OffscreenCanvas` stubbed by `vi.stubGlobal` for the downscale. C1:
+  G6's cases, with and without a downscale (texture deleted once, scratch canvas 0×0, the same
+  exception rethrown), the GL-error path, and `createTarget`'s. C2: compile and link failures
+  (stage, log, every shader and program deleted), a success (shaders detached and deleted,
+  locations looked up once), `runProgram` (units in order, sampler integers, `float` and `vec2`,
+  an undeclared uniform skipped, a feedback input and a ninth input thrown before any call,
+  blending off afterwards), handles forgotten after the loss event.
+- **T18 Catalog** (`catalog.test.ts`, `resolve-pan-zoom.test.ts`): CA3's two entries in order; a
+  walk of every value (strings, finite numbers, booleans, plain objects and arrays only; no
+  function, symbol, `undefined`, or class instance), `structuredClone` and a JSON round trip equal
+  to the original, deep freezing; CA5 by a restated pattern and by `core`'s `setTransition` and
+  `setPanZoom` accepting each ID; CA4's table (each ID in each slot, the prototype keys, `''`, a
+  65-character ID); the same objects on every call. `resolvePanZoom` for `landscape`, `portrait`,
+  square, 100 000×1, and 1×100 000 pictures on 16:9, 4:3, and 1:1 canvases with both fits: every
+  rectangle accepted by `setPanZoom`; `fit` rectangles with `width === height`; `fill` rectangles
+  of the canvas's proportions within a relative 1e-12; `start` equal to the base frame and `end`
+  the base frame scaled about its centre by CA3's factor; `undefined` for an unknown ID and for the
+  crossfade.
+- **T19 Programs** (`programs.test.ts`): PR1's keys and kinds equal to the catalog's; PR2 read
+  from the source text (first line, precision, `in`, `out`, every `uniform` in the allowed set, no
+  `#extension`); the plain-data walk; CA6's lock table.
+- **T20 Geometry** (`transform.test.ts`, additions to `fit.test.ts`): TR1 at `p` 0, ½, and 1,
+  before the layer and after it, `end ≤ start`, and a layer that starts before its segment; TR2 at
+  odd sizes; F7 (T11's rows unchanged); F8 for regions of widths 1, 0.8, 0.5, and 0.123 over
+  T11's sizes (destination identical to the one without a region) and for a non-proportional
+  region (aspect within one pixel, inside the output); F9 (a canvas-proportioned region shown
+  whole; any other region cropped centred inside it); the matrices map the destination's corners
+  to the region's.
+- **T21 Shader pass and cache** (`shader.test.ts`, `programs.test.ts` under `render/`, fake
+  backend): SH1's call and uniforms; an output equal to an input throws; SH2's table; SH3 one
+  creation over 100 frames and a failure remembered and reported once; SH4 forgotten on a loss
+  with no `deleteProgram`, created again after the restoration.
+- **T22 Frame** (`render-frame.test.ts`): XF1's call order at `t` = the transition's start, middle,
+  and `end − 1`; XF2 without `runProgram`; XF4's constant counts; each UP1 fallback, and TR4's
+  invalid rectangles (NaN, negative, `x + width` beyond 1), making the same backend calls as the
+  plan without that preset; the fit draw of a Pan & Zoom layer at `p` 0 and ½; UP4; a plan whose
+  objects carry only R7's fields renders the same.
+- **T23 Worker and protocol** (`engine-worker.test.ts`, `parse.test.ts`): UP2 once per key until
+  the next plan, cut to 64 for IDs of 65 and 10 000 units; UP3 once until restoration, `detail`
+  cut to 512; both in the `structuredClone` table; the program cache forgotten on a loss and
+  recreated after the restoration (the fake backend counts `createProgram`), `context-restored`
+  before `frame-ready`.
+- **T24 Fixtures** (`fixtures.test.ts`): A13's fixtures validate and compile to the expected layer
+  kinds, transitions present or absent per segment, `panZoom` rectangles equal to
+  `resolvePanZoom`'s (or A13's by hand), and diagnostic codes.
+- **T25 Browser check** (`tests/golden/presets.spec.ts`; the oracle restates the fixture picture,
+  F2, `fill`, TR1, CA7, and PR3 and imports no playground or engine code, like `sources.spec.ts`):
+  - `panzoom-fit-16x9`, each clip at its start, middle, and last microsecond: the bars exactly
+    where F2 puts them without Pan & Zoom (exact probes either side, as 2.2), at F8's rectangle
+    for the clip by hand; quadrant colours and ring where the zoomed mapping puts them (the
+    margin rule with `scale` = destination width / region width); at the middle, G9's crossing
+    probes on the quadrant split.
+  - `panzoom-fill-4x3`, the same times: no pixel within 8 of the background on the border rows and
+    columns or on the grid, and the crossing probes.
+  - `transition-crossfade`: at 0 every pixel white; at 250 000, 500 000, and 999 999 µs each
+    sample `round(255 + (c − 255) × p)` per channel within 2, bars white throughout, alpha 255;
+    at 1 000 000 clip 1 alone; over clip 2's transition, at its start, middle, and last
+    microsecond, clip 2 alone with its Pan & Zoom at its own layer's progress.
+  - `unknown-presets` and `engine-unknown-presets`: byte-equal captures at each clip's start,
+    middle, and end (clip 1 at 0 and 500 000 shows the picture, not the background), and the plan
+    and engine diagnostic lists of A13.
+  - Context loss on `transition-crossfade` at 500 000: capture, simulate a loss, wait for
+    `context-restored`, capture again: the same bytes.
+  - The oracle rejects a real capture checked against Pan & Zoom reversed (`from` and `to`
+    swapped), Pan & Zoom ignored, `fill` with bars, the crossfade reversed, the crossfade eased
+    (`p²`), and a `fill` crop moved by 2 pixels.
+
+**Gate and review.** The Coder is the sole implementer and owns the gate (C7): once, from the
+repository root, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`,
+`pnpm test:golden`, and `pnpm build`, each reported with its output; then `presets.spec.ts` and
+`sources.spec.ts` once headed on this machine's Intel GPU, reporting both renderer strings; then
+the commit (not pushed). The Reviewer, in a fresh clone of that commit: `pnpm install
+--frozen-lockfile` and the six commands; each rule against the code and the test that pins it;
+G12 by `git --no-pager diff 18b964c -- packages/engine apps/playground` showing no added comment
+with a plan tag; and these mutations, each expected to fail a test: G6's release removed;
+`createTarget`'s release removed; a failed program's shaders kept; an undeclared uniform throwing;
+the feedback check removed; program handles kept after a loss; `from` and `to` swapped; Pan & Zoom
+progress over the segment instead of the layer; easing `p²`; the region's y measured from the
+bottom; F8 always using the region's size (may prove equivalent; say so); F9's crop anchored top
+left; CA7's `fill` base with `a` inverted; a framing anchored at 0; `mix` with `u_from` and `u_to`
+swapped; `u_progress` not set; `isKnownPreset` ignoring the slot; lookup through a plain object;
+the 64-unit cut removed; diagnostics not reset by a new plan; the program cache kept across a loss;
+a failed program retried every frame; an unknown first-clip transition still composited; an
+unknown Pan & Zoom still applied; TR4 skipped; one character of the crossfade's GLSL changed (the
+lock); in `fit.ts`, the `fill` crop moved by one source pixel (G9 must catch it in the browser).
+Attacks: a 10 000-character preset ID; rectangles with NaN, −0, and `x + width` of 1.0000001; a
+transition with `end = start`; the crossfade as a Pan & Zoom; `params` on the crossfade.
+
+**Documents.**
+
+- *Now:* this plan; Q2.16 resolved and carried into 2.3 (G6, G9), 2.5 (G7, G12), and Phase 6
+  stage 6.1 and Phase 9 stage 9.4 (G10); Q2.17 to Q2.19 opened; 2.4's outcome notes XF1.
+  *2026-12-02:* Q2.17 to Q2.19 resolved, and architecture §4 (the catalog entry point's exports;
+  programs not exported), §8.3 (Pan & Zoom drawn in the fit step's draw, no pass of its own), and
+  §8.4 (metadata and program keyed by the same ID; `transform` applied by its step's draw)
+  describe the answers now, so the Coder reads one contract.
+- *P2, after the code lands, from what landed:* architecture §4 and §8.3 and §8.4 checked against
+  the code (names, exports, the region in the fit draw), §8.1 and §8.2 (program support in the
+  backend, the program cache and its recovery after a loss, `preset-unavailable` and
+  `preset-program-failed`), §8.3 (the transition step's place, the first clip's composite), and
+  §8.4 (the shader interface of PR2, the kinds in use); the test instructions'
+  *Engine tests* (the fake GL context, which ends 2.2's "reached only through `startEngineWorker`"
+  rule; the lock table) and *Browser checks* (crossing probes, the shared `oracle.ts`, the
+  presets spec); the architecture-docs instructions' status callout; AGENTS.md *Current phase*
+  and *Definition of done* step 4 (the new spec); then the exit criteria checked on disk. No ADR:
+  the answers to Q2.17 to Q2.19 keep ADR-0007 (checked 2026-12-02); the glossary's *Preset*
+  already covers the catalog.
 
 ### 2.4 Transition compositing
 
 - **Outcome:** transition segments render the outgoing and incoming layers into separate
   framebuffers and composite them with the transition's progress. The first clip's transition
-  composites over the project background.
+  composites over the project background. *(Note 2026-12-01: stage 2.3 composites the first
+  clip's transition (its rule XF1), because it needs no outgoing layer; 2.4 replaces 2.3's
+  interim rule that a transition between two clips draws its incoming layer alone (XF2), and its
+  golden frames still cover the first clip's transition.)*
 - **Owner:** Coder.
 - **Depends on:** 2.3.
 - **Exit criteria:**
@@ -1014,6 +1490,12 @@ the user decides (Q2.16). Numbering continues stage 2.1's.
     second GPU of Q2.11, with the three renderer strings recorded. If no second GPU is available,
     the user decides whether to fix them on the Intel GPU alone and recalibrate later (Q2.11).
   - Stage 2.1's G4 holds as stated in the outcome.
+  - *(Added 2026-12-01, Q2.16:)* stage 2.2's G7: the `oversize` fixture has a reference PNG, so
+    the engine's 2D-canvas downscale is compared within the tolerance.
+  - *(Added 2026-12-01, Q2.16:)* stage 2.2's G12: no comment in `packages/engine` or
+    `apps/playground` cites a tag of this document (`S8`, `O4`, `B7`, and the like) alone or as a
+    prefix; each states its rule instead, checked by a search in the review, before this document
+    is archived.
   - The test instructions record the file layout, naming, fixtures, and command for golden frames.
   - `--pass-with-no-tests` is removed from the `test:golden` script in
     `apps/playground/package.json`, so the gate fails when no golden-frame spec runs. Phase 0 added
@@ -1056,7 +1538,10 @@ the user decides (Q2.16). Numbering continues stage 2.1's.
 | Q2.13 | The orientation contract of the frame source (stage 2.2, S2, O1, O2): (a) who applies a photo's EXIF orientation, (b) which way a `Rotation` of 90 turns, (c) in which order source and clip corrections apply. | (a) **The frame source**: it returns photos upright. Every current browser's `createImageBitmap` applies EXIF orientation and none can skip it (MDN compatibility data, checked 2026-12-01: `imageOrientation: 'none'` unsupported everywhere, `from-image` the default), and architecture §9 and Phase 3 stage 3.3 already say decoding applies it. Architecture §7 and §8.3, and stage 2.2's outcome, read as if the engine applied it too; doing both would turn a photo twice. The plan's `orientation` stays in the plan, unused for drawing, and stage 2.2's outcome loses "EXIF orientation" for photos (the engine still applies a video's source rotation). (b) **Clockwise**, as WebCodecs' `VideoFrame.rotation` is; schema version 1 stores `0 \| 90 \| 180 \| 270` without saying, so this fixes the meaning of a frozen field without changing it, and Phase 3 confirms that Mediabunny's probed rotation is clockwise too. (c) The source's correction, then the clip's rotation. Declined (a): media must deliver photos as stored, which the browser cannot do with `createImageBitmap`. Resolved 2026-12-01 by the user, as recommended: (a) the frame source, (b) clockwise, (c) source then clip; architecture §5.2, §7, §8.3, and §9 and stage 2.2's outcome now say so. | 2.2 (C3, Complete) |
 | Q2.14 | With `fit` on a white project background, are the bars black or the background? Specification §1 and §3, the glossary (*Media fit*), and architecture §5.2 and §8.3 say "black bars" or "over black"; a missing layer and the first transition's outgoing side are the project background (§7, specification §5.1). | **The project background**, so a white project is not framed in black and bars, missing layers, and the start of the first transition look the same; black projects are unchanged. If accepted, the Planner drafts the specification and glossary wording for approval and updates architecture §5.2 and §8.3. Declined: bars stay black on every project. Either way it is one function (stage 2.2, F4). Resolved 2026-12-01 by the user, as recommended: the bars are the project background colour on every project, a specification change the user decided; specification §1 and §5.2, the glossary's *Media fit*, and architecture §5.2 and §8.3 updated. | 2.2 (Complete) |
 | Q2.15 | How does stage 2.2 meet its exit criterion "golden frames for each rotation and for both fits" when the golden-frame harness (reference PNGs, tolerance, `--pass-with-no-tests` removed) is stage 2.5's? | 2.2 checks every one of those combinations in the browser against **expected pixels computed by formulas the spec restates** (T15), read back exactly through the worker (X1); 2.5 then adds their reference PNGs, as its first exit criterion requires for every pipeline step. The computed check is an independent oracle, stronger than a reference made by the same code. The criterion would read: "Browser checks against computed expected pixels for each rotation and both fits, with landscape and portrait sources on 16:9 and 4:3 canvases; their reference PNGs are added in 2.5." Alternative: run 2.5 before closing 2.2. Resolved 2026-12-01 by the user, as recommended (T15, X1), with the criterion's wording kept and a note beneath it recording the decision. | 2.2 (Complete) |
-| Q2.16 | Close stage 2.2's known gaps G6 to G12 (stage 2.2 *Result*), and when? | As proposed there: G6 (upload leak) and G9 (`fill` edge probes) in stage 2.3's first change; G7 (2D-canvas downscale) accepted as built, with an `oversize` reference PNG in 2.5 and decoders honouring `maxSize` in Phase 3 stage 3.3; G8 (order invisible in the browser) and G11 (capture without the option unanswered) accepted as known limits, G8 rechecked in Phase 3 stage 3.2; G10 (development options) tested in the stage that writes each app's engine worker file, provisionally Phase 6 stage 6.3 and Phase 9 stage 9.4; G12 (plan-tag comments) avoided in 2.3's new code and rewritten in 2.5. None blocks the start of 2.3, but its plan should include whatever is accepted for it. | 2.3 (plan), 2.5 |
+| Q2.16 | Close stage 2.2's known gaps G6 to G12 (stage 2.2 *Result*), and when? | As proposed there: G6 (upload leak) and G9 (`fill` edge probes) in stage 2.3's first change; G7 (2D-canvas downscale) accepted as built, with an `oversize` reference PNG in 2.5 and decoders honouring `maxSize` in Phase 3 stage 3.3; G8 (order invisible in the browser) and G11 (capture without the option unanswered) accepted as known limits, G8 rechecked in Phase 3 stage 3.2; G10 (development options) tested in the stage that writes each app's engine worker file, provisionally Phase 6 stage 6.3 and Phase 9 stage 9.4; G12 (plan-tag comments) avoided in 2.3's new code and rewritten in 2.5. None blocks the start of 2.3, but its plan should include whatever is accepted for it. Resolved 2026-12-01 by the user, as recommended: G6 and G9 are rules of stage 2.3's plan (C1); G7 and G12 are exit criteria of stage 2.5, and stage 2.3's plan keeps tags out of new comments; G8 and G11 are known limits, G8 rechecked in Phase 3 stage 3.2; G10 is an exit criterion of Phase 6 stage 6.1 (corrected from 6.3: 6.1 is where the desktop app first runs the engine worker "as in the playground") and of Phase 9 stage 9.4. | 2.3 (plan), 2.5 |
+| Q2.17 | The preset catalog's public shape (stage 2.3, CA1, CA2, CA8). Architecture §4 says "`@moviemaker/engine/catalog` is the preset catalog metadata, the only part of `engine` that `ui-kit` imports", while §8.4 draws one `PresetDefinition` holding metadata and `program` together, and ADR-0007 says "The catalog lives in one place, in `engine`, and supplies both UI metadata and renderer programs." | (a) **The entry point carries metadata only**: ID, slot, kind, family, display name, and Pan & Zoom's framing, with `getPreset`, `isKnownPreset` (typed as `core`'s `CompileContext` expects), `presetsFor`, and `resolvePanZoom`; the programs (GLSL sources, transform easing) live in `engine`'s `src/presets/`, keyed by the same IDs, with a test that keeps the two in step. One catalog in `engine` either way, so ADR-0007 holds, and the UI bundle does not carry shader sources (about a hundred by Phase 8). (b) **No parameter schema, thumbnail, or per-preset default duration yet**: neither preset has parameters, preset pickers come later, and a new transition's 1 s is `core`'s `DEFAULT_TRANSITION_DURATION` (Phase 6 Q6.7). (c) `resolvePanZoom` in the catalog, so the rule that makes a preset's rectangles is data plus one generic function that Phase 6 calls when a preset is applied. Alternative to (a): whole definitions, GLSL included, under `src/catalog/`, as §8.4 draws them; entry isolation still holds, since programs are data, not the renderer. Architecture §4 and §8.4 are updated after the code lands, from the answer. Resolved 2026-12-02 by the user, as recommended: (a), (b), and (c); architecture §4 and §8.4 describe the contract now, and P2 checks them against what lands. | 2.3 (C3) |
+| Q2.18 | The look of the two approved presets (stage 2.3, CA3, CA7, PR3, PR4; AGENTS.md: a preset's look is the user's). Specification §5.1 lists Crossfade and §5.2 Zoom In — Center without defining either. | **Crossfade:** a per-pixel linear mix of the 8-bit sRGB values, `mix(outgoing, incoming, progress)`, progress linear in time over the transition. Equal-power is the audio crossfade's curve (architecture §7, Phase 1 Q1.12), keeping the sound's power steady; for pictures the linear mix is the standard dissolve and keeps a still picture unchanged. **Zoom In — Center:** from the frame without Pan & Zoom (the whole picture with `fit`, the centred canvas-shaped crop with `fill`) to that frame scaled to 80 % about its centre, a 1.25× zoom, each edge moving linearly over the clip's whole interval. Alternatives: an ease-in-out curve; a geometric zoom (constant apparent speed); a 1.5× zoom. The values are data of version 1 and are locked by a test once written (CA6). Resolved 2026-12-02 by the user, as recommended: the crossfade is a linear mix of sRGB values (equal-power stays audio-only), and Zoom In — Center goes linearly from the unzoomed frame to 80 % of it about the centre, a 1.25× zoom. | 2.3 (C3, C6) |
+| Q2.19 | Does Pan & Zoom get a render pass of its own? Architecture §8.3: "A step that changes the picture is a render pass into a pooled target: ping-pong targets where a step reads and writes the same size, a target of its own size where the size changes." | **No** (stage 2.3, TR3, F7 to F9): the Pan & Zoom step computes the region of the oriented picture at `t` and the fit step draws that region in its one draw, so the picture is resampled once and no target's size follows the motion; with `fit` and a rectangle of the picture's proportions the bars stay exactly where they are without Pan & Zoom, and a rectangle of other proportions changes the picture area rather than stretching the picture. Alternative: its own pass into a target of the size the picture will have on the canvas, then fit copies it 1:1 (two draws, a target sized by the fit step, the same pixels). Architecture §8.3 is updated after the code lands. Resolved 2026-12-02 by the user, as recommended: no pass of its own, applied in the fit step's one draw; architecture §8.3 and §8.4 describe it now, and P2 checks them against what lands. | 2.3 (C4) |
 
 ## 6. Stage log
 
@@ -1075,16 +1560,20 @@ the user decides (Q2.16). Numbering continues stage 2.1's.
 | 2026-12-01 | Stage 2.1 committed (`338d043`, documents `2154271`). Q2.11 and Q2.12 resolved by the user as recommended: stage 2.5 names the second-GPU run and closes G4; G1 to G3 go into stage 2.2; G5 and M4c are known limits. **Stage 2.2 planned** (rules S1–S8, B6–B10, O1–O5, F1–F6, R1–R7, X1–X3, G1–G3, A7–A11, T10–T16; sub-steps C1–C6), waiting for Q2.13 (orientation contract) before C3; Q2.14 (bar colour on white) and Q2.15 (what 2.2 verifies of its golden-frame criterion) block its Complete. |
 | 2026-12-01 | Q2.13 to Q2.15 resolved by the user as recommended: the frame source applies a photo's EXIF orientation, a `Rotation` turns clockwise, source correction before clip rotation; `fit`'s bars are the project background colour (specification §1 and §5.2, glossary *Media fit*, architecture §5.2, §7, §8.3, and §9 updated); 2.2 checks against computed pixels and 2.5 adds reference PNGs (note under the exit criteria). **Stage 2.2 In progress**, its plan ready for the Coder with no open question (F4, R7, A9, T13, T15, and the review's mutations follow the answers). |
 | 2026-12-01 | **Stage 2.2 Complete:** the frame source interface, the orientation and fit passes with pass-throughs for the later steps, the texture clamp and downscale, textures, draw, and readback in the backend, capture and `source-unavailable` in the protocol, and stage 2.1's G1 to G3 are in `packages/engine/src/` (`81f250e`), and the playground draws its fixture pictures in code and checks them in `sources.spec.ts`. Every exit criterion checked on disk by the Planner; the Reviewer's gate in a fresh clone of `81f250e` passed (4 001 tests; 13 browser specs on SwiftShader and on the Intel GPU), which also closes stage 2.1's uncommitted-tree caveat. One test-import violation, fixed by the Coder in `5e50212`. B7's downscale deviation recorded; known gaps G6 to G12 recorded and Q2.16 opened. Architecture §8.1 to §8.3 and §9, the glossary (*Frame source*, *Diagnostic*), the test instructions, the roadmap, Phase 3's handoff, and AGENTS.md updated. Phase stays In progress; stage 2.3 next. |
+| 2026-12-01 | Q2.16 resolved by the user as recommended: G6 and G9 go into stage 2.3, G7 and G12 into stage 2.5's exit criteria, G10 into Phase 6 stage 6.1 (corrected from the provisional 6.3) and Phase 9 stage 9.4, G8 and G11 are known limits. **Stage 2.3 In progress** with its file-level plan (rules CA1–CA8, PR1–PR4, B11–B16, G6, G9, SH1–SH4, TR1–TR4, F7–F9, XF1–XF4, UP1–UP5, A12–A15, T17–T25; sub-steps C1–C7, each a session ending in its checks and a local commit). The first clip's transition is composited in 2.3 (XF1); 2.4's outcome notes it. Q2.17 (catalog shape), Q2.18 (the two presets' look), and Q2.19 (Pan & Zoom without a pass of its own) opened; they block C3 to C6, not C1 and C2. |
+| 2026-12-02 | C1 committed (`e9b70f6`); C2 under way. Q2.17 to Q2.19 resolved by the user as recommended: the catalog entry point exports metadata, `isKnownPreset`, and `resolvePanZoom`, programs sit on the renderer side keyed by the same IDs, no parameters, thumbnails, or default durations yet; the crossfade is a linear mix of sRGB values and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's one draw. Architecture §4, §8.3, and §8.4 describe the contract now; ADR-0007 still holds. **C3 to C7 unblocked**; stage 2.3 has no open question and stays In progress. |
 
 ## 7. Handoff
 
-- **Read first:** stage 2.3's outline, stage 2.2's *Result* (its known gaps), architecture §8.1 to
-  §8.4, ADR-0007, the test instructions (*Engine tests*, *Browser checks*).
-- **Do next:** the user answers Q2.16 (stage 2.2's gaps; it does not block the start of 2.3); the
-  Planner writes stage 2.3's file-level plan, including what Q2.16 assigns to 2.3. Before stage
-  2.5 fixes its tolerance numbers, run the specs headed on the second GPU of Q2.11 (an NVIDIA or
-  AMD desktop GPU, else Chrome on the Phase 7 phone from the dev server) and record its renderer
-  string. Q2.1 to Q2.15 are resolved, Q2.11 and Q2.12 included.
+- **Read first:** stage 2.3's *Plan*, stage 2.2's *Result* (its known gaps), architecture §4
+  (the catalog entry point), §8.1 to §8.4, ADR-0007, the test instructions (*Engine tests*,
+  *Browser checks*).
+- **Do next:** the Coder finishes stage 2.3's C2 (backend programs; C1 is committed, `e9b70f6`),
+  then runs C3 to C7, one session each, with no open question left (Q2.17 to Q2.19 answered
+  2026-12-02); then the Reviewer's check in a fresh clone and the Planner's P2. Before stage 2.5
+  fixes its tolerance numbers, run the specs headed on the second GPU of Q2.11 (an NVIDIA or AMD
+  desktop GPU, else Chrome on the Phase 7 phone from the dev server) and record its renderer
+  string. Q2.1 to Q2.19 are resolved.
 - **What stage 2.2 gives the next stages (2026-12-01):** `renderFrame(plan, t, target, sources,
   options)` draws the layer of the segment at `t` (background alone at or after `duration`):
   `sources.load` requests and uploads its frame, then the orientation pass draws it 1:1 with
@@ -1094,14 +1583,15 @@ the user decides (Q2.16). Numbering continues stage 2.1's.
   `afterFit` runs the effects, clip-fade, and caption pass-throughs, and the target is read back
   (capture only) and presented (`render/render-frame.ts`, `passes/index.ts`). **For 2.3:** Pan &
   Zoom replaces the `panZoom` pass-through and works on the oriented target, the rotated source
-  image of architecture §5.1, before fit, keeping fit's bars; the backend's one draw (2×3 matrix,
+  image of architecture §5.1, before fit, keeping fit's bars (Q2.19, 2026-12-02: it draws nothing
+  itself and hands the fit step a region, TR3); the backend's one draw (2×3 matrix,
   filter, blend) is engine code, created lazily and again after a loss, and 2.3's preset programs
   need the same recovery; `renderFrame` does not use the pool's ping-pong pairs yet. **For 2.4:**
   a transition segment draws its incoming layer alone; `sources.load` already takes several layers
   and requests them all before any upload. **For 2.5:** `sources.spec.ts` (its own pixel oracle,
   tolerance 2 per channel) and the capture hook (`globalThis.moviemakerPlayground.capture(t)`, X1),
   which can also close 2.1's G4; the `VideoFrame` format differs by GPU (`BGRA` on SwiftShader,
-  `RGBA` on the Intel GPU); G7, G9, and G12 if Q2.16 assigns them there. **For Phase 3 stage 3.3:**
+  `RGBA` on the Intel GPU); G7 and G12, now its exit criteria (Q2.16). **For Phase 3 stage 3.3:**
   the `FrameSource` contract (architecture §8.2).
 - **What stage 2.1 gave stage 2.2 (2026-12-01; the bullet above supersedes it where they
   differ):** a frame is `renderFrame(plan, t, target)`

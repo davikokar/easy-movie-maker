@@ -22,12 +22,13 @@ Capacitor). It is a personal learning project that may become open source.
 ## Current phase
 
 **Phase 2 (engine) in progress since 2026-12-01; stages 2.1 and 2.2 complete (2026-12-01), stage
-2.3 next.
+2.3 in progress (its first sub-step committed; Phase 2 Q2.17 to Q2.19 answered on 2026-12-02, so
+the rest may proceed).
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.3 (after the user's answer
-to Phase 2 Q2.16 on stage 2.2's known gaps) and the remaining Phase 7 items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 2 stage 2.3 and the remaining Phase 7
+items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -88,8 +89,14 @@ Phase 7, architecture §15).
   with pass-throughs for the later pipeline steps, the texture clamp, and capture are in
   `packages/engine/src/` (`81f250e`, review fix `5e50212`), and the playground draws its fixture pictures in code and
   checks them in `tests/golden/sources.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
-  `81f250e` and the Planner checked the exit criteria on disk. Its known gaps G6 to G12 await the
-  user (Phase 2 Q2.16); stage 2.3 (preset catalog and generic passes) is next.
+  `81f250e` and the Planner checked the exit criteria on disk. The user answered Q2.16 on
+  2026-12-01 as recommended (G6 and G9 in stage 2.3, G7 and G12 in 2.5, G10 in Phase 6 stage 6.1
+  and Phase 9 stage 9.4, G8 and G11 known limits). Stage 2.3 (preset catalog and generic passes)
+  is in progress with its file-level plan; its first sub-step is committed (`e9b70f6`). The user
+  answered Q2.17 to Q2.19 on 2026-12-02 as recommended: the catalog entry point exports metadata,
+  `isKnownPreset`, and `resolvePanZoom`, with programs on the renderer side; the crossfade is a
+  linear sRGB mix and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn
+  in the fit step's one draw (architecture §4, §8.3, §8.4).
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

@@ -137,12 +137,12 @@ easy-movie-maker/
 - `ui-kit` depends on `app-state`, on preset catalog metadata from `engine` (never the renderer), and on `fonts` for font pickers. It holds no app layout.
 - No other package imports `fonts`.
 - Apps may import every package and inject platform implementations at startup.
-- Presets have a single catalog in `engine`. It provides metadata such as ID, display name, family, parameter schema, and thumbnail to the UIs, and preset programs to the renderer.
+- Presets have a single catalog in `engine`. Its metadata, such as ID, slot, kind, display name, family, parameter schema, and thumbnail, is for the UIs and `app-state`; each preset's program is on the renderer side of `engine`, keyed by the same ID (section 8.4).
 
 **Entry points and enforcement**
 
 - Packages are consumed as TypeScript source: each package's `exports` points at its `src/`, and there is no build per package.
-- Two subpath entry points make the rules above checkable: `@moviemaker/platform/browser` is the browser implementation of the platform interfaces, and `@moviemaker/engine/catalog` is the preset catalog metadata, the only part of `engine` that `ui-kit` imports.
+- Two subpath entry points make the rules above checkable: `@moviemaker/platform/browser` is the browser implementation of the platform interfaces, and `@moviemaker/engine/catalog` is the preset catalog's metadata with the functions over it, among them `isKnownPreset`, typed as `core`'s compile context expects (section 7), and `resolvePanZoom`, which turns a Pan & Zoom preset into its rectangles (section 5.2). It exports no program, and it is the only part of `engine` that `ui-kit` imports.
 - **TypeScript** enforces two things. Through project references and each package's declared workspace dependencies, a package can import by name only the workspace packages it declares and references; TypeScript does not distinguish the entry points of a referenced package, and does not stop a relative path into another package. And `core` is compiled with a library list that has no DOM, for its source and its tests, and its source with no ambient types (its tests get Node's types). That configuration alone does not stop `core` from importing a third-party file that declares DOM or Node types, such as `typescript/lib/lib.dom` or `node`; lint does.
 - **ESLint alone** enforces the rest, in [eslint.config.js](../eslint.config.js), with the rules `moviemaker/package-boundary` and `moviemaker/entry-isolation` and `@typescript-eslint/triple-slash-reference`:
   - **Allowlist.** Every specifier that is not a relative or absolute path must appear exactly in the allowlist of the file's group. Package source may import its own entry points, the `@moviemaker` entry points its rules above allow, and the third-party packages approved for it, and no Node specifier; for `core` that is `zod`, in its source and its tests. That only `core`'s `src/project-file/schema.ts` imports `zod`, so that Zod stays replaceable and none of its types reaches `core`'s exports, is a review convention: lint does not enforce it. Package tests (`*.test.*` files and `tests/`) may also import `vitest`. Apps may import every package entry point, and each app lists the third-party specifiers of each of its file groups; for the playground, `react` and `react-dom/client` in its source (every TypeScript file that no other group claims), `vitest` in unit tests, `@playwright/test` in golden-frame specs and the Playwright configuration, and `vite` in the Vite configuration, so its tests and specs cannot import React. Its worker file, `src/engine.worker.ts`, is source too: lint allows it React and does not keep DOM-only APIs out of it, which typecheck there because the app has the DOM library. The comparison is exact: a subpath (`vite/client`), another letter case, a trailing slash, or a `..` segment is a different specifier and fails until it is listed. So `engine`, `audio`, and `media` cannot import `@moviemaker/platform/browser`, `ui-kit` cannot import the `engine` root, and a new third-party or Node import needs an allowlist edit; for a third-party package that edit accompanies the approval [AGENTS.md](../AGENTS.md) requires.
@@ -455,10 +455,10 @@ flowchart LR
     C --> OUT[Output]
 ```
 
-- A step that changes the picture is a render pass into a pooled target: ping-pong targets where a step reads and writes the same size, a target of its own size where the size changes. A step with nothing to do for a layer, such as Pan & Zoom without a preset or a clip without effects, hands its input on and makes no pass.
+- A step that draws is a render pass into a pooled target: ping-pong targets where a step reads and writes the same size, a target of its own size where the size changes. A step that only changes what a later step draws, such as Pan & Zoom, makes no pass of its own, and neither does a step with nothing to do for a layer, such as Pan & Zoom without a preset or a clip without effects, which hands its input on.
 - The orientation and rotation step turns the source upright, then applies the clip's rotation, clockwise. A photo arrives upright, because decoding applied its EXIF orientation (section 9), so only the clip's rotation applies; a video frame arrives as coded, so the source's rotation applies first. The step copies the uploaded picture pixel for pixel, with no filtering, into a target of the oriented size, so it only permutes pixels. It is also the one place that turns the top-row-first upload into the bottom-row-first layout of every target.
 - The fit step uses the clip's resolved media fit. It clears its target to the project background and draws the picture over it with linear filtering, so transparent source pixels show the background. `fit` scales the whole picture inside the canvas: its size is rounded to whole pixels and centred, an odd remainder going to the right or bottom bar. `fill` scales it to cover the canvas and crops around the center, to a fraction of a source pixel.
-- Pan & Zoom rectangles keep the source picture's proportions with `fit`, so the picture area and its bars stay the same during the motion. With `fill`, they keep the canvas proportions.
+- Pan & Zoom interpolates its rectangles at `t` into a region of the oriented picture, and the fit step draws that region in place of the whole picture, in its one draw, so the picture is resampled once and no target follows the motion's size. Pan & Zoom rectangles keep the source picture's proportions with `fit`, so the picture area and its bars stay the same during the motion. With `fill`, they keep the canvas proportions.
 - Captions are an overlay above the sequence. Visual effects, clip fades, and transitions do not apply to them, so a caption spanning several clips stays stable. Their own entry and exit presets animate them.
 - Video frames are uploaded from `VideoFrame` to a texture and closed immediately.
 
@@ -466,19 +466,23 @@ flowchart LR
 
 Rendering presets as versioned data with no JavaScript is recorded in [ADR-0007](adrs/0007-webgl2-renderer-with-data-only-presets.md).
 
-Every transition, visual effect, Pan & Zoom preset, clip fade, and text entry or exit preset is a catalog entry. Preset definitions are data, not code:
+Every transition, visual effect, Pan & Zoom preset, clip fade, and text entry or exit preset is a catalog entry. A preset's definition is its metadata, in the catalog entry point (section 4), and its program, on the renderer side of `engine`, keyed by the same ID and of the kind its metadata names. Both are data, not code:
 
 ```ts
-interface PresetDefinition {
+interface PresetMetadata {       // @moviemaker/engine/catalog
   id: string;                    // versioned, for example 'transition.wipe.bow-tie-horizontal@1'
-  family: string; displayName: string;
-  params: ParamSchema;           // drives UI controls and validation
+  slot: PresetSlot;              // core's: transition, pan-zoom, effect, clip-fade, text-entry, text-exit
   kind: 'shader' | 'mesh' | 'particles' | 'transform';
-  program: PresetProgram;        // GLSL ES 3.00 sources, mesh grid, particle emitter, or transform curves
+  family: string; displayName: string;
+  params?: ParamSchema;          // drives UI controls and validation; absent when the preset has no parameters
+  framing?: PanZoomFraming;      // Pan & Zoom only: the start and end framing that resolvePanZoom turns into rectangles
 }
+// Renderer side, never exported by the catalog entry point:
+type PresetProgram = …;          // GLSL ES 3.00 sources, mesh grid, particle emitter, or transform curves
 ```
 
-- The engine runs every preset through a small set of generic passes, one per kind. Presets contain no JavaScript.
+- The engine runs every preset through a small set of generic code paths, one per kind. A `shader`, `mesh`, or `particles` preset is a render pass; a `transform` preset is applied by the draw of the step it belongs to, so Pan & Zoom's is the fit step's draw (section 8.3). Presets contain no JavaScript.
+- A preset whose program or framing changes gets a new ID with the next version, and the old metadata and program stay.
 - Shaders are GLSL ES 3.00, which both WebGL2 and OpenGL ES 3 accept, so a native renderer can load the same catalog (section 13.3).
 
 | Kind | Used for | Examples from the specification |

@@ -182,15 +182,19 @@ blocking open question.
 | 2026-12-01 | Phase 2 stage 2.1 committed. Phase 2 Q2.11 and Q2.12 answered by the user as recommended: the second calibration GPU is an NVIDIA or AMD desktop GPU, else Chrome on the Phase 7 phone, named in stage 2.5; stage 2.1's gaps G1 to G3 go into stage 2.2, G4 into 2.5, G5 is a known limit. **Phase 2 stage 2.2 planned** (frame source, orientation, fit, clamp), waiting for Phase 2 Q2.13 (orientation contract) before its engine sub-step; Q2.14 (bar colour on a white background) and Q2.15 (what 2.2 verifies before 2.5's harness) block its Complete. No milestone reached. |
 | 2026-12-01 | Phase 2 Q2.13 to Q2.15 answered by the user as recommended: decoding applies a photo's EXIF orientation and a `Rotation` turns clockwise; `fit`'s bars are the project background colour, a specification change (specification §1 and §5.2, the glossary's *Media fit*, architecture §5.2, §7, §8.3, and §9 updated); stage 2.2 checks its rotations and fits against computed pixels and stage 2.5 adds the reference PNGs. **Phase 2 stage 2.2 In progress**, its plan ready for the Coder. No milestone reached. |
 | 2026-12-01 | **Phase 2 stage 2.2 Complete:** the engine's frame source interface, the orientation and fit passes, the texture clamp, and frame capture are in `packages/engine/src/` (`81f250e`, review fix `5e50212`), and the playground checks every rotation and fit, landscape and portrait, on 16:9 and 4:3 against computed pixels; `pnpm test:golden` now runs 13 browser specs. The Reviewer's gate in a fresh clone of `81f250e` passed, and every exit criterion was checked on disk. Seven known gaps recorded and Phase 2 Q2.16 opened for the user; it does not block stage 2.3. Architecture §8.1 to §8.3 and §9, the glossary (*Frame source*), the test instructions, Phase 3's handoff, and AGENTS.md updated. Phase 2 stays In progress. No milestone reached. |
+| 2026-12-01 | Phase 2 Q2.16 answered by the user as recommended: stage 2.2's gaps G6 and G9 are fixed in stage 2.3, G7 and G12 are stage 2.5 exit criteria, G10 is an exit criterion of Phase 6 stage 6.1 and Phase 9 stage 9.4, G8 and G11 are known limits. **Phase 2 stage 2.3 (preset catalog and generic passes) In progress** with a file-level plan in seven Coder sessions; its first two may start, the rest wait for Phase 2 Q2.17 (the catalog's public shape), Q2.18 (the look of the crossfade and of Zoom In — Center), and Q2.19 (Pan & Zoom drawn in the fit step's one draw). No milestone reached. |
+| 2026-12-02 | Phase 2 stage 2.3's first sub-step committed (`e9b70f6`). Phase 2 Q2.17 to Q2.19 answered by the user as recommended: the catalog entry point exports metadata, `isKnownPreset`, and `resolvePanZoom`, with programs on the renderer side keyed by the same IDs; the crossfade is a linear mix of sRGB values and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's one draw. Architecture §4, §8.3, and §8.4 updated; ADR-0007 holds. The rest of stage 2.3 is unblocked. No milestone reached. |
 
 ## 9. Handoff
 
 - **Read first:** this roadmap, then [Phase 2](phase-2-engine.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) is archived;
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
-- **Do next:** Phase 2 (engine): stages 2.1 and 2.2 are Complete and committed (2026-12-01); the
-  user answers Phase 2 Q2.16 (stage 2.2's known gaps), and the Planner plans stage 2.3 (preset
-  catalog and generic passes); stage 2.5 needs the second-GPU run of Q2.11 (Phase 2 handoff).
+- **Do next:** Phase 2 (engine): stages 2.1 and 2.2 are Complete and committed (2026-12-01);
+  stage 2.3 (preset catalog and generic passes) is In progress: its first sub-step is committed,
+  and with Phase 2 Q2.17 to Q2.19 answered (2026-12-02) the Coder runs the rest in order; stage
+  2.5 needs the second-GPU
+  run of Q2.11 (Phase 2 handoff).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the

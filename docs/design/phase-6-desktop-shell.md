@@ -41,6 +41,10 @@ not in the skeleton.
     list in `eslint.config.js` with the third-party specifiers each of its file groups may import
     (test instructions), and its React files and `*.test.tsx` tests
     typecheck. Phase 0 set no `jsx` option.
+  - *Added 2026-12-01 (Phase 2 Q2.16, G10):* the desktop app's engine worker file starts the
+    engine without `allowFrameCapture` and `allowContextLossSimulation`, the playground's
+    development switches, and a test fails if either is passed. If the worker file is first
+    written in another stage, the test moves with it.
 
 ### 6.2 Desktop adapters
 
@@ -145,6 +149,7 @@ not in the skeleton.
 | 2026-11-27 | Q6.6 resolved as recommended with the Phase 1 freeze review (Phase 1 Q1.9); stage 6.3 gains its exit criterion and specification §1 states the behaviour. Q6.7 opened from the Phase 1 stage 1.3 plan (default durations). |
 | 2026-11-27 | Notes on Phase 1 U3 and U4 (issue codes and messages of load errors) added under §5, from Phase 1 stage 1.2's closing check. |
 | 2026-11-28 | Q6.7 resolved by the user as recommended (a new photo clip 5 s, a new transition 1 s; §4); stage 6.3 gains its exit criterion, specification §3 and §5.1 state the values, and Phase 1 stage 1.3 makes them `core` constants. Phase 1 U1 accepted (no change to the lenient read); U3 and U4 stay noted under §5. |
+| 2026-12-01 | Stage 6.1 gains an exit criterion from [Phase 2](phase-2-engine.md) Q2.16 (G10): the app's engine worker leaves out the playground's development switches. Phase 2 had named 6.3 provisionally; 6.1 is where the engine worker first runs. |
 
 ## 7. Handoff
 
