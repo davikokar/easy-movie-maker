@@ -16,35 +16,47 @@ export interface FitPlacement {
   readonly source: TopDownRect;
 }
 
-/** F1 to F3: `fit` shows the whole picture, `fill` covers the output and crops around the centre. */
+// A region of the picture's proportions, up to the rounding of the Pan & Zoom rectangles that made it.
+const hasPictureProportions = (region: TopDownRect, width: number, height: number): boolean =>
+  Math.abs(region.width * height - region.height * width) <= 1e-9 * width * height;
+
+/**
+ * `fit` shows the whole picture, `fill` covers the output and crops around the centre. With a `region`, the region
+ * of the picture takes the picture's place; `fit` keeps the picture's destination when the region has its
+ * proportions, so the bars do not move.
+ */
 export function fitPlacement(
   fit: MediaFit,
   width: number,
   height: number,
   outputWidth: number,
   outputHeight: number,
+  region?: TopDownRect,
 ): FitPlacement {
-  const scale =
-    fit === 'fit'
-      ? Math.min(outputWidth / width, outputHeight / height)
-      : Math.max(outputWidth / width, outputHeight / height);
+  const area = region ?? { left: 0, top: 0, width, height };
 
   if (fit === 'fill') {
-    const visibleWidth = Math.min(width, outputWidth / scale);
-    const visibleHeight = Math.min(height, outputHeight / scale);
+    const scale = Math.max(outputWidth / area.width, outputHeight / area.height);
+    const visibleWidth = Math.min(area.width, outputWidth / scale);
+    const visibleHeight = Math.min(area.height, outputHeight / scale);
     return {
       destination: { left: 0, top: 0, width: outputWidth, height: outputHeight },
       source: {
-        left: (width - visibleWidth) / 2,
-        top: (height - visibleHeight) / 2,
+        left: area.left + (area.width - visibleWidth) / 2,
+        top: area.top + (area.height - visibleHeight) / 2,
         width: visibleWidth,
         height: visibleHeight,
       },
     };
   }
 
-  const drawnWidth = Math.min(outputWidth, Math.max(1, Math.round(width * scale)));
-  const drawnHeight = Math.min(outputHeight, Math.max(1, Math.round(height * scale)));
+  const measured =
+    region === undefined || hasPictureProportions(region, width, height)
+      ? { width, height }
+      : region;
+  const scale = Math.min(outputWidth / measured.width, outputHeight / measured.height);
+  const drawnWidth = Math.min(outputWidth, Math.max(1, Math.round(measured.width * scale)));
+  const drawnHeight = Math.min(outputHeight, Math.max(1, Math.round(measured.height * scale)));
   return {
     destination: {
       left: Math.floor((outputWidth - drawnWidth) / 2),
@@ -52,7 +64,7 @@ export function fitPlacement(
       width: drawnWidth,
       height: drawnHeight,
     },
-    source: { left: 0, top: 0, width, height },
+    source: area,
   };
 }
 
@@ -66,8 +78,16 @@ export function fitDraw(
   height: number,
   outputWidth: number,
   outputHeight: number,
+  region?: TopDownRect,
 ): { readonly destination: TargetRect; readonly matrix: ImageMatrix } {
-  const { destination, source } = fitPlacement(fit, width, height, outputWidth, outputHeight);
+  const { destination, source } = fitPlacement(
+    fit,
+    width,
+    height,
+    outputWidth,
+    outputHeight,
+    region,
+  );
   return {
     destination: {
       x: destination.left,

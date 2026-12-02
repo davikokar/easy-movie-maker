@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fitDraw, fitPlacement } from './index';
+import type { TopDownRect } from './index';
 
 const SOURCES = [
   [120, 80],
@@ -174,5 +175,187 @@ describe('fitDraw', () => {
     expect(matrix[0]).toBe(1);
     expect(matrix[3]).toBeCloseTo(45 / 120, 9);
     expect(matrix[5]).toBeCloseTo(1 - (37.5 + 45) / 120, 9);
+  });
+});
+
+const SCALES = [1, 0.8, 0.5, 0.123] as const;
+const scaledRows = rows.flatMap(([w, h, outputWidth, outputHeight]) =>
+  SCALES.map((scale) => [w, h, outputWidth, outputHeight, scale] as const),
+);
+
+describe('fit with a region', () => {
+  it.each(rows)(
+    'places a %ix%i picture as before for no region or the whole picture, %ix%i',
+    (w, h, outputWidth, outputHeight) => {
+      for (const fit of ['fit', 'fill'] as const) {
+        const without = fitPlacement(fit, w, h, outputWidth, outputHeight);
+
+        expect(fitPlacement(fit, w, h, outputWidth, outputHeight, undefined)).toEqual(without);
+        expect(
+          fitPlacement(fit, w, h, outputWidth, outputHeight, {
+            left: 0,
+            top: 0,
+            width: w,
+            height: h,
+          }),
+        ).toEqual(without);
+      }
+    },
+  );
+
+  it.each(scaledRows)(
+    'keeps the destination of a %ix%i picture in %ix%i for a region of its proportions at %f',
+    (w, h, outputWidth, outputHeight, scale) => {
+      const region = {
+        left: (w - w * scale) / 3,
+        top: (h - h * scale) / 2,
+        width: w * scale,
+        height: h * scale,
+      };
+
+      const { destination, source } = fitPlacement('fit', w, h, outputWidth, outputHeight, region);
+
+      expect(destination).toEqual(fitPlacement('fit', w, h, outputWidth, outputHeight).destination);
+      expect(source).toEqual(region);
+    },
+  );
+
+  it('keeps the destination where the picture\u2019s own size rounds a half up, whatever the region\u2019s rounding noise', () => {
+    // 2x1 in 641x361: the height is exactly 320.5, so a region 0.246 by 0.123 would round either way.
+    const expected = fitPlacement('fit', 2, 1, 641, 361).destination;
+
+    for (let step = 1; step <= 999; step++) {
+      const scale = step / 1000;
+      const region = { left: 0, top: 0, width: 2 * scale, height: scale };
+
+      expect(fitPlacement('fit', 2, 1, 641, 361, region).destination).toEqual(expected);
+    }
+  });
+
+  it.each([
+    [{ left: 10, top: 10, width: 60, height: 24 }],
+    [{ left: 0, top: 0, width: 30, height: 70 }],
+    [{ left: 5.5, top: 5.5, width: 100, height: 10.25 }],
+  ])('fits the region %j by its own proportions and never stretches it', (region) => {
+    for (const [outputWidth, outputHeight] of OUTPUTS) {
+      const { destination, source } = fitPlacement(
+        'fit',
+        120,
+        80,
+        outputWidth,
+        outputHeight,
+        region,
+      );
+
+      expect(source).toEqual(region);
+      expect(destination.left + destination.width).toBeLessThanOrEqual(outputWidth);
+      expect(destination.top + destination.height).toBeLessThanOrEqual(outputHeight);
+      expect(destination.width === outputWidth || destination.height === outputHeight).toBe(true);
+      expect(
+        Math.abs(destination.width * region.height - destination.height * region.width),
+      ).toBeLessThanOrEqual((region.width + region.height) / 2);
+    }
+  });
+
+  it('fits a wide region of a landscape picture in 640x360 as 640x256 centred', () => {
+    const { destination } = fitPlacement('fit', 120, 80, 640, 360, {
+      left: 10,
+      top: 10,
+      width: 60,
+      height: 24,
+    });
+
+    expect(destination).toEqual({ left: 0, top: 52, width: 640, height: 256 });
+  });
+});
+
+describe('fill with a region', () => {
+  it.each([
+    [640, 360, { left: 10, top: 5, width: 64, height: 36 }],
+    [640, 480, { left: 4, top: 4, width: 80, height: 60 }],
+  ])(
+    'shows a region of the %ix%i proportions whole, with no bar',
+    (outputWidth, outputHeight, region) => {
+      const { destination, source } = fitPlacement(
+        'fill',
+        120,
+        80,
+        outputWidth,
+        outputHeight,
+        region,
+      );
+
+      expect(destination).toEqual({ left: 0, top: 0, width: outputWidth, height: outputHeight });
+      expect(source.left).toBeCloseTo(region.left, 9);
+      expect(source.top).toBeCloseTo(region.top, 9);
+      expect(source.width).toBeCloseTo(region.width, 9);
+      expect(source.height).toBeCloseTo(region.height, 9);
+    },
+  );
+
+  it('crops any other region around its own centre', () => {
+    const { destination, source } = fitPlacement('fill', 120, 80, 640, 360, {
+      left: 10,
+      top: 7,
+      width: 60,
+      height: 60,
+    });
+
+    expect(destination).toEqual({ left: 0, top: 0, width: 640, height: 360 });
+    expect(source.left).toBeCloseTo(10, 9);
+    expect(source.width).toBeCloseTo(60, 9);
+    expect(source.height).toBeCloseTo(33.75, 9);
+    expect(source.top).toBeCloseTo(7 + (60 - 33.75) / 2, 9);
+  });
+
+  it('keeps a crop inside the region for every row', () => {
+    const region = { left: 12, top: 9, width: 50, height: 31 };
+    for (const [w, h, outputWidth, outputHeight] of rows) {
+      const { source } = fitPlacement('fill', w, h, outputWidth, outputHeight, region);
+
+      expect(source.left).toBeGreaterThanOrEqual(region.left - 1e-9);
+      expect(source.top).toBeGreaterThanOrEqual(region.top - 1e-9);
+      expect(source.left + source.width).toBeLessThanOrEqual(region.left + region.width + 1e-9);
+      expect(source.top + source.height).toBeLessThanOrEqual(region.top + region.height + 1e-9);
+    }
+  });
+});
+
+describe('fitDraw with a region', () => {
+  it.each(['fit', 'fill'] as const)(
+    'maps the destination corners of a %s to the corners of the region',
+    (fit) => {
+      const [w, h] = [120, 80];
+      const region: TopDownRect = { left: 12, top: 6, width: 60, height: 24 };
+
+      const { matrix } = fitDraw(fit, w, h, 640, 360, region);
+      const [a, b, c, d, e, f] = matrix;
+      const bottomLeft = [e * w, f * h];
+      const topRight = [(a + c + e) * w, (b + d + f) * h];
+
+      // `fit` shows all of the region; `fill` a centred part of it, so compare the part that `fitPlacement` names.
+      const { source } = fitPlacement(fit, w, h, 640, 360, region);
+      expect(bottomLeft[0]).toBeCloseTo(source.left, 9);
+      expect(bottomLeft[1]).toBeCloseTo(h - (source.top + source.height), 9);
+      expect(topRight[0]).toBeCloseTo(source.left + source.width, 9);
+      expect(topRight[1]).toBeCloseTo(h - source.top, 9);
+      if (fit === 'fit') {
+        expect(source).toEqual(region);
+      }
+    },
+  );
+
+  it('draws the whole output for a fill region and the picture destination for a proportional fit region', () => {
+    expect(
+      fitDraw('fill', 120, 80, 640, 360, { left: 10, top: 5, width: 64, height: 36 }).destination,
+    ).toEqual({
+      x: 0,
+      y: 0,
+      width: 640,
+      height: 360,
+    });
+    expect(
+      fitDraw('fit', 120, 80, 640, 360, { left: 12, top: 8, width: 60, height: 40 }).destination,
+    ).toEqual(fitDraw('fit', 120, 80, 640, 360).destination);
   });
 });
