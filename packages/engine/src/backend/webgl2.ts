@@ -16,7 +16,7 @@ interface GlObjects {
   readonly framebuffer: WebGLFramebuffer;
 }
 
-// B8: the engine's own draw, not a preset (ADR-0007); the matrix rows are `ImageMatrix`'s (a, c, e) and (b, d, f).
+// The engine's own draw, not a preset (ADR-0007); the matrix rows are `ImageMatrix`'s (a, c, e) and (b, d, f).
 const VERTEX_SHADER = `#version 300 es
 layout(location = 0) in vec2 a_unit;
 uniform vec3 u_s;
@@ -64,7 +64,7 @@ interface Quad {
   readonly buffer: WebGLBuffer;
 }
 
-// WebGL2 only, no WebGL1 fallback (B2); `undefined` when the browser has no WebGL2 context.
+// WebGL2 only, no WebGL1 fallback; `undefined` when the browser has no WebGL2 context.
 export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | undefined {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -172,7 +172,7 @@ export function createWebGL2Backend(canvas: OffscreenCanvas): RenderBackend | un
     scratch.width = 0;
     scratch.height = 0;
   };
-  // B7: a synchronous downscale, so the frame is uploaded and closed with no await between.
+  // A synchronous downscale, so the frame is uploaded and closed with no await between.
   const downscaled = (frame: SourceFrame, width: number, height: number): OffscreenCanvas => {
     const scratch = new OffscreenCanvas(width, height);
     try {

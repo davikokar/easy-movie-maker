@@ -9,7 +9,7 @@ export const canvasSizeFor = (aspect: { w: number; h: number }) => ({
   height: Math.round((CANVAS_WIDTH * aspect.h) / aspect.w),
 });
 
-/** The pixels of one frame, RGBA with rows top to bottom (X1). */
+/** The pixels of one frame, RGBA with rows top to bottom. */
 export interface CapturedFrame {
   width: number;
   height: number;

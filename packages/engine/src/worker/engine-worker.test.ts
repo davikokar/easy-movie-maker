@@ -19,7 +19,7 @@ import type { EngineWorkerOptions } from './index';
 
 interface FakeOptions {
   canSimulate?: boolean;
-  /** `loseContext()` dispatches the loss event before it returns (G3). */
+  /** `loseContext()` dispatches the loss event before it returns. */
   lossEventInsideCall?: boolean;
   limits?: BackendLimits;
 }

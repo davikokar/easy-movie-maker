@@ -8,7 +8,7 @@ import type { FrameRequest, FrameSource, SourceFrame } from './frame-source';
 
 export type SourceLayer = PhotoLayer | VideoLayer;
 
-/** S8. */
+/** Why a layer's source gave no picture: no frame, a thrown error, or a frame the engine cannot use. */
 export type UnavailableReason = 'none' | 'error' | 'invalid-frame';
 
 type SourceBackend = Pick<
@@ -16,7 +16,7 @@ type SourceBackend = Pick<
   'limits' | 'createTexture' | 'deleteTexture' | 'isContextLost'
 >;
 
-/** The textures one frame draws from; `release` deletes the ones that live for one frame only (S5). */
+/** The textures one frame draws from; `release` deletes the ones that live for one frame only. */
 export interface SourceSet {
   /** `undefined` when the layer's source was unavailable. */
   textureOf(layer: SourceLayer): BackendTexture | undefined;
@@ -24,15 +24,15 @@ export interface SourceSet {
 }
 
 export interface SourceTextures {
-  /** S7: requests every source first, then uploads; `undefined` when the context was lost while waiting. */
+  /** Requests every source first, then uploads; `undefined` when the context was lost while waiting. */
   load(layers: readonly SourceLayer[], t: Micros): Promise<SourceSet | undefined>;
-  /** S5: deletes the kept photo textures the plan no longer uses, and lets unavailable sources be reported again. */
+  /** Deletes the kept photo textures the plan no longer uses, and lets unavailable sources be reported again. */
   setPlan(plan: EditPlan): void;
-  /** K2: forgets every kept texture without deleting it, because the context that owned them is gone. */
+  /** Forgets every kept texture without deleting it, because the context that owned them is gone. */
   forgetAll(): void;
 }
 
-/** S4: what the engine has without a frame source option. */
+/** What the engine has without a frame source option. */
 export const NO_FRAME_SOURCE: FrameSource = { frame: () => Promise.resolve(undefined) };
 
 // `toSourceTime` rejects a time outside the layer: before it asks for `in`, from its end on for `out − 1`.
@@ -46,7 +46,7 @@ const sourceTimeAt = (layer: VideoLayer, t: Micros): Micros => {
 const photoKey = (layer: PhotoLayer): string =>
   JSON.stringify([layer.fingerprint, layer.media.variant, layer.media.source]);
 
-// S8: a size of 0 or a fraction, or a video frame that carries its own rotation or flip.
+// Invalid: a size of 0 or a fraction, or a video frame that carries its own rotation or flip.
 function isValidFrame(frame: SourceFrame): boolean {
   const { width, height } = frameSize(frame);
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1)
@@ -63,7 +63,7 @@ export function createSourceTextures(
 ): SourceTextures {
   const photos = new Map<string, BackendTexture>();
   const reported = new Set<string>();
-  // Counts forgetAll calls, so a load that waited across a loss notices it (K1).
+  // Counts forgetAll calls, so a load that waited across a loss notices it.
   let generation = 0;
 
   const report = (layer: SourceLayer, reason: UnavailableReason) => {
@@ -91,7 +91,7 @@ export function createSourceTextures(
           maxSize,
         };
 
-  // Never rejects: a source's failure becomes a reason (S8).
+  // Never rejects: a source's failure becomes a reason.
   const fetchFrame = async (
     layer: SourceLayer,
     request: FrameRequest,
@@ -127,7 +127,7 @@ export function createSourceTextures(
         requests.map(({ layer, request }) => fetchFrame(layer, request)),
       );
 
-      // S3: every frame is closed once, whichever way this goes.
+      // Every frame is closed once, whichever way this goes.
       const open = new Set(fetched.flatMap((entry) => (entry.frame ? [entry.frame] : [])));
       const close = (frame: SourceFrame) => {
         if (open.delete(frame)) frame.close();

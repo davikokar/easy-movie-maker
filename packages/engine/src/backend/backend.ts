@@ -14,7 +14,7 @@ export interface BackendTarget {
   readonly height: number;
 }
 
-/** An uploaded source picture; row 0 of the texture is the picture's top (B6). */
+/** An uploaded source picture; row 0 of the texture is the picture's top. */
 export interface BackendTexture {
   readonly width: number;
   readonly height: number;
@@ -34,7 +34,7 @@ export interface TargetRect {
  */
 export type ImageMatrix = readonly [number, number, number, number, number, number];
 
-/** B8: one image drawn onto a target. A target's rows run bottom up, an uploaded texture's top down. */
+/** One image drawn onto a target. A target's rows run bottom up, an uploaded texture's top down. */
 export interface ImageDraw {
   readonly image: BackendTarget | BackendTexture;
   readonly destination: TargetRect;
@@ -83,11 +83,11 @@ export interface BackendLimits {
   readonly maxViewportHeight: number;
 }
 
-/** The largest width or height of a target or texture (P4, S6). */
+/** The largest width or height of a target or texture. */
 export const largestSize = (limits: BackendLimits): number =>
   Math.min(limits.maxTextureSize, limits.maxViewportWidth, limits.maxViewportHeight);
 
-/** What the worker needs of a loss event: the browser restores the context only if it is cancelled (K2). */
+/** What the worker needs of a loss event: the browser restores the context only if it is cancelled. */
 export interface ContextLossEvent {
   preventDefault(): void;
 }
@@ -102,7 +102,7 @@ export interface RenderBackend {
   createTarget(width: number, height: number): BackendTarget;
   deleteTarget(target: BackendTarget): void;
   clear(target: BackendTarget, color: Rgba): void;
-  /** B6: uploads `frame` at `width × height`, downscaling first when that differs from its size (B7); never closes it. */
+  /** Uploads `frame` at `width × height`, downscaling first when that differs from its size; never closes it. */
   createTexture(frame: SourceFrame, width: number, height: number): BackendTexture;
   deleteTexture(texture: BackendTexture): void;
   draw(target: BackendTarget, draw: ImageDraw): void;
@@ -112,7 +112,7 @@ export interface RenderBackend {
   deleteProgram(program: BackendProgram): void;
   /** Throws before any GL call for a feedback input, more than 8 inputs, or an unknown handle. */
   runProgram(target: BackendTarget, run: ProgramRun): void;
-  /** B10: RGBA bytes of a target, rows top to bottom. */
+  /** RGBA bytes of a target, rows top to bottom. */
   readPixels(target: BackendTarget): Uint8Array;
   /** Copies a target of the canvas size to the canvas. */
   present(target: BackendTarget): void;
@@ -120,7 +120,7 @@ export interface RenderBackend {
   isContextLost(): boolean;
   onContextLost(listener: (event: ContextLossEvent) => void): void;
   onContextRestored(listener: () => void): void;
-  /** K5: `false` when the browser cannot simulate a loss. */
+  /** `false` when the browser cannot simulate a loss. */
   loseContext(): boolean;
   restoreContext(): void;
 }

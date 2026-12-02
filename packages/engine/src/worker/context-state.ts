@@ -1,4 +1,4 @@
-/** K1: `ready`, `lost` (every render is skipped), and `restored` (the next render recreates what the loss destroyed). */
+/** `ready`, `lost` (every render is skipped), and `restored` (the next render recreates what the loss destroyed). */
 export type ContextState = 'ready' | 'lost' | 'restored';
 
 /** `recovery`: a render succeeded after a restoration. */

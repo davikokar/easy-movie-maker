@@ -18,12 +18,12 @@ export type FrameRequest =
       readonly maxSize: number;
     };
 
-/** A photo frame is upright (EXIF applied); a video frame keeps its coded orientation (S2). */
+/** A photo frame is upright (EXIF applied); a video frame keeps its coded orientation. */
 export type SourceFrame = VideoFrame | ImageBitmap;
 
-/** The engine's own input, implemented by `media` (Phase 3) and wired in the worker (S1, S4). */
+/** The engine's own input, implemented by `media` (Phase 3) and wired in the worker. */
 export interface FrameSource {
-  /** Resolves to a frame the engine then owns and closes, or `undefined` when there is none (S3). */
+  /** Resolves to a frame the engine then owns and closes, or `undefined` when there is none. */
   frame(request: FrameRequest): Promise<SourceFrame | undefined>;
 }
 
@@ -32,7 +32,7 @@ export interface FrameSize {
   readonly height: number;
 }
 
-/** Told apart by property, never by `instanceof`: Node has neither class (S2). */
+/** Told apart by property, never by `instanceof`: Node has neither class. */
 export function frameSize(frame: SourceFrame): FrameSize {
   return 'displayWidth' in frame
     ? { width: frame.displayWidth, height: frame.displayHeight }

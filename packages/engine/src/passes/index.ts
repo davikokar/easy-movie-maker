@@ -1,6 +1,6 @@
 import type { BackendTarget } from '../backend/index';
 
-// O5: the steps of architecture 8.3 that later stages fill in; each returns its input and calls no backend.
+// The steps of architecture 8.3 that later stages fill in; each returns its input and calls no backend.
 export const stabilize = (input: BackendTarget): BackendTarget => input;
 export const visualEffects = (input: BackendTarget): BackendTarget => input;
 export const clipFade = (input: BackendTarget): BackendTarget => input;

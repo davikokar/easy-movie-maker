@@ -16,7 +16,7 @@ export interface TargetPool {
   releasePair(pair: PingPong): void;
   /** Deletes the free targets of other sizes; a target of another size that is handed out now is deleted when it comes back. */
   keepOnly(width: number, height: number): void;
-  /** B9: deletes the free targets that no one acquired since the last call, so odd sizes do not pile up. */
+  /** Deletes the free targets that no one acquired since the last call, so odd sizes do not pile up. */
   endFrame(): void;
   /** Forgets every target without deleting it: the context that owned them is gone. */
   invalidate(): void;

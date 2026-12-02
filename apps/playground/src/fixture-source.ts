@@ -35,7 +35,7 @@ async function drawFrame(
   request: FrameRequest,
 ): Promise<SourceFrame> {
   if (name === 'oversize') {
-    // Ignores the size hint on purpose, so the engine's clamp has something to do (A8).
+    // Ignores the size hint on purpose, so the engine's clamp has something to do.
     const width = request.maxSize + 1;
     const canvas = paint(width, OVERSIZE_HEIGHT, [
       { x: 0, y: 0, width, height: OVERSIZE_HEIGHT, color: MAGENTA },
@@ -54,7 +54,7 @@ async function drawFrame(
   });
 }
 
-/** Draws the fixture pictures in code, so no media file is read or checked in (A8). */
+/** Draws the fixture pictures in code, so no media file is read or checked in. */
 export function createFixtureFrameSource(): FrameSource {
   return {
     async frame(request) {

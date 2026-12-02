@@ -17,11 +17,11 @@ import { nextContextState } from './context-state';
 import type { ContextState } from './context-state';
 
 export interface EngineWorkerOptions {
-  /** K5: honours `simulate-context-loss`; without it the message is invalid. */
+  /** Honours `simulate-context-loss`; without it the message is invalid. */
   readonly allowContextLossSimulation?: boolean;
-  /** X1: honours `capture`; without it the message is invalid. */
+  /** Honours `capture`; without it the message is invalid. */
   readonly allowFrameCapture?: boolean;
-  /** S4: where decoded pictures come from; without it every source is unavailable. */
+  /** Where decoded pictures come from; without it every source is unavailable. */
   readonly frameSource?: FrameSource;
 }
 
@@ -35,7 +35,7 @@ const MAX_PROGRAM_LOG_LENGTH = 512;
 
 /**
  * The message loop of the engine worker. Messages are handled one at a time, in arrival order, and every valid
- * `render` gets exactly one reply (P6). `createBackend` is injected so tests can pass a fake GPU (W1).
+ * `render` gets exactly one reply. `createBackend` is injected so tests can pass a fake GPU.
  */
 export function runEngineWorker(
   port: EnginePort,
@@ -58,7 +58,7 @@ export function runEngineWorker(
   const skip = (message: RenderRequest, reason: FrameSkipReason) =>
     post({ type: 'frame-skipped', requestId: message.requestId, t: message.t, reason });
 
-  // True when the size fits; otherwise answers with `invalid-size` (P4).
+  // True when the size fits; otherwise answers with `invalid-size`.
   const sizeFits = (limits: BackendLimits, width: number, height: number): boolean => {
     const maximum = largestSize(limits);
     if (width <= maximum && height <= maximum) return true;
@@ -66,7 +66,7 @@ export function runEngineWorker(
     return false;
   };
 
-  // K2: the pool forgets its targets, and one `context-lost` is posted per loss.
+  // The pool forgets its targets, and one `context-lost` is posted per loss.
   const handleLoss = () => {
     if (contextState !== 'lost') {
       target?.pool.invalidate();
@@ -135,7 +135,7 @@ export function runEngineWorker(
       invalidMessage(message.type);
       return skip(message, 'not-initialised');
     }
-    // The loss event can come late, so the context is asked at every render (K1).
+    // The loss event can come late, so the context is asked at every render.
     if (contextState !== 'lost' && target.backend.isContextLost()) handleLoss();
     if (contextState === 'lost') return skip(message, 'context-lost');
     if (plan === undefined) return skip(message, 'no-plan');
@@ -194,7 +194,7 @@ export function runEngineWorker(
         }
         return;
       case 'plan':
-        // Kept as received: no copy, no normalisation (P2).
+        // Kept as received: no copy, no normalisation.
         plan = message.plan;
         sources?.setPlan(plan);
         reportedPresets.clear();
@@ -208,7 +208,7 @@ export function runEngineWorker(
         if (!options.allowContextLossSimulation || target === undefined) {
           return invalidMessage(message.type);
         }
-        // The loss event may fire inside loseContext(), so the flag is set first (G3).
+        // The loss event may fire inside loseContext(), so the flag is set first.
         restoreAfterLoss = true;
         if (!target.backend.loseContext()) {
           restoreAfterLoss = false;
@@ -228,7 +228,7 @@ export function runEngineWorker(
   });
 }
 
-/** W1: the worker file of an app calls this with its global scope. */
+/** The worker file of an app calls this with its global scope. */
 export function startEngineWorker(port: EnginePort, options: EngineWorkerOptions = {}): void {
   runEngineWorker(port, options, createWebGL2Backend);
 }

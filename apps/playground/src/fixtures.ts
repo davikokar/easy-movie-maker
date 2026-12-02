@@ -175,7 +175,7 @@ const fixtureVideoClip = (
   effects: [],
 });
 
-// Landscape then portrait, each at four rotations; the last clip overrides the fit (A9).
+// Landscape then portrait, each at four rotations; the last clip overrides the fit.
 const rotationFixture = (
   id: string,
   aspect: Aspect,

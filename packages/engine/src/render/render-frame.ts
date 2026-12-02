@@ -76,10 +76,10 @@ const BACKGROUND_COLORS: Readonly<Record<EditPlan['canvas']['background'], Rgba>
   white: { red: 1, green: 1, blue: 1, alpha: 1 },
 };
 
-/** F4: the colour of the empty frame, of a missing layer, and of the bars of `fit`. */
+/** The colour of the empty frame, of a missing layer, and of the bars of `fit`. */
 const backgroundColor = (plan: EditPlan): Rgba => BACKGROUND_COLORS[plan.canvas.background];
 
-// `#rrggbb` (model M5); a malformed value is drawn black.
+// `#rrggbb`; a malformed value is drawn black.
 function parseColor(color: string): Rgba {
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(color);
   if (match === null) return { red: 0, green: 0, blue: 0, alpha: 1 };
@@ -87,7 +87,7 @@ function parseColor(color: string): Rgba {
   return { red: channel(match[1]), green: channel(match[2]), blue: channel(match[3]), alpha: 1 };
 }
 
-// O2: the source's correction first, then the clip's rotation; a photo arrives upright (S2).
+// The source's correction first, then the clip's rotation; a photo arrives upright.
 function layerOrientation(layer: SourceLayer): Orientation {
   const rotation = rotationOrientation(layer.rotation);
   return layer.kind === 'photo'
@@ -113,7 +113,7 @@ export interface PresetUnavailable {
 }
 
 export interface RenderOptions {
-  /** X1: reads the final target back, RGBA rows top to bottom, before presenting it. */
+  /** Reads the final target back, RGBA rows top to bottom, before presenting it. */
   readonly capture?: boolean;
   /** Called for every such preset in every frame that draws it; the caller decides how often to tell anyone. */
   readonly onPresetUnavailable?: (preset: PresetUnavailable) => void;

@@ -11,7 +11,7 @@ const isNonNegativeInteger = (value: unknown): value is number =>
 const isPositiveInteger = (value: unknown): value is number =>
   isNonNegativeInteger(value) && value > 0;
 
-// The plan comes from `core` in the same app, so only what the worker reads is checked (P3).
+// The plan comes from `core` in the same app, so only what the worker reads is checked.
 const isPlan = (value: unknown): value is EditPlan =>
   isObject(value) &&
   isObject(value.canvas) &&
@@ -19,7 +19,7 @@ const isPlan = (value: unknown): value is EditPlan =>
   isNonNegativeInteger(value.duration) &&
   Array.isArray(value.visual);
 
-/** `undefined`: not a message of the protocol. The plan and the canvas are kept as received (P2). */
+/** `undefined`: not a message of the protocol. The plan and the canvas are kept as received. */
 export function parseHostMessage(data: unknown): HostMessage | undefined {
   if (!isObject(data)) return undefined;
   switch (data.type) {
@@ -54,7 +54,7 @@ export function parseHostMessage(data: unknown): HostMessage | undefined {
 
 const MAX_RECEIVED_LENGTH = 64;
 
-/** What an `invalid-message` diagnostic reports: the message's `type` when it is a string, else its `typeof`; cut to 64 UTF-16 code units (G2). */
+/** What an `invalid-message` diagnostic reports: the message's `type` when it is a string, else its `typeof`; cut to 64 UTF-16 code units. */
 export function describeReceived(data: unknown): string {
   if (isObject(data) && typeof data.type === 'string') {
     return data.type.slice(0, MAX_RECEIVED_LENGTH);

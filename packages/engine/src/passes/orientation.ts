@@ -1,7 +1,7 @@
 import type { PhotoMetadata, Rotation } from '@moviemaker/core';
 import type { ImageMatrix } from '../backend/index';
 
-/** A mirror (horizontal, applied first) and then `turns` clockwise quarter turns (O1). */
+/** A mirror (horizontal, applied first) and then `turns` clockwise quarter turns. */
 export interface Orientation {
   readonly mirror: boolean;
   readonly turns: 0 | 1 | 2 | 3;
@@ -38,7 +38,7 @@ export function composeOrientation(first: Orientation, then: Orientation): Orien
   return { mirror: first.mirror !== then.mirror, turns: TURNS[turns]! };
 }
 
-/** O3: an odd number of quarter turns swaps width and height. */
+/** An odd number of quarter turns swaps width and height. */
 export function orientedSize(
   orientation: Orientation,
   width: number,
@@ -82,7 +82,7 @@ export function orientedToSourceMatrix(orientation: Orientation): ImageMatrix {
 }
 
 /**
- * O4: from the unit square of a target (origin at the bottom left, v upward) to the coordinates of a texture uploaded
+ * From the unit square of a target (origin at the bottom left, v upward) to the coordinates of a texture uploaded
  * top down. This is the one place that flips.
  */
 export function uploadToTargetMatrix(orientation: Orientation): ImageMatrix {
