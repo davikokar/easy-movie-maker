@@ -1,2 +1,3 @@
-// Preset catalog metadata: the only part of engine that ui-kit may import.
-export const PRESET_CATALOG_ENTRY_POINT = 'catalog';
+export type { Framing, PanZoomFraming, PresetKind, PresetMetadata } from './types';
+export { PRESET_CATALOG, getPreset, isKnownPreset, presetsFor } from './catalog';
+export { resolvePanZoom } from './resolve-pan-zoom';
