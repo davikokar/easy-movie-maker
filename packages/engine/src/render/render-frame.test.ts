@@ -1395,6 +1395,35 @@ describe('the outgoing layer keeps its own timing', () => {
     expect(only(calls, 'delete-texture')).toHaveLength(2);
   });
 
+  it.each([
+    ['incoming', 700_000, 0, [5_000_000, 1_500_000]],
+    ['outgoing', 100_000, 700_000, [5_400_000, 1_000_000]],
+  ])(
+    'draws a video layer on the %s side that starts after t, from its first source time',
+    async (_side, incomingStart, outgoingStart, sourceTimes) => {
+      const incoming = videoLayer(incomingStart, incomingStart + 2_000_000, {
+        in: 5_000_000,
+        out: 7_000_000,
+        speed: 1,
+      });
+      const outgoing = videoLayer(outgoingStart, outgoingStart + 2_000_000, {
+        in: 1_000_000,
+        out: 3_000_000,
+        speed: 1,
+      });
+
+      const { calls } = await renderAt(
+        handPlan(incoming, outgoing, [400_000, 600_000], [200_000, 1_000_000]),
+        [500_000],
+      );
+
+      expect(only(calls, 'request').map((entry) => entry.sourceTime)).toEqual(sourceTimes);
+      expect(only(calls, 'texture')).toHaveLength(2);
+      expect(fitDraws(calls)).toHaveLength(2);
+      expect(only(calls, 'run-program')).toHaveLength(1);
+    },
+  );
+
   it('draws an outgoing photo that ended before t at its last Pan & Zoom state, without error', async () => {
     const outgoing = zoomPhoto('fixture:out', 0, 1_000_000);
     const incoming = photo('fixture:in', { start: 2_500_000, end: 4_000_000 });

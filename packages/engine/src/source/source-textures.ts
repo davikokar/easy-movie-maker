@@ -35,11 +35,13 @@ export interface SourceTextures {
 /** S4: what the engine has without a frame source option. */
 export const NO_FRAME_SOURCE: FrameSource = { frame: () => Promise.resolve(undefined) };
 
-// `toSourceTime` rejects a time after the clip; a layer that ended holds source time `out − 1`.
-const sourceTimeAt = (layer: VideoLayer, t: Micros): Micros =>
-  t - layer.start >= effectiveDuration(layer.mapping)
-    ? layer.mapping.out - 1
-    : toSourceTime(layer.mapping, layer.start, t);
+// `toSourceTime` rejects a time outside the layer: before it asks for `in`, from its end on for `out − 1`.
+// A zero-length mapping (`in == out`) gets `in − 1` from its end on; a hand-built plan only.
+const sourceTimeAt = (layer: VideoLayer, t: Micros): Micros => {
+  if (t < layer.start) return layer.mapping.in;
+  if (t - layer.start >= effectiveDuration(layer.mapping)) return layer.mapping.out - 1;
+  return toSourceTime(layer.mapping, layer.start, t);
+};
 
 const photoKey = (layer: PhotoLayer): string =>
   JSON.stringify([layer.fingerprint, layer.media.variant, layer.media.source]);
