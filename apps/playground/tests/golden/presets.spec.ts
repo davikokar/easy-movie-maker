@@ -13,55 +13,16 @@ import {
   fillEdgeCheck,
   marginFor,
   openFixture,
+  viewOf,
 } from './browser';
-import type { Captured, View } from './browser';
-import {
-  BLACK,
-  WHITE,
-  crossfadeAmount,
-  crossfadeColor,
-  expectation,
-  orientedSize,
-  panZoomRegion,
-  ringColor,
-  zoomInCenter,
-} from './oracle';
-import type { ClipCase, CrossfadeFlaw, Fit, Flaw, Rgb, Source, ZoomFlaw } from './oracle';
+import type { Captured, FixtureCase, View } from './browser';
+import { BLACK, WHITE, clipCase, crossfadeAmount, crossfadeColor, zoomed } from './oracle';
+import type { ClipCase, CrossfadeFlaw, Flaw, Rgb, Source, ZoomFlaw } from './oracle';
 
 // The oracle in `oracle.ts` restates the picture, fit, `fill`, Pan & Zoom, and the crossfade.
 const ASPECT_16X9 = { w: 16, h: 9 };
 const ASPECT_4X3 = { w: 4, h: 3 };
 const CLIP_US = 2_000_000;
-
-interface FixtureCase {
-  name: string;
-  aspect: { w: number; h: number };
-  background: Rgb;
-}
-
-const clipCase = (
-  source: Source,
-  rotation: number,
-  fit: Fit,
-  start: number,
-  duration: number,
-): ClipCase => ({
-  source,
-  sourceRotation: 0,
-  rotation,
-  fit,
-  duration,
-  speed: 1,
-  sourceIn: 0,
-  start,
-});
-
-// Zoom In, Center on a clip, with the rectangles of the catalog's rule, or the ones given.
-const zoomed = (
-  clip: ClipCase,
-  aspect: { w: number; h: number },
-  byHand?: ClipCase['panZoom'],
-): ClipCase => ({ ...clip, panZoom: byHand ?? zoomInCenter(orientedSize(clip), aspect, clip.fit) });
 
 const HAND_RECTANGLES = {
   from: { x: 0, y: 0, width: 1, height: 1 },
@@ -128,22 +89,6 @@ const timesOf = (clip: ClipCase): number[] => [
   clip.start + clip.duration / 2,
   clip.start + clip.duration - 1,
 ];
-
-const viewOf = (
-  frame: Captured,
-  fixture: FixtureCase,
-  clip: ClipCase,
-  t: number,
-  flaws: { geometry?: Flaw; zoom?: ZoomFlaw } = {},
-): View =>
-  expectation(
-    frame,
-    fixture.background,
-    clip,
-    ringColor(clip, t),
-    flaws.geometry,
-    panZoomRegion(clip, t, flaws.zoom),
-  );
 
 // The crossfade's expectation: every colour the clip alone would show, mixed with the background.
 const crossfadeView = (view: View, background: Rgb, amount: number): View => ({
@@ -254,7 +199,7 @@ test('panzoom-fill-4x3 fills the canvas with each clip zoomed as the rules say',
   await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);
 });
 
-test('transition-crossfade fades the first clip in from white and cuts to clip 2 at its transition', async ({
+test('transition-crossfade fades the first clip in from white and then shows each clip alone', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -295,11 +240,13 @@ test('transition-crossfade fades the first clip in from white and cuts to clip 2
 
   for (const [clip, times] of [
     [first, [1_000_000, 1_999_999]],
-    [second, [2_000_000, 2_500_000, 2_999_999, 4_000_000, 4_999_999]],
+    [second, [4_000_000, 4_999_999]],
     [third, [6_000_000]],
   ] as const) {
     for (const t of times) {
-      await expectFrame(page, crossfadeFixture, clip, t, t === times[0] ? MIN_FIT_EDGES : 0);
+      // A zoomed picture may have no plain line to probe.
+      const probed = clip.panZoom === undefined && t === times[0];
+      await expectFrame(page, crossfadeFixture, clip, t, probed ? MIN_FIT_EDGES : 0);
     }
   }
   await expect(engineDiagnostics(page).getByRole('listitem')).toHaveCount(0);

@@ -85,7 +85,33 @@ export interface ZoomFlaw {
   reversed?: boolean;
   ignored?: boolean;
   eased?: boolean;
+  // Progress measured over this interval instead of the clip's own.
+  interval?: { start: number; duration: number };
 }
+
+export const clipCase = (
+  source: Source,
+  rotation: number,
+  fit: Fit,
+  start: number,
+  duration: number,
+): ClipCase => ({
+  source,
+  sourceRotation: 0,
+  rotation,
+  fit,
+  duration,
+  speed: 1,
+  sourceIn: 0,
+  start,
+});
+
+// Zoom In, Center on a clip, with the rectangles of the catalog's rule, or the ones given.
+export const zoomed = (
+  clip: ClipCase,
+  aspect: { w: number; h: number },
+  byHand?: ClipCase['panZoom'],
+): ClipCase => ({ ...clip, panZoom: byHand ?? zoomInCenter(orientedSize(clip), aspect, clip.fit) });
 
 export function orientedSize(clip: ClipCase): { width: number; height: number } {
   const { width, height } = SIZES[clip.source];
@@ -97,7 +123,8 @@ export function orientedSize(clip: ClipCase): { width: number; height: number } 
 export function panZoomRegion(clip: ClipCase, t: number, flaw: ZoomFlaw = {}): Region | undefined {
   if (clip.panZoom === undefined || flaw.ignored) return undefined;
   const { width, height } = orientedSize(clip);
-  const linear = Math.min(1, Math.max(0, (t - clip.start) / clip.duration));
+  const interval = flaw.interval ?? clip;
+  const linear = Math.min(1, Math.max(0, (t - interval.start) / interval.duration));
   const amount = flaw.eased ? linear * linear : linear;
   const [from, to] = flaw.reversed
     ? [clip.panZoom.to, clip.panZoom.from]
@@ -129,6 +156,53 @@ export const crossfadeColor = (from: Rgb, to: Rgb, amount: number): Rgb => [
   Math.round(from[1] + (to[1] - from[1]) * amount),
   Math.round(from[2] + (to[2] - from[2]) * amount),
 ];
+
+// A transition from the outgoing clip to the incoming one over `[start, end)`; each clip's interval is its
+// whole layer, the overlap included, so both keep moving through it.
+export interface TransitionCase {
+  start: number;
+  end: number;
+  outgoing: ClipCase;
+  incoming: ClipCase;
+}
+
+export type TransitionFlaw =
+  | 'outgoing-frozen'
+  | 'outgoing-jumped'
+  | 'outgoing-zoom-over-transition'
+  | 'progress-reversed'
+  | 'sides-swapped'
+  | 'outgoing-ignored'
+  | 'incoming-zoom-ignored';
+
+// A clip as the frame shows it: drawn at `time`, with its Pan & Zoom measured as `zoom` says.
+export interface Side {
+  clip: ClipCase;
+  time: number;
+  zoom: ZoomFlaw;
+}
+
+// What a crossfade mixes at `t`: the side shown as `from`, the one as `to`, and the mix amount.
+export function transitionSides(
+  transition: TransitionCase,
+  t: number,
+  flaw?: TransitionFlaw,
+): { from: Side; to: Side; amount: number } {
+  const { outgoing, incoming, start, end } = transition;
+  let from: Side = { clip: outgoing, time: t, zoom: {} };
+  let to: Side = { clip: incoming, time: t, zoom: {} };
+  let amount = crossfadeAmount(t, start, end);
+  if (flaw === 'outgoing-frozen') from = { ...from, time: start };
+  if (flaw === 'outgoing-jumped') from = { ...from, time: outgoing.start + outgoing.duration };
+  if (flaw === 'outgoing-zoom-over-transition') {
+    from = { ...from, zoom: { interval: { start, duration: end - start } } };
+  }
+  if (flaw === 'progress-reversed') amount = crossfadeAmount(t, start, end, { reversed: true });
+  if (flaw === 'sides-swapped') [from, to] = [to, from];
+  if (flaw === 'outgoing-ignored') amount = 1;
+  if (flaw === 'incoming-zoom-ignored') to = { ...to, zoom: { ignored: true } };
+  return { from, to, amount };
+}
 
 // Section 7's mapping: `in + round((t - start) × speed)`, limited to `out - 1`; then the frame number.
 function videoFrameAt(clip: ClipCase, t: number): number {

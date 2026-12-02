@@ -1,8 +1,15 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { colorAwayFromEdges, same } from './oracle';
-import type { Fit, Rgb } from './oracle';
+import {
+  colorAwayFromEdges,
+  crossfadeColor,
+  expectation,
+  panZoomRegion,
+  ringColor,
+  same,
+} from './oracle';
+import type { ClipCase, Fit, Flaw, Rgb, ZoomFlaw } from './oracle';
 
 // Reading the worker's capture and comparing it with the oracle's view of a frame.
 export const TOLERANCE = 2;
@@ -26,7 +33,48 @@ export interface View {
   pictureAt: (x: number, y: number) => Rgb;
   rect: { left: number; top: number; width: number; height: number };
   scale: number;
+  // For a view of two pictures: the colour where each is pure within its own margin.
+  pure?: (x: number, y: number) => Rgb | undefined;
 }
+
+export interface FixtureCase {
+  name: string;
+  aspect: { w: number; h: number };
+  background: Rgb;
+}
+
+// What the clip alone shows at `t`, with the oracle's deliberate flaws if given.
+export const viewOf = (
+  frame: { width: number; height: number },
+  fixture: FixtureCase,
+  clip: ClipCase,
+  t: number,
+  flaws: { geometry?: Flaw; zoom?: ZoomFlaw } = {},
+): View =>
+  expectation(
+    frame,
+    fixture.background,
+    clip,
+    ringColor(clip, t),
+    flaws.geometry,
+    panZoomRegion(clip, t, flaws.zoom),
+  );
+
+// A frame that mixes two pictures has no single picture edge, so only its grid samples are checked; each
+// picture's own blend at its edges is skipped by its own margin, so a sharp picture is not hidden by a magnified one.
+export const mixedView = (from: View, to: View, amount: number): View => ({
+  at: (x, y) => crossfadeColor(from.at(x, y), to.at(x, y), amount),
+  pictureAt: (x, y) => crossfadeColor(from.pictureAt(x, y), to.pictureAt(x, y), amount),
+  rect: to.rect,
+  scale: Math.max(from.scale, to.scale),
+  pure: (x, y) => {
+    const outgoing = colorAwayFromEdges(from.at, x, y, marginFor(from.scale));
+    const incoming = colorAwayFromEdges(to.at, x, y, marginFor(to.scale));
+    return outgoing === undefined || incoming === undefined
+      ? undefined
+      : crossfadeColor(outgoing, incoming, amount);
+  },
+});
 
 export function pixelMismatch(
   frame: Captured,
@@ -127,14 +175,14 @@ export function fillEdgeCheck(
 }
 
 // Samples on a grid away from every expected edge, then the picture's edge pixels exactly, and for
-// `fill` the crossing probes of every colour boundary the crop leaves visible.
+// `fill` the crossing probes of every colour boundary the crop leaves visible; `mixed` stops at the grid.
 export function checkView(
   frame: Captured,
   view: View,
-  fit: Fit,
+  mode: Fit | 'mixed',
 ): { samples: number; edges: number; fitEdges: number; mismatches: string[] } {
   const { width, height } = frame;
-  const { at, pictureAt, rect, scale } = view;
+  const { at, pictureAt, rect, scale, pure: pureSample } = view;
   const margin = marginFor(scale);
   const mismatches: string[] = [];
   const report = (text: string | undefined) => {
@@ -144,7 +192,8 @@ export function checkView(
   let samples = 0;
   for (let y = margin; y < height - margin; y += SAMPLE_STEP) {
     for (let x = margin; x < width - margin; x += SAMPLE_STEP) {
-      const expected = colorAwayFromEdges(at, x, y, margin);
+      const expected =
+        pureSample === undefined ? colorAwayFromEdges(at, x, y, margin) : pureSample(x, y);
       if (expected === undefined) continue;
       samples += 1;
       report(pixelMismatch(frame, x, y, expected));
@@ -152,7 +201,7 @@ export function checkView(
   }
 
   let fitEdges = 0;
-  if (fit === 'fit') {
+  if (mode === 'fit') {
     // A probe sits at the picture's edge on the line nearest the middle where the picture is pure along
     // it and for `margin` pixels beyond it; an edge with no such line gets no probe.
     const pureNear = (
@@ -224,7 +273,7 @@ export function checkView(
   }
 
   let edges = 0;
-  if (fit === 'fill') {
+  if (mode === 'fill') {
     const result = fillEdgeCheck(frame, at, margin);
     edges = result.edges;
     result.mismatches.forEach(report);
