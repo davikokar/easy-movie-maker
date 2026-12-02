@@ -21,7 +21,7 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | 2.1 | Engine worker and render target | Complete (2026-12-01) |
 | 2.2 | Sources, orientation, and fit | Complete (2026-12-01) |
 | 2.3 | Preset catalog and generic passes | Complete (2026-12-02) |
-| 2.4 | Transition compositing | In progress (since 2026-12-02) |
+| 2.4 | Transition compositing | Complete (2026-12-02) |
 | 2.5 | Golden-frame harness | Not started |
 
 ## 3. Stages
@@ -1675,6 +1675,7 @@ checks and says which rules are left.
 | `packages/engine/src/render/render-frame.ts`, `render-frame.test.ts` (modify) | C3 | XF5 to XF9, OL1 to OL3, UP6, G14, T28 |
 | `apps/playground/src/fixtures.ts`, `fixtures.test.ts` (modify) | C4 | A16, A17, T29 |
 | `apps/playground/tests/golden/transitions.spec.ts` (new); `oracle.ts`, `browser.ts`, `presets.spec.ts` (modify) | C5 | T30, T31; the helpers both specs need move out of `presets.spec.ts` |
+| `packages/engine/src/source/source-textures.ts`, `source-textures.test.ts` (modify; row added 2026-12-02, after the fact) | C3 (`cb23cc1`) | OL1's `out − 1` from the layer's end on; Q2.22 |
 
 Shared hotspots, each edited by one sub-step only: `render/render-frame.ts` and its test (C3),
 `render/programs.ts` (C2), `catalog/index.ts` (C1), `tests/golden/oracle.ts` and `browser.ts`
@@ -1687,7 +1688,10 @@ the frame source rules, and the messages already do what 2.4 needs; if one of th
 `.github/workflows/ci.yml`, `playwright.config.ts`, and `--pass-with-no-tests` (2.5 removes it);
 the playground's `app.tsx` (its fixture list comes from `FIXTURE_NAMES`), `engine.worker.ts`,
 `engine-view.tsx`, `fixture-source.ts`, and `fixture-patterns.ts`. No dependency is added: if any
-of these lists must change, or a package seems needed, **stop and report**.
+of these lists must change, or a package seems needed, **stop and report**. *(Note 2026-12-02:
+`cb23cc1` changed `source/source-textures.ts` and its test for OL1. The Coder reported OL1 unmet
+and the Orchestrator directed the fix; the user has not approved the change to this list, which is
+Q2.22.)*
 
 **Comments (G12).** A new or changed comment states the rule it enforces, not its tag: no `XF5`,
 `OL1`, `G13`, or other tag of this document, alone or as a prefix, in any line 2.4 adds or changes.
@@ -1781,11 +1785,16 @@ Untouched comments keep their tags until stage 2.5 rewrites them.
 - **OL1 Its own timing.** The outgoing layer is drawn from its own fields at the frame's `t`, as
   in a body segment: Pan & Zoom at `progress(t, outgoing.start, outgoing.end)` (TR1), so its
   motion continues through the overlap and reaches its end rectangle at the transition's end; a
-  video at `toSourceTime(outgoing.mapping, outgoing.start, t)` (2.2's request rule), which `core`
-  limits to `out − 1`; its own rotation, source rotation, and fit. Nothing about the outgoing side
+  video at `toSourceTime(outgoing.mapping, outgoing.start, t)` (2.2's request rule); its own
+  rotation, source rotation, and fit. Nothing about the outgoing side
   is computed from the segment's or the transition's interval, or held at the transition's start.
   A plan from elsewhere whose outgoing layer ended before `t` draws it at its last state (progress
-  limited to 1, source time to `out − 1`), without error.
+  limited to 1, source time `out − 1`), without error. *(Corrected 2026-12-02, after the code
+  landed: the plan said `core` limits the source time to `out − 1`. It does not: `toSourceTime`
+  throws `outside-clip` before the clip's start and at or after its end, and its `out − 1` limit
+  only bounds the rounded result inside the clip. The engine's request rule gives `out − 1` from
+  the layer's end on (`sourceTimeAt`, `source/source-textures.ts`, `cb23cc1`), a change to
+  `source/` that *Files* kept unchanged: Q2.22.)*
 - **OL2 Sources of both layers.** One `sources.load(layers, t)` per frame, with the incoming source
   layer then the outgoing one (each only if it is a photo or a video), so both requests are made
   before either is awaited and before any upload (S7), every frame is closed exactly once (S3),
@@ -1885,7 +1894,10 @@ Untouched comments keep their tags until stage 2.5 rewrites them.
     `s + 3D/4`, and `e − 1`: each sample within 2 of `round(o + (i − o) × p)` per channel, where
     `o` and `i` are what the outgoing and incoming clips alone would show at `t` (their own Pan &
     Zoom progress and video frame, rotation, fit, and bars) and `p = (t − s) / D`; alpha 255; more
-    than `MIN_SAMPLES` samples, the margin the larger of the two views' margins. A mixed frame has
+    than `MIN_SAMPLES` samples, each picture's own blend zone skipped by its own margin and the
+    frame's border by the larger. *(Corrected 2026-12-02 from what landed: the plan said the larger
+    of the two views' margins for both pictures; the code skips each picture's edges by its own
+    margin, which samples a sharp picture nearer its edges and so checks more.)* A mixed frame has
     no single picture edge, so `checkView` gains a mode without edge and crossing probes for it;
     at `s` the expectation is the outgoing clip alone and its usual probes run. At `e` the
     incoming clip alone (as before).
@@ -1943,6 +1955,137 @@ between clips.
   AGENTS.md *Current phase* and *Definition of done* step 4 (four specs); then the exit criteria
   checked on disk. No ADR: 2.4 follows ADR-0002 and ADR-0007 and adds no pattern; the glossary's
   *Transition* already says the outgoing clip keeps playing.
+
+#### Result (2026-12-02)
+
+**What landed** in `36f6bbb` (C1 and C2), `70dd554` (C3), `cb23cc1` (OL1's end limit, after C3),
+`48b82ea` (C4), and `11de81e` (C5, the commit C6's gate ran on; C6 changed nothing); the plan's
+documents are `d9e2f83`. The files of *Files* above, including the `source/` row added after the
+fact. Differences from the plan and details it left open:
+
+- CA9 is one line in `catalog/index.ts`, `export type { MediaFit, PresetSlot, Rect } from
+  '@moviemaker/core'`. `catalog/index.test.ts` checks with `expectTypeOf` that each equals
+  `core`'s, and that the entry point's runtime keys are exactly `PRESET_CATALOG`, `getPreset`,
+  `isKnownPreset`, `presetsFor`, and `resolvePanZoom`. No lint change.
+- G13: the program cache (`render/programs.ts`, its backend now `createProgram` and
+  `isContextLost`) rethrows a `ProgramError` while the context is lost, remembering and reporting
+  nothing. The worker (`worker/engine-worker.ts`) asks `isContextLost()` when `renderFrame` throws
+  and, if lost, runs its loss handling and skips the frame as `context-lost`; otherwise
+  `render-failed` as before. The worker test's fake GPU gained `loseDuringNext` (`'clear'` or
+  `'create-program'`), which loses the context during the next such call.
+- The frame (`render/render-frame.ts`) has one path for every transition whose program is
+  available: the incoming and then the outgoing layer are drawn by `drawLayer` into two
+  output-size targets, the outgoing one cleared to the project background for the first clip, and
+  the shader pass reads them as `u_from` (outgoing) and `u_to` (incoming) into the output.
+  `backgroundTransitionProgram` is gone. The outgoing layer is requested only when the preset is
+  known with a shader program, in the same `sources.load` as the incoming one. **Added by the
+  Coder:** the same layer object on both sides, which only a hand-built plan has, is requested
+  once, because two requests for one video layer would leave one of its one-frame textures
+  undeleted ("requests a video layer on both sides once and deletes its texture").
+- OL1's end limit (`cb23cc1`): `core`'s `toSourceTime` throws at or after the clip's end (OL1,
+  corrected above), so a plan whose outgoing video ended before `t` failed the frame. The Coder
+  reported OL1 unmet and, at the Orchestrator's direction, `sourceTimeAt`
+  (`source/source-textures.ts`) requests `mapping.out − 1` when `t − layer.start ≥
+  effectiveDuration(mapping)` and calls `toSourceTime` otherwise, pinned by
+  `source-textures.test.ts` ("a video layer that ended before t": at the layer's last
+  microsecond, at its end, long after it, and inside it). A time before the layer's start still
+  throws, and that test pins it (G17).
+- The browser spec (`transitions.spec.ts`, six tests): the three fixtures' transitions checked at
+  `s`, `s + D/4`, `s + D/2`, `s + 3D/4`, `e − 1`, and also `e`, the outgoing clip alone at `s` and
+  the incoming one alone at `e` with their usual probes; determinism; the context loss; and the
+  flaw check. `oracle.ts` gained `TransitionCase`, `TransitionFlaw`, and `transitionSides`;
+  `browser.ts` gained `mixedView` and `checkView`'s `mixed` mode. In a mixed frame each picture's
+  blend zone is skipped by its own margin (T30, corrected above). Besides T31's seven flaws, the
+  flaw check rejects a `fill` crop moved 2 pixels either way and a `fit` picture moved 2 pixels.
+  `presets.spec.ts` no longer expects clip 2 alone at 2 000 000, 2 500 000, and 2 999 999, and its
+  title says "then shows each clip alone"; its other checks are unchanged.
+
+**Gate.** The Coder ran C6 on `11de81e`: `pnpm install`, `pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, and `pnpm build` exit 0, the worker still its own chunk; `pnpm test` 56
+files, 4 369 tests; `pnpm test:golden` 25 passed in headless Chromium (on disk: 3 in
+`engine-worker.spec.ts`, 10 in `sources.spec.ts`, 6 in `presets.spec.ts`, 6 in
+`transitions.spec.ts`). The Reviewer re-ran the full gate in a **fresh clone of `11de81e`**: every
+command exit 0, the same counts. The Planner ran no command.
+
+**Renderer strings**, as reported: headless, SwiftShader (`ANGLE Vulkan 1.3.0 SwiftShader`);
+headed on this machine's hardware GPU, `ANGLE Intel(R) Graphics (0x00007D41) Direct3D11`. All 25
+specs pass on both; the plan asked for the two pixel specs headed, and the whole suite ran.
+
+**Review.** No hard violation of the specification. One **process** violation of the standards:
+`cb23cc1` changed `source/`, which *Files* kept unchanged with "if one of them must change, stop
+and report". The change was reported (the Coder reported OL1 unmet and the Orchestrator directed
+the fix), but the user has not approved it. The Reviewer's verdict: the change is correct,
+minimal, and pinned by unit tests, and the plan's line attributing the limit to `core` was wrong.
+The user's ratification is Q2.22. Of 27 mutations (the Reviewer's 13 and the Coder's 14), all were
+killed; none survived. No comment that 2.4 adds or changes carries a plan tag (checked by the Planner
+in `git --no-pager diff 889093e..HEAD -- packages/engine apps/playground`). Six judgement calls
+are recorded below as known gaps.
+
+**Remediation:** none needed.
+
+**Exit criteria**, checked on disk by the Planner on 2026-12-02 by reading the code and tests at
+`11de81e`; the runs are the Coder's and the Reviewer's.
+
+1. *The outgoing clip keeps moving during the overlap (its Pan & Zoom advances), checked by golden
+   frames at the start, middle, and end of a transition* (computed-pixel checks, Q2.15).
+   `renderFrame` draws the outgoing layer with `drawLayer` at the frame's `t`, so its Pan & Zoom
+   region and video source time come from its own interval. In the browser,
+   `transitions.spec.ts` checks both transitions of `transition-panzoom` (the outgoing Pan & Zoom
+   from 0.5 to 1 and from 2/3 to 1), both of `transition-video` (the outgoing video advancing,
+   into a video and into a photo), and the second of `transition-crossfade`, at `s`, `s + D/4`,
+   `s + D/2`, `s + 3D/4`, `e − 1`, and `e`, and rejects the outgoing clip frozen at `s`, jumped to
+   its end, and zoomed over the transition's interval. In unit tests, `render-frame.test.ts`'s
+   "the outgoing layer keeps its own timing" and "the intervals of a transition segment". Holds.
+2. *The same plan and time render the same pixels twice in a row.* `transitions.spec.ts` captures
+   `transition-panzoom` at 1 500 000 twice, then after 3 500 000, byte-equal each time, and again
+   after a context loss; `render-frame.test.ts` makes the same calls for `t1`, `t2`, then `t1`,
+   targets compared by order of first use (XF9). Holds.
+3. *CA9, G13, and G14 hold as the rules state, each pinned by its test.* CA9: the line above and
+   `catalog/index.test.ts` (T26). G13: `programs.test.ts` (a `compile` or `link` failure while
+   lost rethrown, not reported, compiled again later; a failure that persists after the loss
+   reported once with its log) and `engine-worker.test.ts` (a render throwing while lost answered
+   as `context-lost` and recovered; no false `preset-program-failed`; a persisting failure told
+   once after the restoration) (T27). G14: "the intervals of a transition segment", with G14's
+   hand-made plan at 400 000, 500 000, and 599 999, and at 400 000 progress 0.25 exactly and the
+   layers at 0.4 and 1/9 (T28). Holds.
+
+**Known gaps.** The Reviewer's judgement calls, not fixed. Each carries the Planner's proposal;
+the user decides (Q2.23, Q2.24). Numbering continues stage 2.3's. None is reachable from a plan
+that `createCompiler` makes: there every layer drawn at `t` starts at or before `t` and ends after
+it (architecture §7), so G17 to G19 concern hand-built plans only.
+
+- **G17 A video layer that starts after `t` fails the frame.** `sourceTimeAt` calls
+  `toSourceTime`, which throws `outside-clip` inside `sources.load`, so the worker posts
+  `render-failed` and skips the frame, whereas a photo in the same position draws at Pan & Zoom
+  progress 0. The plan set no rule; the Reviewer's attack found it on an outgoing layer, and the
+  same holds for any video layer. *Proposal:* Q2.23.
+- **G18 The end limit has no browser check.** Compiled plans never reach it: a 2 s video clip with
+  a 0.5 s transition at its end is last drawn at 1 999 999 µs of its layer. Only
+  `source-textures.test.ts` pins it, with fake frames. *Proposal:* stage 2.5 adds a fixture that
+  edits a compiled plan, as `engine-unknown-presets` stands in for a foreign plan, so an outgoing
+  video layer ends before its transition does, and a browser check that the frames after the
+  layer's end show the ring of the frame at `out − 1` (the oracle already limits its time mapping
+  to `out − 1`).
+- **G19 The limit applies to every video layer, and a zero-length mapping gets a time before
+  `in`.** `sourceTimeAt` serves every video request, not only the outgoing side; its comment
+  ("a layer that ended holds source time `out − 1`") is accurate, but the commit and OL1 frame it
+  as the outgoing side's. For `in == out`, which validation rejects in a project (`out` must
+  exceed `in` and the effective duration be at least 1 µs), it requests `in − 1`. *Proposal:*
+  accept the zero-length case as a known limit of hand-built plans; the change of Q2.23, if any,
+  states the limit for every video layer in its comment.
+- **G20 A test title holds a case it does not name.** In `source-textures.test.ts`, the block "a
+  video layer that ended before t" also holds the row "inside the layer". *Proposal:* the change
+  of Q2.23, which edits that block, renames it (or moves the row); otherwise stage 2.5's comment
+  rewrite (G12) does.
+- **G21 The flaw check skips `transition-crossfade`.** T31's flaws run on `transition-panzoom` and
+  `transition-video` only. On `transition-crossfade`'s second transition the outgoing clip has no
+  Pan & Zoom, so the frozen, jumped, and zoom flaws give its correct pixels, but the reversed,
+  swapped, ignored, and incoming-zoom flaws would show. *Proposal:* stage 2.5, which reworks the
+  specs for reference images, adds it with a guard that skips the flaws needing outgoing motion.
+- **G22 A 10 000-character transition ID between clips was not tried.** The plan's attack list
+  had it; the review did not run it. `preset-unavailable` cuts the ID to 64 UTF-16 code units
+  (architecture §8.2) on the same path as the first clip's. *Proposal:* stage 2.5's review runs the
+  attack; a fault it finds gets a worker test with its fix.
 
 ### 2.5 Golden-frame harness
 
@@ -2025,6 +2168,9 @@ between clips.
 | Q2.19 | Does Pan & Zoom get a render pass of its own? Architecture §8.3: "A step that changes the picture is a render pass into a pooled target: ping-pong targets where a step reads and writes the same size, a target of its own size where the size changes." | **No** (stage 2.3, TR3, F7 to F9): the Pan & Zoom step computes the region of the oriented picture at `t` and the fit step draws that region in its one draw, so the picture is resampled once and no target's size follows the motion; with `fit` and a rectangle of the picture's proportions the bars stay exactly where they are without Pan & Zoom, and a rectangle of other proportions changes the picture area rather than stretching the picture. Alternative: its own pass into a target of the size the picture will have on the canvas, then fit copies it 1:1 (two draws, a target sized by the fit step, the same pixels). Architecture §8.3 is updated after the code lands. Resolved 2026-12-02 by the user, as recommended: no pass of its own, applied in the fit step's one draw; architecture §8.3 and §8.4 describe it now, and P2 checks them against what lands. | 2.3 (C4) |
 | Q2.20 | May `ui-kit` name the catalog's types in full? The catalog entry point's public types use `PresetSlot` (`PresetMetadata.slot`, `presetsFor`, `isKnownPreset`), `Rect` (`resolvePanZoom`'s result), and `MediaFit` (its `fit` argument) from `core`, which `ui-kit` may not import (architecture §4), so `ui-kit` can only write them as `PresetMetadata['slot']` and the like. Found in stage 2.3's review; a change to a package's public shape (AGENTS.md *What to ask before doing*). | **Re-export them as types from `@moviemaker/engine/catalog`**: `export type { MediaFit, PresetSlot, Rect } from '@moviemaker/core'` in `catalog/index.ts`, and any other `core` type that the metadata or its functions expose later. Type-only, so no `core` code reaches the UI bundle; the catalog already imports `core`'s types, and the dependency rules do not change. Alternatives: let `ui-kit` import `core`'s types (a dependency-rule change in architecture §4 and `eslint.config.js`), or leave the indexed-access names. If accepted, a Coder change adds the line with a type test, and architecture §4's catalog sentence names the re-exports. Resolved 2026-12-02 by the user, as recommended: stage 2.4's CA9 (sub-step C1) re-exports `PresetSlot`, `Rect`, and `MediaFit` as types, with T26; no lint change is needed (CA9); architecture §4 is updated after the code lands. | Phase 6 stage 6.3 (skeleton UI), the first `ui-kit` code to name a preset slot; nothing in Phase 2 |
 | Q2.21 | Close stage 2.3's known gaps G13 to G16 (stage 2.3 *Result*), and when? | As proposed there: G13 (a loss during a compile reported as a failed program) and G14 (no test with a transition interval apart from its segment) in stage 2.4's plan; G15 (`fill`'s base frame invisible for a centred zoom) a known limit until the first off-centre Pan & Zoom preset (Phase 8) gets a `fill` golden frame; G16 (programs exercised on two drivers) in stage 2.5's second-GPU run, and on the phone in Phase 9 stage 9.5 if the second GPU is not the phone. None blocks the start of 2.4's planning, but its plan should include whatever is accepted for it. Resolved 2026-12-02 by the user, as recommended: G13 and G14 are rules of stage 2.4's plan (C2, C3), with tests T27 and T28; G15 is a known limit, named in Phase 8 stage 8.6; G16 is an exit criterion of stage 2.5, with Phase 9 stage 9.5 covering the phone if the second GPU is not the phone. | 2.4 (plan), 2.5 |
+| Q2.22 | Ratify `cb23cc1`'s change to `source/`? Stage 2.4's *Files* kept `source/` unchanged ("if one of them must change, stop and report"); OL1 required a plan whose outgoing video ended before `t` to draw without error and said `core` limits the source time, which it does not (OL1, corrected). The Coder reported OL1 unmet and the Orchestrator directed the fix: `sourceTimeAt` in `source/source-textures.ts` requests `out − 1` from the layer's end on, with unit tests (stage 2.4 *Result*). | **Yes**: the plan's line was wrong, not the code; the change is one small helper (`sourceTimeAt`) and the one call that uses it, limited to the video request's source time, and pinned by `source-textures.test.ts`, and the Reviewer judged it correct. Declined: the change is reverted, OL1's sentence on a layer that ended is dropped, and such a plan fails its frame with `render-failed`, as G17's case does. | Nothing (stage 2.4 is Complete either way; a decline is a Coder change) |
+| Q2.23 | What does the engine draw for a video layer that starts after `t` (stage 2.4, G17)? Today the frame fails with `render-failed`; a photo layer in the same place draws at Pan & Zoom progress 0. Only a hand-built plan has such a layer: the compiler gives every clip layer its clip's whole interval, so a layer drawn at `t` starts at or before it (architecture §7). | **Draw its first frame**: `sourceTimeAt` also limits a time before the layer's start to `mapping.in`, so the request stays inside `[in, out)` on both sides, like the photo's progress limited to `[0, 1]` and like the end limit Q2.22 ratifies; `renderFrame` then draws every structurally valid plan without failing on its layers' timing. A small change in `source/source-textures.ts` and its test (the test "still rejects a time before the layer starts" is rewritten, and G19's comment and G20's title go with it), in stage 2.5's first engine change. Alternative: accept as a known limit of hand-built plans, keeping `render-failed` as the report of a plan that breaks section 7's intervals; the photo case then stays different. | 2.5 (plan) |
+| Q2.24 | Close stage 2.4's known gaps G18 to G22 (stage 2.4 *Result*), and when? | As proposed there: G18 (no browser check of the end limit) by a stage 2.5 fixture that edits a compiled plan, checked in the browser; G19's zero-length mapping a known limit of hand-built plans; G20 (a test title) in Q2.23's change, else 2.5's comment rewrite; G21 (no flaw check on `transition-crossfade`) in stage 2.5's spec rework; G22 (a 10 000-character transition ID between clips) in stage 2.5's review. None blocks the start of 2.5's planning, but its plan should include whatever is accepted for it. | 2.5 (plan) |
 
 ## 6. Stage log
 
@@ -2047,21 +2193,41 @@ between clips.
 | 2026-12-02 | C1 committed (`e9b70f6`); C2 under way. Q2.17 to Q2.19 resolved by the user as recommended: the catalog entry point exports metadata, `isKnownPreset`, and `resolvePanZoom`, programs sit on the renderer side keyed by the same IDs, no parameters, thumbnails, or default durations yet; the crossfade is a linear mix of sRGB values and Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's one draw. Architecture §4, §8.3, and §8.4 describe the contract now; ADR-0007 still holds. **C3 to C7 unblocked**; stage 2.3 has no open question and stays In progress. |
 | 2026-12-02 | **Stage 2.3 Complete:** the preset catalog (`@moviemaker/engine/catalog`) and the renderer-side programs of the crossfade and Zoom In — Center, program support in the backend, the shader pass, the program cache and its recovery after a loss, Pan & Zoom drawn in the fit step's one draw, the first clip's crossfade from the project background, the `preset-unavailable` and `preset-program-failed` diagnostics, and stage 2.2's G6 and G9 are in `packages/engine/src/` (`e9b70f6` to `53d6095`), checked in the browser by `presets.spec.ts`. Every exit criterion checked on disk by the Planner; the Reviewer's gate in a fresh clone of `53d6095` passed (4 316 tests; 19 browser specs on SwiftShader and on the Intel GPU). One standards violation (plan tags in new comments), fixed by the Coder in `6c3ce69`, which also pins the crossfade's direction in a unit test and counts the `fit` edge probes (`MIN_FIT_EDGES`); its golden run passed (19). Known gaps G13 to G16 recorded; Q2.20 (`core` types through the catalog entry point) and Q2.21 (the gaps) opened, neither blocking stage 2.4's planning. R7 amended. Architecture §8.1 to §8.4, the glossary's *Diagnostic*, the test instructions, the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated. Phase stays In progress; stage 2.4 next. |
 | 2026-12-02 | Q2.20 and Q2.21 resolved by the user as recommended: the catalog entry point re-exports `PresetSlot`, `Rect`, and `MediaFit` as types (CA9); G13 and G14 go into stage 2.4; G15 is a known limit until Phase 8 stage 8.6; G16 is an exit criterion of stage 2.5 (and Phase 9 stage 9.5 for the phone). **Stage 2.4 In progress** with its file-level plan (rules CA9, G13, G14, XF5–XF9, OL1–OL3, UP6, A16–A18, T26–T31; sub-steps C1–C6, each a session ending in its checks and a local commit). The exit criteria gain a note that Q2.15's computed-pixel checks stand for golden frames, and CA9, G13, and G14. No open question. |
+| 2026-12-02 | **Stage 2.4 Complete:** transition compositing between two clips (the outgoing and incoming layers each drawn at `t` from their own timing into targets of their own and crossfaded), the catalog entry point's `core` type re-exports (CA9), stage 2.3's G13 (a loss during a compile or a render is answered as a loss) and G14, and a source time of `out − 1` for a video layer that has ended are in `packages/engine/src/` (`36f6bbb` to `11de81e`), with the fixtures `transition-panzoom` and `transition-video` and the browser spec `transitions.spec.ts`. Every exit criterion checked on disk by the Planner; the Reviewer's gate in a fresh clone of `11de81e` passed (4 369 tests; 25 browser specs on SwiftShader and on the Intel GPU); 27 mutations all killed; no remediation needed. One process violation: `cb23cc1` changed `source/`, which the plan kept unchanged, reported but not approved by the user (Q2.22). OL1's sentence on `core`'s limit, T30's margin, and *Files* corrected. Known gaps G17 to G22 recorded; Q2.22 to Q2.24 opened, none blocking stage 2.5's start. Architecture §4 and §8.1 to §8.3, the test instructions, the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated; the glossary unchanged. Phase stays In progress; stage 2.5 next. |
 
 ## 7. Handoff
 
-- **Read first:** stage 2.4's *Plan* (rules, sub-steps C1 to C6, files), stage 2.3's *Result*,
-  architecture §7 (the outgoing layer) and §8.1 to §8.4, ADR-0007, the test instructions
-  (*Engine tests*, *Browser checks*).
-- **Do next:** the Coder implements stage 2.4 from sub-step C1, one session per sub-step, each
-  ending in its checks and a local commit; C6 runs the gate once and the headed run; then the
-  Reviewer's check in a fresh clone of C6's commit, then the Planner's P2. Q2.1 to Q2.21 are
-  resolved and stage 2.4 has no open question. Before stage 2.5 fixes its tolerance numbers, run
-  the specs headed on the second GPU of Q2.11 (an NVIDIA or AMD desktop GPU, else Chrome on the
-  Phase 7 phone from the dev server), `presets.spec.ts` and `transitions.spec.ts` included (G16),
-  and record its renderer string; stage 2.5 also carries G7 and the rest of G12 (the tags in
-  comments older than 2.3).
-- **What stage 2.3 gives the next stages (2026-12-02):** `renderFrame(plan, t, target, sources,
+- **Read first:** stage 2.5's outcome and exit criteria, stage 2.4's *Result* (known gaps G17 to
+  G22), Q2.22 to Q2.24, architecture §8.1 to §8.4 and §14.2, the test instructions (*Engine
+  tests*, *Browser checks*).
+- **Do next:** the user answers Q2.22 (ratify `cb23cc1`'s change to `source/`), Q2.23 (a video
+  layer that starts after `t`), and Q2.24 (G18 to G22); none blocks the start of stage 2.5's
+  planning, but Q2.23 and Q2.24 shape its plan. Before stage 2.5 fixes its tolerance numbers, run
+  the four specs headed on the second GPU of Q2.11 (an NVIDIA or AMD desktop GPU, else Chrome on
+  the Phase 7 phone from the dev server), `presets.spec.ts` and `transitions.spec.ts` included
+  (G16), and record its renderer string. Then the Planner plans stage 2.5 (golden-frame harness):
+  reference PNGs and the tolerance (Q2.2, Q2.3), G4, G7 (the `oversize` reference), the rest of
+  G12 (the tags in comments older than 2.3), G16, and what Q2.23 and Q2.24 accept, as proposed:
+  G17's limit at the layer's start with G19's comment and G20's title in its first engine change,
+  G18's browser check of the end limit on a fixture that edits a compiled plan, G21's flaw checks
+  on `transition-crossfade`, and G22's attack in its review.
+- **What stage 2.4 gives the next stages (2026-12-02):** `renderFrame` draws every transition
+  whose preset is known with a shader program and whose program compiled the same way: the
+  incoming layer and then the outgoing one, each through `drawLayer` at the frame's `t` from its
+  own timing (the outgoing one cleared to the project background for the first clip, or for a
+  missing, unavailable, or text layer drawn as a body segment draws it), into two output-size
+  targets, then the shader pass into the output with `u_from` the outgoing picture, `u_to` the
+  incoming one, and the transition's progress over its own interval. Both layers' sources come
+  from one `sources.load`, the same layer object once; an unknown preset or failed program is the
+  incoming layer alone. A video layer's request asks for `out − 1` from the layer's end on and
+  still throws before its start (G17, Q2.23). A frame holds at most five targets. A render that
+  throws while the context is lost is answered as the loss (G13). **For 2.5:**
+  `transitions.spec.ts` (six tests) beside the other three specs, 25 tests in all; `oracle.ts`'s
+  `transitionSides` and its flaws and `browser.ts`'s `mixedView` and `mixed` mode, which a
+  reference-image comparison either keeps as a second check or replaces. **For Phase 6:** the
+  catalog entry point's `PresetSlot`, `Rect`, and `MediaFit` types (Q2.20).
+- **What stage 2.3 gave the next stages (2026-12-02; the bullet above supersedes it where they
+  differ):** `renderFrame(plan, t, target, sources,
   options)` draws a body segment's layer through orientation, Pan & Zoom (a region handed to the
   fit draw, `passes/transform.ts`), and fit (`drawLayer` in `render/render-frame.ts`). A
   transition segment whose outgoing side is the background and whose preset has a shader program
@@ -2077,9 +2243,9 @@ between clips.
   loss. *(2026-12-02: stage 2.4's plan fixes this as XF5 to XF9 and OL1 to OL3; Q2.21 accepted G13
   and G14 into it.)* **For 2.5:** `presets.spec.ts`, and `oracle.ts` and `browser.ts` shared by both pixel
   specs (tolerance 2, conditional `fit` edge probes, `fill` crossing probes). **For Phase 6:** the
-  catalog entry point (`PRESET_CATALOG`, `getPreset`, `isKnownPreset` for, from stage 2.4, the
-  types `PresetSlot`, `Rect`, and `MediaFit` re-exported from it (Q2.20, CA9)teCompiler`,
-  `presetsFor`, `resolvePanZoom` when a Pan & Zoom preset is applied) and Q2.20.
+  catalog entry point (`PRESET_CATALOG`, `getPreset`, `isKnownPreset` for `createCompiler`,
+  `presetsFor`, `resolvePanZoom` when a Pan & Zoom preset is applied) and, from stage 2.4, the
+  types `PresetSlot`, `Rect`, and `MediaFit` re-exported from it (Q2.20, CA9).
 - **What stage 2.2 gave stage 2.3 (2026-12-01; the bullet above supersedes it where they
   differ):** `renderFrame(plan, t, target, sources,
   options)` draws the layer of the segment at `t` (background alone at or after `duration`):

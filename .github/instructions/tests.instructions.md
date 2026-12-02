@@ -16,17 +16,18 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > tests in `commands/` and `history/` (stage 1.3), and the edit plan tests in `edit-plan/`
 > (stage 1.4); the engine tests of `packages/engine/src/` in `protocol/`, `render/`, and `worker/`
 > (Phase 2 stage 2.1), in `passes/` and `source/` (stage 2.2), and in `backend/`, `catalog/`, and
-> `presets/` (stage 2.3); and the playground's fixture
+> `presets/` (stage 2.3), extended in stage 2.4 by `catalog/index.test.ts` and the compositing
+> cases; and the playground's fixture
 > tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2).
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, and *Browser checks* below are what these established. The three browser specs in
+> *Engine tests*, and *Browser checks* below are what these established. The four browser specs in
 > `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a smoke check of the
-> engine worker, and `sources.spec.ts` (stage 2.2) and `presets.spec.ts` (stage 2.3), which check
-> rendered pixels against values their own formulas compute; none is a golden frame, since none
-> compares with a reference image.
+> engine worker, and `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
+> `transitions.spec.ts` (stage 2.4), which check rendered pixels against values their own
+> formulas compute; none is a golden frame, since none compares with a reference image.
 > Conventions for golden frames, audio, and export smoke tests are added by the change that writes
 > the first test of that level, not invented ahead of it; for golden frames that is Phase 2
 > stage 2.5.
@@ -214,13 +215,23 @@ helpers named here are local to each test file.
 ## Engine tests
 
 Established by the engine tests in `packages/engine/src/` and the playground's fixture test
-(Phase 2 stages 2.1 to 2.3). The helpers named here are local to each test file. They run in Node,
+(Phase 2 stages 2.1 to 2.4). The helpers named here are local to each test file. They run in Node,
 like every Vitest project; what needs a browser is the browser specs'.
 
 - **The GPU is a local fake `RenderBackend`** (`makeBackend`, `makeFakeGpu`) that returns plain
   `{ width, height }` targets and records each call, such as `clear:1,1,1,1`, so tests assert on
   the calls the frame made. The fake of the worker tests also loses and restores its context the
-  way a browser does: with or without the loss event, and with the event dispatched later.
+  way a browser does: with or without the loss event, and with the event dispatched later; its
+  `loseDuringNext` (`'clear'` or `'create-program'`) loses the context during the next such call,
+  so a test can make a render or a compile throw while the context is lost. The program cache's
+  fake backend has its own `lost` switch for `isContextLost`.
+- **Frame tests build plans by hand where the compiler cannot make the case.**
+  `render-frame.test.ts` builds a transition segment whose own interval, the transition's, and
+  each layer's all differ (`handPlan`), an outgoing layer that ended before `t`, and the same layer
+  on both sides; a rig option holds the frame source's answers, so a test shows both requests made
+  before either resolves. Two frames are compared by their calls with every target, texture, and
+  program numbered by its order of first use (`normalised`), and the frame's own reads are pinned
+  by identity (`toBe` on the pass's `u_from` and `u_to`).
 - **The worker runs through a fake port**: `runEngineWorker(port, options, createBackend)` with a
   port that collects what the worker posts and delivers what the test sends. Replies are summarised
   as strings, such as `frame-ready:1` or `invalid-message:<type>`, and compared as an ordered
@@ -272,7 +283,8 @@ like every Vitest project; what needs a browser is the browser specs'.
 
 Established by `apps/playground/tests/golden/sources.spec.ts` (Phase 2 stage 2.2, Q2.15) and
 extended by `presets.spec.ts` (stage 2.3), which checks Pan & Zoom, the first clip's crossfade,
-unknown presets, and a context loss during a crossfade. These are checks of rendered pixels
+unknown presets, and a context loss during a crossfade, and by `transitions.spec.ts` (stage 2.4),
+which checks crossfades between two moving clips. These are checks of rendered pixels
 against expected values the specs compute; reference images and the golden-frame tolerance are
 stage 2.5's.
 
@@ -304,16 +316,32 @@ stage 2.5's.
   margin on each side, and the first pixel nearer the far colour than the near one within one
   pixel of the formula's boundary, with at least a minimum number of boundaries per frame. The
   one-pixel allowance is the rule; a failure is reported, not widened.
+- **A mixed frame is checked on the grid only.** Where a transition shows two pictures at once,
+  the expected colour is the oracle's mix of what each clip alone would show at `t` (its own
+  Pan & Zoom progress and video frame), and a sample counts only where each picture is pure within
+  its own margin, so a sharp picture is still sampled near its edges beside a magnified one; the
+  grid keeps the larger margin from the frame's border. It has no single picture edge, so no edge
+  or crossing probe runs on it (`checkView`'s `mixed` mode). Each transition `[s, e)` of length
+  `D` is checked at `s` and `e`, one clip alone with its usual probes, and at `s + D/4`,
+  `s + D/2`, `s + 3D/4`, and `e − 1` mixed. The `fit` edge count is asserted on a frame where a
+  `fit` clip without Pan & Zoom shows alone, and the `fill` crossing count wherever a `fill` clip
+  shows alone (`transitions.spec.ts`).
 - **Tolerance 2 per channel, alpha 255.** Wider is not allowed to make a check pass; a source
   format that breaks it stops the work and is reported.
 - **The check proves it can fail.** Each spec runs the oracle on a real capture with deliberate
   flaws and expects each to be rejected: a turn the other way, a mirror, the other fit, the other
   bar colour, and a one-pixel shift (`sources.spec.ts`); a `fill` crop moved by 2 pixels (both);
   Pan & Zoom reversed, ignored, or eased, `fill` drawn with bars, and the crossfade reversed or
-  eased (`presets.spec.ts`).
+  eased (`presets.spec.ts`); the outgoing clip frozen at the transition's start, jumped to its
+  end, or zoomed over the transition's interval instead of its own, the progress reversed, the
+  sides swapped, the outgoing side ignored, the incoming Pan & Zoom ignored, and a `fit` picture
+  moved by 2 pixels (`transitions.spec.ts`, on `transition-panzoom` and `transition-video`). Each
+  flaw is checked at a time where it changes the pixels, and a flaw a fixture cannot show (a zoom
+  flaw on a clip without Pan & Zoom) is skipped for that fixture, not counted as rejected.
 - **Compare whole frames when two routes must agree.** Where two fixtures must draw the same
   thing, such as an unknown preset found by the compiler and by the engine, or a frame before and
-  after a context loss, the spec compares the captured bytes for equality.
+  after a context loss, the spec compares the captured bytes for equality. Determinism is checked
+  the same way: one time captured twice in a row, and again after another time in between.
 
 ## Test levels
 
