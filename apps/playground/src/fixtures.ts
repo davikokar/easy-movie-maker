@@ -32,6 +32,8 @@ export const FIXTURE_NAMES = [
   'panzoom-fit-16x9',
   'panzoom-fill-4x3',
   'transition-crossfade',
+  'transition-panzoom',
+  'transition-video',
   'unknown-presets',
   'engine-unknown-presets',
 ] as const;
@@ -153,10 +155,12 @@ const fixtureVideoClip = (
   rotation: Rotation,
   start: number,
   speed: number,
+  transitionIn?: VideoClip['transitionIn'],
 ): VideoClip => ({
   id: asClipId(id),
   kind: 'video',
   assetId: asAssetId(assetId),
+  ...(transitionIn === undefined ? {} : { transitionIn }),
   in: start,
   out: start + 2_000_000 * speed,
   speed,
@@ -315,6 +319,47 @@ const transitionCrossfade = (): Project => {
   return withClips(emptyProject('transition-crossfade', ASPECT_16X9, 'white'), assets, sequence);
 };
 
+// Zoom In — Center on every clip: crossfades at 1 s and 3 s, the last into a `fill` clip.
+const transitionPanZoom = (): Project => {
+  const assets = [
+    picturePhoto(1, 'landscape'),
+    picturePhoto(2, 'portrait'),
+    picturePhoto(3, 'landscape'),
+  ];
+  const transitionIn = { id: CROSSFADE, duration: 1_000_000 };
+  const sequence = [
+    photoClip('clip-1', 'asset-1', {
+      duration: 2_000_000,
+      panZoom: zoomInCenter('landscape', 0, ASPECT_16X9, 'fit'),
+    }),
+    photoClip('clip-2', 'asset-2', {
+      duration: 3_000_000,
+      transitionIn,
+      panZoom: zoomInCenter('portrait', 0, ASPECT_16X9, 'fit'),
+    }),
+    photoClip('clip-3', 'asset-3', {
+      duration: 2_000_000,
+      rotation: 90,
+      fit: 'fill',
+      transitionIn,
+      panZoom: zoomInCenter('landscape', 90, ASPECT_16X9, 'fill'),
+    }),
+  ];
+  return withClips(emptyProject('transition-panzoom', ASPECT_16X9, 'black'), assets, sequence);
+};
+
+// One video asset at two source times, then a photo; 0.5 s transitions fit two-second video clips.
+const transitionVideo = (): Project => {
+  const assets = [fixtureVideo(1, 0), picturePhoto(2, 'landscape')];
+  const transitionIn = { id: CROSSFADE, duration: 500_000 };
+  const sequence = [
+    fixtureVideoClip('clip-1', 'asset-1', 0, 20_000, 1),
+    fixtureVideoClip('clip-2', 'asset-1', 0, 4_020_000, 1, transitionIn),
+    photoClip('clip-3', 'asset-2', { duration: 2_000_000, transitionIn }),
+  ];
+  return withClips(emptyProject('transition-video', ASPECT_16X9, 'black'), assets, sequence);
+};
+
 // IDs no catalog has, and a Pan & Zoom ID in the transition slot. Clip 1 is as short as its two transitions and
 // the minimum margin allow, so the compiler shortens neither.
 const unknownPresets = (id: string): Project => {
@@ -358,6 +403,8 @@ export const fixtures: Readonly<Record<FixtureName, Project>> = {
   'panzoom-fit-16x9': panZoomFixture('panzoom-fit-16x9', ASPECT_16X9, 'fit'),
   'panzoom-fill-4x3': panZoomFixture('panzoom-fill-4x3', { w: 4, h: 3 }, 'fill'),
   'transition-crossfade': transitionCrossfade(),
+  'transition-panzoom': transitionPanZoom(),
+  'transition-video': transitionVideo(),
   'unknown-presets': unknownPresets('unknown-presets'),
   'engine-unknown-presets': unknownPresets('engine-unknown-presets'),
 };

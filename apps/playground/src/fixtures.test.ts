@@ -1,4 +1,4 @@
-import { validateProject } from '@moviemaker/core';
+import { toSourceTime, validateProject } from '@moviemaker/core';
 import { resolvePanZoom } from '@moviemaker/engine/catalog';
 import { describe, expect, it } from 'vitest';
 
@@ -10,6 +10,9 @@ import {
   fixtureFromSearch,
   fixtures,
 } from './fixtures';
+
+const CROSSFADE = 'transition.blend.crossfade@1';
+const ZOOM_IN_CENTER = 'panzoom.zoom-in.center@1';
 
 describe('the playground fixtures (A5)', () => {
   it.each(FIXTURE_NAMES)('%s passes validateProject', (name) => {
@@ -219,7 +222,7 @@ describe('the playground fixtures (A5)', () => {
     expect(panZoom?.to.height).toBeCloseTo(0.8, 12);
   });
 
-  it('draws transition-crossfade as a crossfade from the background, a cut to clip 2, and a body each', () => {
+  it('draws transition-crossfade as a crossfade from the background, a crossfade into clip 2, and a body each', () => {
     const plan = compileFixture('transition-crossfade');
 
     expect(plan.canvas).toEqual({ aspect: { w: 16, h: 9 }, background: 'white' });
@@ -256,6 +259,128 @@ describe('the playground fixtures (A5)', () => {
       undefined,
     ]);
     expect(plan.visual[2]?.layer).toMatchObject({ start: 2_000_000, end: 5_000_000 });
+  });
+
+  it('draws transition-panzoom as three Zoom In — Center clips with two crossfades', () => {
+    const plan = compileFixture('transition-panzoom');
+    const layers = plan.visual.map((segment) => segment.layer);
+
+    expect(plan.canvas).toEqual({ aspect: { w: 16, h: 9 }, background: 'black' });
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.duration).toBe(5_000_000);
+    expect(
+      plan.visual.map((segment) => [
+        segment.start,
+        segment.end,
+        segment.layer.clipId,
+        segment.transition?.preset.id,
+        segment.transition?.start,
+        segment.transition?.end,
+        segment.transition?.outgoing.kind === 'photo'
+          ? segment.transition.outgoing.clipId
+          : undefined,
+      ]),
+    ).toEqual([
+      [0, 1_000_000, 'clip-1', undefined, undefined, undefined, undefined],
+      [1_000_000, 2_000_000, 'clip-2', CROSSFADE, 1_000_000, 2_000_000, 'clip-1'],
+      [2_000_000, 3_000_000, 'clip-2', undefined, undefined, undefined, undefined],
+      [3_000_000, 4_000_000, 'clip-3', CROSSFADE, 3_000_000, 4_000_000, 'clip-2'],
+      [4_000_000, 5_000_000, 'clip-3', undefined, undefined, undefined, undefined],
+    ]);
+    expect([layers[0], layers[1], layers[3]].map((layer) => [layer?.start, layer?.end])).toEqual([
+      [0, 2_000_000],
+      [1_000_000, 4_000_000],
+      [3_000_000, 5_000_000],
+    ]);
+    for (const segment of plan.visual) {
+      if (segment.transition?.outgoing.kind === 'photo') {
+        expect(segment.transition.outgoing.end).toBe(segment.transition.end);
+      }
+    }
+  });
+
+  it('gives each clip of transition-panzoom the catalog’s Zoom In — Center rectangles', () => {
+    const plan = compileFixture('transition-panzoom');
+    const clips = [
+      ['landscape', 0, 'fit'],
+      ['portrait', 0, 'fit'],
+      ['landscape', 90, 'fill'],
+    ] as const;
+    const layers = [plan.visual[0], plan.visual[1], plan.visual[3]].map(
+      (segment) => segment?.layer,
+    );
+
+    layers.forEach((layer, index) => {
+      const [picture, rotation, fit] = clips[index] ?? clips[0];
+      const { width, height } = PICTURE_SIZES[picture];
+      const catalog = resolvePanZoom(
+        ZOOM_IN_CENTER,
+        rotation === 90 ? { width: height, height: width } : { width, height },
+        { w: 16, h: 9 },
+        fit,
+      );
+
+      expect(layer?.kind === 'photo' ? [layer.rotation, layer.fit] : []).toEqual([rotation, fit]);
+      expect(layer?.kind === 'photo' ? layer.panZoom : undefined).toEqual({
+        presetId: ZOOM_IN_CENTER,
+        from: catalog?.start,
+        to: catalog?.end,
+      });
+    });
+    expect(plan.visual[3]?.transition?.outgoing).toMatchObject({
+      kind: 'photo',
+      panZoom: { presetId: ZOOM_IN_CENTER },
+    });
+  });
+
+  it('draws transition-video as video, video, and a photo with two half-second crossfades', () => {
+    const plan = compileFixture('transition-video');
+
+    expect(plan.canvas).toEqual({ aspect: { w: 16, h: 9 }, background: 'black' });
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.duration).toBe(5_000_000);
+    expect(
+      plan.visual.map((segment) => [
+        segment.start,
+        segment.end,
+        segment.layer.clipId,
+        segment.layer.kind,
+        segment.transition?.start,
+        segment.transition?.end,
+        segment.transition?.outgoing.kind === 'background'
+          ? undefined
+          : segment.transition?.outgoing.clipId,
+        segment.transition?.outgoing.kind,
+      ]),
+    ).toEqual([
+      [0, 1_500_000, 'clip-1', 'video', undefined, undefined, undefined, undefined],
+      [1_500_000, 2_000_000, 'clip-2', 'video', 1_500_000, 2_000_000, 'clip-1', 'video'],
+      [2_000_000, 3_000_000, 'clip-2', 'video', undefined, undefined, undefined, undefined],
+      [3_000_000, 3_500_000, 'clip-3', 'photo', 3_000_000, 3_500_000, 'clip-2', 'video'],
+      [3_500_000, 5_000_000, 'clip-3', 'photo', undefined, undefined, undefined, undefined],
+    ]);
+    for (const segment of plan.visual) {
+      expect(segment.transition?.preset.id ?? CROSSFADE).toBe(CROSSFADE);
+      if (segment.transition !== undefined && segment.transition.outgoing.kind !== 'background') {
+        expect(segment.transition.outgoing.end).toBe(segment.transition.end);
+      }
+    }
+  });
+
+  it('reads transition-video’s two video clips from one asset at two source times', () => {
+    const plan = compileFixture('transition-video');
+    const first = plan.visual[0]?.layer;
+    const second = plan.visual[1]?.layer;
+
+    expect(first?.kind === 'video' && second?.kind === 'video').toBe(true);
+    if (first?.kind !== 'video' || second?.kind !== 'video') return;
+    expect([first.start, first.end, second.start, second.end]).toEqual([
+      0, 2_000_000, 1_500_000, 3_500_000,
+    ]);
+    expect(first.assetId).toBe(second.assetId);
+    expect(first.media.source).toBe('fixture:video');
+    expect(toSourceTime(first.mapping, first.start, first.start)).toBe(20_000);
+    expect(toSourceTime(second.mapping, second.start, second.start)).toBe(4_020_000);
   });
 
   it('leaves out every preset of unknown-presets and reports each', () => {
