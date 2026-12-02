@@ -30,7 +30,105 @@ export interface ClipCase {
   speed: number;
   sourceIn: number;
   start: number;
+  panZoom?: PanZoomCase;
 }
+
+// Keyframes in the unit square of the oriented picture, origin top left, at the clip's start and end.
+export interface Rectangle {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export interface PanZoomCase {
+  from: Rectangle;
+  to: Rectangle;
+}
+
+// A part of the oriented picture, in its pixels, origin top left.
+export interface Region {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+// Zoom In, Center: the whole picture (`fit`) or the largest centred frame of the canvas's proportions
+// (`fill`), then the same frame at 80 % about its centre.
+export function zoomInCenter(
+  picture: { width: number; height: number },
+  aspect: { w: number; h: number },
+  fit: Fit,
+): PanZoomCase {
+  let from: Rectangle = { x: 0, y: 0, width: 1, height: 1 };
+  if (fit === 'fill') {
+    const a = picture.width / picture.height / (aspect.w / aspect.h);
+    from =
+      a > 1
+        ? { x: (1 - 1 / a) / 2, y: 0, width: 1 / a, height: 1 }
+        : { x: 0, y: (1 - a) / 2, width: 1, height: a };
+  }
+  const width = from.width * 0.8;
+  const height = from.height * 0.8;
+  return {
+    from,
+    to: {
+      x: from.x + (from.width - width) / 2,
+      y: from.y + (from.height - height) / 2,
+      width,
+      height,
+    },
+  };
+}
+
+export interface ZoomFlaw {
+  reversed?: boolean;
+  ignored?: boolean;
+  eased?: boolean;
+}
+
+export function orientedSize(clip: ClipCase): { width: number; height: number } {
+  const { width, height } = SIZES[clip.source];
+  const turns = (clip.rotation + clip.sourceRotation) % 360;
+  return turns === 90 || turns === 270 ? { width: height, height: width } : { width, height };
+}
+
+// The part of the picture shown at `t`: the keyframes mixed by the share of the clip's interval gone.
+export function panZoomRegion(clip: ClipCase, t: number, flaw: ZoomFlaw = {}): Region | undefined {
+  if (clip.panZoom === undefined || flaw.ignored) return undefined;
+  const { width, height } = orientedSize(clip);
+  const linear = Math.min(1, Math.max(0, (t - clip.start) / clip.duration));
+  const amount = flaw.eased ? linear * linear : linear;
+  const [from, to] = flaw.reversed
+    ? [clip.panZoom.to, clip.panZoom.from]
+    : [clip.panZoom.from, clip.panZoom.to];
+  const mix = (a: number, b: number) => a + (b - a) * amount;
+  return {
+    left: mix(from.x, to.x) * width,
+    top: mix(from.y, to.y) * height,
+    width: mix(from.width, to.width) * width,
+    height: mix(from.height, to.height) * height,
+  };
+}
+
+export interface CrossfadeFlaw {
+  reversed?: boolean;
+  eased?: boolean;
+}
+
+// How far a transition from `start` to `end` has gone at `t`, as the mix amount of the crossfade.
+export function crossfadeAmount(t: number, start: number, end: number, flaw: CrossfadeFlaw = {}) {
+  const linear = Math.min(1, Math.max(0, (t - start) / (end - start)));
+  const amount = flaw.eased ? linear * linear : linear;
+  return flaw.reversed ? 1 - amount : amount;
+}
+
+// A linear mix of the sRGB values, per channel.
+export const crossfadeColor = (from: Rgb, to: Rgb, amount: number): Rgb => [
+  Math.round(from[0] + (to[0] - from[0]) * amount),
+  Math.round(from[1] + (to[1] - from[1]) * amount),
+  Math.round(from[2] + (to[2] - from[2]) * amount),
+];
 
 // Section 7's mapping: `in + round((t - start) × speed)`, limited to `out - 1`; then the frame number.
 function videoFrameAt(clip: ClipCase, t: number): number {
@@ -59,45 +157,51 @@ export interface Flaw {
   shiftY?: number;
 }
 
-// What the output should show at pixel (X, Y), from the rules alone.
+// What the output should show at pixel (X, Y), from the rules alone; with a `region`, that part of the
+// picture takes the picture's place.
 export function expectation(
   canvas: { width: number; height: number },
   background: Rgb,
   clip: ClipCase,
   ring: Rgb,
   flaw: Flaw = {},
+  region?: Region,
 ) {
   const turns = (clip.rotation + clip.sourceRotation) % 360;
   const { width: w, height: h } = SIZES[clip.source];
-  const swapped = turns === 90 || turns === 270;
-  const orientedWidth = swapped ? h : w;
-  const orientedHeight = swapped ? w : h;
-  const scaleX = canvas.width / orientedWidth;
-  const scaleY = canvas.height / orientedHeight;
-  const scale = clip.fit === 'fit' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
+  const { width: orientedWidth, height: orientedHeight } = orientedSize(clip);
+  const area = region ?? { left: 0, top: 0, width: orientedWidth, height: orientedHeight };
+  // A region of the picture's proportions keeps the picture area, so the bars stay where they are.
+  const proportional =
+    Math.abs(area.width * orientedHeight - area.height * orientedWidth) <=
+    1e-9 * orientedWidth * orientedHeight;
+  const measured =
+    clip.fit === 'fit' && !proportional ? area : { width: orientedWidth, height: orientedHeight };
+  const scale =
+    clip.fit === 'fit'
+      ? Math.min(canvas.width / measured.width, canvas.height / measured.height)
+      : Math.max(canvas.width / area.width, canvas.height / area.height);
   const rect = {
-    width: Math.min(canvas.width, Math.round(orientedWidth * scale)),
-    height: Math.min(canvas.height, Math.round(orientedHeight * scale)),
+    width: Math.min(canvas.width, Math.max(1, Math.round(measured.width * scale))),
+    height: Math.min(canvas.height, Math.max(1, Math.round(measured.height * scale))),
     left: 0,
     top: 0,
   };
   rect.left = Math.floor((canvas.width - rect.width) / 2);
   rect.top = Math.floor((canvas.height - rect.height) / 2);
 
-  const at = (rawX: number, rawY: number): Rgb => {
+  // The picture's colour at a canvas pixel, also beyond the picture area, where the texture goes on.
+  const pictureAt = (rawX: number, rawY: number): Rgb => {
     const x = rawX - (flaw.shiftX ?? 0);
     const y = rawY - (flaw.shiftY ?? 0);
     let u: number;
     let v: number;
     if (clip.fit === 'fit') {
-      const outside =
-        x < rect.left || x >= rect.left + rect.width || y < rect.top || y >= rect.top + rect.height;
-      if (outside) return background;
-      u = ((x + 0.5 - rect.left) / rect.width) * orientedWidth;
-      v = ((y + 0.5 - rect.top) / rect.height) * orientedHeight;
+      u = area.left + ((x + 0.5 - rect.left) / rect.width) * area.width;
+      v = area.top + ((y + 0.5 - rect.top) / rect.height) * area.height;
     } else {
-      u = orientedWidth / 2 + (x + 0.5 - canvas.width / 2) / scale;
-      v = orientedHeight / 2 + (y + 0.5 - canvas.height / 2) / scale;
+      u = area.left + area.width / 2 + (x + 0.5 - canvas.width / 2) / scale;
+      v = area.top + area.height / 2 + (y + 0.5 - canvas.height / 2) / scale;
     }
     // A rotation turns clockwise; this undoes it to find the point of the upright source.
     const [sx, sy] =
@@ -110,7 +214,19 @@ export function expectation(
             : [w - v, u];
     return pictureColor(w, h, flaw.mirror ? w - sx : sx, sy, ring);
   };
-  return { at, rect, scale };
+  const at = (rawX: number, rawY: number): Rgb => {
+    const x = rawX - (flaw.shiftX ?? 0);
+    const y = rawY - (flaw.shiftY ?? 0);
+    const outside =
+      x < rect.left || x >= rect.left + rect.width || y < rect.top || y >= rect.top + rect.height;
+    return clip.fit === 'fit' && outside ? background : pictureAt(rawX, rawY);
+  };
+  return {
+    at,
+    pictureAt,
+    rect,
+    scale: clip.fit === 'fit' ? (scale * measured.width) / area.width : scale,
+  };
 }
 
 export const same = (a: Rgb, b: Rgb): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];

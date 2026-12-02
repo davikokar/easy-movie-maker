@@ -22,10 +22,13 @@ export function App() {
     else if (message.type === 'frame-ready') setLastFrameT(message.t);
     else if (message.type === 'diagnostic') {
       const { diagnostic } = message;
-      const label =
-        diagnostic.code === 'source-unavailable'
-          ? `${diagnostic.code} (${diagnostic.reason})`
-          : diagnostic.code;
+      const detail =
+        diagnostic.code === 'source-unavailable' || diagnostic.code === 'preset-unavailable'
+          ? diagnostic.reason
+          : diagnostic.code === 'preset-program-failed'
+            ? diagnostic.stage
+            : undefined;
+      const label = detail === undefined ? diagnostic.code : `${diagnostic.code} (${detail})`;
       setEngineCodes((codes) => [...codes, label]);
     }
   }, []);

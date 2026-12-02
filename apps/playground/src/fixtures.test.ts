@@ -1,6 +1,8 @@
 import { validateProject } from '@moviemaker/core';
+import { resolvePanZoom } from '@moviemaker/engine/catalog';
 import { describe, expect, it } from 'vitest';
 
+import { PICTURE_SIZES } from './fixture-patterns';
 import {
   DEFAULT_FIXTURE,
   FIXTURE_NAMES,
@@ -151,6 +153,154 @@ describe('the playground fixtures (A5)', () => {
       layers.map((layer) => (layer.kind === 'photo' ? layer.media.source : undefined)),
     ).toEqual([undefined, 'fixture:none', 'fixture:error']);
     expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(['missing-asset']);
+  });
+
+  it.each([
+    [
+      'panzoom-fit-16x9',
+      'fit',
+      { w: 16, h: 9 },
+      [
+        ['landscape', 0],
+        ['portrait', 0],
+        ['landscape', 90],
+        ['landscape', 0],
+      ],
+    ],
+    [
+      'panzoom-fill-4x3',
+      'fill',
+      { w: 4, h: 3 },
+      [
+        ['landscape', 0],
+        ['portrait', 0],
+        ['landscape', 90],
+      ],
+    ],
+  ] as const)(
+    'gives every clip of %s two seconds of Zoom In — Center with the catalog’s rectangles',
+    (name, fit, aspect, clips) => {
+      const plan = compileFixture(name);
+      const layers = plan.visual.map((segment) => segment.layer);
+
+      expect(plan.diagnostics).toEqual([]);
+      expect(plan.duration).toBe(2_000_000 * clips.length);
+      expect(plan.visual.every((segment) => segment.transition === undefined)).toBe(true);
+      layers.forEach((layer, index) => {
+        const [picture, rotation] = clips[index] ?? ['landscape', 0];
+        const { width, height } = PICTURE_SIZES[picture];
+        const turned = rotation === 90;
+        const catalog = resolvePanZoom(
+          'panzoom.zoom-in.center@1',
+          turned ? { width: height, height: width } : { width, height },
+          aspect,
+          fit,
+        );
+        const byHand = name === 'panzoom-fit-16x9' && index === 3;
+
+        expect(layer.kind === 'photo' ? layer.rotation : undefined).toBe(rotation);
+        expect(layer.kind === 'photo' ? layer.panZoom : undefined).toEqual({
+          presetId: 'panzoom.zoom-in.center@1',
+          from: byHand ? { x: 0, y: 0, width: 1, height: 1 } : catalog?.start,
+          to: byHand ? { x: 0.1, y: 0.2, width: 0.5, height: 0.3 } : catalog?.end,
+        });
+      });
+    },
+  );
+
+  it('starts Zoom In — Center of the fit fixtures at the whole picture and ends it at 80 % about the centre', () => {
+    const layer = compileFixture('panzoom-fit-16x9').visual[0]?.layer;
+    const panZoom = layer?.kind === 'photo' ? layer.panZoom : undefined;
+
+    expect(panZoom?.from).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+    expect(panZoom?.to.x).toBeCloseTo(0.1, 12);
+    expect(panZoom?.to.y).toBeCloseTo(0.1, 12);
+    expect(panZoom?.to.width).toBeCloseTo(0.8, 12);
+    expect(panZoom?.to.height).toBeCloseTo(0.8, 12);
+  });
+
+  it('draws transition-crossfade as a crossfade from the background, a cut to clip 2, and a body each', () => {
+    const plan = compileFixture('transition-crossfade');
+
+    expect(plan.canvas).toEqual({ aspect: { w: 16, h: 9 }, background: 'white' });
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.duration).toBe(7_000_000);
+    expect(
+      plan.visual.map((segment) => [
+        segment.start,
+        segment.end,
+        segment.layer.clipId,
+        segment.transition?.preset.id,
+        segment.transition?.outgoing.kind === 'background'
+          ? 'background'
+          : segment.transition === undefined
+            ? undefined
+            : 'clip',
+      ]),
+    ).toEqual([
+      [0, 1_000_000, 'clip-1', 'transition.blend.crossfade@1', 'background'],
+      [1_000_000, 2_000_000, 'clip-1', undefined, undefined],
+      [2_000_000, 3_000_000, 'clip-2', 'transition.blend.crossfade@1', 'clip'],
+      [3_000_000, 5_000_000, 'clip-2', undefined, undefined],
+      [5_000_000, 7_000_000, 'clip-3', undefined, undefined],
+    ]);
+    expect(
+      plan.visual.map((segment) =>
+        segment.layer.kind === 'photo' ? segment.layer.panZoom?.presetId : undefined,
+      ),
+    ).toEqual([
+      undefined,
+      undefined,
+      'panzoom.zoom-in.center@1',
+      'panzoom.zoom-in.center@1',
+      undefined,
+    ]);
+    expect(plan.visual[2]?.layer).toMatchObject({ start: 2_000_000, end: 5_000_000 });
+  });
+
+  it('leaves out every preset of unknown-presets and reports each', () => {
+    const plan = compileFixture('unknown-presets');
+
+    expect(plan.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      'unknown-preset',
+      'unknown-preset',
+      'unknown-preset',
+    ]);
+    expect(plan.duration).toBe(3_100_000);
+    expect(
+      plan.visual.map((segment) => [segment.start, segment.end, segment.layer.clipId]),
+    ).toEqual([
+      [0, 1_000_000, 'clip-1'],
+      [1_000_000, 1_100_000, 'clip-1'],
+      [1_100_000, 2_100_000, 'clip-2'],
+      [2_100_000, 3_100_000, 'clip-2'],
+    ]);
+    expect(plan.visual.every((segment) => segment.transition === undefined)).toBe(true);
+    expect(
+      plan.visual.every((segment) => segment.layer.kind === 'photo' && !segment.layer.panZoom),
+    ).toBe(true);
+  });
+
+  it('keeps every preset of engine-unknown-presets for the engine to judge', () => {
+    const plan = compileFixture('engine-unknown-presets');
+
+    expect(plan.diagnostics).toEqual([]);
+    expect(plan.duration).toBe(3_100_000);
+    expect(plan.visual.map((segment) => segment.transition?.preset.id)).toEqual([
+      'transition.blend.nowhere@1',
+      undefined,
+      'panzoom.zoom-in.center@1',
+      undefined,
+    ]);
+    expect(plan.visual.map((segment) => segment.transition?.outgoing.kind)).toEqual([
+      'background',
+      undefined,
+      'photo',
+      undefined,
+    ]);
+    expect(plan.visual[0]?.layer.kind === 'photo' && plan.visual[0].layer.panZoom?.presetId).toBe(
+      'panzoom.zoom-in.nowhere@1',
+    );
   });
 
   it.each([

@@ -1,15 +1,22 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 
-import { BLACK, MAGENTA, WHITE, colorAwayFromEdges, expectation, ringColor, same } from './oracle';
+import {
+  MIN_FILL_EDGES,
+  MIN_SAMPLES,
+  canvasSizeOf,
+  capture,
+  checkView,
+  engineDiagnostics,
+  fillEdgeCheck,
+  marginFor,
+  openFixture,
+  pixelMismatch,
+} from './browser';
+import type { Captured } from './browser';
+import { BLACK, MAGENTA, WHITE, expectation, ringColor } from './oracle';
 import type { ClipCase, Fit, Flaw, Rgb } from './oracle';
 
 // Pixels are read exactly through the worker's capture message; the oracle is in `oracle.ts`.
-const TOLERANCE = 2;
-const CANVAS_WIDTH = 640;
-const SAMPLE_STEP = 3;
-const MIN_SAMPLES = 1000;
-const MIN_FILL_EDGES = 4;
 
 interface FixtureCase {
   name: string;
@@ -87,191 +94,17 @@ const FIXTURES: FixtureCase[] = [
   },
 ];
 
-interface Captured {
-  width: number;
-  height: number;
-  pixels: Buffer;
-}
-
-function pixelMismatch(frame: Captured, x: number, y: number, expected: Rgb): string | undefined {
-  const index = (y * frame.width + x) * 4;
-  const got = [0, 1, 2, 3].map((offset) => frame.pixels[index + offset] ?? -1);
-  const wanted = [...expected, 255];
-  const off = got.some((value, channel) => Math.abs(value - (wanted[channel] ?? 0)) > TOLERANCE);
-  return off ? `(${x}, ${y}) is [${got.join(', ')}], expected [${wanted.join(', ')}]` : undefined;
-}
-
-const colorAt = (frame: Captured, x: number, y: number): Rgb => {
-  const index = (y * frame.width + x) * 4;
-  return [frame.pixels[index] ?? -1, frame.pixels[index + 1] ?? -1, frame.pixels[index + 2] ?? -1];
-};
-const colorGap = (a: Rgb, b: Rgb): number =>
-  Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
-
-// A linear blend spans one source pixel, so a sample this far from an edge is pure.
-const marginFor = (scale: number): number => Math.max(3, Math.ceil(scale / 2) + 1);
-
-interface FillEdge {
-  axis: 'x' | 'y';
-  line: number;
-  edge: number;
-  near: Rgb;
-  far: Rgb;
-}
-
-// Each colour boundary the crop leaves visible, once, along a row or column that is pure on both sides.
-function fillEdges(
-  at: (x: number, y: number) => Rgb,
-  size: { width: number; height: number },
-  margin: number,
-): FillEdge[] {
-  const found = new Map<string, FillEdge>();
-  for (const axis of ['x', 'y'] as const) {
-    const length = axis === 'x' ? size.width : size.height;
-    const lines = axis === 'x' ? size.height : size.width;
-    const along = (line: number, position: number) =>
-      axis === 'x' ? at(position, line) : at(line, position);
-    for (let line = margin; line < lines - margin; line += SAMPLE_STEP) {
-      for (let edge = margin + 1; edge + margin < length; edge += 1) {
-        const near = along(line, edge - 1);
-        const far = along(line, edge);
-        if (same(near, far)) continue;
-        const pure = [-margin, 0, margin].every((offset) => {
-          for (let position = edge - 1 - margin; position <= edge + margin; position += 1) {
-            const wanted = position < edge ? near : far;
-            if (!same(along(line + offset, position), wanted)) return false;
-          }
-          return true;
-        });
-        const key = `${axis} ${edge} ${near.join()} ${far.join()}`;
-        if (pure && !found.has(key)) found.set(key, { axis, line, edge, near, far });
-      }
-    }
-  }
-  return [...found.values()];
-}
-
-// At the margin on each side the pure colours; between them the crossing, the first pixel nearer the
-// far colour than the near one, within one pixel of where the formula puts the boundary.
-function fillEdgeCheck(
-  frame: Captured,
-  at: (x: number, y: number) => Rgb,
-  margin: number,
-): { edges: number; mismatches: string[] } {
-  const mismatches: string[] = [];
-  const edges = fillEdges(at, frame, margin);
-  for (const { axis, line, edge, near, far } of edges) {
-    const point = (position: number): [number, number] =>
-      axis === 'x' ? [position, line] : [line, position];
-    const first = edge - 1 - margin;
-    const last = edge + margin;
-    const label = `${axis} edge ${edge} along ${line}`;
-    for (const [position, color] of [
-      [first, near],
-      [last, far],
-    ] as const) {
-      const text = pixelMismatch(frame, ...point(position), color);
-      if (text !== undefined) mismatches.push(`${label}: ${text}`);
-    }
-    let crossing: number | undefined;
-    for (let position = first; position <= last && crossing === undefined; position += 1) {
-      const pixel = colorAt(frame, ...point(position));
-      if (colorGap(pixel, far) < colorGap(pixel, near)) crossing = position;
-    }
-    if (crossing === undefined || Math.abs(crossing - edge) > 1) {
-      mismatches.push(`${label}: crossing at ${crossing ?? 'none'}, expected ${edge} ± 1`);
-    }
-  }
-  return { edges: edges.length, mismatches };
-}
-
-// Samples on a grid away from every expected edge, then the picture's edge pixels exactly (F2).
 function checkFrame(
   frame: Captured,
   fixture: FixtureCase,
   clip: ClipCase,
   t: number,
   flaw: Flaw = {},
-): { samples: number; edges: number; mismatches: string[] } {
-  const { width, height } = frame;
-  const { at, rect, scale } = expectation(
-    frame,
-    fixture.background,
-    clip,
-    ringColor(clip, t),
-    flaw,
-  );
-  const margin = marginFor(scale);
-  const mismatches: string[] = [];
-  const report = (text: string | undefined) => {
-    if (text !== undefined && mismatches.length < 5) mismatches.push(text);
-  };
-
-  let samples = 0;
-  for (let y = margin; y < height - margin; y += SAMPLE_STEP) {
-    for (let x = margin; x < width - margin; x += SAMPLE_STEP) {
-      const expected = colorAwayFromEdges(at, x, y, margin);
-      if (expected === undefined) continue;
-      samples += 1;
-      report(pixelMismatch(frame, x, y, expected));
-    }
-  }
-
-  if (clip.fit === 'fit') {
-    const midX = Math.floor(width / 2);
-    const midY = Math.floor(height / 2);
-    const right = rect.left + rect.width;
-    const bottom = rect.top + rect.height;
-    const probes: [number, number][] = [];
-    if (rect.left > 0) probes.push([rect.left - 1, midY], [rect.left, midY]);
-    if (right < width) probes.push([right - 1, midY], [right, midY]);
-    if (rect.top > 0) probes.push([midX, rect.top - 1], [midX, rect.top]);
-    if (bottom < height) probes.push([midX, bottom - 1], [midX, bottom]);
-    for (const [x, y] of probes) report(pixelMismatch(frame, x, y, at(x, y)));
-  }
-
-  let edges = 0;
-  if (clip.fit === 'fill') {
-    const result = fillEdgeCheck(frame, at, margin);
-    edges = result.edges;
-    result.mismatches.forEach(report);
-  }
-  return { samples, edges, mismatches };
+) {
+  const view = expectation(frame, fixture.background, clip, ringColor(clip, t), flaw);
+  return checkView(frame, view, clip.fit);
 }
 
-const canvasSizeOf = (aspect: { w: number; h: number }) => ({
-  width: CANVAS_WIDTH,
-  height: Math.round((CANVAS_WIDTH * aspect.h) / aspect.w),
-});
-
-async function openFixture(page: Page, fixture: string): Promise<void> {
-  await page.goto(`/?fixture=${fixture}`);
-  await expect(page.getByRole('status')).toHaveText('Last frame: t 0', { timeout: 30_000 });
-}
-
-// The pixels come back as base64: a plain array of a million numbers would be slow to serialise.
-async function capture(page: Page, t: number): Promise<Captured> {
-  const { width, height, base64 } = await page.evaluate(async (time) => {
-    const hook = (
-      globalThis as unknown as {
-        moviemakerPlayground?: {
-          capture(t: number): Promise<{ width: number; height: number; pixels: ArrayBuffer }>;
-        };
-      }
-    ).moviemakerPlayground;
-    if (hook === undefined) throw new Error('the playground has no capture hook');
-    const frame = await hook.capture(time);
-    const bytes = new Uint8Array(frame.pixels);
-    let binary = '';
-    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-    }
-    return { width: frame.width, height: frame.height, base64: btoa(binary) };
-  }, t);
-  return { width, height, pixels: Buffer.from(base64, 'base64') };
-}
-
-const engineDiagnostics = (page: Page) => page.getByRole('list', { name: 'Engine diagnostics' });
 const middleOf = (clip: ClipCase) => clip.start + clip.duration / 2;
 const describeClip = (clip: ClipCase) =>
   `${clip.source} turned ${(clip.rotation + clip.sourceRotation) % 360}° with ${clip.fit}`;

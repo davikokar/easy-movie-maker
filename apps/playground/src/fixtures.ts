@@ -6,11 +6,13 @@ import type {
   PhotoAsset,
   PhotoClip,
   Project,
+  Rect,
   Rotation,
   VideoAsset,
   VideoClip,
   VisualClip,
 } from '@moviemaker/core';
+import { isKnownPreset, resolvePanZoom } from '@moviemaker/engine/catalog';
 
 import { FIXTURE_SOURCE_NAMES, OVERSIZE_HEIGHT, PICTURE_SIZES } from './fixture-patterns';
 import type { PictureName } from './fixture-patterns';
@@ -27,6 +29,11 @@ export const FIXTURE_NAMES = [
   'video-rotations',
   'oversize',
   'unavailable',
+  'panzoom-fit-16x9',
+  'panzoom-fill-4x3',
+  'transition-crossfade',
+  'unknown-presets',
+  'engine-unknown-presets',
 ] as const;
 export type FixtureName = (typeof FIXTURE_NAMES)[number];
 export const DEFAULT_FIXTURE: FixtureName = 'black-16x9';
@@ -74,7 +81,13 @@ const photoAsset = (id: string, fileName: string, digit: string): PhotoAsset => 
 const photoClip = (
   id: string,
   assetId: string,
-  options: { duration?: number; rotation?: Rotation; fit?: MediaFit } = {},
+  options: {
+    duration?: number;
+    rotation?: Rotation;
+    fit?: MediaFit;
+    transitionIn?: PhotoClip['transitionIn'];
+    panZoom?: PhotoClip['panZoom'];
+  } = {},
 ): PhotoClip => ({
   id: asClipId(id),
   kind: 'photo',
@@ -82,6 +95,8 @@ const photoClip = (
   duration: options.duration ?? 5_000_000,
   rotation: options.rotation ?? 0,
   ...(options.fit === undefined ? {} : { fit: options.fit }),
+  ...(options.transitionIn === undefined ? {} : { transitionIn: options.transitionIn }),
+  ...(options.panZoom === undefined ? {} : { panZoom: options.panZoom }),
   effects: [],
 });
 
@@ -227,6 +242,100 @@ const unavailable = (): Project => {
   return withClips(emptyProject('unavailable', ASPECT_16X9, 'white'), assets, sequence);
 };
 
+const CROSSFADE = 'transition.blend.crossfade@1';
+const ZOOM_IN_CENTER = 'panzoom.zoom-in.center@1';
+
+type PicturePhoto = Exclude<PictureName, 'video'>;
+
+// The picture as drawn before fit: upright, then turned by the clip's rotation.
+const orientedSize = (name: PicturePhoto, rotation: Rotation) => {
+  const { width, height } = PICTURE_SIZES[name];
+  return rotation === 90 || rotation === 270 ? { width: height, height: width } : { width, height };
+};
+
+const zoomInCenter = (
+  name: PicturePhoto,
+  rotation: Rotation,
+  aspect: Aspect,
+  fit: MediaFit,
+): NonNullable<PhotoClip['panZoom']> => {
+  const rectangles = resolvePanZoom(ZOOM_IN_CENTER, orientedSize(name, rotation), aspect, fit);
+  if (rectangles === undefined) throw new Error(`the catalog does not know ${ZOOM_IN_CENTER}`);
+  return { presetId: ZOOM_IN_CENTER, ...rectangles };
+};
+
+// The same Zoom In — Center clips as `[picture, rotation]` pairs, each two seconds long.
+const ZOOM_CLIPS: readonly (readonly [PicturePhoto, Rotation])[] = [
+  ['landscape', 0],
+  ['portrait', 0],
+  ['landscape', 90],
+];
+
+// A rectangle that is not of the picture's proportions, so `fit` resizes the picture area.
+const HAND_FROM: Rect = { x: 0, y: 0, width: 1, height: 1 };
+const HAND_TO: Rect = { x: 0.1, y: 0.2, width: 0.5, height: 0.3 };
+
+const panZoomFixture = (id: string, aspect: Aspect, fit: MediaFit): Project => {
+  const assets = ZOOM_CLIPS.map(([name], index) => picturePhoto(index + 1, name));
+  const sequence = ZOOM_CLIPS.map(([name, rotation], index) =>
+    photoClip(`clip-${index + 1}`, `asset-${index + 1}`, {
+      duration: 2_000_000,
+      rotation,
+      panZoom: zoomInCenter(name, rotation, aspect, fit),
+    }),
+  );
+  if (fit === 'fit') {
+    assets.push(picturePhoto(4, 'landscape'));
+    sequence.push(
+      photoClip('clip-4', 'asset-4', {
+        duration: 2_000_000,
+        panZoom: { presetId: ZOOM_IN_CENTER, start: HAND_FROM, end: HAND_TO },
+      }),
+    );
+  }
+  return withClips(emptyProject(id, aspect, 'black', fit), assets, sequence);
+};
+
+const transitionCrossfade = (): Project => {
+  const assets = [
+    picturePhoto(1, 'landscape'),
+    picturePhoto(2, 'portrait'),
+    picturePhoto(3, 'landscape'),
+  ];
+  const transitionIn = { id: CROSSFADE, duration: 1_000_000 };
+  const sequence = [
+    photoClip('clip-1', 'asset-1', { duration: 3_000_000, transitionIn }),
+    photoClip('clip-2', 'asset-2', {
+      duration: 3_000_000,
+      transitionIn,
+      panZoom: zoomInCenter('portrait', 0, ASPECT_16X9, 'fit'),
+    }),
+    photoClip('clip-3', 'asset-3', { duration: 2_000_000 }),
+  ];
+  return withClips(emptyProject('transition-crossfade', ASPECT_16X9, 'white'), assets, sequence);
+};
+
+// IDs no catalog has, and a Pan & Zoom ID in the transition slot. Clip 1 is as short as its two transitions and
+// the minimum margin allow, so the compiler shortens neither.
+const unknownPresets = (id: string): Project => {
+  const assets = [picturePhoto(1, 'landscape'), picturePhoto(2, 'portrait')];
+  const sequence = [
+    photoClip('clip-1', 'asset-1', {
+      duration: 2_100_000,
+      transitionIn: { id: 'transition.blend.nowhere@1', duration: 1_000_000 },
+      panZoom: {
+        ...zoomInCenter('landscape', 0, ASPECT_16X9, 'fit'),
+        presetId: 'panzoom.zoom-in.nowhere@1',
+      },
+    }),
+    photoClip('clip-2', 'asset-2', {
+      duration: 2_000_000,
+      transitionIn: { id: ZOOM_IN_CENTER, duration: 1_000_000 },
+    }),
+  ];
+  return withClips(emptyProject(id, ASPECT_16X9, 'black'), assets, sequence);
+};
+
 // Typed project literals of the current schema version, not stored project files.
 export const fixtures: Readonly<Record<FixtureName, Project>> = {
   'black-16x9': emptyProject('black-16x9', ASPECT_16X9, 'black'),
@@ -246,18 +355,26 @@ export const fixtures: Readonly<Record<FixtureName, Project>> = {
   'video-rotations': videoRotations(),
   oversize: oversize(),
   unavailable: unavailable(),
+  'panzoom-fit-16x9': panZoomFixture('panzoom-fit-16x9', ASPECT_16X9, 'fit'),
+  'panzoom-fill-4x3': panZoomFixture('panzoom-fill-4x3', { w: 4, h: 3 }, 'fill'),
+  'transition-crossfade': transitionCrossfade(),
+  'unknown-presets': unknownPresets('unknown-presets'),
+  'engine-unknown-presets': unknownPresets('engine-unknown-presets'),
 };
 
-// Until 2.3 supplies the preset catalog no preset is known; the fixture source serves the named fixtures.
-const compile = createCompiler({
-  resolveAsset: (asset) =>
-    FIXTURE_SOURCE_NAMES.some((name) => name === asset.fileName)
-      ? { variant: 'original', source: `fixture:${asset.fileName}` }
-      : undefined,
-  isKnownPreset: () => false,
-});
+// The fixture source serves the named fixtures.
+const resolveAsset: Parameters<typeof createCompiler>[0]['resolveAsset'] = (asset) =>
+  FIXTURE_SOURCE_NAMES.some((name) => name === asset.fileName)
+    ? { variant: 'original', source: `fixture:${asset.fileName}` }
+    : undefined;
 
-export const compileFixture = (name: FixtureName): EditPlan => compile(fixtures[name], 'preview');
+const compile = createCompiler({ resolveAsset, isKnownPreset });
+
+// Stands in for a plan from another catalog: the compiler keeps every preset and the engine decides.
+const compileForeign = createCompiler({ resolveAsset, isKnownPreset: () => true });
+
+export const compileFixture = (name: FixtureName): EditPlan =>
+  (name === 'engine-unknown-presets' ? compileForeign : compile)(fixtures[name], 'preview');
 
 /** The fixture named by `?fixture=<name>`, else the default. */
 export function fixtureFromSearch(search: string): FixtureName {
