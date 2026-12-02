@@ -6,13 +6,7 @@ import type {
   PresetSlot,
   VisualSegment,
 } from '@moviemaker/core';
-import type {
-  BackendProgram,
-  BackendTarget,
-  ProgramError,
-  RenderBackend,
-  Rgba,
-} from '../backend/index';
+import type { BackendTarget, ProgramError, RenderBackend, Rgba } from '../backend/index';
 import { isKnownPreset } from '../catalog/index';
 import {
   afterTransition,
@@ -189,26 +183,15 @@ function drawLayer(
   });
 }
 
-// The program of a transition that fades in from the background; a transition between two clips is a cut for now.
-function backgroundTransitionProgram(
-  segment: VisualSegment | undefined,
-  target: RenderTarget,
-  report: (preset: PresetUnavailable) => void,
-): BackendProgram | undefined {
-  const transition = segment?.transition;
-  if (transition === undefined) return undefined;
-  const presetId = transition.preset.id;
-  if (!isShaderTransition(presetId)) {
-    report({ presetId, slot: 'transition', reason: 'unknown' });
-    return undefined;
-  }
-  return transition.outgoing.kind === 'background' ? target.programs.get(presetId) : undefined;
-}
+type Transition = NonNullable<VisualSegment['transition']>;
+
+// The layer a transition fades out of; none for the project background.
+const outgoingLayerOf = (transition: Transition): ClipLayer | undefined =>
+  transition.outgoing.kind === 'background' ? undefined : transition.outgoing;
 
 /**
- * Draws the frame at `t` into the output (architecture 8.1): one clip layer through the orientation, Pan & Zoom, and
- * fit steps (8.3), and over the first clip's transition the crossfade from the project background. Sources are
- * requested before any target is taken, so nothing awaits while the frame holds GPU objects.
+ * Draws the frame at `t` into the output (architecture 8.1); in a transition segment both layers are drawn at `t` from
+ * their own timing and composited, and a transition the engine cannot draw is a cut to the incoming layer.
  */
 export async function renderFrame(
   plan: EditPlan,
@@ -223,7 +206,15 @@ export async function renderFrame(
   const { backend, pool, width, height } = target;
   const segment = segmentAt(plan, t);
   const layer = segment?.layer;
-  const loaded = await sources.load(isSourceLayer(layer) ? [layer] : [], t);
+  const transition = segment?.transition;
+  const transitionPresetId = transition?.preset.id;
+  const isKnownTransition =
+    transitionPresetId !== undefined && isShaderTransition(transitionPresetId);
+  const outgoing =
+    transition !== undefined && isKnownTransition ? outgoingLayerOf(transition) : undefined;
+  // A layer on both sides is requested once.
+  const wanted = [...new Set([layer, outgoing])].filter(isSourceLayer);
+  const loaded = await sources.load(wanted, t);
   if (loaded === undefined) return { status: 'context-lost' };
 
   const acquired: BackendTarget[] = [];
@@ -234,22 +225,27 @@ export async function renderFrame(
   };
   const report = (preset: PresetUnavailable) => options.onPresetUnavailable?.(preset);
   try {
+    if (transitionPresetId !== undefined && !isKnownTransition) {
+      report({ presetId: transitionPresetId, slot: 'transition', reason: 'unknown' });
+    }
+    const program =
+      transitionPresetId !== undefined && isKnownTransition
+        ? target.programs.get(transitionPresetId)
+        : undefined;
     const output = acquire(width, height);
-    const bars = backgroundColor(plan);
-    const context: LayerContext = { backend, loaded, bars, acquire, report };
-    const program = backgroundTransitionProgram(segment, target, report);
+    const context: LayerContext = { backend, loaded, bars: backgroundColor(plan), acquire, report };
     let final: BackendTarget;
-    if (segment?.transition !== undefined && program !== undefined) {
-      const incoming = acquire(width, height);
-      const outgoing = acquire(width, height);
-      drawLayer(context, layer, t, incoming);
-      backend.clear(outgoing, bars);
+    if (transition !== undefined && program !== undefined) {
+      const incomingPicture = acquire(width, height);
+      const outgoingPicture = acquire(width, height);
+      drawLayer(context, layer, t, incomingPicture);
+      drawLayer(context, outgoing, t, outgoingPicture);
       runShaderPass(backend, {
         program,
-        from: outgoing,
-        to: beforeTransition(incoming),
+        from: beforeTransition(outgoingPicture),
+        to: beforeTransition(incomingPicture),
         output,
-        progress: progress(t, segment.transition.start, segment.transition.end),
+        progress: progress(t, transition.start, transition.end),
       });
       final = afterTransition(output);
     } else {

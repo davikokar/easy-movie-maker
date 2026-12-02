@@ -55,7 +55,11 @@ const videoFrame = (width: number, height: number, calls: Call[]): SourceFrame =
   }) as unknown as SourceFrame;
 
 interface RigOptions {
-  failOn?: 'clear' | 'present' | 'second-create' | 'texture' | 'draw';
+  failOn?: 'clear' | 'present' | 'second-create' | 'texture' | 'draw' | 'run-program' | 'read';
+  /** The 1-based index of the only `draw` call that throws. */
+  failOnDraw?: number;
+  /** Source requests are made at once but resolve only after `open()`. */
+  hold?: boolean;
   /** A source that rejects, resolves nothing, or yields a bad frame; others give 120x80 or 81x121 pictures. */
   sources?: Record<string, 'reject' | 'none' | 'zero-size'>;
   limit?: number;
@@ -69,6 +73,9 @@ const makeRig = (options: RigOptions = {}) => {
   const reports: [string, UnavailableReason][] = [];
   let created = 0;
   let programs = 0;
+  let draws = 0;
+  let open: () => void = () => undefined;
+  const gate = options.hold ? new Promise<void>((resolve) => (open = resolve)) : undefined;
   const limit = options.limit ?? 4096;
   const backend: RenderBackend = {
     limits: { maxTextureSize: limit, maxViewportWidth: limit, maxViewportHeight: limit },
@@ -93,7 +100,9 @@ const makeRig = (options: RigOptions = {}) => {
     },
     deleteTexture: (texture) => void calls.push({ call: 'delete-texture', texture }),
     draw(target, draw) {
-      if (options.failOn === 'draw') throw new Error('draw failed');
+      if (options.failOn === 'draw' || options.failOnDraw === ++draws) {
+        throw new Error('draw failed');
+      }
       calls.push({ call: 'draw', target, draw });
     },
     createProgram(fragment) {
@@ -103,8 +112,12 @@ const makeRig = (options: RigOptions = {}) => {
       return program;
     },
     deleteProgram: (program) => void calls.push({ call: 'delete-program', program }),
-    runProgram: (target, run) => void calls.push({ call: 'run-program', target, run }),
+    runProgram(target, run) {
+      if (options.failOn === 'run-program') throw new Error('run failed');
+      calls.push({ call: 'run-program', target, run });
+    },
     readPixels(target) {
+      if (options.failOn === 'read') throw new Error('read failed');
       calls.push({ call: 'read', target });
       return new Uint8Array([target.width, target.height]);
     },
@@ -129,6 +142,7 @@ const makeRig = (options: RigOptions = {}) => {
           source: request.media.source,
           ...(request.kind === 'video' ? { sourceTime: request.sourceTime } : {}),
         });
+        await gate;
         const mode = options.sources?.[request.media.source];
         if (mode === 'reject') throw new Error('decode failed');
         if (mode === 'none') return undefined;
@@ -141,7 +155,7 @@ const makeRig = (options: RigOptions = {}) => {
     },
     (assetId, reason) => void reports.push([assetId, reason]),
   );
-  return { backend, calls, sources, reports };
+  return { backend, calls, sources, reports, open: () => open() };
 };
 
 const fingerprint = 'fp1-1-x';
@@ -336,7 +350,7 @@ describe('the segment at t (R1)', () => {
     expect(only(calls, 'clear').map((entry) => entry.color)).toEqual([WHITE]);
   });
 
-  it('draws a transition segment as its incoming layer alone, until 2.4', async () => {
+  it('requests the incoming and then the outgoing source of a transition between two clips', async () => {
     const incoming = photo('fixture:incoming');
     const outgoing = photo('fixture:outgoing');
     const base = planOf('black', [incoming]);
@@ -346,7 +360,7 @@ describe('the segment at t (R1)', () => {
         {
           ...base.visual[0]!,
           transition: {
-            preset: { id: 'transition.crossfade@1' },
+            preset: { id: 'transition.blend.crossfade@1' },
             start: 0,
             end: 500_000,
             outgoing,
@@ -361,6 +375,7 @@ describe('the segment at t (R1)', () => {
 
     expect(sequence(calls).filter((entry) => entry.startsWith('request'))).toEqual([
       'request:photo:fixture:incoming',
+      'request:photo:fixture:outgoing',
     ]);
   });
 });
@@ -925,23 +940,28 @@ describe('a transition the engine cannot draw is a cut', () => {
     },
   );
 
-  it('draws a transition between two clips as the incoming layer alone, whatever its preset', async () => {
-    const expected = await renderAt(baseline, [0, 250_000]);
-    const outgoing = photo('fixture:outgoing');
+  it.each([
+    ['an unknown ID', 'transition.blend.nowhere@1'],
+    ['a Pan & Zoom ID', ZOOM_IN],
+    ['the prototype key', '__proto__'],
+    ['an empty ID', ''],
+  ])(
+    'draws %s between two clips as the incoming layer alone, a hard cut at the transition start',
+    async (_label, id) => {
+      const expected = await renderAt(baseline, [0, 250_000]);
+      const outgoing = photo('fixture:outgoing');
 
-    const result = await renderAt(
-      withTransition('white', layer, { id: CROSSFADE }, outgoing),
-      [0, 250_000],
-    );
+      const result = await renderAt(withTransition('white', layer, { id }, outgoing), [0, 250_000]);
 
-    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
-    expect(only(result.calls, 'create-program')).toEqual([]);
-    expect(only(result.calls, 'run-program')).toEqual([]);
-    expect(only(result.calls, 'request').map((entry) => entry.source)).toEqual([
-      'fixture:landscape',
-    ]);
-    expect(result.unavailable).toEqual([]);
-  });
+      expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+      expect(only(result.calls, 'create-program')).toEqual([]);
+      expect(only(result.calls, 'run-program')).toEqual([]);
+      expect(only(result.calls, 'request').map((entry) => entry.source)).toEqual([
+        'fixture:landscape',
+      ]);
+      expect(result.unavailable).toHaveLength(2);
+    },
+  );
 
   it('still reports an unknown preset of a transition between two clips', async () => {
     const result = await renderAt(
@@ -1101,4 +1121,509 @@ describe('Pan & Zoom in the fit draw', () => {
 
     expect(result.unavailable).toEqual([]);
   });
+});
+
+const videoLayer = (
+  start: number,
+  end: number,
+  mapping: { in: number; out: number; speed: number },
+): ClipLayer => ({
+  kind: 'video',
+  clipId: asClipId(`video-clip-${start}`),
+  start,
+  end,
+  effects: [],
+  assetId: asAssetId('video-asset'),
+  fingerprint: 'fp1-1-video',
+  media: { variant: 'original', source: 'fixture:video' },
+  mapping,
+  sourceRotation: 0,
+  rotation: 0,
+  fit: 'fit',
+});
+
+const zoomPhoto = (source: string, start: number, end: number): PhotoLayer =>
+  photo(source, { start, end, panZoom: { presetId: ZOOM_IN, from: FULL, to: HALF } });
+
+// One transition segment whose own interval, the transition's, and each layer's are all given.
+const handPlan = (
+  incoming: ClipLayer,
+  outgoing: Transition['outgoing'],
+  segment: [number, number],
+  transition: [number, number],
+  presetId = CROSSFADE,
+): EditPlan => ({
+  ...planOf('white', [incoming]),
+  duration: segment[1],
+  visual: [
+    {
+      start: segment[0],
+      end: segment[1],
+      layer: incoming,
+      transition: { preset: { id: presetId }, start: transition[0], end: transition[1], outgoing },
+      captions: [],
+    },
+  ],
+});
+
+// The draws of the fit step, which are the only `linear` ones.
+const fitDraws = (calls: Call[]) =>
+  only(calls, 'draw').filter(({ draw }) => draw.filter === 'linear');
+
+// The matrix of a centred Pan & Zoom from `FULL` to `HALF` at layer progress `amount`.
+const zoomMatrix = (amount: number) => [
+  1 - amount / 2,
+  0,
+  0,
+  1 - amount / 2,
+  amount / 4,
+  amount / 4,
+];
+
+const expectMatrix = (actual: readonly number[], expected: readonly number[]) => {
+  expect(actual).toHaveLength(6);
+  expected.forEach((value, index) => expect(actual[index]).toBeCloseTo(value, 12));
+};
+
+// Every target, texture, and program by its order of first use, so two frames can be compared.
+const normalised = (calls: Call[]) => {
+  const ids = new Map<object, number>();
+  const id = (object: object) => {
+    if (!ids.has(object)) ids.set(object, ids.size);
+    return ids.get(object);
+  };
+  return calls.map((entry) => {
+    switch (entry.call) {
+      case 'draw':
+        return {
+          ...entry,
+          target: id(entry.target),
+          draw: { ...entry.draw, image: id(entry.draw.image) },
+        };
+      case 'run-program':
+        return {
+          call: entry.call,
+          target: id(entry.target),
+          program: id(entry.run.program),
+          inputs: entry.run.inputs.map((input) => [input.uniform, id(input.image), input.filter]),
+          uniforms: entry.run.uniforms,
+        };
+      case 'clear':
+      case 'present':
+      case 'read':
+        return { ...entry, target: id(entry.target) };
+      case 'texture':
+      case 'delete-texture':
+        return { call: entry.call, texture: id(entry.texture) };
+      default:
+        return entry;
+    }
+  });
+};
+
+describe('a transition between two clips', () => {
+  const incoming = photo('fixture:landscape', { end: 2_000_000 });
+  const outgoing = photo('fixture:portrait');
+  const plan = withTransition('white', incoming, { id: CROSSFADE }, outgoing);
+
+  it('makes both source requests before either resolves and uploads nothing until both are in', async () => {
+    const rig = makeRig({ hold: true });
+    const target = createRenderTarget(rig.backend, 640, 360);
+    rig.sources.setPlan(plan);
+
+    const rendering = renderFrame(plan, 250_000, target, rig.sources);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sequence(rig.calls)).toEqual([
+      'request:photo:fixture:landscape',
+      'request:photo:fixture:portrait',
+    ]);
+    expect(only(rig.calls, 'create')).toEqual([]);
+    rig.open();
+    await rendering;
+    expect(only(rig.calls, 'close')).toHaveLength(2);
+  });
+
+  it('draws the incoming layer, then the outgoing layer, then runs the shader pass on the result', async () => {
+    const { calls } = await renderAt(plan, [250_000]);
+
+    expect(sequence(calls)).toEqual([
+      'request:photo:fixture:landscape',
+      'request:photo:fixture:portrait',
+      'texture:120x80',
+      'close',
+      'texture:81x121',
+      'close',
+      'create-program',
+      'draw:120x80<-120x80:nearest:copy',
+      'clear:1',
+      'draw:640x360<-120x80:linear:blend',
+      'draw:81x121<-81x121:nearest:copy',
+      'clear:1',
+      'draw:640x360<-81x121:linear:blend',
+      'run-program',
+      'present',
+    ]);
+  });
+
+  it('reads the outgoing picture as u_from and the incoming one as u_to, into a third target', async () => {
+    const { calls } = await renderAt(plan, [250_000]);
+
+    const [incomingFit, outgoingFit] = fitDraws(calls);
+    const { run, target: output } = only(calls, 'run-program')[0]!;
+    expect(run.inputs.map((input) => [input.uniform, input.filter])).toEqual([
+      ['u_from', 'nearest'],
+      ['u_to', 'nearest'],
+    ]);
+    expect(run.inputs[0]?.image).toBe(outgoingFit?.target);
+    expect(run.inputs[1]?.image).toBe(incomingFit?.target);
+    expect(output).toBe(only(calls, 'present')[0]?.target);
+    expect(new Set([incomingFit?.target, outgoingFit?.target, output]).size).toBe(3);
+    expect(only(calls, 'draw').at(-1)?.target).not.toBe(output);
+  });
+
+  it.each([
+    ['its start', 0, 0],
+    ['its middle', 250_000, 0.5],
+    ['its last microsecond', 499_999, 499_999 / 500_000],
+  ])('runs the pass at the progress of %s', async (_label, t, expected) => {
+    const { calls } = await renderAt(plan, [t]);
+
+    expect(only(calls, 'run-program')[0]?.run.uniforms).toEqual({
+      u_progress: expected,
+      u_resolution: [640, 360],
+    });
+  });
+
+  it('draws the outgoing layer\u2019s own picture: its own size, rotation, and fit', async () => {
+    const rotated = photo('fixture:portrait', { rotation: 90, fit: 'fill' });
+
+    const { calls } = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }, rotated),
+      [250_000],
+    );
+
+    const [orientation] = only(calls, 'draw').slice(2);
+    expect(orientation?.target).toEqual({ width: 121, height: 81 });
+    expect(fitDraws(calls)[1]?.draw.destination).toEqual({ x: 0, y: 0, width: 640, height: 360 });
+  });
+
+  it('shares one request and one texture when the same photo is on both sides', async () => {
+    const shared = photo('fixture:landscape');
+    const equal = photo('fixture:landscape');
+    for (const other of [shared, equal]) {
+      const result = await renderAt(
+        withTransition('white', shared, { id: CROSSFADE }, other),
+        [250_000],
+      );
+
+      expect(only(result.calls, 'request')).toHaveLength(1);
+      const textures = only(result.calls, 'texture').map((entry) => entry.texture);
+      expect(textures).toHaveLength(1);
+      const orientations = only(result.calls, 'draw').filter(
+        ({ draw }) => draw.filter === 'nearest',
+      );
+      expect(orientations.map(({ draw }) => draw.image)).toEqual([textures[0], textures[0]]);
+      expect(only(result.calls, 'run-program')).toHaveLength(1);
+    }
+  });
+
+  it('makes the same calls on a second frame of the same time as on the first (kept textures aside)', async () => {
+    const rig = makeRig();
+    const target = createRenderTarget(rig.backend, 640, 360);
+    rig.sources.setPlan(plan);
+    const frameCalls = async (t: number) => {
+      const before = rig.calls.length;
+      await renderFrame(plan, t, target, rig.sources);
+      return normalised(rig.calls.slice(before));
+    };
+
+    await frameCalls(100_000);
+    const first = await frameCalls(300_000);
+    await frameCalls(400_000);
+    const again = await frameCalls(300_000);
+
+    expect(again).toEqual(first);
+  });
+});
+
+describe('the intervals of a transition segment', () => {
+  const outgoing = zoomPhoto('fixture:out', 0, 1_000_000);
+  const incoming = zoomPhoto('fixture:in', 200_000, 2_000_000);
+  const plan = handPlan(incoming, outgoing, [400_000, 600_000], [200_000, 1_000_000]);
+
+  it.each([[400_000], [500_000], [599_999]])(
+    'takes the progress from the transition and each Pan & Zoom from its own layer at %i',
+    async (t) => {
+      const { calls } = await renderAt(plan, [t]);
+
+      const [incomingFit, outgoingFit] = fitDraws(calls);
+      expect(only(calls, 'run-program')[0]?.run.uniforms.u_progress).toBeCloseTo(
+        (t - 200_000) / 800_000,
+        12,
+      );
+      expectMatrix(outgoingFit!.draw.matrix, zoomMatrix(t / 1_000_000));
+      expectMatrix(incomingFit!.draw.matrix, zoomMatrix((t - 200_000) / 1_800_000));
+    },
+  );
+
+  it('has the numbers the plan gives at 400 000: progress 0.25, layer progress 0.4 and 1/9', async () => {
+    const { calls } = await renderAt(plan, [400_000]);
+
+    const [incomingFit, outgoingFit] = fitDraws(calls);
+    expect(only(calls, 'run-program')[0]?.run.uniforms.u_progress).toBe(0.25);
+    expectMatrix(outgoingFit!.draw.matrix, [0.8, 0, 0, 0.8, 0.1, 0.1]);
+    expectMatrix(incomingFit!.draw.matrix, [17 / 18, 0, 0, 17 / 18, 1 / 36, 1 / 36]);
+  });
+});
+
+describe('the outgoing layer keeps its own timing', () => {
+  it('requests the outgoing video at its own source time and the incoming one at theirs', async () => {
+    const incoming = videoLayer(100_000, 2_100_000, { in: 5_000_000, out: 7_000_000, speed: 1 });
+    const outgoing = videoLayer(0, 2_000_000, { in: 1_000_000, out: 3_000_000, speed: 1 });
+    const plan = handPlan(incoming, outgoing, [400_000, 600_000], [200_000, 1_000_000]);
+    const mapping = (layer: ClipLayer) => (layer as Extract<ClipLayer, { kind: 'video' }>).mapping;
+
+    const { calls } = await renderAt(plan, [500_000]);
+
+    expect(only(calls, 'request').map((entry) => entry.sourceTime)).toEqual([
+      toSourceTime(mapping(incoming), 100_000, 500_000),
+      toSourceTime(mapping(outgoing), 0, 500_000),
+    ]);
+    expect(only(calls, 'request').map((entry) => entry.sourceTime)).toEqual([5_400_000, 1_500_000]);
+    expect(only(calls, 'texture')).toHaveLength(2);
+    expect(only(calls, 'delete-texture')).toHaveLength(2);
+  });
+
+  it('draws an outgoing photo that ended before t at its last Pan & Zoom state, without error', async () => {
+    const outgoing = zoomPhoto('fixture:out', 0, 1_000_000);
+    const incoming = photo('fixture:in', { start: 2_500_000, end: 4_000_000 });
+
+    const { calls } = await renderAt(
+      handPlan(incoming, outgoing, [2_500_000, 3_500_000], [2_500_000, 3_500_000]),
+      [3_000_000],
+    );
+
+    expectMatrix(fitDraws(calls)[1]!.draw.matrix, zoomMatrix(1));
+  });
+
+  it('draws a transition whose end is its start with the incoming layer showing', async () => {
+    const { calls } = await renderAt(
+      handPlan(photo('fixture:in'), photo('fixture:out'), [0, 500_000], [200_000, 200_000]),
+      [250_000],
+    );
+
+    expect(only(calls, 'run-program')[0]?.run.uniforms.u_progress).toBe(1);
+  });
+
+  it('requests a video layer on both sides once and deletes its texture', async () => {
+    const shared = videoLayer(0, 2_000_000, { in: 1_000_000, out: 3_000_000, speed: 1 });
+
+    const { calls } = await renderAt(
+      handPlan(shared, shared, [0, 500_000], [0, 500_000]),
+      [250_000],
+    );
+
+    expect(only(calls, 'request')).toHaveLength(1);
+    expect(only(calls, 'texture')).toHaveLength(1);
+    expect(only(calls, 'delete-texture')).toHaveLength(1);
+  });
+});
+
+describe('a missing or unavailable layer on either side', () => {
+  const missing: ClipLayer = {
+    kind: 'missing',
+    clipId: asClipId('missing'),
+    start: 0,
+    end: 1_000_000,
+    effects: [],
+    assetId: asAssetId('gone'),
+  };
+  const text: ClipLayer = {
+    kind: 'text',
+    clipId: asClipId('text'),
+    start: 0,
+    end: 1_000_000,
+    effects: [],
+    background: '#ff8000',
+    text: { content: 'Hello' } as never,
+  };
+  const incoming = photo('fixture:landscape', { end: 2_000_000 });
+
+  it('makes the same calls for a missing outgoing layer as for the project background', async () => {
+    const fromBackground = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }),
+      [250_000],
+    );
+
+    const fromMissing = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }, missing),
+      [250_000],
+    );
+
+    expect(shapeOf(fromMissing.calls)).toEqual(shapeOf(fromBackground.calls));
+    expect(only(fromMissing.calls, 'request')).toHaveLength(1);
+    expect(only(fromMissing.calls, 'run-program')).toHaveLength(1);
+  });
+
+  it('clears a text outgoing layer to its colour and the incoming side stays drawn', async () => {
+    const { calls } = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }, text),
+      [250_000],
+    );
+
+    const [, outgoingClear] = only(calls, 'clear');
+    expect(outgoingClear?.color).toEqual({ red: 1, green: 128 / 255, blue: 0, alpha: 1 });
+    expect(only(calls, 'run-program')[0]?.run.inputs[0]?.image).toBe(outgoingClear?.target);
+  });
+
+  it('draws an unavailable outgoing source as the background, reports it once, and still runs the pass', async () => {
+    const result = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }, photo('fixture:out')),
+      [100_000, 200_000],
+      { sources: { 'fixture:out': 'none' } },
+    );
+
+    expect(only(result.calls, 'clear').map((entry) => entry.color)).toEqual([
+      WHITE,
+      WHITE,
+      WHITE,
+      WHITE,
+    ]);
+    const outgoingPicture = only(result.calls, 'run-program')[0]?.run.inputs[0]?.image;
+    expect(fitDraws(result.calls)).toHaveLength(2);
+    expect(fitDraws(result.calls).map((entry) => entry.target)).not.toContain(outgoingPicture);
+    expect(only(result.calls, 'run-program')).toHaveLength(2);
+    expect(result.reports).toEqual([['asset-fixture:out', 'none']]);
+  });
+
+  it('draws an unavailable incoming source as the background and the outgoing layer as usual', async () => {
+    const result = await renderAt(
+      withTransition('white', photo('fixture:in'), { id: CROSSFADE }, photo('fixture:out')),
+      [100_000],
+      { sources: { 'fixture:in': 'reject' } },
+    );
+
+    const [incomingClear] = only(result.calls, 'clear');
+    const { run } = only(result.calls, 'run-program')[0]!;
+    expect(incomingClear?.color).toEqual(WHITE);
+    expect(run.inputs[1]?.image).toBe(incomingClear?.target);
+    expect(fitDraws(result.calls)).toHaveLength(1);
+    expect(fitDraws(result.calls)[0]?.target).toBe(run.inputs[0]?.image);
+    expect(result.reports).toEqual([['asset-fixture:in', 'error']]);
+  });
+});
+
+describe('a transition between two clips the engine cannot draw', () => {
+  const incoming = photo('fixture:landscape', { end: 2_000_000 });
+  const outgoingVideo = videoLayer(0, 1_000_000, { in: 1_000_000, out: 2_000_000, speed: 1 });
+
+  it('draws an unknown preset as the plan without the transition, requesting only the incoming source', async () => {
+    const id = 'transition.blend.nowhere@1';
+    const expected = await renderAt(
+      withTransition('white', incoming, undefined),
+      [100_000, 200_000],
+    );
+
+    const result = await renderAt(
+      withTransition('white', incoming, { id }, outgoingVideo),
+      [100_000, 200_000],
+    );
+
+    expect(shapeOf(result.calls)).toEqual(shapeOf(expected.calls));
+    expect(only(result.calls, 'request').map((entry) => entry.kind)).toEqual(['photo']);
+    expect(result.unavailable).toHaveLength(2);
+  });
+
+  it('draws a failed program as the incoming layer alone and deletes the outgoing video frame\u2019s texture', async () => {
+    const failures: string[] = [];
+    const expected = await renderAt(
+      withTransition('white', incoming, undefined),
+      [100_000, 200_000],
+    );
+
+    const result = await renderAt(
+      withTransition('white', incoming, { id: CROSSFADE }, outgoingVideo),
+      [100_000, 200_000],
+      { programError: new ProgramError('compile', 'bad') },
+      (presetId) => void failures.push(presetId),
+    );
+
+    const shape = shapeOf(result.calls);
+    expect(shape.draws).toEqual(shapeOf(expected.calls).draws);
+    expect(shape.clears).toEqual(shapeOf(expected.calls).clears);
+    expect(only(result.calls, 'run-program')).toEqual([]);
+    expect(only(result.calls, 'request').map((entry) => entry.kind)).toEqual([
+      'photo',
+      'video',
+      'video',
+    ]);
+    expect(only(result.calls, 'delete-texture')).toHaveLength(2);
+    expect(failures).toEqual([CROSSFADE]);
+    expect(result.target.pool.handedOut).toBe(0);
+  });
+});
+
+describe('targets and releases between two clips', () => {
+  const incoming = photo('fixture:landscape', { end: 2_000_000 });
+  const outgoingPhoto = photo('fixture:portrait');
+  const outgoingVideo = videoLayer(0, 1_000_000, { in: 1_000_000, out: 2_000_000, speed: 1 });
+
+  it('keeps the target counts constant over 100 frames and hands none out afterwards', async () => {
+    const rig = makeRig();
+    const target = createRenderTarget(rig.backend, 640, 360);
+    const plan = withTransition('white', incoming, { id: CROSSFADE }, outgoingPhoto);
+    rig.sources.setPlan(plan);
+
+    for (let frame = 0; frame < 100; frame++) {
+      await renderFrame(plan, frame * 4_000, target, rig.sources);
+      expect(target.pool.handedOut).toBe(0);
+    }
+
+    expect(only(rig.calls, 'create')).toHaveLength(5);
+    expect(only(rig.calls, 'delete')).toHaveLength(0);
+    expect(target.pool.count).toBe(5);
+    expect(only(rig.calls, 'create-program')).toHaveLength(1);
+  });
+
+  it('closes both source frames and takes no target when an upload throws', async () => {
+    const rig = makeRig({ failOn: 'texture' });
+    const target = createRenderTarget(rig.backend, 640, 360);
+    const plan = withTransition('white', incoming, { id: CROSSFADE }, outgoingPhoto);
+
+    await expect(renderFrame(plan, 100_000, target, rig.sources)).rejects.toThrow('texture failed');
+
+    expect(only(rig.calls, 'close')).toHaveLength(2);
+    expect(only(rig.calls, 'create')).toEqual([]);
+  });
+
+  it.each([
+    ['the outgoing orientation draw', { failOnDraw: 3 }],
+    ['the outgoing fit draw', { failOnDraw: 4 }],
+    ['the shader pass', { failOn: 'run-program' }],
+    ['the readback', { failOn: 'read' }],
+    ['the present', { failOn: 'present' }],
+  ] as const)(
+    'releases every target and texture and ends the frame once when %s throws',
+    async (_label, failure) => {
+      const rig = makeRig(failure);
+      const target = createRenderTarget(rig.backend, 640, 360);
+      const plan = withTransition('white', incoming, { id: CROSSFADE }, outgoingVideo);
+      let framesEnded = 0;
+      const endFrame = target.pool.endFrame.bind(target.pool);
+      target.pool.endFrame = () => {
+        framesEnded++;
+        endFrame();
+      };
+
+      await expect(
+        renderFrame(plan, 100_000, target, rig.sources, { capture: true }),
+      ).rejects.toThrow(/failed/);
+
+      expect(target.pool.handedOut).toBe(0);
+      expect(only(rig.calls, 'close')).toHaveLength(2);
+      expect(only(rig.calls, 'delete-texture')).toHaveLength(1);
+      expect(framesEnded).toBe(1);
+    },
+  );
 });
