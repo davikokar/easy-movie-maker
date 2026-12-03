@@ -4,7 +4,6 @@ import {
   FRAME_DURATION_US,
   FIXTURE_SOURCE_NAMES,
   MAGENTA,
-  OVERSIZE_HEIGHT,
   PHOTO_RING,
   PICTURE_SIZES,
   cssColor,
@@ -35,11 +34,10 @@ async function drawFrame(
   request: FrameRequest,
 ): Promise<SourceFrame> {
   if (name === 'oversize') {
-    // Ignores the size hint on purpose, so the engine's clamp has something to do.
+    // Ignores the size hint on purpose; the height follows the width so the clamped strip is the same on every GPU.
     const width = request.maxSize + 1;
-    const canvas = paint(width, OVERSIZE_HEIGHT, [
-      { x: 0, y: 0, width, height: OVERSIZE_HEIGHT, color: MAGENTA },
-    ]);
+    const height = Math.round(width / 32);
+    const canvas = paint(width, height, [{ x: 0, y: 0, width, height, color: MAGENTA }]);
     return createImageBitmap(canvas);
   }
   const { width, height } = PICTURE_SIZES[name];
