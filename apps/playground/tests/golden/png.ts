@@ -8,6 +8,8 @@ export interface Rgba {
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_SIDE = 16_384;
+// The reader refuses a larger header before inflating; the captures are 640 wide.
+export const MAX_DECODED_PIXELS = 1024 * 1024;
 const COLOUR_TYPE_RGBA = 6;
 
 function chunk(type: string, data: Uint8Array): Buffer {
@@ -88,6 +90,9 @@ export function decodePng(bytes: Uint8Array, source: string): Rgba {
       const height = body.readUInt32BE(4);
       if (width < 1 || height < 1 || width > MAX_SIDE || height > MAX_SIDE) {
         fail(`unsupported size ${width} x ${height}`);
+      }
+      if (width * height > MAX_DECODED_PIXELS) {
+        fail(`the header claims ${width} x ${height}, above the ${MAX_DECODED_PIXELS} pixel limit`);
       }
       const [depth, colourType, compression, filter, interlace] = body.subarray(8, 13);
       if (depth !== 8 || colourType !== COLOUR_TYPE_RGBA) {

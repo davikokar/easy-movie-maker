@@ -17,7 +17,7 @@ import {
 } from './golden';
 import type { UpdateMode } from './golden';
 import { GOLDEN_CASES } from './golden-cases';
-import { decodePng, encodePng } from './png';
+import { MAX_DECODED_PIXELS, decodePng, encodePng } from './png';
 import type { Rgba } from './png';
 
 const MAX_REFERENCE_BYTES = 100 * 1024;
@@ -116,10 +116,54 @@ test('a difference in alpha alone is counted', () => {
   expect(comparison).toMatchObject({ maxDifference: 5, differingPixels: 100, passes: false });
 });
 
+test.describe('each of the four channels is compared on its own', () => {
+  const grey = filled(10, 10, [100, 100, 100, 100]);
+  for (const [channel, name] of ['red', 'green', 'blue', 'alpha'].entries()) {
+    const only = (amount: number): Rgba => {
+      const rgba = [100, 100, 100, 100];
+      rgba[channel] = 100 + amount;
+      return filled(10, 10, rgba);
+    };
+    test(`${name}: a difference of 2 passes and 3 is counted`, () => {
+      expect(compareFrames(only(2), grey)).toMatchObject({
+        maxDifference: 2,
+        differingPixels: 0,
+        passes: true,
+      });
+      expect(compareFrames(only(3), grey)).toMatchObject({
+        maxDifference: 3,
+        differingPixels: 100,
+        passes: false,
+      });
+      expect(compareFrames(only(-3), grey)).toMatchObject({ maxDifference: 3, passes: false });
+    });
+  }
+});
+
 test('frames of different sizes are rejected naming both', () => {
   expect(() =>
     compareFrames(filled(10, 10, [0, 0, 0, 255]), filled(10, 11, [0, 0, 0, 255])),
   ).toThrow(/10 x 10 against 10 x 11/);
+});
+
+test('a frame whose bytes are not width x height x 4 is rejected, whichever side it is', () => {
+  const whole = filled(10, 10, [0, 0, 0, 255]);
+  const short = { ...whole, pixels: whole.pixels.subarray(0, 399) };
+  const long = { ...whole, pixels: new Uint8Array(401) };
+  expect(() => compareFrames(short, whole)).toThrow(
+    /the actual frame has 399 bytes, not 10 x 10 x 4/,
+  );
+  expect(() => compareFrames(whole, short)).toThrow(
+    /the expected frame has 399 bytes, not 10 x 10 x 4/,
+  );
+  expect(() => compareFrames(long, whole)).toThrow(/the actual frame has 401 bytes/);
+});
+
+test('two frames with no pixels are rejected instead of passing', () => {
+  const empty = { width: 0, height: 0, pixels: new Uint8Array(0) };
+  expect(() => compareFrames(empty, empty)).toThrow(/0 x 0 have no pixels/);
+  const thin = { width: 0, height: 5, pixels: new Uint8Array(0) };
+  expect(() => compareFrames(thin, thin)).toThrow(/0 x 5 have no pixels/);
 });
 
 test('the share limit passes at exactly the limit and fails one pixel above', () => {
@@ -239,6 +283,30 @@ test('the reader rejects a bad CRC, another colour type, and truncated data, nam
     /no-end\.png: truncated data/,
   );
   expect(() => decodePng(Buffer.from('not a png'), 'text.png')).toThrow(/text\.png: not a PNG/);
+});
+
+test('a header claiming a huge size is refused before anything is inflated', () => {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(16_384, 0);
+  header.writeUInt32BE(16_384, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const bytes = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunkOf('IHDR', header),
+    chunkOf('IDAT', deflateSync(Buffer.alloc(16))),
+    chunkOf('IEND', Buffer.alloc(0)),
+  ]);
+  const started = performance.now();
+  expect(() => decodePng(bytes, 'huge.png')).toThrow(
+    /huge\.png: the header claims 16384 x 16384, above the \d+ pixel limit/,
+  );
+  expect(performance.now() - started).toBeLessThan(1000);
+});
+
+test('a reference at the pixel limit is still read', () => {
+  const frame = filled(MAX_DECODED_PIXELS / 1024, 1024, [1, 2, 3, 255]);
+  expect(decodePng(encodePng(frame), 'limit.png').pixels).toHaveLength(MAX_DECODED_PIXELS * 4);
 });
 
 const base = filled(10, 10, [60, 60, 60, 255]);

@@ -42,10 +42,23 @@ export function compareFrames(
       `frame sizes differ: ${actual.width} x ${actual.height} against ${expected.width} x ${expected.height}`,
     );
   }
+  const pixelCount = actual.width * actual.height;
+  if (pixelCount === 0) {
+    throw new RangeError(`frames of ${actual.width} x ${actual.height} have no pixels to compare`);
+  }
+  for (const [label, frame] of [
+    ['actual', actual],
+    ['expected', expected],
+  ] as const) {
+    if (frame.pixels.length !== pixelCount * 4) {
+      throw new RangeError(
+        `the ${label} frame has ${frame.pixels.length} bytes, not ${actual.width} x ${actual.height} x 4`,
+      );
+    }
+  }
   const histogram = new Array<number>(256).fill(0);
   let maxDifference = 0;
   let differingPixels = 0;
-  const pixelCount = actual.width * actual.height;
   for (let pixel = 0; pixel < pixelCount; pixel += 1) {
     let largest = 0;
     for (let channel = 0; channel < 4; channel += 1) {
