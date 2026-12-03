@@ -28,11 +28,12 @@ per channel and 0.05 %, is in `apps/playground`.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 3 (media and platform), which may
-start now (Phase 3 Q3.2 before its stage 3.1; Q3.3, Q3.4, and Q3.7 to Q3.9 before its later
-stages); then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5, and Phase 5 (playback and
-export) after Phases 3 and 4; and the remaining Phase 7 items. The Phase 2 document is archived
-(2026-12-03).**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
+since 2026-12-03: stage 3.1 is planned and waits for the user's approval of the draft adapter
+signatures in its plan (Phase 3 Q3.2) and for Q3.10 and Q3.11; Q3.3, Q3.4, and Q3.7 to Q3.9 were
+answered as recommended on 2026-12-03. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
+and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
+Phase 2 document is archived (2026-12-03).**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -141,6 +142,14 @@ Phase 7, architecture §15).
   recommended: the golden-frame tests' lint group is `apps/playground/tests/golden/**` alone
   (`51c32a0`), and each remaining gap is recorded in the stage that closes it (Phase 2 handoff,
   *Carried*). The Phase 2 document is archived (2026-12-03).
+- **Phase 3** (media and platform) is in progress since 2026-12-03. The user answered Q3.3, Q3.4,
+  and Q3.7 to Q3.9 as recommended that day: in-house fixture media in plain Git (at most 1 MB each
+  and 5 MB in all), an in-house JPEG and PNG header reader for photos, Google Chrome through
+  Playwright's `chrome` channel for the media specs only (installed locally and in CI), and a
+  mirrored video imported without its flip. Stage 3.1 (adapter interfaces and browser
+  implementation) is planned: its plan drafts the six adapter interfaces for the user's approval
+  (Q3.2, open) and opens Q3.10 (a test-only `@moviemaker/platform/testing` entry point) and Q3.11
+  (a Playwright project for `platform`'s browser checks). No Phase 3 code exists yet.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

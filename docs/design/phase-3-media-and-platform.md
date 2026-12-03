@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** Not started · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 planned, waiting for Q3.2) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ decoding and preparation belong to Phase 4.
 
 | Stage | Title | Status |
 |---|---|---|
-| 3.1 | Adapter interfaces and browser implementation | Not started |
+| 3.1 | Adapter interfaces and browser implementation | Planned, waiting for Q3.2 (2026-12-03) |
 | 3.2 | Probe and fingerprint | Not started |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
@@ -37,6 +37,552 @@ decoding and preparation belong to Phase 4.
   - The interfaces are approved by the user before they are implemented (AGENTS.md).
   - `MediaAccess` reads byte ranges; no asset is loaded whole into memory (architecture §9).
   - `ExportSink` accepts a stream of chunks and supports abort with deletion of the partial file.
+  - *Added 2026-12-03 with the plan below:* the criteria of *L. Exit criteria added by the plan*.
+
+#### Plan (2026-12-03): waiting for Q3.2
+
+Drafted by the Planner on 2026-12-03 under the process the user accepted that day (Q3.2). **No
+code starts until the user approves the signatures in *B* as written or with changes**; an
+amendment is applied here first, and the Coder implements what this section then says. Sessions C2
+and C8 also wait for Q3.10 and Q3.11.
+
+##### A. Summary
+
+`platform`'s root gets the six adapter interfaces of the walking skeleton (architecture §13.1),
+their shared result and error types, and two small checking functions every implementation calls.
+The browser entry point (`@moviemaker/platform/browser`) gets an implementation of all six for the
+playground, over the origin private file system (OPFS) and same-origin HTTP range requests, with
+`showOpenFilePicker` for choosing media. A third entry point, `@moviemaker/platform/testing`
+(Q3.10), holds in-memory fakes and **contract suites**: test cases, written without a test
+framework, that every implementation of an interface must pass. Vitest runs them in Node against
+the fakes and against the browser implementation over fakes of the browser APIs; a Playwright
+project of its own runs them in Chromium against the real browser APIs, inside a dedicated worker
+for `MediaAccess` and `AppPaths` (Q3.11). The playground creates the browser implementation at
+startup. Nothing in `media`, `engine`, `audio`, or `app-state` changes.
+
+##### B. Draft signatures (Q3.2)
+
+One block, the whole public shape of `platform`'s root. The rule tags (PS1, MA1, and so on) point
+at *C*; each interface's comment says which stage first uses it.
+
+```ts
+// ===== @moviemaker/platform: packages/platform/src/ (root entry point). DRAFT for Q3.2 =====
+// Imports nothing (architecture section 4). Uses only ES types and AbortSignal, which every thread
+// (window, dedicated worker) and host (browser, Electron renderer, Android WebView, Node) has:
+// no Blob, File, ReadableStream, or FileSystem* type, and no core type.
+
+// ----- Shared: results, failures, misuse -----
+
+/** Every expected outcome (I/O, the user's choice, an abort) is a result, never a rejection (PS1). */
+export type PlatformResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly failure: PlatformFailure };
+
+export type PlatformFailureCode =
+  | 'not-found'          // nothing at the location or name
+  | 'permission-denied'  // the OS, the browser, or an allowlist refused (PS6)
+  | 'cancelled'          // the user dismissed a dialog or picker
+  | 'aborted'            // the caller's AbortSignal fired (PS5)
+  | 'unsupported'        // the platform cannot: no wake lock, a server without byte ranges
+  | 'changed'            // the file's size changed while it was open (MA4)
+  | 'too-large'          // a project file above MAX_PROJECT_FILE_BYTES (PF4)
+  | 'no-space'           // disk full or storage quota reached
+  | 'io-error';          // anything else
+
+export interface PlatformFailure {
+  readonly code: PlatformFailureCode;
+  /** For developers and logs, never UI text (as core's ProjectIssue.message). */
+  readonly message: string;
+}
+
+/** Misuse the types cannot prevent: a programming error, thrown, like core's ProjectModelError. */
+export class PlatformUsageError extends RangeError {
+  readonly code: 'invalid-range' | 'invalid-name' | 'closed' | 'busy';
+  constructor(code: PlatformUsageError['code'], message: string);
+}
+
+/** Throws 'invalid-name' unless `name` follows AP1. Every AppStore implementation calls it. */
+export function checkStoreName(name: string): void;
+
+/** Throws 'invalid-range' unless 0 <= start <= end <= size, all safe integers (PS2). */
+export function checkRange(start: number, end: number, size: number): void;
+
+export interface AbortOptions {
+  readonly signal?: AbortSignal;
+}
+
+// ----- MediaAccess: range reads of an asset or a stored file. Any thread (MA6). -----
+// First used by: media's probe, fingerprint, and photo header reader (3.2), decoders (3.3),
+// thumbnails (3.5); audio decoding and prepared PCM (Phase 4, architecture section 10.2).
+
+export interface MediaAccess {
+  /** `location` is opaque: an asset's last known location, or one a PickedAsset, an AppStore, or
+   *  an ExportedFile gave. Learns the size and reads nothing else (MA1). */
+  open(location: string, options?: AbortOptions): Promise<PlatformResult<MediaReader>>;
+}
+
+export interface MediaReader {
+  /** In bytes, a safe integer. */
+  readonly size: number;
+  /** Bytes [start, end): exactly end - start of them, in a fresh buffer the caller owns (MA1, MA2).
+   *  Several reads may be in flight (MA3). */
+  read(start: number, end: number, options?: AbortOptions): Promise<PlatformResult<Uint8Array<ArrayBuffer>>>;
+  /** Idempotent. Reads in flight resolve 'aborted'; later reads throw 'closed' (MA5). */
+  close(): void;
+}
+
+// ----- AppPaths: the app's own data, cache, and recovery storage. Any thread (AP6). -----
+// First used by: caches (3.5, architecture section 12), prepared PCM (Phase 4, section 10.2),
+// the recovery copy (Phase 5 stage 5.1, section 6).
+
+export type AppArea = 'data' | 'cache' | 'recovery';
+
+export interface AppPaths {
+  /** No I/O (AP1). */
+  store(area: AppArea): AppStore;
+}
+
+export interface AppStore {
+  /** Where MediaAccess reads `name` (AP2). Throws 'invalid-name' (AP1). */
+  location(name: string): string;
+  /** `name` is listed and readable only once the writer's close resolves (AP3). */
+  create(name: string): Promise<PlatformResult<StoreWriter>>;
+  /** Every closed file of the area, in no particular order (AP4). */
+  list(): Promise<PlatformResult<readonly StoredFile[]>>;
+  /** A missing name is not a failure (AP5). */
+  delete(name: string): Promise<PlatformResult<undefined>>;
+}
+
+export interface StoredFile {
+  readonly name: string;
+  readonly size: number;
+  /** Milliseconds since 1970-01-01 UTC. */
+  readonly modified: number;
+}
+
+// ----- Writers, shared by AppStore and ExportSink -----
+
+export interface ByteWriter<Closed> {
+  /** Writes `data` at byte `position`; a later write may overwrite an earlier one (WR1). One write
+   *  at a time, else 'busy'; `data` is the caller's again once the promise settles (WR2). */
+  write(position: number, data: Uint8Array): Promise<PlatformResult<undefined>>;
+  /** Resolves once everything written is durable (WR4). */
+  close(): Promise<PlatformResult<Closed>>;
+  /** Removes everything written; idempotent (WR5). */
+  abort(): Promise<void>;
+}
+
+export type StoreWriter = ByteWriter<StoredFile>;
+
+// ----- ExportSink: the streamed export file. UI thread (EX4). -----
+// First used by: the export controller (Phase 5 stage 5.3) through Mediabunny's StreamTarget,
+// whose chunks are { data, position } to be written in order; the export smoke tests (5.4).
+
+export interface ExportSink {
+  /** Chooses the destination (a dialog, MediaStore, or app storage) and opens it (EX1). */
+  open(request: ExportRequest): Promise<PlatformResult<ExportWriter>>;
+}
+
+export interface ExportRequest {
+  /** Untrusted user text, made a valid file name by the implementation (EX2). */
+  readonly suggestedName: string;
+  readonly mimeType: 'video/mp4' | 'video/webm';
+}
+
+export interface ExportedFile {
+  /** Readable through MediaAccess on the same platform (EX3). */
+  readonly location: string;
+  /** What the UI shows: a path, or a name in Movies/. */
+  readonly displayName: string;
+}
+
+export type ExportWriter = ByteWriter<ExportedFile>;
+
+// ----- KeepAwake. UI thread. -----
+// First used by: the export controller (Phase 5 stage 5.3, architecture section 11).
+
+export interface KeepAwake {
+  acquire(): Promise<PlatformResult<KeepAwakeHold>>;
+}
+
+export interface KeepAwakeHold {
+  /** Idempotent. The device may sleep once every hold is released (KA1). */
+  release(): void;
+}
+
+// ----- ProjectFiles: .mmproj files. UI thread. -----
+// First used by: the document controller (Phase 5 stage 5.1): open, save, save as, recent
+// projects (specification section 1, architecture sections 6 and 6.1).
+
+export const MAX_PROJECT_FILE_BYTES = 64 * 1024 * 1024;
+
+export interface ProjectFiles {
+  /** Desktop: recent projects. Android and browser: every project in app storage. Newest first (PF1). */
+  list(): Promise<PlatformResult<readonly ProjectEntry[]>>;
+  /** Desktop: an open dialog. Android and browser: 'unsupported'; the UI chooses from list() (PF2). */
+  chooseToOpen(): Promise<PlatformResult<ProjectEntry>>;
+  /** Desktop: a save dialog. Android and browser: a new unused location, with no UI (PF3). */
+  chooseToSave(suggestedName: string): Promise<PlatformResult<ProjectEntry>>;
+  /** The whole file as UTF-8 text (PF4). */
+  read(location: string): Promise<PlatformResult<ProjectText>>;
+  /** Replaces the file's content atomically (PF5). */
+  write(location: string, text: string): Promise<PlatformResult<ProjectEntry>>;
+}
+
+export interface ProjectEntry {
+  readonly location: string;
+  /** The file name without its folder, for the UI. */
+  readonly name: string;
+  /** Milliseconds since 1970-01-01 UTC; 0 for a location not yet written. */
+  readonly modified: number;
+}
+
+export interface ProjectText {
+  readonly entry: ProjectEntry;
+  readonly text: string;
+}
+
+// ----- AssetPicker. UI thread, from a user gesture (PK4). -----
+// First used by: Add media in the Media library (Phase 6 stage 6.3); `name` becomes the asset's
+// original file name (architecture section 6.1).
+
+/** 'visual': photos and videos. 'audio': music and narration. */
+export type AssetChoice = 'visual' | 'audio';
+
+export interface AssetPicker {
+  /** One or more files; choosing none is 'cancelled' (PK1). */
+  pick(choice: AssetChoice): Promise<PlatformResult<readonly PickedAsset[]>>;
+}
+
+export interface PickedAsset {
+  /** Readable through MediaAccess (PK2). */
+  readonly location: string;
+  readonly name: string;
+  readonly size: number;
+  /** '' when the platform does not know it. */
+  readonly mimeType: string;
+}
+```
+
+**What approving *B* also approves.** These refine architecture §13.1 and Phase 6 Q6.3 without
+contradicting them; the Planner records them there after the code lands (step P):
+
+1. `MediaAccess` is a **reader**, not a URL. §13.1 allows either ("Range-readable URL or reader");
+   a reader is the one shape that Mediabunny's `CustomSource` (`getSize`, `read(start, end)`),
+   the fingerprint, and the photo header reader can all use, and that works the same in a worker
+   on every platform. The Electron and Android implementations read their URLs behind it.
+2. `AppPaths` gives **stores of named files**, not path strings. A sandboxed Electron renderer, its
+   workers, and the browser cannot open a path, and keeping paths in the main process keeps them
+   out of reach of a compromised renderer. Phase 6 Q6.3's "app paths" channel becomes the store
+   operations (create, write, close, abort, list, delete); a store's `location` is readable through
+   `media://`, so 6.2's allowlist includes the app's own areas.
+3. One error convention for all six (*C*, PS1): results for every expected outcome, a thrown
+   `PlatformUsageError` for misuse, as `core` does (`ProjectFileResult`, `ProjectModelError`).
+   Platform failures are results rather than rejected promises because every caller must handle
+   them (a missing file, a dismissed dialog) and a result crosses a worker message as plain data.
+4. No `.mmpack`, relink search, capture, conversion, or permission member: those are Phase 8 and 9
+   adapters (§13.1's other rows) or members added when their stage needs them.
+5. No `core` type, so the `platform → core` rule change Q3.2 allowed is **not** needed.
+
+##### C. Contract rules
+
+The contract suites (*F*) test each rule that has a tag in *B*.
+
+- **PS1** An expected outcome is a `PlatformResult`; no method rejects its promise for I/O, the
+  user, or an abort. Misuse throws `PlatformUsageError` synchronously, or rejects with it where
+  the method is asynchronous; anything else thrown is a bug in the implementation.
+- **PS2** Positions, sizes, starts, and ends are non-negative safe integers; otherwise
+  `invalid-range`.
+- **PS3** Codes are the contract; messages are for developers, as in `core`, and carry no UI text.
+- **PS4** Results, failures, and every value type in *B* are plain data, so they survive
+  `structuredClone` and `postMessage`. Adapters, readers, writers, and holds are objects with
+  methods: they never cross a message, and each thread creates its own from the app's start-up
+  code, as the engine worker's frame source is created in the worker file (architecture §8.2).
+- **PS5** A signal already aborted gives `aborted` with no I/O; an abort during an operation gives
+  `aborted` promptly and releases what the operation started (an HTTP response body is cancelled).
+- **PS6** A location is opaque. It comes from the implementation itself or from a project file,
+  which is untrusted (architecture §6.1), so every implementation checks every location before
+  any I/O and answers one it does not serve with `permission-denied` (outside what it serves) or
+  `not-found`, never by reading it.
+- **MA1** `open` resolves the size and reads at most a few bytes. `read(start, end)` resolves
+  exactly `end − start` bytes in a fresh `ArrayBuffer`-backed `Uint8Array` that the caller owns
+  (so it can go to `crypto.subtle.digest` or WebCodecs as it is); `start = end` resolves an empty
+  array with no I/O; anything outside `0 ≤ start ≤ end ≤ size` is `invalid-range`.
+- **MA2** No read holds more than its range plus one bounded transfer unit in memory: an HTTP body
+  longer than asked is cancelled once the range has arrived, and a `200` answer to a range request
+  is cancelled and answered `unsupported`. No asset is loaded whole (architecture §9).
+- **MA3** Reads may overlap in time; each result is independent of the others' order.
+- **MA4** A read that finds the file's size changed answers `changed`.
+- **MA5** `close` is idempotent; reads in flight then resolve `aborted`; a later `read` throws
+  `closed`.
+- **MA6** `MediaAccess` works in a dedicated worker (Q3.2: `media`'s decoders run in the engine
+  worker).
+- **AP1** `store` does no I/O. A name is 1 to 8 segments joined by `/`, each matching
+  `^[a-z0-9_-][a-z0-9._-]{0,127}$`: no `..`, no leading dot (the implementation's own temporary
+  files use one), no upper case (so no two names differ only in case on Windows or macOS), no
+  backslash, no empty segment. Anything else throws `invalid-name`. A fingerprint (`fp1-…`) fits.
+- **AP2** `location(name)` is readable by the same platform's `MediaAccess` once the file exists.
+- **AP3** A file appears under its name, replacing any earlier one, only when its writer's
+  `close` resolves. `abort`, a failure, or a crash leaves the earlier file or nothing: never a
+  partial file under the name (stage 3.5: "a cancelled job leaves no partial cache entry").
+- **AP4** `list` gives every closed file of the area with its size and modification time, and no
+  file still being written.
+- **AP5** `delete` of a missing name succeeds.
+- **AP6** `AppPaths` works in a dedicated worker (stage 3.5's jobs and Phase 4's audio preparation
+  run in workers). The areas are separate; the cache area may disappear at any time (architecture
+  §12).
+- **WR1** `write(position, data)` writes at `position`, in call order; a later write may overwrite
+  an earlier one, and a gap reads back as zero bytes (Mediabunny's `StreamTarget`: "some byte
+  regions in the output file may be written to multiple times").
+- **WR2** One write at a time: a second call before the first settles throws `busy`. A write
+  resolves when the data is accepted, which is the backpressure; the implementation never keeps,
+  detaches, or transfers the caller's buffer, and copies it if it needs to.
+- **WR3** After a failed write the writer is failed: `write` and `close` give the same failure;
+  `abort` still cleans up.
+- **WR4** `close` resolves when everything is durable (on disk or in MediaStore).
+- **WR5** `abort` removes everything written, may be called at any time before `close` resolves,
+  and is idempotent; after `abort` or a successful `close`, `write` and `close` throw `closed`.
+- **EX1** `open` chooses the destination: on desktop a save dialog suggesting the name, on Android
+  `Movies/` in MediaStore, in the browser the app's own storage. A dismissed dialog is
+  `cancelled`.
+- **EX2** `suggestedName` is user text; the implementation turns it into a valid file name for its
+  platform and never uses it as a path.
+- **EX3** `close` resolves the file's location, readable through `MediaAccess` on the same
+  platform (Phase 5 stage 5.4 probes its output), and a name to show.
+- **EX4** `ExportSink` and its writer run on the UI thread: desktop dialogs need it, and the
+  binary channel of Android's sink (Phase 7 *Design signal*: `addWebMessageListener`) is a
+  page-level object. Phase 5 stage 5.3 bridges muxer chunks to it if it muxes in a worker.
+- **KA1** A hold lasts until released; overlapping holds are allowed; `release` is idempotent.
+- **KA2** `unsupported` (no wake lock in this browser) or `permission-denied` does not stop an
+  export; Phase 5 stage 5.3 decides what the UI says.
+- **KA3** The browser releases a screen wake lock when the page is hidden, so the browser
+  implementation requests it again when the page becomes visible while a hold is held.
+- **PF1** `list`: on desktop the projects last read or written through it, at most 10, newest
+  first; on Android and in the browser every project in app storage, newest first.
+- **PF2** `chooseToOpen` shows an open dialog on desktop; on Android and in the browser it answers
+  `unsupported`, and the UI shows `list()` instead (architecture §13.1: "Project list in app
+  storage").
+- **PF3** `chooseToSave(suggestedName)` shows a save dialog on desktop (which confirms an
+  overwrite); on Android and in the browser it returns, with no UI, a location in app storage not
+  used by another project, its name made from `suggestedName`. It creates no file.
+- **PF4** `read` gives the whole file decoded as UTF-8; a file above `MAX_PROJECT_FILE_BYTES` is
+  `too-large` without being read whole; bytes that are not UTF-8 are `io-error`, so no replacement
+  character silently changes the project.
+- **PF5** `write` replaces the file atomically (a temporary file, then a rename): after a crash the
+  file holds the old or the new text, never a mix. Recovery copies are not project files: they go
+  to the `recovery` area of `AppPaths`.
+- **PK1** `pick('visual')` offers photos and videos, `pick('audio')` audio files; several may be
+  chosen; choosing none is `cancelled`.
+- **PK2** The locations are readable through `MediaAccess`. On Android and in the browser the files
+  are first copied into app storage, so the originals may move (specification §2, ADR-0005); on
+  desktop the location is the file's path, which Phase 6 stage 6.2 adds to the `media://`
+  allowlist.
+- **PK3** `name` is the original file name; `mimeType` is `''` when unknown.
+- **PK4** The UI thread, from a user gesture (browsers require one for a picker).
+
+##### D. Where each interface comes from and who uses it
+
+| Interface | Architecture §13.1 row | Specification | Architecture | First used by |
+|---|---|---|---|---|
+| `ProjectFiles` | `ProjectFiles` (open, save, save as, recent projects) | §1 Open Project, Save, Save As | §6 Save, Save As; §6.1 project file | Phase 5 stage 5.1; Phase 6 stage 6.2; Phase 9 |
+| `AssetPicker` | `AssetPicker` (photos, videos, audio) | §2 import; Android copies into app storage | §6.1 asset reference; ADR-0005 | Phase 6 stages 6.2 and 6.3; Phase 9 |
+| `MediaAccess` | `MediaAccess` (range-readable URL or reader) | §2 (assets used by the project) | §9 I/O; §6.1 locations untrusted; §13.2 `media://`; §10.2 cached PCM read by range | Stages 3.2, 3.3, 3.5; Phase 4 |
+| `ExportSink` | `ExportSink` (streamed write) | §1 Export Movie | §11 streaming output, cancel deletes the partial file | Phase 5 stages 5.3 and 5.4; Phase 6 stage 6.2; Phase 9 stage 9.3 |
+| `KeepAwake` | `KeepAwake` (prevent sleep during export) | — | §11 keep awake | Phase 5 stage 5.3 |
+| `AppPaths` | `AppPaths` (data, cache, recovery locations) | §2 Android storage use (Phase 9) | §6 autosave recovery copy; §10.2 prepared PCM; §12 caches | Stage 3.5; Phase 4; Phase 5 stage 5.1 |
+
+`ImageConverter`, `MediaTranscoder`, `Capture`, and `Permissions` are not in the skeleton
+(architecture §16); their phases plan them.
+
+##### E. Threads, cloning, and DOM types
+
+- **Which thread.** `MediaAccess` and `AppPaths` run on any thread and must work in a dedicated
+  worker (MA6, AP6). `ExportSink`, `KeepAwake`, `ProjectFiles`, and `AssetPicker` run on the UI
+  thread: they show dialogs, need a user gesture, or (wake lock) exist only on a page.
+- **Cloning.** Values are plain data (PS4); implementations are created per thread. The app's
+  worker file creates the worker's `MediaAccess` and `AppPaths`, as it creates the frame source
+  today.
+- **DOM types.** `platform` compiles with the base library list, ES2023, `DOM`, and
+  `DOM.Iterable` (`tsconfig.base.json`; only `core` removes the DOM), and architecture §4 sets no
+  library rule for it, so the root *could* name `Blob` or `ReadableStream`. The draft does not:
+  the root names only `Uint8Array` (ES) and `AbortSignal`, which every target thread and Node
+  have, so an Electron or Android implementation and a Node fake need no browser object. Keeping
+  it so is a review convention (no lint rule checks it). The browser entry point uses DOM types
+  freely inside. `showOpenFilePicker` is not in TypeScript's DOM library; the browser
+  `AssetPicker` declares the small structural type it reads from `globalThis` rather than adding
+  `@types/wicg-file-system-access` (no new dependency).
+
+##### F. What stage 3.1 builds besides the interfaces
+
+- **The browser implementation** (`packages/platform/src/browser/`), one factory per interface,
+  each taking optional injections for tests (`fetch`, the origin, the OPFS root, the picker, the
+  wake lock):
+  - *Locations.* `opfs:<folder>/<name>` for a file in the origin private file system, where
+    `<folder>` is `data`, `cache`, `recovery`, `exports`, `projects`, or `media` and `<name>`
+    passes `checkStoreName`; or a path beginning with `/`, read by HTTP from the page's or worker's
+    own origin. Anything else is `permission-denied` (PS6), including another origin, `..` in any
+    form, and an `opfs:` location under a temporary folder.
+  - `MediaAccess`: HTTP range requests (the size from the first answer's `Content-Range`) and OPFS
+    reads (`getFile()` then `slice(start, end).arrayBuffer()`). The playground's checks read files
+    that `vite preview` serves over HTTP range requests; its static server answers `206` with
+    `Content-Range` (checked in Vite 8.3.8's bundled server, 2026-12-03).
+  - `AppPaths`: one OPFS folder per area; a writer writes into a temporary file under a hidden
+    folder and moves it under its name on `close` (AP3).
+  - `ExportSink`: writes into OPFS `exports/` (a save-picker destination is left out: see *K*).
+  - `ProjectFiles`: OPFS `projects/`, like Android's project list in app storage.
+  - `AssetPicker`: `showOpenFilePicker`, then each chosen file streamed into OPFS `media/` under a
+    generated name.
+  - `KeepAwake`: the Screen Wake Lock API (`navigator.wakeLock`).
+- **Fakes and contract suites** (`packages/platform/src/testing/`, entry point
+  `@moviemaker/platform/testing`, Q3.10): an in-memory fake per interface, scriptable where the
+  user acts (a picker's answers, a dialog's answer) and inspectable (the holds of `KeepAwake`, an
+  export's bytes); and one contract suite per interface as plain data, a list of named cases each
+  with an asynchronous `run()` that throws on failure, given a subject (the adapter and a way to
+  seed a file). Being framework-free, the same suites run under Vitest and in the browser page.
+  `media`'s tests (stage 3.2 on) and `app-state`'s (Phase 5) use the fakes.
+- **The playground** creates the browser implementation at startup (`src/platform.ts`), exposes a
+  check hook, `globalThis.moviemakerPlayground.platformCheck()`, which runs the contract suites
+  against the real browser implementation (`MediaAccess` and `AppPaths` in a dedicated worker,
+  the rest on the page) and resolves to a list of `{ name, ok, message }`, and a Playwright
+  project `platform` with its own spec folder runs it (Q3.11). The engine worker does not use
+  `MediaAccess` yet (stage 3.3).
+
+##### G. Entry points and lint: exact edits (session C2)
+
+- `packages/platform/package.json` `exports`: add `"./testing": "./src/testing/index.ts"`.
+- `eslint.config.js`:
+  - `entryPoints.platform`: add `'@moviemaker/platform/testing'`.
+  - `entryIsolation`: add a second `platform` row, from `{ folder: 'src', except: 'src/testing' }`
+    to `{ folder: 'src/testing', names: ['@moviemaker/platform/testing'] }`, reason "the platform
+    root and browser implementation must not reach the test fakes (Phase 3 Q3.10)". The existing
+    row already keeps `src/testing/` out of `src/browser/`.
+  - A new exported table, `packageTestEntryPoints`, giving `engine`, `audio`, `media`, and
+    `app-state` (the packages whose allowlist has `@moviemaker/platform`) the specifier
+    `'@moviemaker/platform/testing'`, added to the allowlist of their **test** file groups only
+    (the two blocks that pass `packageTestImports`).
+  - `apps.playground`: the `golden` key becomes `specs: { golden: [...as today], platform:
+    ['@playwright/test'] }`, one lint group per folder `tests/<key>/**`, and the block that builds
+    the golden group iterates `specs`. Stage 3.3 adds `media` there (Q3.8).
+- `tools/lint/workspace-configuration.test.ts`: its table types read `packageTestEntryPoints` and
+  `specs`; it fails when a `packageTestEntryPoints` specifier is not in `entryPoints` or names a
+  package the row's package does not declare, and counts each `specs` group's third-party names
+  where it counts `golden`'s today; its fixture tables follow.
+- `tools/lint/package-boundary.test.ts`: rejected, `@moviemaker/platform/testing` imported from
+  source (`src/x.ts`) of `engine`, `audio`, `media`, and `app-state`, from tests of `core`, `fonts`,
+  and `ui-kit`, and from `platform`'s root and `src/browser/` by name and by relative path;
+  accepted, from tests (`src/x.test.ts`, `tests/x.ts`) of the four packages, and the root imported
+  from `src/testing/`; in the playground, `tests/platform/x.spec.ts` may import `@playwright/test`
+  and not `node:fs`, `vitest`, `react`, or a path under `src/`. Its hand-written entry-point
+  tables gain `platform/testing`.
+- `apps/playground/package.json`: dependency `"@moviemaker/platform": "workspace:*"`;
+  `apps/playground/tsconfig.json`: a reference to `../../packages/platform`; `pnpm install
+  --offline` updates `pnpm-lock.yaml` (a workspace link, no download).
+- Not edited: `vitest.config.ts` (already has `platform`), the root `tsconfig.json`, and the
+  existing browser `entryIsolation` row.
+
+##### H. Tests
+
+- **Node (Vitest project `platform`):**
+  - `src/checks.test.ts`: `checkStoreName` accepts fingerprints, nested names, and 8 segments, and
+    rejects `..`, `.`, a leading dot, upper case, a backslash, `%2e%2e`, an empty segment, NUL,
+    9 segments, and a 129-character segment; `checkRange` accepts `start = end = size` and
+    rejects negatives, fractions, `NaN`, `end > size`, and `start > end`.
+  - `src/testing/contracts.test.ts`: every suite against its fake; and **the suites prove they
+    can fail**: each runs against deliberately broken fakes (a read one byte short, end treated as
+    inclusive, a name listed before `close`, `abort` that leaves the file, a shared buffer
+    returned, a second write accepted, an aborted signal ignored, a location outside the store
+    read) and must reject each with at least one case.
+  - `src/browser/*.test.ts`: the same suites against the browser implementation over fakes of the
+    browser APIs, kept local to each test file as the engine's tests keep `makeFakeGl`: a fake
+    OPFS directory and a fake `fetch` server, which also plays the HTTP cases a real server can
+    produce: a `200` answer, a body longer than the range (Vite's server sends the whole file for
+    `bytes=0-0`, because it reads an end of `0` as missing), `Content-Encoding`, `416` for an
+    empty file, a total that changes, another origin, and an abort mid-body, each counting the
+    bytes taken from the body (MA2).
+- **Browser (Playwright project `platform`, bundled Chromium):** `tests/platform/platform.spec.ts`
+  calls the check hook through `page.evaluate` and expects every case to pass and the expected
+  number of cases to have run; the HTTP cases read files of the built playground (`index.html` and
+  a script under `assets/`), comparing with a whole-file `fetch` made by the check, not by the
+  implementation. The spec imports `@playwright/test` only.
+
+##### I. Sessions
+
+Each Coder session ends with its own checks, scoped to what it touched, and a local commit
+(`Phase 3 stage 3.1 Cn: …`); none pushes. Every session runs `pnpm typecheck`, `pnpm lint`, and
+`pnpm format:check` (run `pnpm format` first: files created on Windows get CRLF).
+
+| Session | Content | Files | Checks | Needs |
+|---|---|---|---|---|
+| C1 | The root: types of *B*, `PlatformUsageError`, `checkStoreName`, `checkRange` | `packages/platform/src/{index,result,checks,media-access,app-paths,writer,export-sink,keep-awake,project-files,asset-picker}.ts`, `src/checks.test.ts`, `src/index.test.ts` | `pnpm exec vitest run --project platform` | Q3.2 |
+| C2 | Registration and lint (*G*), `src/testing/index.ts` as an empty entry point | `packages/platform/package.json`, `packages/platform/src/testing/index.ts`, `eslint.config.js`, `tools/lint/workspace-configuration.test.ts`, `tools/lint/package-boundary.test.ts`, `apps/playground/package.json`, `apps/playground/tsconfig.json`, `pnpm-lock.yaml` | `pnpm exec vitest run --project lint-rules` | C1, Q3.10, Q3.11 |
+| C3 | Fakes and contract suites | `packages/platform/src/testing/*.ts`, `src/testing/contracts.test.ts` | `--project platform` | C2 |
+| C4 | Browser OPFS base: locations, `AppPaths`, and `MediaAccess`'s OPFS reads | `packages/platform/src/browser/{index,locations,opfs,app-paths,media-access}.ts`, `src/browser/{opfs,locations}.test.ts` | `--project platform` | C3 |
+| C5 | Browser `MediaAccess` over HTTP | `src/browser/{media-access,http}.ts`, `src/browser/http.test.ts`, `src/browser/index.ts` | `--project platform` | C4 |
+| C6 | Browser `ExportSink` and `ProjectFiles` | `src/browser/{export-sink,project-files}.ts` and their tests, `src/browser/index.ts` | `--project platform` | C4 |
+| C7 | Browser `AssetPicker` and `KeepAwake` | `src/browser/{asset-picker,keep-awake}.ts` and their tests, `src/browser/index.ts` | `--project platform` | C4 |
+| C8 | Playground wiring, check hook, Playwright project and spec; **the full gate** | `apps/playground/src/{platform,platform-check,platform-check.worker}.ts`, `apps/playground/src/main.tsx`, `apps/playground/playwright.config.ts` (projects `chromium` with `testDir: './tests/golden'` and `platform` with `testDir: './tests/platform'`), `apps/playground/tests/platform/platform.spec.ts` | All six gate commands (AGENTS.md *Definition of done*), reported with what they printed | C5, C6, C7 |
+| R | Reviewer: fresh clone of C8's commit | — | `pnpm install` and the six gate commands; the lint attacks of *G* by hand; at least 12 mutations of `src/browser/` and `src/testing/` (the broken fakes' flaws, applied to the real code), each killed; `curl` with `Range` against `vite preview` | C8 |
+| P | Planner: exit criteria checked on disk; documents | `docs/moviemaker-architecture.md` §4 and §13.1, `.github/instructions/tests.instructions.md` (*Platform tests*), `AGENTS.md`, this document, the roadmap; carried notes to Phases 5, 6, and 9 | — | R |
+
+C5, C6, and C7 touch different files except `src/browser/index.ts`, so they run one after another.
+The C8 session owns the definition-of-done gate; the Reviewer's run is the independent check, as in
+Phase 2.
+
+##### J. Shared files (hotspots)
+
+- `eslint.config.js`, `tools/lint/*.test.ts`, `packages/platform/package.json`,
+  `apps/playground/package.json`, and `pnpm-lock.yaml`: C2 only.
+- `packages/platform/src/index.ts`: C1 only. `src/testing/index.ts`: C2 creates it, C3 fills it.
+  `src/browser/index.ts`: C4 to C7, in order.
+- `apps/playground/playwright.config.ts` and `src/main.tsx`: C8 only. Stage 3.3 will edit the
+  Playwright configuration and the `specs` table again for its `media` project (Q3.8).
+- The architecture, the test instructions, and `AGENTS.md`: P only.
+
+##### K. Not in stage 3.1
+
+Mediabunny's install, probing, and fingerprinting (3.2); the fixture generator and fixture media
+(3.2, Q3.4); decoding and the engine worker's `MediaAccess` (3.3); the Chrome channel project
+(3.3, Q3.8); the capability profile (3.4); jobs, caches, and eviction over `AppPaths` (3.5); the
+Electron implementations (Phase 6 stage 6.2) and the Android ones (Phase 9); `ImageConverter`,
+`MediaTranscoder`, `Capture`, and `Permissions`; `.mmpack` and relink (Phase 8); a save-picker
+export destination in the browser (the playground can offer a download in Phase 5 stage 5.4);
+progress while Android copies a large import (Phase 9).
+
+##### L. Exit criteria added by the plan
+
+- The root's public shape is *B* as the user approved it, it imports nothing, and it names no
+  browser-only type.
+- The contract suites pass against every fake and against the browser implementation, in Node and
+  in Chromium, and each suite rejects every broken fake of *H*.
+- In Chromium, `MediaAccess` and `AppPaths` pass their suites inside a dedicated worker, reading
+  over HTTP range requests from `vite preview` and from OPFS.
+- An HTTP answer longer than the range, or a `200`, never brings more than one transfer unit
+  beyond the range into memory (MA2), shown by the byte counts of the Node tests.
+- `ExportSink`'s writer takes positioned writes in order, and `abort` leaves no file; `close`
+  gives a location `MediaAccess` reads back byte for byte.
+- Lint rejects `@moviemaker/platform/testing` in package source and lets package tests use it;
+  the `lint-rules` suite has the cases of *G*.
+- The playground creates the browser implementation at startup.
+
+##### M. Edge cases
+
+- Vite's static server reads an end of `0` as missing, so `bytes=0-0` (and a read of `[0, 1)`)
+  answers the whole file: the reader stops at its range and cancels the body (MA2), and the size
+  probe asks for `bytes=0-1`.
+- An empty file answers `416` with `Content-Range: bytes */0`: size 0, not a failure.
+- A compressed answer (`Content-Encoding` other than `identity`) cannot be read by byte range:
+  `unsupported`.
+- Range reads of a file that changes on the server (a different total) are `changed` (MA4).
+- OPFS quota exhaustion is `no-space`; a `NotFoundError` is `not-found`; any other `DOMException`
+  is `io-error` with its name in the message.
+- A writer's temporary file left by a crash is never listed (AP4); sweeping old ones is stage
+  3.5's, together with eviction.
+- Two `chooseToSave` calls with the same name before either is written may get the same location
+  (PF3 creates no file); the document controller saves once at a time.
+- The wake lock is refused when the page is hidden; `acquire` then answers `permission-denied`
+  and KA3 requests it again on visibility.
+- Apps may import every entry point (architecture §4), so lint cannot stop a shipped app's source
+  from importing `@moviemaker/platform/testing`; the desktop and Android apps' reviews check it.
 
 ### 3.2 Probe and fingerprint
 
@@ -51,7 +597,9 @@ decoding and preparation belong to Phase 4.
   in degrees by which the track's frames should be rotated", so no conversion is expected; the
   fixture check stays (Phase 2 G8). Mediabunny reads audio and video containers only, no image
   format, so photos are probed another way (Q3.7); it also reports a horizontal flip, which schema
-  version 1 cannot store (Q3.9).)
+  version 1 cannot store (Q3.9).) *(Resolved 2026-12-03:* photos are probed by an in-house JPEG
+  and PNG header reader in `media` (Q3.7); a mirrored video imports with its rotation, the flip
+  dropped and reported by a probe diagnostic (Q3.9); fixtures come from Q3.4's generator.)
 - **Owner:** Coder.
 - **Depends on:** 3.1.
 - **Exit criteria:**
@@ -110,14 +658,16 @@ decoding and preparation belong to Phase 4.
 | # | Question | Recommendation | Blocks |
 |---|---|---|---|
 | Q3.1 | Approve Mediabunny (MPL-2.0)? | Resolved 2026-11-26: approved. It is already used by prototype 7.1. | 3.2 |
-| Q3.2 | Approve the adapter interface signatures? | Review them as a short, separate change before 3.1 is implemented. [Phase 0 Q0.10](phase-0-workspace-scaffold.md#5-open-questions) is resolved (2026-11-26): `platform` imports nothing, so the signatures use bytes, byte ranges, paths, URLs, and small types of their own, never `core` types; `app-state` or `media` translate. If a signature genuinely needs a `core` type, allowing `platform → core` is a one-line rule change, proposed together with the signatures. *(2026-12-03:)* Process: the Planner drafts the skeleton's six interfaces as stage 3.1's plan and the user approves them as written, or with changes, before any code; answering now means agreeing to that process. Two constraints from Phase 2 shape the draft: the engine's frame source lives in the engine worker (architecture §8.2), so `media`'s decoders and the `MediaAccess` reader they use must work inside a dedicated worker; and the playground's automated checks cannot drive a file picker, so the browser `MediaAccess` also reads files that the playground serves over HTTP range requests. | 3.1 |
-| Q3.3 | Default decoder pool size and frame cache size on desktop? | Start with two decoders (one per transition layer) and a cache of a few frames each side of the playhead. Measure in the playground before fixing. | 3.3 |
-| Q3.4 | Where do fixture media files live, and under what licence? | In a test fixtures folder, created in-house (generated test patterns), so their licence is clear. *(2026-12-03, detail:)* made by a script in the repository so they can be remade; committed in plain Git within a size budget (at most 1 MB each and 5 MB in all), marked binary, without Git LFS, as Phase 2 Q2.26 did for reference PNGs. The H.264 and AAC files are encoded with WebCodecs and muxed with Mediabunny in a browser that has those encoders (Q3.8), the rotated video with rotation metadata; the JPEG gets its EXIF orientation from an in-house segment writer and the PNG comes from the playground's PNG codec. Files of 3 MiB and more for the fingerprint are built in memory by the tests, not committed. `media`'s unit tests may not import `node:fs` (architecture §4), so they read fixtures as TypeScript modules holding the bytes, as Phase 1's stored project files are modules holding text; the alternative is allowing `node:fs` in `media`'s tests. | 3.2 |
+| Q3.2 | Approve the adapter interface signatures? | Review them as a short, separate change before 3.1 is implemented. [Phase 0 Q0.10](phase-0-workspace-scaffold.md#5-open-questions) is resolved (2026-11-26): `platform` imports nothing, so the signatures use bytes, byte ranges, paths, URLs, and small types of their own, never `core` types; `app-state` or `media` translate. If a signature genuinely needs a `core` type, allowing `platform → core` is a one-line rule change, proposed together with the signatures. *(2026-12-03:)* Process: the Planner drafts the skeleton's six interfaces as stage 3.1's plan and the user approves them as written, or with changes, before any code; answering now means agreeing to that process. Two constraints from Phase 2 shape the draft: the engine's frame source lives in the engine worker (architecture §8.2), so `media`'s decoders and the `MediaAccess` reader they use must work inside a dedicated worker; and the playground's automated checks cannot drive a file picker, so the browser `MediaAccess` also reads files that the playground serves over HTTP range requests. *(2026-12-03, the user:)* the process is accepted. The draft is stage 3.1's *Plan*, *B*, with what approving it also approves; it needs no `core` type, so the `platform → core` change is not proposed. **Open until the user approves the signatures**, as written or with changes. | 3.1 |
+| Q3.3 | Default decoder pool size and frame cache size on desktop? | Resolved 2026-12-03, as recommended: start with two decoders (one per transition layer) and a cache of a few frames each side of the playhead, measured in the playground before the numbers are fixed (stage 3.3's plan says how). | 3.3 |
+| Q3.4 | Where do fixture media files live, and under what licence? | **Resolved 2026-12-03, as recommended:** fixture media made in-house by a generator script in the repository, committed in plain Git (at most 1 MB each, 5 MB in all), marked binary, no Git LFS; `media`'s tests load them as TypeScript modules holding the bytes, with no `node:fs`. The recommendation as it stood: in a test fixtures folder, created in-house (generated test patterns), so their licence is clear. *(2026-12-03, detail:)* made by a script in the repository so they can be remade; committed in plain Git within a size budget (at most 1 MB each and 5 MB in all), marked binary, without Git LFS, as Phase 2 Q2.26 did for reference PNGs. The H.264 and AAC files are encoded with WebCodecs and muxed with Mediabunny in a browser that has those encoders (Q3.8), the rotated video with rotation metadata; the JPEG gets its EXIF orientation from an in-house segment writer and the PNG comes from the playground's PNG codec. Files of 3 MiB and more for the fingerprint are built in memory by the tests, not committed. `media`'s unit tests may not import `node:fs` (architecture §4), so they read fixtures as TypeScript modules holding the bytes, as Phase 1's stored project files are modules holding text; the alternative is allowing `node:fs` in `media`'s tests. | 3.2 |
 | Q3.5 | Does `media` implement the engine's frame source without importing `engine`? | Resolved 2026-11-26 ([Phase 0 Q0.8](phase-0-workspace-scaffold.md#5-open-questions)): yes. `media` imports only `core` and the `platform` interfaces, implements the frame source of Phase 2 stage 2.2 without importing `engine`, and `app-state` or the app's worker start-up connects them. | 3.3 |
 | Q3.6 | Does lint stop the `platform` root from reaching the browser implementation (for example `export * from './browser/index'` in `src/index.ts`), which would give `engine`, `audio`, and `media` a platform implementation? | Resolved 2026-11-26 ([Phase 0 Q0.12](phase-0-workspace-scaffold.md#5-open-questions)): yes. `moviemaker/entry-isolation` rejects any import of `src/browser/` or `@moviemaker/platform/browser` from `platform`'s `src/` outside `src/browser/`, with cases in the `lint-rules` suite, so 3.1 needs no extra exit criterion. The route through a file outside `src/` is closed too ([Phase 0 Q0.13](phase-0-workspace-scaffold.md#5-open-questions), resolved 2026-11-26 and implemented): a file under `src/` imports by path only inside its package's `src/`. The route through configuration is closed too ([Phase 0 Q0.15](phase-0-workspace-scaffold.md#5-open-questions), resolved and landed 2026-11-27 in `04c92c8`): `tools/lint/workspace-configuration.test.ts` fails when `platform`'s `exports` differ from its `entryPoints` row in `eslint.config.js` (for example `.` pointed at `./src/browser/index.ts`) or any tsconfig, in `engine`, `audio`, `media`, or elsewhere, sets `paths` or `baseUrl`, so 3.1 needs no extra exit criterion. The redirections that test does not read are accepted known limits (architecture §4, *Configuration matches the tables*). | 3.1 |
-| Q3.7 | How are photos probed? Stage 3.2's outcome says probing is done with Mediabunny, but Mediabunny reads audio and video containers only (its documented formats: MP4 and MOV, Matroska and WebM, Ogg, MP3, WAVE, ADTS, FLAC, MPEG-TS, HLS; checked 2026-12-03), while `PhotoMetadata` needs the MIME type, the coded width and height, and the EXIF orientation 1 to 8 (Phase 1 M8). | **An in-house header reader in `media`, with no dependency:** JPEG (the size from the SOF segment, the orientation from the EXIF `Orientation` tag in APP1, 1 when absent) and PNG (IHDR; orientation 1), reading only the first bytes through `MediaAccess`. Any other image type is reported unsupported in the skeleton; HEIC goes through `ImageConverter` (Phase 8), and WebP can be added the same way when wanted. Alternatives: a library such as exifr (MIT; a new dependency, so an ADR-0006 check and your approval), or `createImageBitmap` for the size, which decodes the whole file and gives no orientation. | 3.2 |
-| Q3.8 | Which browser runs stage 3.3's decoding checks? Playwright's bundled Chromium, which runs the golden frames, lacks the proprietary codecs (Playwright documentation, *Browsers*: "Chromium does not have all the codecs that Google Chrome or Microsoft Edge are bundling"), so H.264 and AAC, the skeleton's formats (architecture §16), cannot be expected to decode there. | **Google Chrome through Playwright's `chrome` channel, for the media specs only**, in a Playwright project of their own; the golden frames stay on the bundled Chromium with their SwiftShader references. Chrome is test tooling, not shipped and not a package dependency, but it is a download like Phase 2 Q2.9: Playwright uses an installed Chrome, and `playwright install chrome` installs it system-wide where it is missing (in CI with `--with-deps`). The first stage 3.3 session confirms with `VideoDecoder.isConfigSupported` that the bundled Chromium refuses `avc1` and Chrome accepts it, on this Windows machine and on CI's Ubuntu. The media specs also need a test folder and a lint group of their own (`@playwright/test` only), because only `tests/golden/` may import Playwright (Phase 2 Q2.28). Alternatives: VP9 in WebM fixtures for the automated checks, with H.264 checked by hand in Electron in Phase 6; or Microsoft Edge's channel. | 3.3; 3.2's fixture codecs |
-| Q3.9 | What does probing do with a mirrored video track? Mediabunny reports a horizontal flip after rotation (`getFlip()`, from the track's transformation matrix), but schema version 1's `VideoMetadata` stores only `rotation` (frozen 2026-11-27), and the engine refuses a video frame with a flip of its own (architecture §8.2). | **Import it with its rotation and drop the flip, with a diagnostic from the probe** that the picture may appear mirrored. Such files are rare (some front-camera recordings); storing a flip is a schema change (version 2 with a migration), left to Phase 8 if real files need it. Alternative: refuse the file as unsupported. | 3.2's Complete, not its start |
+| Q3.7 | How are photos probed? Stage 3.2's outcome says probing is done with Mediabunny, but Mediabunny reads audio and video containers only (its documented formats: MP4 and MOV, Matroska and WebM, Ogg, MP3, WAVE, ADTS, FLAC, MPEG-TS, HLS; checked 2026-12-03), while `PhotoMetadata` needs the MIME type, the coded width and height, and the EXIF orientation 1 to 8 (Phase 1 M8). | **Resolved 2026-12-03, as recommended:** an in-house JPEG and PNG header reader in `media` for the size and the EXIF orientation, no new dependency; architecture §9's *Probe* row says so. The recommendation: **an in-house header reader in `media`, with no dependency:** JPEG (the size from the SOF segment, the orientation from the EXIF `Orientation` tag in APP1, 1 when absent) and PNG (IHDR; orientation 1), reading only the first bytes through `MediaAccess`. Any other image type is reported unsupported in the skeleton; HEIC goes through `ImageConverter` (Phase 8), and WebP can be added the same way when wanted. Alternatives: a library such as exifr (MIT; a new dependency, so an ADR-0006 check and your approval), or `createImageBitmap` for the size, which decodes the whole file and gives no orientation. | 3.2 |
+| Q3.8 | Which browser runs stage 3.3's decoding checks? Playwright's bundled Chromium, which runs the golden frames, lacks the proprietary codecs (Playwright documentation, *Browsers*: "Chromium does not have all the codecs that Google Chrome or Microsoft Edge are bundling"), so H.264 and AAC, the skeleton's formats (architecture §16), cannot be expected to decode there. | **Resolved 2026-12-03, as recommended:** Google Chrome through Playwright's `chrome` channel for the media tests only, in their own test folder and lint group; downloading and installing Chrome locally and in CI is approved. The recommendation: **Google Chrome through Playwright's `chrome` channel, for the media specs only**, in a Playwright project of their own; the golden frames stay on the bundled Chromium with their SwiftShader references. Chrome is test tooling, not shipped and not a package dependency, but it is a download like Phase 2 Q2.9: Playwright uses an installed Chrome, and `playwright install chrome` installs it system-wide where it is missing (in CI with `--with-deps`). The first stage 3.3 session confirms with `VideoDecoder.isConfigSupported` that the bundled Chromium refuses `avc1` and Chrome accepts it, on this Windows machine and on CI's Ubuntu. The media specs also need a test folder and a lint group of their own (`@playwright/test` only), because only `tests/golden/` may import Playwright (Phase 2 Q2.28). Alternatives: VP9 in WebM fixtures for the automated checks, with H.264 checked by hand in Electron in Phase 6; or Microsoft Edge's channel. | 3.3; 3.2's fixture codecs |
+| Q3.9 | What does probing do with a mirrored video track? Mediabunny reports a horizontal flip after rotation (`getFlip()`, from the track's transformation matrix), but schema version 1's `VideoMetadata` stores only `rotation` (frozen 2026-11-27), and the engine refuses a video frame with a flip of its own (architecture §8.2). | **Resolved 2026-12-03, as recommended:** a mirrored video imports with its rotation, the flip dropped, and the probe reports a diagnostic; storing the flip would need schema version 2. The recommendation: **import it with its rotation and drop the flip, with a diagnostic from the probe** that the picture may appear mirrored. Such files are rare (some front-camera recordings); storing a flip is a schema change (version 2 with a migration), left to Phase 8 if real files need it. Alternative: refuse the file as unsupported. | 3.2's Complete, not its start |
+| Q3.10 | May `platform` have a third entry point, `@moviemaker/platform/testing`, with in-memory fakes and the contract suites, importable by the **tests** of `engine`, `audio`, `media`, and `app-state` but not by their source? It is a new pattern (AGENTS.md *What to ask before doing*): today an entry point a package may import is allowed in its source and tests alike. | **Yes**, with the edits of stage 3.1 *Plan*, *G*: an `exports` key, an `entryPoints` entry, an `entryIsolation` row so the root and the browser implementation cannot reach the fakes, and a `packageTestEntryPoints` table for the test file groups only. One set of fakes, checked by the same contract suites as the real implementations, serves `media` (stage 3.2 on) and `app-state` (Phase 5), and the playground can run the suites in a browser. Alternatives: fakes kept private to `platform`'s tests, with each consumer writing its own unchecked fakes and the browser check rewritten by hand in the playground; or the fakes in the root, which would put an implementation where `engine`, `audio`, and `media` source can import it (architecture §4). | 3.1 (sessions C2 on) |
+| Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
 
 ## 6. Stage log
 
@@ -131,32 +681,51 @@ decoding and preparation belong to Phase 4.
 | 2026-11-27 | Stage 3.2 notes that Phase 1 stage 1.2 fixes the `Asset` metadata and the fingerprint's string form. |
 | 2026-12-01 | Phase 2 stage 2.2 Complete: the handoff records the frame source contract that stage 3.3 implements. Phase not started. |
 | 2026-12-03 | Phase 2 Complete and its document archived. **Start review** (handoff): stages and their dependencies, approvals, carried items, and findings recorded. Checked against Mediabunny's and Playwright's documentation: Mediabunny's rotation is clockwise (stage 3.2 note), it reads no image format (Q3.7 opened) and reports a flip that schema version 1 cannot store (Q3.9 opened); Playwright's bundled Chromium lacks H.264 and AAC (Q3.8 opened). Q3.2 and Q3.4 gain detail. The handoff's "after Phase 1 stage 1.2" and its stage 2.2 bullet were stale and are replaced. No stage started: stage 3.1 waits for Q3.2. Mediabunny's `getRotation()` and `getFlip()` re-checked against its guide (*Reading media files*) the same day; G31's "push" corrected (nothing pushed yet). |
+| 2026-12-03 | The user accepted every recommendation: Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 resolved; Q3.2's process accepted, the question open until the signatures are approved. Architecture §9's *Probe* row says photos are probed in-house (Q3.7). **Phase 3 In progress; stage 3.1 planned, waiting for Q3.2:** its *Plan* holds the draft signatures of the six adapter interfaces, their contract rules, the browser implementation, fakes and contract suites, the lint edits, and sessions C1 to C8, R, and P. Q3.10 (a test-only `platform/testing` entry point) and Q3.11 (a Playwright project for `platform`'s browser checks) opened; checked against Mediabunny's `StreamTarget` and `CustomSource` documentation and Vite 8.3.8's static server (range requests). |
 
 ## 7. Handoff
 
 - **Read first:** architecture §8.2 (*Frame source*, *Texture size*), §9, §12, §13.1; ADR-0005;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (start review, 2026-12-03).** No stage has started.
-  - 3.1 needs Q3.2: the Planner drafts the signatures as its plan, the user approves them. Nothing
-    else blocks it. Phase 5 stage 5.1 also depends on it.
-  - 3.2 needs 3.1, Q3.4, Q3.7, and the Mediabunny install check (*Approvals*); Q3.9 blocks its
-    Complete; its fixture codecs follow Q3.8.
-  - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete), Q3.3, and Q3.8.
+- **Stages and what each needs (updated 2026-12-03, after the user's answers).** No stage has
+  started; stage 3.1 is planned.
+  - 3.1 needs Q3.2: the user approves the signatures of its *Plan*, *B*, as written or with
+    changes. Its sessions C2 to C8 also need Q3.10 and Q3.11. Phase 5 stage 5.1 also depends on
+    it.
+  - 3.2 needs 3.1 and the Mediabunny install check (*Approvals*); Q3.4, Q3.7, and Q3.9 are
+    answered, and its fixture codecs follow Q3.8 (answered).
+  - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered.
   - 3.4 needs 3.3.
   - 3.5 needs 3.2 (and `AppPaths` from 3.1) and may run beside 3.3 and 3.4. Phase 4 starts after
     3.2 and 3.5.
-- **Do next:** the user answers Q3.2 (the process), Q3.4, Q3.7, Q3.8, Q3.9, and Q3.3; the Planner
-  then drafts the adapter signatures as stage 3.1's plan for the user's approval, and stage 3.1
-  moves to In progress with it.
-- **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** The adapter signatures (Q3.2).
+- **Do next:** the user reads stage 3.1 *Plan*, *B* to *E*, and approves the signatures (Q3.2) or
+  amends them, and answers Q3.10 and Q3.11; the Planner applies any amendment, then stage 3.1
+  moves to In progress and the Coder starts with C1.
+- **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** The adapter signatures (Q3.2),
+  open. The test-only entry point (Q3.10) and the `platform` Playwright project (Q3.11), open.
   Mediabunny is approved (Q3.1, 2026-11-26; MPL-2.0 fits ADR-0006): the change that installs it
   puts the current release in `media` only (the prototypes use 1.66.4), records its licence,
   dependencies, and install scripts from the installed metadata, stops if the licence is not
   MPL-2.0, it brings a dependency, or it has an install script, as Phase 2 Q2.8 did, and adds
-  `mediabunny` to `media`'s allowlist in `eslint.config.js`. Google Chrome as the media specs'
-  browser, locally and in CI (Q3.8). Committed fixture media within a budget (Q3.4). A
-  photo-metadata library only if Q3.7 is declined.
+  `mediabunny` to `media`'s allowlist in `eslint.config.js`. Approved 2026-12-03: Google Chrome as
+  the media specs' browser, downloaded and installed locally and in CI (Q3.8); committed fixture
+  media within the budget (Q3.4); no photo-metadata library (Q3.7). Stage 3.1 adds no dependency,
+  IPC channel, Android permission, or schema change.
+- **Found while planning stage 3.1 (2026-12-03), for later stages:**
+  - Phase 6 Q6.3's IPC list says "app paths"; with *B*'s `AppPaths`, the channels are the store
+    operations, and 6.2's `media://` allowlist must include the app's own areas so their
+    locations are readable. A worker in Electron has no preload bridge, so 6.2 gives the worker's
+    `MediaAccess` (`fetch` of `media://`) and `AppPaths` (a `MessagePort` to the UI thread or main
+    process) a route of their own. The Planner adds this to Phase 6 after Q3.2 is approved.
+  - Architecture §9's *I/O* row says media is "never loaded whole into memory", while its *Image
+    decode* row decodes a photo with `createImageBitmap`, which needs the whole file: stage 3.3's
+    plan reads a photo whole, bounded, and the Planner words §9 to match.
+  - Schema version 1's `AssetPlatform` has no key for the browser, so a playground project that
+    saves a picked asset's location has nowhere to put it; Phase 5 stage 5.1's plan decides
+    (the schema is frozen, so a new key is a version 2 change).
+  - Android's `AssetPicker` copies into the app media folder named by fingerprint (ADR-0005)
+    before the fingerprint is known; Phase 9 renames the copy once `media` has computed it.
 - **Carried from Phase 2:**
   - The frame source contract (architecture §8.2): `media` implements `FrameSource`,
     `FrameRequest`, and `SourceFrame` structurally without importing `engine`, and the app's

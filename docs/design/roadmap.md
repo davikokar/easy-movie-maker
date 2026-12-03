@@ -70,7 +70,7 @@ flowchart LR
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
-| 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
+| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
@@ -124,7 +124,7 @@ app code imports is also added to that file group's import allowlist in `eslint.
 | 0 | Tooling dependencies: pnpm, TypeScript, Vite, Vitest, Playwright, a lint tool (ESLint with typescript-eslint, and Prettier), `@types/node`, and `@eslint/js`. All approved; `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7). |
 | 1 | Zod: approved 2026-11-27 (Phase 1 Q1.4). The first project file schema (`schemaVersion` 1): its scope approved 2026-11-27 (Q1.1, the full model; Q1.2, the `Asset` fields); its version policy approved 2026-11-27 (Q1.7, [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md)); its details approved as written in the user's freeze review on 2026-11-27 (Phase 1 Q1.9, the checklist in Phase 1 stage 1.2 *Freeze review*), with preset IDs capped at 64 characters. **Schema version 1 approved and frozen on 2026-11-27.** Freeze date: 2026-11-27 |
 | 2 | React for the playground UI: React, minimally (Phase 2 Q2.4), with `react`, `react-dom`, `@types/react`, and `@types/react-dom`, all MIT, and no `@vitejs/plugin-react` (Phase 2 Q2.8); both approved 2026-12-01, the licences confirmed from the installed metadata on 2026-12-01 (Phase 2 stage 2.1 *Licences*: the four and the two they bring, `scheduler` and `csstype`, all MIT, no install script). Downloading Playwright's Chromium for the browser check, also in CI (Phase 2 Q2.9), approved 2026-12-01. No new dependency for the golden-frame harness: `node:fs`, `node:path`, and `node:zlib` in the playground's golden-frame tests (Phase 2 Q2.25) and 76 reference PNGs committed in plain Git, without Git LFS (Q2.26), approved 2026-12-02 |
-| 3 | TypeScript signatures of the platform adapter interfaces (Phase 3 Q3.2). Mediabunny approved on 2026-11-26 (Phase 3 Q3.1); its install records its licence and stops on another licence, a dependency it brings, or an install script. Committed fixture media within a size budget (Phase 3 Q3.4). Google Chrome through Playwright's `chrome` channel for the media specs, locally and in CI (Phase 3 Q3.8). A photo-metadata library only if Phase 3 Q3.7's in-house reader is declined. |
+| 3 | TypeScript signatures of the platform adapter interfaces (Phase 3 Q3.2): the process accepted 2026-12-03, the draft in Phase 3 stage 3.1 *Plan*, *B*, awaiting approval. A test-only `@moviemaker/platform/testing` entry point (Q3.10) and a Playwright project for `platform`'s browser checks (Q3.11), open. Mediabunny approved on 2026-11-26 (Phase 3 Q3.1); its install records its licence and stops on another licence, a dependency it brings, or an install script. Approved 2026-12-03: committed fixture media made by an in-house generator, at most 1 MB each and 5 MB in all, in plain Git (Q3.4); Google Chrome through Playwright's `chrome` channel for the media specs, downloaded and installed locally and in CI (Q3.8); no photo-metadata library, an in-house JPEG and PNG header reader instead (Q3.7). |
 | 4 | A resampler (library or in-house) |
 | 5 | Zustand and Immer |
 | 6 | Electron, electron-builder; every Electron IPC channel |
@@ -193,6 +193,7 @@ blocking open question.
 | 2026-12-03 | Phase 2 Q2.29 answered by the user, as recommended: the second-GPU check ran headed on an NVIDIA GeForce RTX 2060 (Direct3D11), 90 passed, and no pixel of the 76 golden-frame cases differed from the SwiftShader references by more than 2, as on the Intel GPU. Stage 2.5's calibration rule gives the final tolerance, 2 per channel and a share of 0.05 % (not the provisional 0.1 %), so **stage 2.5 stays In progress** until sub-step C7 sets it in code; the remediation's checks and G22's attack are reported. Phase 2 Q2.28 and Q2.30 stay open and block nothing. Phase 9 stage 9.5's recalibration clause no longer applies; its phone run of the preset and transition specs stays. Architecture §14.2, the test instructions, and AGENTS.md updated. No milestone reached. |
 | 2026-12-03 | Phase 2 stage 2.5's sub-step C7 committed (`f652672`): the golden-frame tolerance in code is 2 per channel and 0.05 %, and no reference changed. The Reviewer's gate in a fresh clone of `54c8312` passed (4 759 tests; 90 browser tests on SwiftShader; the calibration rule recomputed and matching), and every exit criterion was checked on disk. **Phase 2 stage 2.5 Complete; Phase 2 Complete (2026-12-03).** Its document is not archived while Phase 2 Q2.28 and Q2.30 stay open with the user; neither blocks a phase, and the Phase 2 handoff lists what Phases 3 to 5 rely on and where each carried gap closes. The test instructions and AGENTS.md updated. No milestone reached (the walking skeleton is Phase 6's). |
 | 2026-12-03 | Phase 2 Q2.28 and Q2.30 answered by the user, as recommended: the golden-frame tests' lint group is `apps/playground/tests/golden/**` alone (`51c32a0`), and each carried gap is recorded in the stage that closes it (Phase 1 handoff, Phase 3 handoff, Phase 9 stage 9.5, the test instructions). **The Phase 2 document is archived.** Phase 3 start review: no stage started; Phase 3 Q3.7 (probing photos), Q3.8 (the browser for decoding checks), and Q3.9 (mirrored video) opened, and Q3.2 and Q3.4 detailed; §6 lists Phase 3's approvals. Architecture §4 and the test instructions describe the narrowed group. No milestone reached. |
+| 2026-12-03 | Phase 3 Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 answered by the user as recommended (two decoders and a few cached frames to start, measured; in-house fixture media in plain Git within 1 MB each and 5 MB in all; an in-house photo header reader; Google Chrome for the media specs; a mirrored video imported without its flip, with a diagnostic), and Q3.2's process accepted. Architecture §9's *Probe* row records Q3.7. **Phase 3 In progress:** stage 3.1 (adapter interfaces and browser implementation) planned, waiting for the user's approval of the draft signatures in its *Plan* (Q3.2) and for Q3.10 and Q3.11, which that plan opened. No milestone reached. |
 
 ## 9. Handoff
 
@@ -200,9 +201,10 @@ blocking open question.
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) and
   [Phase 2](phase-2-engine.md) are archived; [Phase 1](phase-1-core-model.md) is complete. The
   Phase 1 and Phase 2 handoffs list what later phases rely on.
-- **Do next:** Phase 3 (media and platform) may start now: approve Phase 3 Q3.2 before its stage
-  3.1, answer Q3.4 and Q3.7 before 3.2 (Q3.9 before its Complete), and Q3.3 and Q3.8 before 3.3
-  (Phase 3 handoff). Its stage 3.3 implements
+- **Do next:** Phase 3 (media and platform) is in progress: the user approves or amends the draft
+  adapter signatures in its stage 3.1 *Plan* (Phase 3 Q3.2) and answers Q3.10 and Q3.11, and
+  stage 3.1's Coder sessions start; Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 are answered (Phase 3
+  handoff). Its stage 3.3 implements
   the frame source contract of architecture §8.2, including the size limit and that photos arrive
   upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5; Phase 5 needs Phases 2 to 4 and
   relies on `renderFrame`, `startEngineWorker`, the catalog entry point, and the golden-frame

@@ -527,7 +527,7 @@ The pipeline is 8-bit sRGB. HDR and 10-bit sources are converted to SDR during d
 
 | Function | Design |
 |---|---|
-| **Probe** | Mediabunny reads container metadata: duration, tracks, codecs, dimensions, rotation, frame rate, and audio presence. The result is cached on the asset. |
+| **Probe** | Mediabunny reads the container metadata of videos and audio files: duration, tracks, codecs, dimensions, rotation, frame rate, and audio presence. Mediabunny reads no image format, so photos are probed by an in-house header reader in `media`, with no dependency: the coded width and height and the EXIF orientation of a JPEG (1 when absent), and the width and height of a PNG; other image types are unsupported until they get a reader or go through `ImageConverter` ([Phase 3](design/phase-3-media-and-platform.md) Q3.7). The result is cached on the asset. |
 | **Fingerprint** | File size plus SHA-256 of the first, middle, and last 1 MiB. Used for relinking and as the cache key. |
 | **Video decode** | A pool of WebCodecs `VideoDecoder`s with a per-device instance limit, because Android limits hardware decoders. A seek starts at the nearest earlier keyframe. A small frame cache sits around the playhead. Frames keep their coded orientation; the engine applies the track's rotation (section 8.3). |
 | **Intermediates (desktop)** | When WebCodecs cannot decode a source, for example HEVC on Windows without the HEVC extension or on Linux, the FFmpeg sidecar transcodes it once into a high-quality H.264 intermediate at source resolution, cached by fingerprint. Proxies and export use the intermediate. On Android, the app reports that the format is not supported on the device. |
