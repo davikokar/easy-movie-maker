@@ -1,17 +1,27 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
+
 import { expect, test } from '@playwright/test';
 
 import { capture, openFixture } from './browser';
 import {
   PROVISIONAL_TOLERANCE,
+  REFERENCES_DIR,
+  caseName,
   compareFrames,
   decideCase,
   maxDifferingPixels,
   mayWriteReferences,
+  referencePath,
 } from './golden';
 import type { UpdateMode } from './golden';
+import { GOLDEN_CASES } from './golden-cases';
 import { decodePng, encodePng } from './png';
 import type { Rgba } from './png';
-import { crc32, deflateSync } from 'node:zlib';
+
+const MAX_REFERENCE_BYTES = 100 * 1024;
+const MAX_REFERENCES_BYTES = 3 * 1024 * 1024;
 
 const { channelThreshold, maxShare } = PROVISIONAL_TOLERANCE;
 
@@ -352,8 +362,48 @@ test.describe('the update modes', () => {
   });
 });
 
-// A real capture is compared with itself as the reference: a one-pixel shift and a colour change fail,
-// GPU-sized noise passes, and the share limit holds at its boundary.
+test.describe('the references folder', () => {
+  const expectedNames = GOLDEN_CASES.flatMap(({ fixture, times }) =>
+    times.map((time) => `${caseName(fixture, time)}.png`),
+  );
+  const present = fs.existsSync(REFERENCES_DIR) ? fs.readdirSync(REFERENCES_DIR) : [];
+
+  test('holds one reference per case and nothing else', () => {
+    const writing = ['missing', 'changed', 'all'].includes(test.info().config.updateSnapshots);
+    expect(new Set(expectedNames).size, 'case names are distinct').toBe(expectedNames.length);
+    expect(
+      present.filter((name) => !expectedNames.includes(name)),
+      'files no case names',
+    ).toEqual([]);
+    if (!writing) {
+      expect(
+        expectedNames.filter((name) => !present.includes(name)),
+        'cases without a reference',
+      ).toEqual([]);
+    }
+  });
+
+  test('stays within 100 KB a reference and 3 MB in all', () => {
+    const sizes = present.map(
+      (name) => [name, fs.statSync(path.join(REFERENCES_DIR, name)).size] as const,
+    );
+    expect(
+      sizes.filter(([, size]) => size > MAX_REFERENCE_BYTES),
+      'references above 100 KB',
+    ).toEqual([]);
+    expect(sizes.reduce((sum, [, size]) => sum + size, 0)).toBeLessThanOrEqual(
+      MAX_REFERENCES_BYTES,
+    );
+  });
+});
+
+const readReferenceOf = (fixture: string, time: number): Rgba => {
+  const file = referencePath(caseName(fixture, time));
+  return decodePng(fs.readFileSync(file), file);
+};
+
+// Real captures against their references: a one-pixel shift and a colour change fail, noise of 1 to 2
+// per channel passes, and the share limit holds at its boundary.
 // `oversize` is one magenta strip: a sideways shift moves two columns of it, under the share limit.
 for (const [fixture, time, sideways] of [
   ['fit-16x9', 500_000, true],
@@ -369,7 +419,8 @@ for (const [fixture, time, sideways] of [
     test.setTimeout(120_000);
     await openFixture(page, fixture);
     const frame = await capture(page, time);
-    expect(compareFrames(frame, frame).passes, 'the capture against itself').toBe(true);
+    const reference = readReferenceOf(fixture, time);
+    expect(compareFrames(frame, reference).passes, 'the capture against its reference').toBe(true);
     const pixels = frame.width * frame.height;
 
     for (const [label, dx, dy] of [
@@ -379,23 +430,24 @@ for (const [fixture, time, sideways] of [
       ['up', 0, -1],
     ] as const) {
       if (dy === 0 && !sideways) continue;
-      const result = compareFrames(shifted(frame, dx, dy), frame);
+      const result = compareFrames(shifted(frame, dx, dy), reference);
       expect(result.passes, `shifted ${label}`).toBe(false);
       expect(result.differingShare, `share of the shift ${label}`).toBeGreaterThanOrEqual(
         2 * maxShare,
       );
     }
-    expect(compareFrames(withRedAdded(frame, 3), frame).passes, '+3 red').toBe(false);
+    expect(compareFrames(withRedAdded(frame, 3), reference).passes, '+3 red').toBe(false);
 
-    const noisy = withNoise(frame, 11);
-    expect(compareFrames(noisy, frame)).toMatchObject({ differingPixels: 0, passes: true });
+    // Noise is applied to the reference itself, so the counts are exact on any GPU.
+    const noisy = withNoise(reference, 11);
+    expect(compareFrames(noisy, reference)).toMatchObject({ differingPixels: 0, passes: true });
     const limit = maxDifferingPixels(pixels, maxShare);
-    const atLimit = compareFrames(withMoved(noisy, limit, 5), frame);
+    const atLimit = compareFrames(withMoved(noisy, limit, 5), reference);
     expect(atLimit, 'noise and the most pixels allowed moved by 40').toMatchObject({
       differingPixels: limit,
       passes: true,
     });
-    const above = compareFrames(withMoved(noisy, limit + 1, 5), frame);
+    const above = compareFrames(withMoved(noisy, limit + 1, 5), reference);
     expect(above, 'one pixel more').toMatchObject({ differingPixels: limit + 1, passes: false });
   });
 }
