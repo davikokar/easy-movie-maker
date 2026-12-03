@@ -29,8 +29,9 @@ Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
-since 2026-12-03: stage 3.1 is planned and waits for the user's approval of the draft adapter
-signatures in its plan (Phase 3 Q3.2) and for Q3.10 and Q3.11; Q3.3, Q3.4, and Q3.7 to Q3.9 were
+since 2026-12-03: stage 3.1 is in progress, its plan and the six adapter interface signatures
+approved as written by the user on 2026-12-03 (Phase 3 Q3.2, Q3.10, Q3.11) and frozen for the
+stage, with session C1 under way; Q3.3, Q3.4, and Q3.7 to Q3.9 were
 answered as recommended on 2026-12-03. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
@@ -147,9 +148,11 @@ Phase 7, architecture §15).
   and 5 MB in all), an in-house JPEG and PNG header reader for photos, Google Chrome through
   Playwright's `chrome` channel for the media specs only (installed locally and in CI), and a
   mirrored video imported without its flip. Stage 3.1 (adapter interfaces and browser
-  implementation) is planned: its plan drafts the six adapter interfaces for the user's approval
-  (Q3.2, open) and opens Q3.10 (a test-only `@moviemaker/platform/testing` entry point) and Q3.11
-  (a Playwright project for `platform`'s browser checks). No Phase 3 code exists yet.
+  implementation) is in progress since 2026-12-03: the user approved, as recommended, the six
+  adapter interface signatures in its plan as written (Q3.2; frozen for the stage, so a later
+  change to them is a new question), a test-only `@moviemaker/platform/testing` entry point
+  (Q3.10), and a second Playwright project `platform` in `apps/playground/tests/platform/`, run
+  by `pnpm test:golden` (Q3.11). Session C1 is under way; no Phase 3 code is committed yet.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

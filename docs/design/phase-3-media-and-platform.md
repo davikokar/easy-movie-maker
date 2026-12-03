@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 planned, waiting for Q3.2) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 in progress, its signatures approved) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ decoding and preparation belong to Phase 4.
 
 | Stage | Title | Status |
 |---|---|---|
-| 3.1 | Adapter interfaces and browser implementation | Planned, waiting for Q3.2 (2026-12-03) |
+| 3.1 | Adapter interfaces and browser implementation | In progress (since 2026-12-03): plan and signatures approved (Q3.2, Q3.10, Q3.11); session C1 under way, nothing committed |
 | 3.2 | Probe and fingerprint | Not started |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
@@ -39,12 +39,14 @@ decoding and preparation belong to Phase 4.
   - `ExportSink` accepts a stream of chunks and supports abort with deletion of the partial file.
   - *Added 2026-12-03 with the plan below:* the criteria of *L. Exit criteria added by the plan*.
 
-#### Plan (2026-12-03): waiting for Q3.2
+#### Plan (2026-12-03): approved
 
-Drafted by the Planner on 2026-12-03 under the process the user accepted that day (Q3.2). **No
-code starts until the user approves the signatures in *B* as written or with changes**; an
-amendment is applied here first, and the Coder implements what this section then says. Sessions C2
-and C8 also wait for Q3.10 and Q3.11.
+Drafted by the Planner on 2026-12-03 under the process the user accepted that day (Q3.2).
+*(Approved 2026-12-03:* the user approved the signatures in *B* as written, with the five points
+of *What approving B also approves* (Q3.2), the `@moviemaker/platform/testing` entry point
+(Q3.10), and the Playwright project `platform` (Q3.11), all as recommended.) **The approved
+signatures are frozen for stage 3.1:** the Coder implements *B* as it stands, and any later change
+to them, however small, is a new open question for the user, not an edit to this section.
 
 ##### A. Summary
 
@@ -60,13 +62,13 @@ project of its own runs them in Chromium against the real browser APIs, inside a
 for `MediaAccess` and `AppPaths` (Q3.11). The playground creates the browser implementation at
 startup. Nothing in `media`, `engine`, `audio`, or `app-state` changes.
 
-##### B. Draft signatures (Q3.2)
+##### B. Signatures (approved 2026-12-03, Q3.2)
 
 One block, the whole public shape of `platform`'s root. The rule tags (PS1, MA1, and so on) point
 at *C*; each interface's comment says which stage first uses it.
 
 ```ts
-// ===== @moviemaker/platform: packages/platform/src/ (root entry point). DRAFT for Q3.2 =====
+// ===== @moviemaker/platform: packages/platform/src/ (root entry point). APPROVED 2026-12-03 (Q3.2) =====
 // Imports nothing (architecture section 4). Uses only ES types and AbortSignal, which every thread
 // (window, dedicated worker) and host (browser, Electron renderer, Android WebView, Node) has:
 // no Blob, File, ReadableStream, or FileSystem* type, and no core type.
@@ -264,7 +266,7 @@ export interface PickedAsset {
 }
 ```
 
-**What approving *B* also approves.** These refine architecture §13.1 and Phase 6 Q6.3 without
+**What approving *B* also approves** (approved with *B*, 2026-12-03). These refine architecture §13.1 and Phase 6 Q6.3 without
 contradicting them; the Planner records them there after the code lands (step P):
 
 1. `MediaAccess` is a **reader**, not a URL. §13.1 allows either ("Range-readable URL or reader");
@@ -513,8 +515,8 @@ Each Coder session ends with its own checks, scoped to what it touched, and a lo
 
 | Session | Content | Files | Checks | Needs |
 |---|---|---|---|---|
-| C1 | The root: types of *B*, `PlatformUsageError`, `checkStoreName`, `checkRange` | `packages/platform/src/{index,result,checks,media-access,app-paths,writer,export-sink,keep-awake,project-files,asset-picker}.ts`, `src/checks.test.ts`, `src/index.test.ts` | `pnpm exec vitest run --project platform` | Q3.2 |
-| C2 | Registration and lint (*G*), `src/testing/index.ts` as an empty entry point | `packages/platform/package.json`, `packages/platform/src/testing/index.ts`, `eslint.config.js`, `tools/lint/workspace-configuration.test.ts`, `tools/lint/package-boundary.test.ts`, `apps/playground/package.json`, `apps/playground/tsconfig.json`, `pnpm-lock.yaml` | `pnpm exec vitest run --project lint-rules` | C1, Q3.10, Q3.11 |
+| C1 | The root: types of *B*, `PlatformUsageError`, `checkStoreName`, `checkRange` | `packages/platform/src/{index,result,checks,media-access,app-paths,writer,export-sink,keep-awake,project-files,asset-picker}.ts`, `src/checks.test.ts`, `src/index.test.ts` | `pnpm exec vitest run --project platform` | Q3.2 (approved) |
+| C2 | Registration and lint (*G*), `src/testing/index.ts` as an empty entry point | `packages/platform/package.json`, `packages/platform/src/testing/index.ts`, `eslint.config.js`, `tools/lint/workspace-configuration.test.ts`, `tools/lint/package-boundary.test.ts`, `apps/playground/package.json`, `apps/playground/tsconfig.json`, `pnpm-lock.yaml` | `pnpm exec vitest run --project lint-rules` | C1, Q3.10 and Q3.11 (approved) |
 | C3 | Fakes and contract suites | `packages/platform/src/testing/*.ts`, `src/testing/contracts.test.ts` | `--project platform` | C2 |
 | C4 | Browser OPFS base: locations, `AppPaths`, and `MediaAccess`'s OPFS reads | `packages/platform/src/browser/{index,locations,opfs,app-paths,media-access}.ts`, `src/browser/{opfs,locations}.test.ts` | `--project platform` | C3 |
 | C5 | Browser `MediaAccess` over HTTP | `src/browser/{media-access,http}.ts`, `src/browser/http.test.ts`, `src/browser/index.ts` | `--project platform` | C4 |
@@ -658,7 +660,7 @@ progress while Android copies a large import (Phase 9).
 | # | Question | Recommendation | Blocks |
 |---|---|---|---|
 | Q3.1 | Approve Mediabunny (MPL-2.0)? | Resolved 2026-11-26: approved. It is already used by prototype 7.1. | 3.2 |
-| Q3.2 | Approve the adapter interface signatures? | Review them as a short, separate change before 3.1 is implemented. [Phase 0 Q0.10](phase-0-workspace-scaffold.md#5-open-questions) is resolved (2026-11-26): `platform` imports nothing, so the signatures use bytes, byte ranges, paths, URLs, and small types of their own, never `core` types; `app-state` or `media` translate. If a signature genuinely needs a `core` type, allowing `platform → core` is a one-line rule change, proposed together with the signatures. *(2026-12-03:)* Process: the Planner drafts the skeleton's six interfaces as stage 3.1's plan and the user approves them as written, or with changes, before any code; answering now means agreeing to that process. Two constraints from Phase 2 shape the draft: the engine's frame source lives in the engine worker (architecture §8.2), so `media`'s decoders and the `MediaAccess` reader they use must work inside a dedicated worker; and the playground's automated checks cannot drive a file picker, so the browser `MediaAccess` also reads files that the playground serves over HTTP range requests. *(2026-12-03, the user:)* the process is accepted. The draft is stage 3.1's *Plan*, *B*, with what approving it also approves; it needs no `core` type, so the `platform → core` change is not proposed. **Open until the user approves the signatures**, as written or with changes. | 3.1 |
+| Q3.2 | Approve the adapter interface signatures? | **Resolved 2026-12-03, as recommended:** the signatures of stage 3.1 *Plan*, *B*, approved as written, with the five points of *What approving B also approves* (`MediaAccess` is a reader; `AppPaths` gives stores of named files; one error convention; no members for later phases; no `platform → core` rule change). They are frozen for stage 3.1: a later change to them is a new question. The recommendation as it stood: review them as a short, separate change before 3.1 is implemented. [Phase 0 Q0.10](phase-0-workspace-scaffold.md#5-open-questions) is resolved (2026-11-26): `platform` imports nothing, so the signatures use bytes, byte ranges, paths, URLs, and small types of their own, never `core` types; `app-state` or `media` translate. If a signature genuinely needs a `core` type, allowing `platform → core` is a one-line rule change, proposed together with the signatures. *(2026-12-03:)* Process: the Planner drafts the skeleton's six interfaces as stage 3.1's plan and the user approves them as written, or with changes, before any code; answering now means agreeing to that process. Two constraints from Phase 2 shape the draft: the engine's frame source lives in the engine worker (architecture §8.2), so `media`'s decoders and the `MediaAccess` reader they use must work inside a dedicated worker; and the playground's automated checks cannot drive a file picker, so the browser `MediaAccess` also reads files that the playground serves over HTTP range requests. *(2026-12-03, the user:)* the process is accepted. The draft is stage 3.1's *Plan*, *B*, with what approving it also approves; it needs no `core` type, so the `platform → core` change is not proposed. *(2026-12-03, the user:)* the signatures are approved as written (above). | 3.1 |
 | Q3.3 | Default decoder pool size and frame cache size on desktop? | Resolved 2026-12-03, as recommended: start with two decoders (one per transition layer) and a cache of a few frames each side of the playhead, measured in the playground before the numbers are fixed (stage 3.3's plan says how). | 3.3 |
 | Q3.4 | Where do fixture media files live, and under what licence? | **Resolved 2026-12-03, as recommended:** fixture media made in-house by a generator script in the repository, committed in plain Git (at most 1 MB each, 5 MB in all), marked binary, no Git LFS; `media`'s tests load them as TypeScript modules holding the bytes, with no `node:fs`. The recommendation as it stood: in a test fixtures folder, created in-house (generated test patterns), so their licence is clear. *(2026-12-03, detail:)* made by a script in the repository so they can be remade; committed in plain Git within a size budget (at most 1 MB each and 5 MB in all), marked binary, without Git LFS, as Phase 2 Q2.26 did for reference PNGs. The H.264 and AAC files are encoded with WebCodecs and muxed with Mediabunny in a browser that has those encoders (Q3.8), the rotated video with rotation metadata; the JPEG gets its EXIF orientation from an in-house segment writer and the PNG comes from the playground's PNG codec. Files of 3 MiB and more for the fingerprint are built in memory by the tests, not committed. `media`'s unit tests may not import `node:fs` (architecture §4), so they read fixtures as TypeScript modules holding the bytes, as Phase 1's stored project files are modules holding text; the alternative is allowing `node:fs` in `media`'s tests. | 3.2 |
 | Q3.5 | Does `media` implement the engine's frame source without importing `engine`? | Resolved 2026-11-26 ([Phase 0 Q0.8](phase-0-workspace-scaffold.md#5-open-questions)): yes. `media` imports only `core` and the `platform` interfaces, implements the frame source of Phase 2 stage 2.2 without importing `engine`, and `app-state` or the app's worker start-up connects them. | 3.3 |
@@ -666,8 +668,8 @@ progress while Android copies a large import (Phase 9).
 | Q3.7 | How are photos probed? Stage 3.2's outcome says probing is done with Mediabunny, but Mediabunny reads audio and video containers only (its documented formats: MP4 and MOV, Matroska and WebM, Ogg, MP3, WAVE, ADTS, FLAC, MPEG-TS, HLS; checked 2026-12-03), while `PhotoMetadata` needs the MIME type, the coded width and height, and the EXIF orientation 1 to 8 (Phase 1 M8). | **Resolved 2026-12-03, as recommended:** an in-house JPEG and PNG header reader in `media` for the size and the EXIF orientation, no new dependency; architecture §9's *Probe* row says so. The recommendation: **an in-house header reader in `media`, with no dependency:** JPEG (the size from the SOF segment, the orientation from the EXIF `Orientation` tag in APP1, 1 when absent) and PNG (IHDR; orientation 1), reading only the first bytes through `MediaAccess`. Any other image type is reported unsupported in the skeleton; HEIC goes through `ImageConverter` (Phase 8), and WebP can be added the same way when wanted. Alternatives: a library such as exifr (MIT; a new dependency, so an ADR-0006 check and your approval), or `createImageBitmap` for the size, which decodes the whole file and gives no orientation. | 3.2 |
 | Q3.8 | Which browser runs stage 3.3's decoding checks? Playwright's bundled Chromium, which runs the golden frames, lacks the proprietary codecs (Playwright documentation, *Browsers*: "Chromium does not have all the codecs that Google Chrome or Microsoft Edge are bundling"), so H.264 and AAC, the skeleton's formats (architecture §16), cannot be expected to decode there. | **Resolved 2026-12-03, as recommended:** Google Chrome through Playwright's `chrome` channel for the media tests only, in their own test folder and lint group; downloading and installing Chrome locally and in CI is approved. The recommendation: **Google Chrome through Playwright's `chrome` channel, for the media specs only**, in a Playwright project of their own; the golden frames stay on the bundled Chromium with their SwiftShader references. Chrome is test tooling, not shipped and not a package dependency, but it is a download like Phase 2 Q2.9: Playwright uses an installed Chrome, and `playwright install chrome` installs it system-wide where it is missing (in CI with `--with-deps`). The first stage 3.3 session confirms with `VideoDecoder.isConfigSupported` that the bundled Chromium refuses `avc1` and Chrome accepts it, on this Windows machine and on CI's Ubuntu. The media specs also need a test folder and a lint group of their own (`@playwright/test` only), because only `tests/golden/` may import Playwright (Phase 2 Q2.28). Alternatives: VP9 in WebM fixtures for the automated checks, with H.264 checked by hand in Electron in Phase 6; or Microsoft Edge's channel. | 3.3; 3.2's fixture codecs |
 | Q3.9 | What does probing do with a mirrored video track? Mediabunny reports a horizontal flip after rotation (`getFlip()`, from the track's transformation matrix), but schema version 1's `VideoMetadata` stores only `rotation` (frozen 2026-11-27), and the engine refuses a video frame with a flip of its own (architecture §8.2). | **Resolved 2026-12-03, as recommended:** a mirrored video imports with its rotation, the flip dropped, and the probe reports a diagnostic; storing the flip would need schema version 2. The recommendation: **import it with its rotation and drop the flip, with a diagnostic from the probe** that the picture may appear mirrored. Such files are rare (some front-camera recordings); storing a flip is a schema change (version 2 with a migration), left to Phase 8 if real files need it. Alternative: refuse the file as unsupported. | 3.2's Complete, not its start |
-| Q3.10 | May `platform` have a third entry point, `@moviemaker/platform/testing`, with in-memory fakes and the contract suites, importable by the **tests** of `engine`, `audio`, `media`, and `app-state` but not by their source? It is a new pattern (AGENTS.md *What to ask before doing*): today an entry point a package may import is allowed in its source and tests alike. | **Yes**, with the edits of stage 3.1 *Plan*, *G*: an `exports` key, an `entryPoints` entry, an `entryIsolation` row so the root and the browser implementation cannot reach the fakes, and a `packageTestEntryPoints` table for the test file groups only. One set of fakes, checked by the same contract suites as the real implementations, serves `media` (stage 3.2 on) and `app-state` (Phase 5), and the playground can run the suites in a browser. Alternatives: fakes kept private to `platform`'s tests, with each consumer writing its own unchecked fakes and the browser check rewritten by hand in the playground; or the fakes in the root, which would put an implementation where `engine`, `audio`, and `media` source can import it (architecture §4). | 3.1 (sessions C2 on) |
-| Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
+| Q3.10 | May `platform` have a third entry point, `@moviemaker/platform/testing`, with in-memory fakes and the contract suites, importable by the **tests** of `engine`, `audio`, `media`, and `app-state` but not by their source? It is a new pattern (AGENTS.md *What to ask before doing*): today an entry point a package may import is allowed in its source and tests alike. | **Resolved 2026-12-03, as recommended:** yes, the test-only entry point `@moviemaker/platform/testing`, with the edits of stage 3.1 *Plan*, *G*. The recommendation as it stood: **Yes**, with the edits of stage 3.1 *Plan*, *G*: an `exports` key, an `entryPoints` entry, an `entryIsolation` row so the root and the browser implementation cannot reach the fakes, and a `packageTestEntryPoints` table for the test file groups only. One set of fakes, checked by the same contract suites as the real implementations, serves `media` (stage 3.2 on) and `app-state` (Phase 5), and the playground can run the suites in a browser. Alternatives: fakes kept private to `platform`'s tests, with each consumer writing its own unchecked fakes and the browser check rewritten by hand in the playground; or the fakes in the root, which would put an implementation where `engine`, `audio`, and `media` source can import it (architecture §4). | 3.1 (sessions C2 on) |
+| Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **Resolved 2026-12-03, as recommended:** a second Playwright project `platform` in `apps/playground/tests/platform/`, on the bundled Chromium, run by `pnpm test:golden`; one lint group per spec folder; `AGENTS.md` *Definition of done* step 4 covers changes to a browser implementation in `platform` (updated in step P). The recommendation as it stood: **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
 
 ## 6. Stage log
 
@@ -682,28 +684,30 @@ progress while Android copies a large import (Phase 9).
 | 2026-12-01 | Phase 2 stage 2.2 Complete: the handoff records the frame source contract that stage 3.3 implements. Phase not started. |
 | 2026-12-03 | Phase 2 Complete and its document archived. **Start review** (handoff): stages and their dependencies, approvals, carried items, and findings recorded. Checked against Mediabunny's and Playwright's documentation: Mediabunny's rotation is clockwise (stage 3.2 note), it reads no image format (Q3.7 opened) and reports a flip that schema version 1 cannot store (Q3.9 opened); Playwright's bundled Chromium lacks H.264 and AAC (Q3.8 opened). Q3.2 and Q3.4 gain detail. The handoff's "after Phase 1 stage 1.2" and its stage 2.2 bullet were stale and are replaced. No stage started: stage 3.1 waits for Q3.2. Mediabunny's `getRotation()` and `getFlip()` re-checked against its guide (*Reading media files*) the same day; G31's "push" corrected (nothing pushed yet). |
 | 2026-12-03 | The user accepted every recommendation: Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 resolved; Q3.2's process accepted, the question open until the signatures are approved. Architecture §9's *Probe* row says photos are probed in-house (Q3.7). **Phase 3 In progress; stage 3.1 planned, waiting for Q3.2:** its *Plan* holds the draft signatures of the six adapter interfaces, their contract rules, the browser implementation, fakes and contract suites, the lint edits, and sessions C1 to C8, R, and P. Q3.10 (a test-only `platform/testing` entry point) and Q3.11 (a Playwright project for `platform`'s browser checks) opened; checked against Mediabunny's `StreamTarget` and `CustomSource` documentation and Vite 8.3.8's static server (range requests). |
+| 2026-12-03 | The user accepted every recommendation: Q3.2 resolved (stage 3.1 *Plan*, *B*, approved as written with its five points; the signatures are frozen for stage 3.1, and a later change to them is a new question), Q3.10 (the test-only entry point `@moviemaker/platform/testing`) and Q3.11 (a second Playwright project `platform` in `tests/platform/` on the bundled Chromium, run by `pnpm test:golden`) resolved. **Stage 3.1 In progress:** the plan is approved and session C1 is under way, uncommitted (HEAD `e266557`). |
 
 ## 7. Handoff
 
 - **Read first:** architecture §8.2 (*Frame source*, *Texture size*), §9, §12, §13.1; ADR-0005;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-03, after the user's answers).** No stage has
-  started; stage 3.1 is planned.
-  - 3.1 needs Q3.2: the user approves the signatures of its *Plan*, *B*, as written or with
-    changes. Its sessions C2 to C8 also need Q3.10 and Q3.11. Phase 5 stage 5.1 also depends on
-    it.
+- **Stages and what each needs (updated 2026-12-03, after the user's answers).** Stage 3.1 is in
+  progress; no other stage has started.
+  - 3.1: its plan and signatures are approved (Q3.2, Q3.10, Q3.11, 2026-12-03), and the
+    signatures of *B* are frozen for the stage. Session C1 is under way. Phase 5 stage 5.1 also
+    depends on it.
   - 3.2 needs 3.1 and the Mediabunny install check (*Approvals*); Q3.4, Q3.7, and Q3.9 are
     answered, and its fixture codecs follow Q3.8 (answered).
   - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered.
   - 3.4 needs 3.3.
   - 3.5 needs 3.2 (and `AppPaths` from 3.1) and may run beside 3.3 and 3.4. Phase 4 starts after
     3.2 and 3.5.
-- **Do next:** the user reads stage 3.1 *Plan*, *B* to *E*, and approves the signatures (Q3.2) or
-  amends them, and answers Q3.10 and Q3.11; the Planner applies any amendment, then stage 3.1
-  moves to In progress and the Coder starts with C1.
-- **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** The adapter signatures (Q3.2),
-  open. The test-only entry point (Q3.10) and the `platform` Playwright project (Q3.11), open.
+- **Do next:** the Coder finishes stage 3.1 session C1 and commits it, then runs C2 to C8 in the
+  order of *I*; the Reviewer checks C8's commit (R), and the Planner closes the stage (P). A change
+  to an approved signature stops for the user as a new question.
+- **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** Approved 2026-12-03: the
+  adapter signatures (Q3.2), the test-only entry point (Q3.10), and the `platform` Playwright
+  project (Q3.11).
   Mediabunny is approved (Q3.1, 2026-11-26; MPL-2.0 fits ADR-0006): the change that installs it
   puts the current release in `media` only (the prototypes use 1.66.4), records its licence,
   dependencies, and install scripts from the installed metadata, stops if the licence is not
@@ -717,7 +721,8 @@ progress while Android copies a large import (Phase 9).
     operations, and 6.2's `media://` allowlist must include the app's own areas so their
     locations are readable. A worker in Electron has no preload bridge, so 6.2 gives the worker's
     `MediaAccess` (`fetch` of `media://`) and `AppPaths` (a `MessagePort` to the UI thread or main
-    process) a route of their own. The Planner adds this to Phase 6 after Q3.2 is approved.
+    process) a route of their own. Q3.2 is approved (2026-12-03); the Planner has not yet added
+    this to Phase 6.
   - Architecture §9's *I/O* row says media is "never loaded whole into memory", while its *Image
     decode* row decodes a photo with `createImageBitmap`, which needs the whole file: stage 3.3's
     plan reads a photo whole, bounded, and the Planner words §9 to match.
