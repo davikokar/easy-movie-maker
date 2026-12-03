@@ -29,9 +29,10 @@ Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 3 (media and platform), which may
-start now (Phase 3 Q3.2 before its stage 3.1); then Phase 4 (audio) after Phase 3's stages 3.2
-and 3.5, and Phase 5 (playback and export) after Phases 3 and 4. Phase 2 Q2.28 and Q2.30 are
-open and block nothing; and the remaining Phase 7 items.**
+start now (Phase 3 Q3.2 before its stage 3.1; Q3.3, Q3.4, and Q3.7 to Q3.9 before its later
+stages); then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5, and Phase 5 (playback and
+export) after Phases 3 and 4; and the remaining Phase 7 items. The Phase 2 document is archived
+(2026-12-03).**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -136,8 +137,10 @@ Phase 7, architecture §15).
   gives the final tolerance, 2 per channel and 0.05 %; sub-step C7 set it in `golden.ts`
   (`f652672`), and the Reviewer's gate in a fresh clone of `54c8312` passed (4 759 tests; 90
   browser tests headless). Stage 2.5 and Phase 2 are Complete (2026-12-03); the Phase 2 handoff
-  lists what Phases 3 to 5 rely on. Q2.28 and Q2.30 stay open with the user, so the Phase 2
-  document is not archived yet.
+  lists what Phases 3 to 5 rely on. On 2026-12-03 the user answered Q2.28 and Q2.30 as
+  recommended: the golden-frame tests' lint group is `apps/playground/tests/golden/**` alone
+  (`51c32a0`), and each remaining gap is recorded in the stage that closes it (Phase 2 handoff,
+  *Carried*). The Phase 2 document is archived (2026-12-03).
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

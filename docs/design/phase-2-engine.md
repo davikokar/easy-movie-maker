@@ -1,9 +1,13 @@
 # Phase 2 — Engine
 
+Archived — 2026-12-03
+
 **Status:** Complete (2026-12-03; started 2026-12-01) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
-Not archived: Q2.28 and Q2.30 (§5) are still open with the user, so the document is maintained
-until they are answered.
+No longer maintained. Archived on 2026-12-03, when the user answered Q2.28 and Q2.30: every
+question in §5 is resolved, and each gap carried past the phase is recorded in the stage or
+document that closes it (§7, *Carried*). Later work on the engine and the golden frames is
+planned in the phase that needs it.
 
 ## 1. Goal and scope
 
@@ -2672,6 +2676,8 @@ below as known gaps.
     engine code that truncates the ID (`MAX_PRESET_ID_LENGTH` in `worker/engine-worker.ts`),
     which the browser runs unchanged. No report seen by the Planner confirms the browser half
     (the scratch edit of `engine-unknown-presets`); it is recorded as unconfirmed, not as met.
+    *(2026-12-03:)* the user accepted the default: the browser half runs once in the next change
+    that touches `engine-unknown-presets` (test instructions, *Engine tests*).
 
 **Known gaps.** The Reviewer's judgement calls, not fixed, each with the Planner's proposal; the
 user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
@@ -2717,6 +2723,17 @@ user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
   meet only after a push, which is the user's. *Proposal:* the Planner records the first CI run's
   golden result as calibration data (CAL1); a failure there stops for the user, and the tolerance
   is not widened to pass it.
+
+*(2026-12-03:)* **The user accepted every proposal (Q2.30) and Q2.28.** G23: stripes across
+`oversize`'s strip in the next change to the playground's fixtures, by Phase 9 stage 9.5 at the
+latest (recorded there and in the test instructions, *Golden frames*). G24 and G30 closed. G25
+and G26 accepted limits. G27 closed by Q2.28: the golden lint group is
+`apps/playground/tests/golden/**` (`eslint.config.js`, with cases in
+`tools/lint/package-boundary.test.ts`; architecture §4 and the test instructions describe it).
+G28 accepted: `passes/orientation.ts`'s citation of Q2.13 is rewritten when that file is next
+edited. G29: recorded in the Phase 1 handoff for the change that archives that document. G31:
+recorded in the Phase 3 handoff; the Planner records the first CI run's golden result after the
+push, and a failure stops for the user.
 
 **What closes the stage.** All four: (1) the remediation `3a2d909` with `pnpm typecheck`,
 `pnpm lint`, and `pnpm format:check` reported passing on it (its `pnpm test:golden`, 90 passed,
@@ -2764,7 +2781,8 @@ numbers. **Stage 2.5 Complete (2026-12-03).**
   `node:fs`, `node:path`, and `node:zlib` allowed in the playground's golden-frame tests and no new
   dependency; the references are committed in plain Git within 100 KB each and 3 MB in all, without
   Git LFS; only an explicit update command on SwiftShader writes them (Q2.25, Q2.26, GF7, GF8;
-  2026-12-02).
+  2026-12-02). The golden-frame tests' lint group is `apps/playground/tests/golden/**` alone
+  (Q2.28, 2026-12-03).
 
 ## 5. Open questions
 
@@ -2797,13 +2815,13 @@ numbers. **Stage 2.5 Complete (2026-12-03).**
 | Q2.25 | How does the golden-frame harness compare and store frames (stage 2.5, LN1, GF2, GF5)? Playwright's own `toMatchSnapshot` compares PNGs with a `threshold` that its documentation defines as a perceived colour difference in YIQ space, not a per-channel difference; Q2.2 chose a per-pixel channel threshold. A harness of our own needs file access and a PNG codec, which the playground's golden group may not import today (`eslint.config.js`, architecture §4). | **Our own comparator over the captured RGBA bytes, an in-house PNG writer and reader on `node:zlib`, and references read and written with `node:fs` and `node:path`**: `eslint.config.js` adds exactly those three Node built-ins to the playground's `golden` group, with lint-rule cases (LN1); no third-party dependency, no manifest change, and architecture §4 is updated after the code lands. It keeps Q2.2's metric exactly, gives reference bytes that depend on the pixels and zlib only, and lets the update command and the statistics live in one place. Alternatives: (a) `toMatchSnapshot`, with the frame encoded to PNG in the page: no lint change and Playwright's update flag and diff images, but Q2.2's metric would change to YIQ, and its default path holds the platform, so references made on Windows are not found on CI's Linux without a path template; (b) our comparator with PNGs encoded and decoded by the page's 2D canvas and only `node:fs` and `node:path` allowed: no zlib, but the reference bytes depend on Chromium's encoder version. Resolved 2026-12-02 by the user, as recommended: our own per-channel comparator and an in-house PNG codec; `node:fs`, `node:path`, and `node:zlib` are to be allowed in the playground's golden-frame tests (LN1), with no new dependency; Playwright's `toMatchSnapshot` is not used. | 2.5 (C4) |
 | Q2.26 | May the 76 reference PNGs be committed, and how? They are binary files in the repository. | **Yes, in plain Git**, with a budget enforced by a test (GF12): at most 100 KB each and 3 MB in all (the fixtures are flat colours on a 640-pixel-wide canvas, so most should be a few kilobytes; C5 reports the real sizes), and `*.png binary` in `.gitattributes`, which today has `* text=auto eol=lf` only. No Git LFS: it would need `git-lfs` on every clone and in CI, and a clone without it checks out pointer files that the PNG reader rejects with an obscure error. If the sizes exceed the budget, C5 stops and the Planner cuts the case list. Resolved 2026-12-02 by the user, as recommended: the 76 references are committed in plain Git, at most 100 KB each and 3 MB in all (GF12), with `*.png binary` in `.gitattributes`; no Git LFS. | 2.5 (C5) |
 | Q2.27 | When is the second-GPU run (Q2.11), and what if it cannot happen soon? The harness, references, and tests do not wait for it; the tolerance numbers and stage 2.5's Complete do (its exit criteria). | **Run U on an NVIDIA or AMD desktop as soon as C6's commit is available** (the steps are in stage 2.5's plan, *The user's second-GPU run*), and keep stage 2.5 In progress until CAL2 fixes the numbers. If no such desktop is available, the exit criterion's own alternative applies: the user fixes the numbers on SwiftShader and the Intel GPU (GF6's, confirmed by C6's statistics), stage 2.5 closes with them recorded as provisional, and the Planner makes recalibration on a second GPU an exit criterion of Phase 9 stage 9.5, which runs on the phone anyway. A run on the phone in this stage needs an in-page runner in the playground (Playwright's runner drives desktop Chromium), which this plan does not build; if the phone is the only second GPU and the user wants it now, the Planner plans that sub-step. Resolved 2026-12-02 by the user, as recommended: U on the user's NVIDIA or AMD desktop as soon as C6's commit exists; if no desktop GPU is available, stage 2.5 closes with the numbers marked provisional and recalibration becomes an exit criterion of Phase 9 stage 9.5 (added there the same day). | 2.5 (Complete) |
-| Q2.28 | Narrow the golden lint group to `tests/golden/`? Stage 2.5's G27: Q2.25 allowed `node:fs`, `node:path`, and `node:zlib` in "the playground's golden-frame tests", but `eslint.config.js` gives the golden group every file under `apps/playground/tests/` and every `*.spec.*` file in the playground, so a spec under `src/` or a future non-golden spec may read and write files too. | **Narrow it:** the three built-ins only for `apps/playground/tests/golden/**`; the other files under `tests/` and `*.spec.*` files keep `@playwright/test` alone. A Coder change to the playground's groups in `eslint.config.js` with `tools/lint/package-boundary.test.ts` cases (accepted in `tests/golden/x.ts`, rejected in `tests/zz.spec.ts` and `src/zz.spec.ts`); architecture §4 follows after it lands. Alternative: accept the wider group, and architecture §4 already says what it covers. | Nothing (a Coder change whenever accepted) |
+| Q2.28 | Narrow the golden lint group to `tests/golden/`? Stage 2.5's G27: Q2.25 allowed `node:fs`, `node:path`, and `node:zlib` in "the playground's golden-frame tests", but `eslint.config.js` gives the golden group every file under `apps/playground/tests/` and every `*.spec.*` file in the playground, so a spec under `src/` or a future non-golden spec may read and write files too. | **Narrow it:** the three built-ins only for `apps/playground/tests/golden/**`; the other files under `tests/` and `*.spec.*` files keep `@playwright/test` alone. A Coder change to the playground's groups in `eslint.config.js` with `tools/lint/package-boundary.test.ts` cases (accepted in `tests/golden/x.ts`, rejected in `tests/zz.spec.ts` and `src/zz.spec.ts`); architecture §4 follows after it lands. Alternative: accept the wider group, and architecture §4 already says what it covers. Resolved 2026-12-03 by the user, as recommended: the golden group is `apps/playground/tests/golden/**`, with the lint-rule cases; architecture §4 and the test instructions describe it. | Nothing (a Coder change whenever accepted) |
 | Q2.29 | Is an NVIDIA or AMD desktop available for the second-GPU run (Q2.11, Q2.27; stage 2.5's G30), and if not, does stage 2.5 close with provisional numbers now? On the Intel GPU the 76 cases differ by at most 2 per channel, with no pixel above the threshold. | **If such a desktop is at hand, run U** (stage 2.5's plan, *The user's second-GPU run*, from `3a2d909` or a later stage 2.5 commit, pushed or copied there) and send back what it lists; CAL2 then fixes the numbers. **If not, say so, and stage 2.5 closes now** with 2 and 0.1 % provisional and both renderer strings recorded, as Q2.27 decided; Phase 9 stage 9.5 already recalibrates. Waiting holds back Phase 5, which needs Phase 2 Complete, and not Phase 3; the Intel margin makes a change of the numbers unlikely. Resolved 2026-12-03 by the user, as recommended: U ran headed on an NVIDIA GeForce RTX 2060 (Direct3D11) at `3a2d909`'s code, 90 passed, no pixel above 2 in any case; CAL2 then gives a threshold of 2 and a share of 0.05 % (stage 2.5 *Result*), which C7 sets. Q2.27's fallback does not apply. | 2.5 (Complete) |
-| Q2.30 | Close stage 2.5's known gaps G23 to G31 (stage 2.5 *Result*), and how? | As proposed there: G23 (no sideways check of `oversize`) by stripes across its strip and a new reference, in the next change to the playground's fixtures and no later than Phase 9 stage 9.5; G24 (PNG size bound) closed by `3a2d909`; G25 (`checkFixture`'s write path) and G26 (noise on the reference) accepted; G27 is Q2.28; G28 (question numbers in comments) accepted, rewritten when those files next change; G29 (Phase 1 tags in `core` comments) rewritten when the Phase 1 document is archived; G30 is Q2.29; G31 (CI's Linux SwiftShader) recorded at the first CI run after a push, a failure stopping for the user. | Nothing in stage 2.5 |
+| Q2.30 | Close stage 2.5's known gaps G23 to G31 (stage 2.5 *Result*), and how? | As proposed there: G23 (no sideways check of `oversize`) by stripes across its strip and a new reference, in the next change to the playground's fixtures and no later than Phase 9 stage 9.5; G24 (PNG size bound) closed by `3a2d909`; G25 (`checkFixture`'s write path) and G26 (noise on the reference) accepted; G27 is Q2.28; G28 (question numbers in comments) accepted, rewritten when those files next change; G29 (Phase 1 tags in `core` comments) rewritten when the Phase 1 document is archived; G30 is Q2.29; G31 (CI's Linux SwiftShader) recorded at the first CI run after a push, a failure stopping for the user. Resolved 2026-12-03 by the user, as recommended; each gap's destination is recorded in stage 2.5 *Known gaps* and §7. | Nothing in stage 2.5 |
 
-**Carried past Phase 2 (2026-12-03).** Q2.28 and Q2.30 are the only open questions. Both are the
-user's, neither blocks Phase 3, 4, or 5, and the handoff (§7) lists where each gap closes. They
-are why this document is not archived yet.
+**Carried past Phase 2 (2026-12-03).** Q2.28 and Q2.30 were the last open questions; the user
+answered both on 2026-12-03, as recommended. No question is open, the handoff (§7) lists where
+each carried gap closes, and the document is archived.
 
 ## 6. Stage log
 
@@ -2832,19 +2850,19 @@ are why this document is not archived yet.
 | 2026-12-02 | Stage 2.5 implemented and reviewed: video layers limited to `[in, out)` (VL1), the `engine-video-limits` fixture and the G4, G18, and G21 checks, G12's comment rewrite, and the golden-frame harness with 76 committed references (`93e9233` to `79f0c37`), plus `a5e2ca2`, which makes the `oversize` fixture's strip independent of the GPU's texture limit after it failed on the Intel GPU, and the review's remediation `3a2d909` (2026-12-03; its `pnpm test:golden` 90 passed, as reported). The Coder's gate (4 759 tests; 82 browser tests headless and headed on the Intel GPU) and the Reviewer's in a fresh clone of `a5e2ca2` passed. Intel against the SwiftShader references: largest difference 2, no pixel above the threshold. *Result* recorded with known gaps G23 to G31; Q2.28 (the golden lint group), Q2.29 (the second GPU or a provisional close now), and Q2.30 (the gaps) opened. Exit criteria 3 and 7 wait for the second GPU or Q2.27's fallback, 10 for G22's confirmation, and the stage for `3a2d909`'s checks. **Stage stays In progress.** Architecture §4, §8.2, and §14.2, the test instructions (*Golden frames*), the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated; the glossary unchanged. |
 | 2026-12-03 | Q2.29 resolved by the user, as recommended: the second-GPU run U, headed on an NVIDIA GeForce RTX 2060 (`ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11 vs_5_0 ps_5_0, D3D11)`) at `3a2d909`'s code, passed 90; its statistics show a largest difference of 2 and no pixel above 2 in any of the 76 cases (G16 and G30 closed). CAL2 on both hardware GPUs gives a threshold of 2 and a maximum share of 0.05 %, which differs from GF6's 0.1 %, so CAL3 requires C7 (the constants, the rename of `PROVISIONAL_TOLERANCE`, two harness tests' values, the comment). The remediation's typecheck, lint, and format checks and G22's worker-side attack are reported (Orchestrator's summary). Exit criteria 7 and 10 hold; 3 is met once C7 lands. **Stage stays In progress** for C7; Q2.28 and Q2.30 stay open and block nothing. Architecture §14.2, the test instructions (*Golden frames*), the roadmap, Phase 9 stage 9.5, and AGENTS.md updated. |
 | 2026-12-03 | Sub-step C7 committed (`f652672`): `GOLDEN_TOLERANCE` is 2 per channel and a share of 0.0005 (0.05 %), the harness spec pins 5, 115, and 153 pixels, and no reference changed. The Reviewer's gate in a fresh clone of `54c8312` passed (4 759 tests; 90 browser tests headless on SwiftShader; two share mutations killed; CAL2 recomputed from the two GPUs' data and matching; no hard violation). Exit criteria 1 to 10 checked on disk by the Planner at `54c8312`; G22's browser half recorded as unconfirmed. **Stage 2.5 Complete. Phase 2 Complete (2026-12-03).** Q2.28 and Q2.30 stay open, carried and blocking nothing, so the document is not archived. The handoff now lists what Phases 3 to 5 rely on. The test instructions (*Golden frames*), the roadmap, and AGENTS.md updated; the architecture and the glossary unchanged (§14.2 already states the numbers). |
+| 2026-12-03 | Q2.28 and Q2.30 resolved by the user, as recommended: the golden lint group is `apps/playground/tests/golden/**` (G27 closed); G23 goes into the next change to the playground's fixtures, by Phase 9 stage 9.5 at the latest; G25, G26, and G28 are accepted limits; G29 waits for the Phase 1 document's archive; G31 is recorded at the first CI run after the push. G22's browser half runs in the next change that touches `engine-unknown-presets` (the user accepted the default). Each carried gap recorded where it closes: G23 in Phase 9 stage 9.5 and the test instructions (*Golden frames*), G22 in the test instructions (*Engine tests*), G29 in the Phase 1 handoff, G31 in the Phase 3 handoff; G8, G10, G15, and G16 were already in Phase 3 stage 3.2, Phase 6 stage 6.1, Phase 9 stages 9.4 and 9.5, and Phase 8 stage 8.6. Architecture §4 and the test instructions describe the narrowed group. **Document archived (2026-12-03).** |
 
 ## 7. Handoff
 
-- **Phase 2 is Complete (2026-12-03).** Nothing in it is left to implement; the bullets below say
-  what later phases rely on and what they carry. The document stays un-archived only for Q2.28 and
-  Q2.30 (§5).
+- **Phase 2 is Complete (2026-12-03), and this document is archived (2026-12-03).** Nothing in
+  it is left to implement; the bullets below say what later phases rely on and what they carry.
+  Q2.28 and Q2.30 were answered on 2026-12-03 (§5).
 - **Read first (for Phases 3 to 5):** architecture §8.1 to §8.4 and §14.2; the test instructions
   (*Engine tests*, *Browser checks*, *Golden frames*); the bullet below; then the stage bullets
   further down for detail, newest first.
 - **Do next:** Phase 3 (media and platform) may start now (its handoff: Q3.2 before stage 3.1,
   Q3.4 before 3.2, Q3.3 before 3.3); Phase 4 follows Phase 3's stages 3.2 and 3.5; Phase 5 needs
-  Phases 3 and 4 as well as this one. The user answers Q2.28 and Q2.30 whenever convenient;
-  neither blocks a phase.
+  Phases 3 and 4 as well as this one.
 - **What Phase 2 gives Phases 3 to 5 (2026-12-03; supersedes the stage bullets below where they
   differ).**
   - **The frame source interface** (architecture §8.2): `FrameSource`, `FrameRequest`, and
@@ -2879,18 +2897,20 @@ are why this document is not archived yet.
     by its own tests. Phase 4 adds nothing here (its audio tests are Vitest). Phase 5 stage 5.4
     adds the export smoke tests, records their command in AGENTS.md *Definition of done* step 4,
     and their conventions in the test instructions.
-  - **Carried, with where each closes:** Q2.28 (narrow the golden lint group; a Coder change
-    whenever the user accepts); Q2.30's gaps: G23 (`oversize` blind to a sideways shift; the next
-    change to the playground's fixtures, by Phase 9 stage 9.5 at the latest), G25 and G26
-    (proposed as accepted limits), G28 (`orientation.ts` cites Q2.13; when that file is next
-    edited), G29 (Phase 1 tags in `core` comments; when the Phase 1 document is archived, after
-    Phase 6 settles its U3 and U4), G31 (CI's Linux SwiftShader has never met the Windows
+  - **Carried, with where each closes (the user accepted Q2.28 and Q2.30 on 2026-12-03):** Q2.28
+    is done: the golden lint group is `apps/playground/tests/golden/**`. Q2.30's gaps: G23
+    (`oversize` blind to a sideways shift; the next change to the playground's fixtures, by Phase 9
+    stage 9.5 at the latest, recorded there and in the test instructions), G25 and G26 (accepted
+    limits), G28 (`orientation.ts` cites Q2.13; when that file is next edited), G29 (Phase 1 tags
+    in `core` comments; when the Phase 1 document is archived, after Phase 6 settles its U3 and
+    U4; recorded in the Phase 1 handoff), G31 (CI's Linux SwiftShader has never met the Windows
     references; the first CI run after the user's push is recorded as calibration data, and a
-    failure stops for the user rather than widening the tolerance). Also: G16's run of
-    `presets.spec.ts` and `transitions.spec.ts` on the phone (Phase 9 stage 9.5); G10 (Phase 6
-    stage 6.1, Phase 9 stage 9.4); G8's rotation check (Phase 3 stage 3.2); G15 (Phase 8 stage
-    8.6); G22's browser half, never confirmed (*Result*, criterion 10), worth one run in the next
-    change that touches `engine-unknown-presets`.
+    failure stops for the user rather than widening the tolerance; recorded in the Phase 3
+    handoff). Also: G16's run of `presets.spec.ts` and `transitions.spec.ts` on the phone (Phase 9
+    stage 9.5); G10 (Phase 6 stage 6.1, Phase 9 stage 9.4); G8's rotation check (Phase 3 stage
+    3.2); G15 (Phase 8 stage 8.6); G22's browser half, never confirmed (*Result*, criterion 10),
+    run once in the next change that touches `engine-unknown-presets` (the user accepted this
+    default on 2026-12-03; test instructions, *Engine tests*).
 - **What stage 2.5 gives the next stages (2026-12-02):** every video layer's request stays inside
   `[in, out)`, so a plan's layer timing alone never fails a frame. `pnpm test:golden` runs 90
   browser tests (since `3a2d909`) in six spec files: the four computed-pixel specs, `golden.spec.ts` (76 cases

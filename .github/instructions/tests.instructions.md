@@ -47,9 +47,12 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
   confirmed 2026-11-27). The playground allows `vitest` in unit tests, and `@playwright/test`,
-  `node:fs`, `node:path`, and `node:zlib` in `tests/` and `*.spec.*` files (Phase 2 Q2.25, for the
-  golden-frame harness; whether to narrow this to `tests/golden/` is Phase 2 Q2.28); `react` and
-  `react-dom/client` are allowed only in its source, so its tests and specs cannot import them. Any
+  `node:fs`, `node:path`, and `node:zlib` in its golden-frame tests, every file under
+  `tests/golden/` (Phase 2 Q2.25 and Q2.28); `react` and `react-dom/client` are allowed in its
+  source, so its unit tests and golden-frame tests cannot import them. Any other file of the
+  playground, a spec outside `tests/golden/` included, counts as source to the allowlist, and
+  Playwright runs only `tests/golden/` (`testDir`), so a browser spec elsewhere needs a test
+  directory and a file group of its own, added by the change that brings it. Any
   other specifier fails `pnpm lint`, including any other Node built-in (in package tests, every
   Node built-in, such as `node:path`) and a subpath such as `vitest/config`, until it is
   added to that file group's list. A third-party package is a new dependency and needs approval
@@ -268,6 +271,9 @@ like every Vitest project; what needs a browser is the browser specs'.
   in every segment that holds it; its test checks that only the intended fields differ and that the
   plan survives `structuredClone`. A fixture picture's size never depends on the GPU (`oversize`'s
   height follows its width, which follows the texture limit), so its references hold everywhere.
+  The next change that touches `engine-unknown-presets` also runs once, in the browser, a
+  10 000-character transition ID between two clips and reports that the diagnostic carries it cut
+  to 64 characters (Phase 2 G22's browser half, never confirmed; accepted 2026-12-03).
 - **Frames are local fakes** (`bitmap(width, height)`, `videoFrame(width, height, extra)`): plain
   objects shaped like an `ImageBitmap` (`width`, `height`) or a `VideoFrame` (`displayWidth`,
   `displayHeight`, `rotation`, `flip`) whose `close()` counts its calls. Tests assert that every
@@ -421,7 +427,9 @@ Established by `apps/playground/tests/golden/golden.spec.ts` and `golden-harness
   share limit; noise of 1 or 2 per RGB channel passes; and with the most pixels the share allows
   moved by 40 the case passes, with one more it fails. The noise is added to the reference, so the
   counts are exact on any GPU. `oversize` checks only vertical shifts: a sideways shift of its one
-  strip moves too few pixels (Phase 2 G23).
+  strip moves too few pixels (Phase 2 G23). The next change to the playground's fixtures, and at
+  the latest Phase 9 stage 9.5, gives the strip vertical edges (stripes across it), makes its new
+  reference with the update command, and switches its sideways shifts on (accepted 2026-12-03).
 - **When a reference changes.** A preset's references never change: a new preset version gets
   fixtures and references of its own, and the old ones stay. A reference of a step without a
   preset (background, missing layer, orientation, rotation, fit, downscale) changes only in a

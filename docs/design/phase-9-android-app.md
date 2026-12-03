@@ -92,7 +92,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   as final with the phone's renderer string; if they change, the golden-frame constants change in
   the same change and the references do not. The G16 run needs a way to run the playground's
   specs on the phone, which Playwright's desktop runner does not give; this stage's plan provides
-  it.
+  it. *(Added 2026-12-03, Phase 2 Q2.30, its gap G23:)* unless an earlier change to the
+  playground's fixtures has done it, the `oversize` fixture's strip gains vertical edges (stripes
+  across it) so that a sideways one-pixel shift fails, with its new reference made on
+  SwiftShader by the update command and the harness spec's sideways shifts switched on for it.
 
 ## 4. Decisions already taken
 
@@ -116,6 +119,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-02 | Stage 9.5 gains an exit criterion from Phase 2 Q2.21 (G16): the preset and transition browser specs run on the phone if Phase 2 stage 2.5's second GPU was not the phone. |
 | 2026-12-02 | Stage 9.5's G16 criterion extended from Phase 2 Q2.27: if stage 2.5 closed with provisional golden-frame numbers, the phone run also recalibrates them. Both runs need an on-phone way to run the specs, which this stage plans. |
 | 2026-12-03 | Stage 9.5's Q2.27 clause marked as not applying: Phase 2 stage 2.5 calibrated on an NVIDIA desktop GPU (Phase 2 Q2.29), so its numbers are not provisional. The G16 run of the preset and transition specs on the phone stays, since the second GPU was not the phone. |
+| 2026-12-03 | Stage 9.5 gains an exit criterion from Phase 2 Q2.30 (G23): `oversize`'s strip gets stripes and a new reference so that a sideways shift fails, unless an earlier change to the playground's fixtures did it. |
 
 ## 7. Handoff
 
