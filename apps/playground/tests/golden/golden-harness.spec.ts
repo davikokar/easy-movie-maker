@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 
 import { capture, openFixture } from './browser';
 import {
-  PROVISIONAL_TOLERANCE,
+  GOLDEN_TOLERANCE,
   REFERENCES_DIR,
   caseName,
   compareFrames,
@@ -23,7 +23,7 @@ import type { Rgba } from './png';
 const MAX_REFERENCE_BYTES = 100 * 1024;
 const MAX_REFERENCES_BYTES = 3 * 1024 * 1024;
 
-const { channelThreshold, maxShare } = PROVISIONAL_TOLERANCE;
+const { channelThreshold, maxShare } = GOLDEN_TOLERANCE;
 
 // Mulberry32: the same seed gives the same sequence on every machine.
 function seeded(seed: number): () => number {
@@ -169,16 +169,16 @@ test('two frames with no pixels are rejected instead of passing', () => {
 test('the share limit passes at exactly the limit and fails one pixel above', () => {
   const base = filled(100, 100, [50, 50, 50, 255]);
   const limit = maxDifferingPixels(100 * 100, maxShare);
-  expect(limit).toBe(10);
+  expect(limit).toBe(5);
   const atLimit = compareFrames(withMoved(base, limit, 1), base);
   expect(atLimit).toMatchObject({ differingPixels: limit, passes: true });
   const above = compareFrames(withMoved(base, limit + 1, 1), base);
   expect(above).toMatchObject({ differingPixels: limit + 1, passes: false });
 });
 
-test('the limit is the whole pixels of the share: 230 at 640 x 360 and 307 at 640 x 480', () => {
-  expect(maxDifferingPixels(640 * 360, maxShare)).toBe(230);
-  expect(maxDifferingPixels(640 * 480, maxShare)).toBe(307);
+test('the limit is the whole pixels of the share: 115 at 640 x 360 and 153 at 640 x 480', () => {
+  expect(maxDifferingPixels(640 * 360, maxShare)).toBe(115);
+  expect(maxDifferingPixels(640 * 480, maxShare)).toBe(153);
   expect(channelThreshold).toBe(2);
 });
 

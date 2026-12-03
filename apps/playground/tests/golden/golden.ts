@@ -15,8 +15,8 @@ export interface Tolerance {
   maxShare: number;
 }
 
-// Provisional until calibrated on two hardware GPUs (Phase 2 Q2.11, Q2.27).
-export const PROVISIONAL_TOLERANCE: Tolerance = { channelThreshold: 2, maxShare: 0.001 };
+// Calibrated on SwiftShader, an Intel GPU, and an NVIDIA GPU.
+export const GOLDEN_TOLERANCE: Tolerance = { channelThreshold: 2, maxShare: 0.0005 };
 
 export const REFERENCES_DIR = path.join(import.meta.dirname, 'references');
 
@@ -35,7 +35,7 @@ export const maxDifferingPixels = (pixelCount: number, maxShare: number): number
 export function compareFrames(
   actual: Rgba,
   expected: Rgba,
-  tolerance: Tolerance = PROVISIONAL_TOLERANCE,
+  tolerance: Tolerance = GOLDEN_TOLERANCE,
 ): Comparison {
   if (actual.width !== expected.width || actual.height !== expected.height) {
     throw new RangeError(
@@ -144,7 +144,7 @@ export function decideCase(input: {
   mode: UpdateMode;
   tolerance?: Tolerance;
 }): CaseDecision {
-  const { name, actual, reference, renderer, mode, tolerance = PROVISIONAL_TOLERANCE } = input;
+  const { name, actual, reference, renderer, mode, tolerance = GOLDEN_TOLERANCE } = input;
   const writing = mode === 'missing' || mode === 'changed' || mode === 'all';
   const fail = (failure: string, images?: CaseDecision['images'], stats?: CaseStats) => ({
     stats,
@@ -257,7 +257,7 @@ export async function checkFixture(
   fs.mkdirSync(statsDir, { recursive: true });
   fs.writeFileSync(
     path.join(statsDir, `${fixture}.json`),
-    JSON.stringify({ renderer, tolerance: PROVISIONAL_TOLERANCE, cases: stats }, null, 2),
+    JSON.stringify({ renderer, tolerance: GOLDEN_TOLERANCE, cases: stats }, null, 2),
   );
   if (failures.length > 0) throw new Error(failures.join('\n'));
 }
