@@ -29,9 +29,11 @@ Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Now: Phase 2 stage 2.5 (golden-frame harness) is
-In progress since 2026-12-02, its first sub-step committed and Phase 2 Q2.25 to Q2.27 answered, its
-tolerance numbers waiting for the user's second-GPU run (Q2.11, Q2.27) or Q2.27's provisional
-close; and the remaining Phase 7 items.**
+implemented and reviewed (`93e9233` to `a5e2ca2`, review remediation `3a2d909`) and stays In
+progress until the user either runs the second-GPU check or says no NVIDIA or AMD desktop is
+available (Phase 2 Q2.29, under Q2.27's provisional close), G22's attack is confirmed, and the
+remediation's typecheck, lint, and format checks are reported (its `pnpm test:golden` passed 90);
+Phase 2 Q2.28 and Q2.30 are open; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -123,7 +125,14 @@ Phase 7, architecture §15).
   `node:zlib` (no new dependency); the 76 reference PNGs are committed in plain Git, at most
   100 KB each and 3 MB in all, marked binary, without Git LFS; the user runs the second-GPU check
   as soon as the gate's commit exists, or else stage 2.5 closes with its numbers marked
-  provisional and Phase 9 stage 9.5 recalibrates them.
+  provisional and Phase 9 stage 9.5 recalibrates them. Stage 2.5's code landed on 2026-12-02
+  (`93e9233` to `79f0c37`, and `a5e2ca2`, which keeps the `oversize` fixture's strip the same on
+  every GPU): video layers limited to `[in, out)`, the golden-frame harness with its own comparator
+  and PNG codec, `pnpm test:golden:update`, and 76 committed references. The Coder's gate and the
+  Reviewer's in a fresh clone of `a5e2ca2` passed (4 759 tests; 82 browser tests, headless and
+  headed on the Intel GPU, where no pixel differed from the references by more than 2); the
+  review's remediation `3a2d909` brings the browser tests to 90. Known gaps
+  G23 to G31 and Q2.28 to Q2.30 are recorded in its *Result*; the stage closes as listed there.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -140,7 +149,8 @@ with the crossfade and Zoom In — Center and their renderer-side programs), and
 which so far draws one photo or video layer through the orientation, Pan & Zoom, and fit steps
 over the project background and, in a transition segment, draws the outgoing and incoming layers
 each at its own timing and crossfades them (the first clip from the background), the other
-pipeline steps passing the picture on unchanged (§8.1 to §8.4), exist as code. Do not read the rest
+pipeline steps passing the picture on unchanged (§8.1 to §8.4), and the playground's golden-frame
+harness (§14.2), exist as code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -279,14 +289,15 @@ Run each command from the repository root, after `pnpm install`.
 4. **When the renderer, a preset, the mixer, or export changed:** golden-frame, audio, and export
    smoke tests (architecture §14.2) pass. Golden frames run with `pnpm test:golden` (Playwright in
    `apps/playground`), which builds the playground, serves it with `vite preview` on
-   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. None of
-   the four specs is a golden-frame comparison yet: `engine-worker.spec.ts` (Phase 2 stage 2.1)
-   is a smoke check of the engine worker, `sources.spec.ts` (stage 2.2) checks rendered rotations,
-   fits, and bars, `presets.spec.ts` (stage 2.3) checks Pan & Zoom, the first clip's crossfade,
-   and unknown presets, and `transitions.spec.ts` (stage 2.4) checks crossfades between two
-   moving clips, each against pixels computed by the shared oracle
-   (`oracle.ts`, `browser.ts`); stage 2.5 adds reference images and removes
-   `--pass-with-no-tests`. Audio
+   `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. Six spec
+   files: `golden.spec.ts` compares 76 cases with the reference PNGs in
+   `apps/playground/tests/golden/references/` within the provisional tolerance (Phase 2 stage 2.5),
+   and `golden-harness.spec.ts` checks that comparison; `engine-worker.spec.ts`, `sources.spec.ts`,
+   `presets.spec.ts`, and `transitions.spec.ts` check the engine worker and rendered pixels against
+   values computed by the shared oracle (`oracle.ts`, `browser.ts`). The script no longer has
+   `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
+   `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
+   frames*). Audio
    tests are part of `pnpm test`. Export smoke tests have no command yet; the change that adds the
    first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.
@@ -319,6 +330,12 @@ agents' *Who runs the gate* sections.
   chromium`; CI adds `--with-deps`. Only the playground declares `@playwright/test`, so
   `pnpm exec playwright` from the root does not find it. The specs' web server uses port 4173 with
   `--strictPort`: a leftover `vite preview` on that port makes the run fail until it is stopped.
-  Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
+  Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
+  (`pnpm --filter @moviemaker/playground exec playwright test --headed`, as in Phase 2 stage 2.5's
+  second-GPU run). Reference images come only from headless SwiftShader:
+  `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting
+  existing ones is a hand-typed `--update-snapshots=changed` or `=all` run (test instructions,
+  *Golden frames*). A failing case leaves its actual, expected, and diff PNGs, and every run its
+  `golden-stats/` statistics, under the gitignored `apps/playground/test-results/`.
 - Repository memory lives under `/memories/repo/`. Read the notes relevant to your task before
   starting, and append a short note when you learn something that would have saved time.

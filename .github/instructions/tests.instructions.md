@@ -17,20 +17,20 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > (stage 1.4); the engine tests of `packages/engine/src/` in `protocol/`, `render/`, and `worker/`
 > (Phase 2 stage 2.1), in `passes/` and `source/` (stage 2.2), and in `backend/`, `catalog/`, and
 > `presets/` (stage 2.3), extended in stage 2.4 by `catalog/index.test.ts` and the compositing
-> cases; and the playground's fixture
+> cases and in stage 2.5 by the video source-time limits; and the playground's fixture
 > tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2).
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, and *Browser checks* below are what these established. The four browser specs in
-> `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a smoke check of the
-> engine worker, and `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
+> *Engine tests*, *Browser checks*, and *Golden frames* below are what these established. The six
+> browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
+> check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
 > `transitions.spec.ts` (stage 2.4), which check rendered pixels against values their own
-> formulas compute; none is a golden frame, since none compares with a reference image.
-> Conventions for golden frames, audio, and export smoke tests are added by the change that writes
-> the first test of that level, not invented ahead of it; for golden frames that is Phase 2
-> stage 2.5.
+> formulas compute; and `golden.spec.ts` and `golden-harness.spec.ts` (stage 2.5), the golden
+> frames compared with reference images and the checks of that comparison. Conventions for audio
+> and export smoke tests are added by the change that writes the first test of that level, not
+> invented ahead of it.
 
 ## Layout and commands
 
@@ -46,10 +46,12 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   by relative path, only files inside their package's `src/`. A file of
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
-  confirmed 2026-11-27). The playground allows `vitest` in unit tests and
-  `@playwright/test` in `tests/` and `*.spec.*` files; `react` and `react-dom/client` are allowed
-  only in its source, so its tests and specs cannot import them. Any other specifier fails `pnpm lint`,
-  including a Node built-in such as `node:path` and a subpath such as `vitest/config`, until it is
+  confirmed 2026-11-27). The playground allows `vitest` in unit tests, and `@playwright/test`,
+  `node:fs`, `node:path`, and `node:zlib` in `tests/` and `*.spec.*` files (Phase 2 Q2.25, for the
+  golden-frame harness; whether to narrow this to `tests/golden/` is Phase 2 Q2.28); `react` and
+  `react-dom/client` are allowed only in its source, so its tests and specs cannot import them. Any
+  other specifier fails `pnpm lint`, including any other Node built-in (in package tests, every
+  Node built-in, such as `node:path`) and a subpath such as `vitest/config`, until it is
   added to that file group's list. A third-party package is a new dependency and needs approval
   first (AGENTS.md *What to ask before doing*).
 - **One Vitest project per package and app**, declared in the root `vitest.config.ts`, plus the
@@ -113,10 +115,10 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
   A spec drives the playground through accessible names (roles and labels) and waits by polling
   under a bounded timeout, never by sleeping. A spec reads rendered pixels through the capture hook
-  (*Browser checks*), not from a screenshot. The file layout, naming, fixtures, and tolerance of
-  golden frames are stage 2.5's.
-- **Commands** run from the repository root: `pnpm test` runs every Vitest project, and
-  `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*).
+  (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below.
+- **Commands** run from the repository root: `pnpm test` runs every Vitest project,
+  `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*), and
+  `pnpm test:golden:update` writes missing reference images (*Golden frames*).
 
 ## Unit test style
 
@@ -215,7 +217,7 @@ helpers named here are local to each test file.
 ## Engine tests
 
 Established by the engine tests in `packages/engine/src/` and the playground's fixture test
-(Phase 2 stages 2.1 to 2.4). The helpers named here are local to each test file. They run in Node,
+(Phase 2 stages 2.1 to 2.5). The helpers named here are local to each test file. They run in Node,
 like every Vitest project; what needs a browser is the browser specs'.
 
 - **The GPU is a local fake `RenderBackend`** (`makeBackend`, `makeFakeGpu`) that returns plain
@@ -227,8 +229,8 @@ like every Vitest project; what needs a browser is the browser specs'.
   fake backend has its own `lost` switch for `isContextLost`.
 - **Frame tests build plans by hand where the compiler cannot make the case.**
   `render-frame.test.ts` builds a transition segment whose own interval, the transition's, and
-  each layer's all differ (`handPlan`), an outgoing layer that ended before `t`, and the same layer
-  on both sides; a rig option holds the frame source's answers, so a test shows both requests made
+  each layer's all differ (`handPlan`), an outgoing layer that ended before `t`, an incoming or
+  outgoing video layer that starts after `t`, and the same layer on both sides; a rig option holds the frame source's answers, so a test shows both requests made
   before either resolves. Two frames are compared by their calls with every target, texture, and
   program numbered by its order of first use (`normalised`), and the frame's own reads are pinned
   by identity (`toBe` on the pass's `u_from` and `u_to`).
@@ -260,7 +262,12 @@ like every Vitest project; what needs a browser is the browser specs'.
   but `init`, whose canvas is transferred, survives it `toStrictEqual`.
 - **Playground fixtures are typed `Project` literals** in `apps/playground/src/fixtures.ts`, not
   stored project files. `fixtures.test.ts` checks that each passes `validateProject` and compiles
-  to the expected aspect, background, duration, and diagnostic codes.
+  to the expected aspect, background, duration, and diagnostic codes. A fixture that needs a plan
+  the compiler cannot make, such as `engine-unknown-presets` or `engine-video-limits`, compiles a
+  project and then edits a copy of the plan by name in `compileFixture`, replacing a layer object
+  in every segment that holds it; its test checks that only the intended fields differ and that the
+  plan survives `structuredClone`. A fixture picture's size never depends on the GPU (`oversize`'s
+  height follows its width, which follows the texture limit), so its references hold everywhere.
 - **Frames are local fakes** (`bitmap(width, height)`, `videoFrame(width, height, extra)`): plain
   objects shaped like an `ImageBitmap` (`width`, `height`) or a `VideoFrame` (`displayWidth`,
   `displayHeight`, `rotation`, `flip`) whose `close()` counts its calls. Tests assert that every
@@ -269,7 +276,10 @@ like every Vitest project; what needs a browser is the browser specs'.
 - **The frame source is a local fake** (`makeSource(answer)`) that answers each request from a
   function, returning a frame, nothing, or throwing as the case needs, and records the requests,
   so tests assert on what was asked, such as the plan's own `media` object (`toBe`) and the source
-  time at a segment's boundaries.
+  time at a segment's boundaries. The source time of a video layer at and beyond its ends is one
+  table (`source-textures.test.ts`): long before and one microsecond before the start and at the
+  start ask for `in`, inside follows the mapping, and the last microsecond, the end, and long after
+  ask for `out − 1`.
 - **Pure geometry is tested as tables and laws**: orientations as group elements with where each
   corner lands and the composition laws, fit and fill rectangles over sizes, rotations, odd and
   extreme outputs with invariants checked on every row (`passes/`), and the clamp at and beyond
@@ -284,9 +294,10 @@ like every Vitest project; what needs a browser is the browser specs'.
 Established by `apps/playground/tests/golden/sources.spec.ts` (Phase 2 stage 2.2, Q2.15) and
 extended by `presets.spec.ts` (stage 2.3), which checks Pan & Zoom, the first clip's crossfade,
 unknown presets, and a context loss during a crossfade, and by `transitions.spec.ts` (stage 2.4),
-which checks crossfades between two moving clips. These are checks of rendered pixels
-against expected values the specs compute; reference images and the golden-frame tolerance are
-stage 2.5's.
+which checks crossfades between two moving clips and, since stage 2.5, video layers before their
+start and after their end (`engine-video-limits`). These are checks of rendered pixels against
+expected values the specs compute; they stay beside the golden frames (*Golden frames*) as an
+oracle that shares no code with the renderer.
 
 - **Two shared helpers, no shared code under test.** `tests/golden/oracle.ts` restates the
   fixtures and the rules as formulas (the fixture picture, rotation, fit and fill, bars, the time
@@ -335,13 +346,86 @@ stage 2.5's.
   eased (`presets.spec.ts`); the outgoing clip frozen at the transition's start, jumped to its
   end, or zoomed over the transition's interval instead of its own, the progress reversed, the
   sides swapped, the outgoing side ignored, the incoming Pan & Zoom ignored, and a `fit` picture
-  moved by 2 pixels (`transitions.spec.ts`, on `transition-panzoom` and `transition-video`). Each
+  moved by 2 pixels (`transitions.spec.ts`, on `transition-panzoom`, `transition-video`, and
+  `transition-crossfade`). Each
   flaw is checked at a time where it changes the pixels, and a flaw a fixture cannot show (a zoom
   flaw on a clip without Pan & Zoom) is skipped for that fixture, not counted as rejected.
 - **Compare whole frames when two routes must agree.** Where two fixtures must draw the same
   thing, such as an unknown preset found by the compiler and by the engine, or a frame before and
   after a context loss, the spec compares the captured bytes for equality. Determinism is checked
   the same way: one time captured twice in a row, and again after another time in between.
+- **A screenshot checks RGB only, and a drawn frame must be told from an undrawn one.** A
+  screenshot is opaque whatever the canvas holds, so alpha is checked on captures; and since a
+  screenshot of black cannot tell a drawn canvas from an undrawn one, the worker spec's background
+  tests read a capture, and its context-loss test uses `fit-16x9`, whose frame is mostly picture
+  (more than 10 % of pixels far from both black and white).
+
+## Golden frames
+
+Established by `apps/playground/tests/golden/golden.spec.ts` and `golden-harness.spec.ts`
+(Phase 2 stage 2.5, Q2.25 to Q2.27). Architecture §14.2 describes the level.
+
+- **Files**, all in `apps/playground/tests/golden/`: `golden-cases.ts` lists the cases as data
+  (`GOLDEN_CASES`, a fixture and its times); `golden.spec.ts` has one test per fixture, which
+  opens it once, captures its times in order, and reports every failing case of the fixture
+  before failing; `golden.ts` holds the comparator (`compareFrames`), the tolerance, the decision
+  for one case in each update mode (`decideCase`, pure), and `checkFixture`, which drives a
+  fixture; `png.ts` is the PNG writer and reader on `node:zlib`; `golden-harness.spec.ts` checks
+  the comparator, the codec, the update modes, the references folder, and real captures.
+- **A frame is a capture** (*Browser checks*): RGBA, rows top to bottom, from the final target.
+  Never a screenshot.
+- **One reference per case**, `references/<fixture>-t<micros>.png`, `<micros>` the integer time
+  in microseconds without separators (`caseName`, `referencePath`): `fit-16x9-t500000.png`.
+  Nothing else lives in `references/`; the harness spec fails on a file no case names and on a
+  case without its file.
+- **Size budget:** at most 100 KB a reference and 3 MB for the folder, checked by the harness
+  spec. References are committed in plain Git, marked binary in `.gitattributes`, without Git LFS.
+  Fixture pictures are flat colours drawn in code (*Engine tests*), so references stay a few
+  kilobytes.
+- **Fixtures** are the playground's (`src/fixtures.ts`). Every pipeline step that draws and every
+  preset has cases; the pass-through steps are in every frame unchanged. A new preset adds a
+  fixture, its cases in `golden-cases.ts`, and their references in the same change.
+- **Tolerance:** a pixel differs when any of its four channels, alpha included, differs by more
+  than the channel threshold; a case passes when the differing pixels are at most the maximum
+  share of its pixels, rounded down to whole pixels. `PROVISIONAL_TOLERANCE` in `golden.ts` is a
+  threshold of 2 and a share of 0.1 % (230 pixels at 640 × 360, 307 at 640 × 480), provisional
+  until calibrated on two hardware GPUs (Phase 2 Q2.11, Q2.27). A case that fails is reported,
+  not passed by widening the tolerance; there is no per-case tolerance.
+- **Malformed input fails.** `compareFrames` rejects frames of different sizes, a pixel array
+  that is not width × height × 4 bytes on either side, and frames with no pixels; `decodePng`
+  refuses a header above 1 048 576 pixels before inflating. Each channel of the comparator has its
+  own test.
+- **Commands.** `pnpm test:golden` compares and never writes under `references/`; a missing
+  reference fails with the update command in its message. `pnpm test:golden:update` runs
+  `golden.spec.ts` with `--update-snapshots=missing` and writes only absent references.
+  Overwriting is typed by hand, `pnpm --filter @moviemaker/playground exec playwright test
+  golden.spec.ts --update-snapshots=changed` (failing references) or `=all` (every reference that
+  differs at all); a reference whose pixels equal the capture is never rewritten, and the
+  change's report lists every file rewritten.
+- **Only SwiftShader writes.** In a writing mode a case on any renderer whose string does not
+  contain `SwiftShader` fails and writes nothing (`mayWriteReferences`), so references come from
+  headless runs only. Comparing runs on any renderer, headed on a hardware GPU included.
+- **Failure output.** A failing case writes `<case>-actual.png`, `<case>-expected.png`, and, when
+  the sizes match, `<case>-diff.png` (differing pixels red, the rest the expected picture's
+  luminance at a quarter) to its output folder under `apps/playground/test-results/`, attaches
+  them, and its message names the case, the renderer, the largest difference, the differing count
+  and share, and the limit.
+- **Statistics.** Every run writes, before asserting, `test-results/golden-stats/<fixture>.json`:
+  the renderer, the tolerance, and per case its size, largest channel difference, differing count
+  and share, and the histogram of each pixel's largest difference. A calibration run sends these
+  back.
+- **The harness proves it can fail and pass.** On real captures of six cases, compared with their
+  references: a one-pixel shift each way and +3 on red fail, each shift by at least twice the
+  share limit; noise of 1 or 2 per RGB channel passes; and with the most pixels the share allows
+  moved by 40 the case passes, with one more it fails. The noise is added to the reference, so the
+  counts are exact on any GPU. `oversize` checks only vertical shifts: a sideways shift of its one
+  strip moves too few pixels (Phase 2 G23).
+- **When a reference changes.** A preset's references never change: a new preset version gets
+  fixtures and references of its own, and the old ones stay. A reference of a step without a
+  preset (background, missing layer, orientation, rotation, fit, downscale) changes only in a
+  change that alters that step or its fixture on purpose, with the reason in its report. A
+  Playwright or Chromium upgrade that moves SwiftShader's output is a dependency change, asked for
+  first, and its rewritten references are listed in its report.
 
 ## Test levels
 
@@ -377,8 +461,9 @@ the behaviour.
 - **Unknown presets** are tested: an unrecognised ID survives load and save, and compiles to the
   neutral fallback with a diagnostic (architecture §5.2).
 - **Golden frames compare within a tolerance**, never exactly, because GPUs differ (architecture
-  §8.1). A reference image is updated only when a preset gets a new version; the old version's
-  reference stays.
+  §8.1). A preset's reference images never change: a new preset version gets references of its
+  own, and the old version's stay. A reference of a step without a preset changes only when that
+  step or its fixture changes on purpose (*Golden frames*).
 - **No sleeps.** Use fake timers for code you drive; poll a real clock under a bounded timeout only
   for work you cannot drive (workers, encoders, a device).
 - **Device results are reported as observed only when a device test actually ran.** Emulators lack

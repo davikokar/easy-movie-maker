@@ -69,7 +69,7 @@ flowchart LR
 |---|---|---|---|
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
-| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.4 Complete, 2.5 In progress) | Walking skeleton |
+| 2 | [Engine](phase-2-engine.md) | In progress (stages 2.1 to 2.4 Complete; 2.5 implemented and reviewed, In progress until the second-GPU run or Phase 2 Q2.27's provisional close) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Not started | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
@@ -189,6 +189,7 @@ blocking open question.
 | 2026-12-02 | **Phase 2 stage 2.4 Complete:** a transition between two clips draws the outgoing and incoming layers, each at its own timing, and crossfades them; the catalog entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types; a loss during a compile or a render is answered as a loss (`36f6bbb` to `11de81e`). `pnpm test:golden` now runs 25 browser specs in four files, `transitions.spec.ts` among them. The Reviewer's gate in a fresh clone of `11de81e` passed, and every exit criterion was checked on disk; no remediation needed. One process violation: `cb23cc1` changed the engine's `source/`, which the plan kept unchanged, reported but not approved by the user (Phase 2 Q2.22). Known gaps G17 to G22 recorded; Phase 2 Q2.22 to Q2.24 opened for the user. Architecture §4 and §8.1 to §8.3, the test instructions, and AGENTS.md updated. Phase 2 stays In progress; stage 2.5 next, after the second-GPU run of Q2.11 for its numbers. No milestone reached. |
 | 2026-12-02 | Phase 2 Q2.22 to Q2.24 answered by the user as recommended: stage 2.4's change to the engine's `source/` is ratified; a video layer that starts after `t` draws its first frame; stage 2.4's remaining gaps go into stage 2.5 or are known limits. **Phase 2 stage 2.5 (golden-frame harness) In progress** with a file-level plan in seven Coder sessions and one run by the user on a second GPU; its first three sessions may start, the harness waits for Phase 2 Q2.25 (our own comparator and PNG codec, with three Node built-ins allowed in the playground's golden specs), the references for Q2.26 (76 PNGs committed in plain Git), and its Complete for the second-GPU run or Q2.27. No milestone reached. |
 | 2026-12-02 | Phase 2 stage 2.5's first sub-step committed (`93e9233`). Phase 2 Q2.25 to Q2.27 answered by the user as recommended: the harness uses its own per-channel comparator and an in-house PNG codec, with `node:fs`, `node:path`, and `node:zlib` to be allowed in the playground's golden-frame tests and no new dependency; the 76 reference PNGs are committed in plain Git within a size budget, marked binary, without Git LFS; the user runs the second-GPU check as soon as the gate's commit exists, or else stage 2.5 closes with provisional numbers and Phase 9 stage 9.5 recalibrates (exit criterion added there). Stage 2.5's harness and references are unblocked; no open question. No milestone reached. |
+| 2026-12-02 | Phase 2 stage 2.5 implemented and reviewed (`93e9233` to `a5e2ca2`): video layers limited to `[in, out)`, the golden-frame harness with its own comparator and PNG codec, `pnpm test:golden:update`, and 76 reference PNGs (285 KB in all); `pnpm test:golden` runs 82 browser tests in six spec files without `--pass-with-no-tests`. The Reviewer's gate in a fresh clone of `a5e2ca2` passed; on the Intel GPU no pixel differed from the SwiftShader references by more than 2. **Stage 2.5 stays In progress** until the remediation `3a2d909` (2026-12-03; its `pnpm test:golden` 90 passed, as reported) has its typecheck, lint, and format checks reported, G22's attack is confirmed, and the user runs the second-GPU check or says none is available (Phase 2 Q2.29). Known gaps G23 to G31 and Phase 2 Q2.28 to Q2.30 opened for the user. Architecture §4, §8.2, and §14.2, the test instructions (*Golden frames*), and AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
@@ -197,9 +198,14 @@ blocking open question.
   [Phase 1](phase-1-core-model.md) is complete and its handoff lists what later phases rely on.
 - **Do next:** Phase 2 (engine): stages 2.1 and 2.2 are Complete (2026-12-01) and stages 2.3
   (preset catalog and generic passes) and 2.4 (transition compositing) Complete (2026-12-02), all
-  committed; stage 2.5 (golden-frame harness) is In progress: its first sub-step is committed, the
-  rest may proceed (Phase 2 Q2.25 to Q2.27 answered 2026-12-02), and the tolerance numbers wait for
-  the user's run on a second GPU, or Q2.27's provisional close (Phase 2 handoff).
+  committed; stage 2.5 (golden-frame harness) is implemented and reviewed (2026-12-02) and closes
+  as its *Result* lists: the remediation `3a2d909`'s typecheck, lint, and format checks (its
+  `pnpm test:golden` passed 90), G22's confirmation, and the user's answer to
+  Phase 2 Q2.29 (the second-GPU run, or provisional numbers now). Phase 2 Q2.28 and Q2.30 are
+  open and block nothing. Phase 3 (media and platform) depends only on Phase 1 and may start now
+  (Phase 4 follows Phases 1 and 3); Phase 3's stage 3.3 implements the frame source contract of architecture §8.2,
+  including the size limit and that photos arrive upright. Phase 5 waits for Phase 2 Complete and
+  relies on `renderFrame` and the golden-frame harness (Phase 2 handoff, *What stage 2.5 gives*).
   Phases 0 and 1 are Complete and schema version 1 is frozen (2026-11-27). Phase 7 is
   under way:
   stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in the

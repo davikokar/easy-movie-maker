@@ -31,7 +31,8 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > the crossfade and Zoom In — Center, and `renderFrame`, which so far draws one photo or video
 > layer through the orientation, Pan & Zoom, and fit steps over the project background and, in a
 > transition segment, draws the outgoing and incoming layers each at its own timing and crossfades
-> them (the first clip from the background), exist as code (AGENTS.md *Current phase*).
+> them (the first clip from the background); and the playground's golden-frame harness, exist as
+> code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 
