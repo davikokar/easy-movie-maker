@@ -344,7 +344,7 @@ const dependencyRules = [
       { ...guarded, files: [`${root}/**/*.test.{${allExtensions}}`], rules: rules(unitTest) },
       {
         ...guarded,
-        files: [`${root}/tests/**/*.{${allExtensions}}`, `${root}/**/*.spec.{${allExtensions}}`],
+        files: [`${root}/tests/golden/**/*.{${allExtensions}}`],
         rules: rules(golden),
       },
       ...Object.entries(configs).map(([file, bare]) => ({

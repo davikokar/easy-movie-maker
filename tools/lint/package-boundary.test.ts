@@ -1674,4 +1674,24 @@ describe('Phase 2 stage 2.5 (Q2.25): only the playground golden group imports no
   it.each(accepted)('accepts: $name', expectAccepted);
   it.each(refusedInGolden)('rejects: $name', expectRejected);
   it.each(refusedOutsideGolden)('rejects: $name', expectRejected);
+
+  const notGoldenFiles = [
+    'apps/playground/tests/zz.spec.ts',
+    'apps/playground/tests/zz.ts',
+    'apps/playground/tests/other/zz.ts',
+    'apps/playground/tests/other/zz.spec.ts',
+    'apps/playground/tests/goldenx/zz.ts',
+    'apps/playground/tests/golden.spec.ts',
+    'apps/playground/src/zz.spec.ts',
+    'apps/playground/zz.spec.ts',
+  ];
+  const refusedOutsideGoldenFolder = [...allowedNode, '@playwright/test'].flatMap((specifier) =>
+    notGoldenFiles.map((file): Case => ({
+      name: `${file} imports '${specifier}'`,
+      file,
+      code: `import '${specifier}';`,
+    })),
+  );
+
+  it.each(refusedOutsideGoldenFolder)('rejects: $name', expectRejected);
 });
