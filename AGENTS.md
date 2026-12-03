@@ -29,11 +29,11 @@ Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Now: Phase 2 stage 2.5 (golden-frame harness) is
-implemented and reviewed (`93e9233` to `a5e2ca2`, review remediation `3a2d909`) and stays In
-progress until the user either runs the second-GPU check or says no NVIDIA or AMD desktop is
-available (Phase 2 Q2.29, under Q2.27's provisional close), G22's attack is confirmed, and the
-remediation's typecheck, lint, and format checks are reported (its `pnpm test:golden` passed 90);
-Phase 2 Q2.28 and Q2.30 are open; and the remaining Phase 7 items.**
+implemented and reviewed (`93e9233` to `a5e2ca2`, review remediation `3a2d909`) and calibrated on
+an Intel and an NVIDIA GPU (2026-12-03, Phase 2 Q2.29); its calibration rule gives a threshold of
+2 and a share of 0.05 %, not the provisional 0.1 %, so it stays In progress until sub-step C7
+sets them in code; then stage 2.5 and Phase 2 close. Phase 2 Q2.28 and Q2.30 are open and block
+nothing; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -132,7 +132,11 @@ Phase 7, architecture §15).
   Reviewer's in a fresh clone of `a5e2ca2` passed (4 759 tests; 82 browser tests, headless and
   headed on the Intel GPU, where no pixel differed from the references by more than 2); the
   review's remediation `3a2d909` brings the browser tests to 90. Known gaps
-  G23 to G31 and Q2.28 to Q2.30 are recorded in its *Result*; the stage closes as listed there.
+  G23 to G31 and Q2.28 to Q2.30 are recorded in its *Result*. On 2026-12-03 the user ran the
+  second-GPU check (Q2.29) on an NVIDIA GeForce RTX 2060: 90 passed, and no pixel of the 76 cases
+  differed from the references by more than 2, as on the Intel GPU. The plan's rule (CAL2) then
+  gives the final tolerance, 2 per channel and 0.05 %; sub-step C7 sets it in `golden.ts`, and
+  the stage closes as its *Result* lists. Q2.28 and Q2.30 stay open.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -291,7 +295,9 @@ Run each command from the repository root, after `pnpm install`.
    `apps/playground`), which builds the playground, serves it with `vite preview` on
    `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. Six spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
-   `apps/playground/tests/golden/references/` within the provisional tolerance (Phase 2 stage 2.5),
+   `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
+   frames*; calibrated on 2026-12-03 to 2 per channel and 0.05 %, set in code by Phase 2 stage
+   2.5's sub-step C7, until which `golden.ts` holds 0.1 %),
    and `golden-harness.spec.ts` checks that comparison; `engine-worker.spec.ts`, `sources.spec.ts`,
    `presets.spec.ts`, and `transitions.spec.ts` check the engine worker and rendered pixels against
    values computed by the shared oracle (`oracle.ts`, `browser.ts`). The script no longer has
@@ -332,7 +338,8 @@ agents' *Who runs the gate* sections.
   `--strictPort`: a leftover `vite preview` on that port makes the run fail until it is stopped.
   Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
   (`pnpm --filter @moviemaker/playground exec playwright test --headed`, as in Phase 2 stage 2.5's
-  second-GPU run). Reference images come only from headless SwiftShader:
+  calibration runs on the Intel and NVIDIA GPUs). Reference images come only from headless
+  SwiftShader:
   `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting
   existing ones is a hand-typed `--update-snapshots=changed` or `=all` run (test instructions,
   *Golden frames*). A failing case leaves its actual, expected, and diff PNGs, and every run its

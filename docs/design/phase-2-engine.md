@@ -22,7 +22,7 @@ preset kinds, a crossfade, and one Pan & Zoom preset.
 | 2.2 | Sources, orientation, and fit | Complete (2026-12-01) |
 | 2.3 | Preset catalog and generic passes | Complete (2026-12-02) |
 | 2.4 | Transition compositing | Complete (2026-12-02) |
-| 2.5 | Golden-frame harness | In progress (since 2026-12-02): implemented and reviewed (`93e9233` to `a5e2ca2`, remediation `3a2d909`), awaiting the second-GPU run or the user's word that none is available (Q2.29), G22's confirmation, and the remediation's `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` (*Result*, *What closes the stage*) |
+| 2.5 | Golden-frame harness | In progress (since 2026-12-02): implemented and reviewed (`93e9233` to `a5e2ca2`, remediation `3a2d909`); calibrated on the Intel and an NVIDIA GPU on 2026-12-03 (Q2.29 resolved). CAL2 gives a threshold of 2 and a share of 0.05 %, not GF6's 0.1 %, so Complete waits for sub-step C7 to set them (*Result*, *What closes the stage*) |
 
 ## 3. Stages
 
@@ -2119,6 +2119,8 @@ stated in VL2's comment; G20 is VL3; G21 is T34; G22 is an attack of 2.5's revie
     *(Decided 2026-12-02, Q2.27:)* if no NVIDIA or AMD desktop is available, the numbers are
     fixed on SwiftShader and the Intel GPU, recorded as provisional with the two renderer
     strings, and recalibration on a second GPU is an exit criterion of Phase 9 stage 9.5.
+    *(2026-12-03:)* the second GPU ran (an NVIDIA desktop GPU, Q2.29), so the fallback does not
+    apply.
   - Stage 2.1's G4 holds as stated in the outcome.
   - *(Added 2026-12-01, Q2.16:)* stage 2.2's G7: the `oversize` fixture has a reference PNG, so
     the engine's 2D-canvas downscale is compared within the tolerance.
@@ -2486,7 +2488,7 @@ edges for that reason. The `VideoFrame` format differs by GPU (`BGRA` on SwiftSh
 Intel GPU), so video cases are where a second GPU most likely differs. A stray `vite preview` on
 port 4173 fails the run before any case.
 
-#### Result (2026-12-02; implemented and reviewed, Complete waits for the second-GPU run)
+#### Result (2026-12-02, calibrated 2026-12-03; Complete waits for C7)
 
 **What landed** in `93e9233` (C1), `b9cfbb2` (C2), `9842aae` (C3), `4104454` (C4), `79f0c37`
 (C5, the commit C6's gate first ran on), and `a5e2ca2` (the `oversize` fixture's fix, after C6's
@@ -2496,8 +2498,10 @@ four channels (a difference of 2 passes, 3 is counted); `compareFrames` rejects 
 whose length is not width × height × 4, on either side, and two 0 × 0 frames, which passed
 before; and `decodePng` refuses a header declaring more than `MAX_DECODED_PIXELS` (1 048 576)
 pixels before inflating anything, with a test at the limit. Its `pnpm test:golden` is reported
-as 90 passed (82 and its eight new tests); its `pnpm typecheck`, `pnpm lint`, and
-`pnpm format:check` are not reported yet. Differences from the plan and details it left open:
+as 90 passed (82 and its eight new tests). *(2026-12-03:)* the Orchestrator's summary to the user
+reports `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, and `pnpm test:golden`
+(90 passed) run by the Coder on `2b5bc42`, whose code is `3a2d909`'s; `pnpm build` was not run
+there, last at `a5e2ca2`. Differences from the plan and details it left open:
 
 - VL1 to VL3 as planned: `sourceTimeAt` (`source/source-textures.ts`) asks for `mapping.in`
   before the layer's start, `mapping.out − 1` from its end on, and `toSourceTime` otherwise, and
@@ -2548,14 +2552,61 @@ references, 76 cases: 64 cases differ somewhere, the largest channel difference 
 every case 0 % of pixels differ by more than 2. GF6's provisional 2 and 0.1 % held with margin on
 this GPU. CAL2's rule on these numbers alone would give a threshold of 2 and its floor share of
 0.05 %; CAL2 needs the second GPU, and under Q2.27's fallback GF6's numbers stand. **Not run
-yet:** the second GPU (U), and CI's Linux SwiftShader, which meets the Windows references only
-after a push.
+yet:** CI's Linux SwiftShader, which meets the Windows references only after a push (G31).
+
+**The second GPU (U, 2026-12-03),** as the user and a Coder's analysis of its statistics report.
+The user ran `pnpm --filter @moviemaker/playground exec playwright test --headed` on a second
+desktop at `3a2d909`'s code: `ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11
+vs_5_0 ps_5_0, D3D11)`, 90 passed in 22.9 s, `VideoFrame from an OffscreenCanvas: format RGBA`;
+every spec ran, `presets.spec.ts` and `transitions.spec.ts` included (G16). The driver version
+was not reported. Its `golden-stats/`: 19 files, 76 cases, none missing or duplicated; 65 cases
+differ from the SwiftShader references somewhere (11 identical); the largest channel difference
+is 2 (51 cases at most 1, 14 at 2, none above); **no pixel above 2 in any case**. The largest
+share above 1 is 0.0055 % (17 pixels, `panzoom-fill-4x3-t3999999`); the largest share above 0 is
+99.03 % (`transition-panzoom-t3500000`, all ±1 but two pixels at 2). Worst cases by largest
+difference, then pixels above 1: `panzoom-fill-4x3-t3999999` (17), `transition-video-t1750000`
+(7), `transition-video-t1625000` (6), `transition-video-t3250000`, `panzoom-fill-4x3-t1999999`,
+and `panzoom-fill-4x3-t5999999` (4 each), `transition-panzoom-t3250000` and
+`fill-4x3-t4500000` (3 each). For comparison, a threshold of 1 with a share of 0 would fail 14
+cases, a threshold of 1 with 0.01 % none, and a threshold of 0 most cases. The Intel GPU, at the
+same code: largest difference 2 in six cases (all also at 2 on NVIDIA), no pixel above 2, the
+largest share above 1 0.0026 %.
+
+**CAL2 applied to both hardware GPUs.** Threshold: the smallest value, at least 2, under which
+at least 99.9 % of every case's pixels stay; at 2 every pixel of every case stays on both GPUs,
+so **2**. Maximum share: twice the largest share above that threshold in any case, which is 0 on
+both, so 0, raised to the floor: **0.05 %** (115 pixels at 640 × 360, 153 at 640 × 480). SC1's
+condition holds: the harness spec, which passed on all three renderers, asserts every one-pixel
+shift's share at least twice 0.1 %, so at least twice 0.05 % too. **The final tolerance is a
+threshold of 2 per channel and a maximum share of 0.05 %.** It differs from GF6's 0.1 %, so CAL3
+applies: sub-step C7 sets the constants, and SC1 and SC2 follow (they read the constant). No
+reference changes.
+
+**C7, as the code stands at `3a2d909`.** Every place that says provisional or depends on 0.1 %:
+`apps/playground/tests/golden/golden.ts` line 18 (the comment "Provisional until calibrated on
+two hardware GPUs (Phase 2 Q2.11, Q2.27)"), line 19 (`PROVISIONAL_TOLERANCE`, `maxShare: 0.001`),
+and the constant's uses at lines 38, 147, and 260 (the last writes it into `golden-stats/`);
+`golden-harness.spec.ts` lines 9 and 26 (the import and its use), line 172
+(`expect(limit).toBe(10)` for 100 × 100, which becomes 5), and lines 179 to 181 (the title "the
+limit is the whole pixels of the share: 230 at 640 x 360 and 307 at 640 x 480" and its two
+values, which become 115 and 153). No other code, test title, script, or comment says
+provisional (`grep -rni provisional` over `apps/playground`, `packages/engine/src`, `tools`, and
+the root configuration, the gitignored `dist/` aside). Renaming the constant (to
+`GOLDEN_TOLERANCE`, say) and rewriting line 18 to state the calibration without question numbers
+belong to C7: it edits both files anyway, its file list names them, and G28 already assigns the
+comment's rewrite to it. C7 ends with `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
+`pnpm test:golden` from the root, reported with their output, and a commit; its Coder owns that
+gate. A headed rerun is not needed: no pixel exceeded 2 on either GPU, so the smaller share
+changes no outcome there.
 
 **Review.** No hard violation. Of the Reviewer's 11 mutations, all were killed but one: a
 comparator that ignores the blue channel passed, because the tests changed only red and alpha;
 the remediation `3a2d909` adds a test for each channel. The summary passed to the Planner does not say
 whether G22's attack (a 10 000-character transition ID between clips) ran; that is confirmed from
-the Reviewer's report, or the attack is run, before Complete. Nine judgement calls are recorded
+the Reviewer's report, or the attack is run, before Complete. *(2026-12-03:)* the Orchestrator's
+summary to the user reports it ran: the ID in a hand-built plan is cut to 64 characters, as
+intended. It does not say whether the browser half (a scratch edit of `engine-unknown-presets`)
+ran; C7's report confirms that from the Reviewer's report. Nine judgement calls are recorded
 below as known gaps.
 
 **Exit criteria**, checked on disk by the Planner on 2026-12-02 by reading the code and tests at
@@ -2569,7 +2620,9 @@ below as known gaps.
    share limit, and the Reviewer's mutations. Holds, except a sideways shift of `oversize` (G23).
 3. *The tolerance numbers come from SwiftShader, the Intel GPU, and the second GPU, with the three
    renderer strings.* Two of three: the second GPU has not run. **Not met**; Q2.27's fallback
-   applies only if no NVIDIA or AMD desktop is available (Q2.29).
+   applies only if no NVIDIA or AMD desktop is available (Q2.29). *(2026-12-03:)* the three runs
+   and their renderer strings are recorded above and CAL2 gives 2 and 0.05 %; **met once C7 sets
+   them in `golden.ts`**, which the Planner checks on disk.
 4. *Stage 2.1's G4.* T35 in `engine-worker.spec.ts`: the loss test opens `fit-16x9` and asserts
    more than 10 % of the frame is picture, the screenshots compare RGB only, and the background
    tests read a capture. Holds.
@@ -2580,12 +2633,15 @@ below as known gaps.
    `packages/engine/src`, `apps/playground/src`, `apps/playground/tests`, or the playground's root
    `.ts` files. Holds. Comments still cite question numbers of this document (G28).
 7. *G16: the second GPU's headed run includes `presets.spec.ts` and `transitions.spec.ts`.* **Not
-   met** until U runs; under Q2.27's fallback, Phase 9 stage 9.5 covers it.
+   met** until U runs; under Q2.27's fallback, Phase 9 stage 9.5 covers it. *(2026-12-03:)*
+   **Holds:** the NVIDIA run passed all 90 tests of the six specs, with its renderer string. The
+   second GPU is not the phone, so Phase 9 stage 9.5 still runs both specs there.
 8. *The test instructions record the golden frames' layout, naming, fixtures, and command.*
    *Golden frames* there, in this change. Holds.
 9. *`--pass-with-no-tests` removed.* Holds (`apps/playground/package.json`).
 10. *VL1 to VL3 pinned; G18's and G21's browser checks pass; the review ran G22's attack.* VL1 to
-    VL3, T33, and T34 hold as above. G22's attack: **not confirmed**.
+    VL3, T33, and T34 hold as above. G22's attack: **not confirmed**. *(2026-12-03:)* holds as
+    reported for the worker half (*Review*); the browser half is confirmed in C7's report.
 
 **Known gaps.** The Reviewer's judgement calls, not fixed, each with the Planner's proposal; the
 user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
@@ -2596,12 +2652,14 @@ user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
   (G7) can still move sideways unseen. *Proposal:* give the `oversize` picture vertical edges
   inside the strip (stripes across it) so a sideways shift moves enough pixels, with a new
   reference made under GF9 and SC1's sideways shifts switched on; in the next change that edits
-  the playground's fixtures, and no later than Phase 9 stage 9.5's recalibration.
+  the playground's fixtures, and no later than Phase 9 stage 9.5 (2026-12-03: whose
+  recalibration no longer applies, since the second GPU ran).
 - **G24 The PNG reader inflated a reference to whatever size its header declared,** up to 16 384
   pixels a side, before comparing it with anything, so a corrupt or hostile reference could make
   the test allocate about 1 GiB (16 384 × 16 384 × 4 bytes). The captures are 640 pixels wide.
   *Proposal:* closed by `3a2d909`, which refuses a header above 1 048 576 pixels before
-  inflating (its `pnpm test:golden` 90 passed), once its lint and type checks are reported.
+  inflating (its `pnpm test:golden` 90 passed), once its lint and type checks are reported
+  (2026-12-03: reported, *Result*).
 - **G25 `checkFixture`'s update-mode wiring has no direct test.** `decideCase` is tested for every
   mode, but nothing runs `checkFixture` in a writing mode, since Playwright's default never writes
   and the Reviewer's `pnpm test:golden:update` with every reference present writes nothing.
@@ -2617,11 +2675,13 @@ user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
   (Q2.11, Q2.27) and `passes/orientation.ts` (Q2.13); test titles cite Q2.13 and Q2.14, which
   *Unit test style* allows. An archived document stays at its path, so the citations keep
   resolving. *Proposal:* accept; the `golden.ts` comment is rewritten when the numbers become
-  final (C7 or Phase 9 stage 9.5), and `orientation.ts`'s cites architecture §8.3 when next edited.
+  final (C7 or Phase 9 stage 9.5; 2026-12-03: C7), and `orientation.ts`'s cites architecture §8.3
+  when next edited.
 - **G29 About 123 comment lines in `packages/core/src` cite Phase 1's tags,** outside G12's scope.
   *Proposal:* rewrite them, as G12 did here, in the change that archives the Phase 1 document
   (its U3 and U4 wait for Phase 6).
-- **G30 The second-GPU run is outstanding** (Q2.11, Q2.27). *Proposal:* Q2.29.
+- **G30 The second-GPU run is outstanding** (Q2.11, Q2.27). *Proposal:* Q2.29. *(2026-12-03:)*
+  closed: the user ran U on an NVIDIA GPU (Q2.29 resolved).
 - **G31 CI on Linux SwiftShader is untested** against references made on Windows SwiftShader; they
   meet only after a push, which is the user's. *Proposal:* the Planner records the first CI run's
   golden result as calibration data (CAL1); a failure there stops for the user, and the tolerance
@@ -2635,6 +2695,15 @@ CAL2's numbers, and C7 if they differ from GF6's, or the user's word
 that no NVIDIA or AMD desktop is available, which under Q2.27 closes the stage with 2 and 0.1 %
 provisional (Q2.29); (4) the Planner's check of exit criteria 3, 7, and 10 on disk, then Complete
 and the stage log.
+
+*(2026-12-03:)* (1) and (2) are reported (*Result*, *Review*), the worker half of G22 explicitly;
+(3) U ran, and CAL2's numbers (2 and 0.05 %) differ from GF6's, so **C7 is required**; exit
+criteria 7 and 10 hold as above. What remains: **C7** (the constants, the rename, the two
+harness tests' values, and the comment, as listed under *C7* above), its report confirming
+G22's browser half from the Reviewer's report, and then the Planner's on-disk check of exit
+criterion 3 in `golden.ts`, the test instructions' *Golden frames* tolerance bullet, AGENTS.md
+*Definition of done* step 4, and Complete for the stage and Phase 2. Q2.28 and Q2.30 stay open
+with the user and block neither (their *Blocks* column).
 
 ## 4. Decisions already taken
 
@@ -2691,7 +2760,7 @@ and the stage log.
 | Q2.26 | May the 76 reference PNGs be committed, and how? They are binary files in the repository. | **Yes, in plain Git**, with a budget enforced by a test (GF12): at most 100 KB each and 3 MB in all (the fixtures are flat colours on a 640-pixel-wide canvas, so most should be a few kilobytes; C5 reports the real sizes), and `*.png binary` in `.gitattributes`, which today has `* text=auto eol=lf` only. No Git LFS: it would need `git-lfs` on every clone and in CI, and a clone without it checks out pointer files that the PNG reader rejects with an obscure error. If the sizes exceed the budget, C5 stops and the Planner cuts the case list. Resolved 2026-12-02 by the user, as recommended: the 76 references are committed in plain Git, at most 100 KB each and 3 MB in all (GF12), with `*.png binary` in `.gitattributes`; no Git LFS. | 2.5 (C5) |
 | Q2.27 | When is the second-GPU run (Q2.11), and what if it cannot happen soon? The harness, references, and tests do not wait for it; the tolerance numbers and stage 2.5's Complete do (its exit criteria). | **Run U on an NVIDIA or AMD desktop as soon as C6's commit is available** (the steps are in stage 2.5's plan, *The user's second-GPU run*), and keep stage 2.5 In progress until CAL2 fixes the numbers. If no such desktop is available, the exit criterion's own alternative applies: the user fixes the numbers on SwiftShader and the Intel GPU (GF6's, confirmed by C6's statistics), stage 2.5 closes with them recorded as provisional, and the Planner makes recalibration on a second GPU an exit criterion of Phase 9 stage 9.5, which runs on the phone anyway. A run on the phone in this stage needs an in-page runner in the playground (Playwright's runner drives desktop Chromium), which this plan does not build; if the phone is the only second GPU and the user wants it now, the Planner plans that sub-step. Resolved 2026-12-02 by the user, as recommended: U on the user's NVIDIA or AMD desktop as soon as C6's commit exists; if no desktop GPU is available, stage 2.5 closes with the numbers marked provisional and recalibration becomes an exit criterion of Phase 9 stage 9.5 (added there the same day). | 2.5 (Complete) |
 | Q2.28 | Narrow the golden lint group to `tests/golden/`? Stage 2.5's G27: Q2.25 allowed `node:fs`, `node:path`, and `node:zlib` in "the playground's golden-frame tests", but `eslint.config.js` gives the golden group every file under `apps/playground/tests/` and every `*.spec.*` file in the playground, so a spec under `src/` or a future non-golden spec may read and write files too. | **Narrow it:** the three built-ins only for `apps/playground/tests/golden/**`; the other files under `tests/` and `*.spec.*` files keep `@playwright/test` alone. A Coder change to the playground's groups in `eslint.config.js` with `tools/lint/package-boundary.test.ts` cases (accepted in `tests/golden/x.ts`, rejected in `tests/zz.spec.ts` and `src/zz.spec.ts`); architecture §4 follows after it lands. Alternative: accept the wider group, and architecture §4 already says what it covers. | Nothing (a Coder change whenever accepted) |
-| Q2.29 | Is an NVIDIA or AMD desktop available for the second-GPU run (Q2.11, Q2.27; stage 2.5's G30), and if not, does stage 2.5 close with provisional numbers now? On the Intel GPU the 76 cases differ by at most 2 per channel, with no pixel above the threshold. | **If such a desktop is at hand, run U** (stage 2.5's plan, *The user's second-GPU run*, from `3a2d909` or a later stage 2.5 commit, pushed or copied there) and send back what it lists; CAL2 then fixes the numbers. **If not, say so, and stage 2.5 closes now** with 2 and 0.1 % provisional and both renderer strings recorded, as Q2.27 decided; Phase 9 stage 9.5 already recalibrates. Waiting holds back Phase 5, which needs Phase 2 Complete, and not Phase 3; the Intel margin makes a change of the numbers unlikely. | 2.5 (Complete) |
+| Q2.29 | Is an NVIDIA or AMD desktop available for the second-GPU run (Q2.11, Q2.27; stage 2.5's G30), and if not, does stage 2.5 close with provisional numbers now? On the Intel GPU the 76 cases differ by at most 2 per channel, with no pixel above the threshold. | **If such a desktop is at hand, run U** (stage 2.5's plan, *The user's second-GPU run*, from `3a2d909` or a later stage 2.5 commit, pushed or copied there) and send back what it lists; CAL2 then fixes the numbers. **If not, say so, and stage 2.5 closes now** with 2 and 0.1 % provisional and both renderer strings recorded, as Q2.27 decided; Phase 9 stage 9.5 already recalibrates. Waiting holds back Phase 5, which needs Phase 2 Complete, and not Phase 3; the Intel margin makes a change of the numbers unlikely. Resolved 2026-12-03 by the user, as recommended: U ran headed on an NVIDIA GeForce RTX 2060 (Direct3D11) at `3a2d909`'s code, 90 passed, no pixel above 2 in any case; CAL2 then gives a threshold of 2 and a share of 0.05 % (stage 2.5 *Result*), which C7 sets. Q2.27's fallback does not apply. | 2.5 (Complete) |
 | Q2.30 | Close stage 2.5's known gaps G23 to G31 (stage 2.5 *Result*), and how? | As proposed there: G23 (no sideways check of `oversize`) by stripes across its strip and a new reference, in the next change to the playground's fixtures and no later than Phase 9 stage 9.5; G24 (PNG size bound) closed by `3a2d909`; G25 (`checkFixture`'s write path) and G26 (noise on the reference) accepted; G27 is Q2.28; G28 (question numbers in comments) accepted, rewritten when those files next change; G29 (Phase 1 tags in `core` comments) rewritten when the Phase 1 document is archived; G30 is Q2.29; G31 (CI's Linux SwiftShader) recorded at the first CI run after a push, a failure stopping for the user. | Nothing in stage 2.5 |
 
 ## 6. Stage log
@@ -2719,19 +2788,39 @@ and the stage log.
 | 2026-12-02 | Q2.22 to Q2.24 resolved by the user as recommended: `cb23cc1`'s end limit in `source/` is ratified and stage 2.4's *Files* annotated; a video layer that starts after `t` draws its first frame (VL1, stage 2.5's first sub-step, with G19's comment and G20's title); G18 and G21 go into stage 2.5's browser checks, G22 into its review, G19's zero-length mapping is a known limit. **Stage 2.5 In progress** with its file-level plan (rules VL1–VL3, A19, A20, T32–T35, LN1, GF1–GF12, SC1–SC4, CAL1–CAL3, PT1, G12's comment rewrite; sub-steps C1–C7, each a session ending in its checks and a local commit, and the user's second-GPU run U). Exit criteria gain VL1 to VL3, G18, G21, and G22. Q2.25 (own comparator and PNG codec, three Node built-ins in the golden group's allowlist) blocks C4; Q2.26 (committing 76 reference PNGs, budget, no LFS) blocks C5; Q2.27 (when the second-GPU run happens, and closing without it) blocks Complete. C1 to C3 may start. |
 | 2026-12-02 | C1 committed (`93e9233`); C2 under way. Q2.25 to Q2.27 resolved by the user as recommended: our own per-channel comparator and an in-house PNG codec, with `node:fs`, `node:path`, and `node:zlib` to be allowed in the playground's golden-frame tests and no new dependency (LN1, in C4; architecture §4 updated by P2 after it lands); the 76 references committed in plain Git within GF12's budget, `*.png binary`, no Git LFS (C5); the user's second-GPU run U on an NVIDIA or AMD desktop as soon as C6's commit exists, or else stage 2.5 closes with provisional numbers and Phase 9 stage 9.5 gains the recalibration as an exit criterion (added there). **C4 and C5 unblocked**; no open question; Complete waits for U or the fallback. |
 | 2026-12-02 | Stage 2.5 implemented and reviewed: video layers limited to `[in, out)` (VL1), the `engine-video-limits` fixture and the G4, G18, and G21 checks, G12's comment rewrite, and the golden-frame harness with 76 committed references (`93e9233` to `79f0c37`), plus `a5e2ca2`, which makes the `oversize` fixture's strip independent of the GPU's texture limit after it failed on the Intel GPU, and the review's remediation `3a2d909` (2026-12-03; its `pnpm test:golden` 90 passed, as reported). The Coder's gate (4 759 tests; 82 browser tests headless and headed on the Intel GPU) and the Reviewer's in a fresh clone of `a5e2ca2` passed. Intel against the SwiftShader references: largest difference 2, no pixel above the threshold. *Result* recorded with known gaps G23 to G31; Q2.28 (the golden lint group), Q2.29 (the second GPU or a provisional close now), and Q2.30 (the gaps) opened. Exit criteria 3 and 7 wait for the second GPU or Q2.27's fallback, 10 for G22's confirmation, and the stage for `3a2d909`'s checks. **Stage stays In progress.** Architecture §4, §8.2, and §14.2, the test instructions (*Golden frames*), the architecture-docs instructions' status note, the roadmap, and AGENTS.md updated; the glossary unchanged. |
+| 2026-12-03 | Q2.29 resolved by the user, as recommended: the second-GPU run U, headed on an NVIDIA GeForce RTX 2060 (`ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11 vs_5_0 ps_5_0, D3D11)`) at `3a2d909`'s code, passed 90; its statistics show a largest difference of 2 and no pixel above 2 in any of the 76 cases (G16 and G30 closed). CAL2 on both hardware GPUs gives a threshold of 2 and a maximum share of 0.05 %, which differs from GF6's 0.1 %, so CAL3 requires C7 (the constants, the rename of `PROVISIONAL_TOLERANCE`, two harness tests' values, the comment). The remediation's typecheck, lint, and format checks and G22's worker-side attack are reported (Orchestrator's summary). Exit criteria 7 and 10 hold; 3 is met once C7 lands. **Stage stays In progress** for C7; Q2.28 and Q2.30 stay open and block nothing. Architecture §14.2, the test instructions (*Golden frames*), the roadmap, Phase 9 stage 9.5, and AGENTS.md updated. |
 
 ## 7. Handoff
 
-- **Read first:** stage 2.5's *Result* (2026-12-02: *What closes the stage*, known gaps G23 to
-  G31), Q2.28 to Q2.30, architecture §14.2, the test instructions (*Golden frames*).
-- **Do next:** stage 2.5 is implemented and reviewed. To close it: the Coder reports
-  `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` on the remediation `3a2d909` (its
-  `pnpm test:golden`, 90 passed, is reported); G22's attack is confirmed from the
-  Reviewer's report or run; the user answers Q2.29, either running U from `3a2d909` on an NVIDIA
-  or AMD desktop (then CAL2, and C7 if the numbers change) or saying none is available (Q2.27's
-  provisional close); then the Planner checks exit criteria 3, 7, and 10 on disk, marks stage 2.5
-  and Phase 2 Complete, and updates the roadmap and AGENTS.md. Q2.28 and Q2.30 block nothing in
-  the stage. Phase 3 needs only Phase 1 and may start; Phase 5 waits for Phase 2.
+- **Read first:** stage 2.5's *Result* (2026-12-03: *The second GPU*, *CAL2 applied*, *C7*, and
+  *What closes the stage*), Q2.28 and Q2.30, architecture §14.2, the test instructions (*Golden
+  frames*).
+- **Do next:** a Coder runs stage 2.5's **C7** as listed in its *Result*: `maxShare` 0.0005 with
+  the threshold 2, `PROVISIONAL_TOLERANCE` renamed and its comment stating the calibration, the
+  harness spec's 100 × 100 limit (5) and its 640 × 360 and 640 × 480 limits (115 and 153) with
+  their title; then `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and `pnpm test:golden`,
+  reported, and a local commit; its report also confirms from the Reviewer's report whether G22's
+  browser half ran. No reference changes. Then the Planner checks exit criterion 3 on disk,
+  updates the tolerance in the test instructions and AGENTS.md *Definition of done* step 4, and
+  marks stage 2.5 and Phase 2 Complete in this document, the roadmap, and AGENTS.md. Q2.28 and
+  Q2.30 (G23 to G31) wait for the user and block nothing. Phase 3 needs only Phase 1 and may
+  start; Phase 5 waits for Phase 2 Complete.
+- **Open items carried past Phase 2:** Q2.28 (narrow the golden lint group, a Coder change
+  whenever accepted); Q2.30's gaps, notably G23 (`oversize` blind to a sideways shift, by Phase 9
+  stage 9.5 at the latest) and G31 (CI's Linux SwiftShader has never compared the Windows
+  references; the first CI run after the user's push is recorded as calibration data, and a
+  failure stops for the user rather than widening the tolerance); Phase 9 stage 9.5's run of
+  `presets.spec.ts` and `transitions.spec.ts` on the phone (G16), since the second GPU was a
+  desktop.
+- **What stage 2.5 gives Phases 3 to 5 (2026-12-03, adding to the bullet below):** a golden-frame
+  tolerance calibrated on SwiftShader, an Intel GPU, and an NVIDIA GPU (2 per channel, 0.05 %
+  once C7 lands); a hardware GPU may differ from the references by 2 per channel in up to almost
+  every pixel and still pass, and anything beyond that is a renderer change to explain, not a
+  tolerance to widen. **For Phase 3:** stage 3.3's `media` frame source is checked by its own
+  tests; the golden frames keep using the playground's source. **For Phase 4:** nothing; the
+  mixer's audio-level tests are Vitest. **For Phase 5:** preview and export share `renderFrame`,
+  which the 76 cases cover; export smoke tests and their command are Phase 5's, and AGENTS.md
+  *Definition of done* step 4 records the command when it lands.
 - **What stage 2.5 gives the next stages (2026-12-02):** every video layer's request stays inside
   `[in, out)`, so a plan's layer timing alone never fails a frame. `pnpm test:golden` runs 90
   browser tests (since `3a2d909`) in six spec files: the four computed-pixel specs, `golden.spec.ts` (76 cases

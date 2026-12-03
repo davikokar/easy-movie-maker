@@ -387,9 +387,11 @@ Established by `apps/playground/tests/golden/golden.spec.ts` and `golden-harness
   fixture, its cases in `golden-cases.ts`, and their references in the same change.
 - **Tolerance:** a pixel differs when any of its four channels, alpha included, differs by more
   than the channel threshold; a case passes when the differing pixels are at most the maximum
-  share of its pixels, rounded down to whole pixels. `PROVISIONAL_TOLERANCE` in `golden.ts` is a
-  threshold of 2 and a share of 0.1 % (230 pixels at 640 × 360, 307 at 640 × 480), provisional
-  until calibrated on two hardware GPUs (Phase 2 Q2.11, Q2.27). A case that fails is reported,
+  share of its pixels, rounded down to whole pixels. The calibration on two hardware GPUs, an
+  Intel and an NVIDIA one, against the SwiftShader references (Phase 2 stage 2.5, CAL2,
+  2026-12-03) fixed a threshold of 2 and a share of 0.05 % (115 pixels at 640 × 360, 153 at
+  640 × 480). Until stage 2.5's sub-step C7 sets them, `golden.ts` holds them as
+  `PROVISIONAL_TOLERANCE`, 2 and 0.1 % (230 and 307 pixels). A case that fails is reported,
   not passed by widening the tolerance; there is no per-case tolerance.
 - **Malformed input fails.** `compareFrames` rejects frames of different sizes, a pixel array
   that is not width × height × 4 bytes on either side, and frames with no pixels; `decodePng`
