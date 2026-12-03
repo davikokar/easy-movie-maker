@@ -390,8 +390,8 @@ Established by `apps/playground/tests/golden/golden.spec.ts` and `golden-harness
   share of its pixels, rounded down to whole pixels. The calibration on two hardware GPUs, an
   Intel and an NVIDIA one, against the SwiftShader references (Phase 2 stage 2.5, CAL2,
   2026-12-03) fixed a threshold of 2 and a share of 0.05 % (115 pixels at 640 × 360, 153 at
-  640 × 480). Until stage 2.5's sub-step C7 sets them, `golden.ts` holds them as
-  `PROVISIONAL_TOLERANCE`, 2 and 0.1 % (230 and 307 pixels). A case that fails is reported,
+  640 × 480). `golden.ts` holds them as `GOLDEN_TOLERANCE` (stage 2.5's sub-step C7, `f652672`),
+  and `golden-harness.spec.ts` pins the pixel limits. A case that fails is reported,
   not passed by widening the tolerance; there is no per-case tolerance.
 - **Malformed input fails.** `compareFrames` rejects frames of different sizes, a pixel array
   that is not width × height × 4 bytes on either side, and frames with no pixels; `decodePng`

@@ -21,19 +21,17 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 2 (engine) in progress since 2026-12-01; stages 2.1 and 2.2 complete (2026-12-01), stages
-2.3 and 2.4 complete (2026-12-02): the preset catalog, Pan & Zoom, and transition compositing (the
-first clip's crossfade from the background and crossfades between clips) are in
-`packages/engine`.
+**Phase 2 (engine) complete (2026-12-03): the engine worker, the frame source interface, the
+WebGL2 renderer with the preset catalog, Pan & Zoom, and transition compositing are in
+`packages/engine`, and the golden-frame harness, calibrated on an Intel and an NVIDIA GPU to 2
+per channel and 0.05 %, is in `apps/playground`.
 Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Now: Phase 2 stage 2.5 (golden-frame harness) is
-implemented and reviewed (`93e9233` to `a5e2ca2`, review remediation `3a2d909`) and calibrated on
-an Intel and an NVIDIA GPU (2026-12-03, Phase 2 Q2.29); its calibration rule gives a threshold of
-2 and a share of 0.05 %, not the provisional 0.1 %, so it stays In progress until sub-step C7
-sets them in code; then stage 2.5 and Phase 2 close. Phase 2 Q2.28 and Q2.30 are open and block
-nothing; and the remaining Phase 7 items.**
+frozen by the user on 2026-11-27 (Phase 1 Q1.9). Next: Phase 3 (media and platform), which may
+start now (Phase 3 Q3.2 before its stage 3.1); then Phase 4 (audio) after Phase 3's stages 3.2
+and 3.5, and Phase 5 (playback and export) after Phases 3 and 4. Phase 2 Q2.28 and Q2.30 are
+open and block nothing; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -78,7 +76,7 @@ Phase 7, architecture §15).
   lengths Fast 0.5 s, Medium 1 s, Slow 2 s, embedded audio at any speed in the plan, and a
   fade-out past the end of the movie left where the clip ends. Phase 1 U3 and U4 wait for
   Phase 6, so the Phase 1 document is not archived yet.
-- **Phase 2** (engine) started on 2026-12-01: the user answered Q2.1 to Q2.5 and Q2.8 as
+- **Phase 2** (engine) ran from 2026-12-01 to 2026-12-03 and is complete: the user answered Q2.1 to Q2.5 and Q2.8 as
   recommended (React in the playground with four MIT packages; the skeleton's two presets; the
   golden-frame metric and references). Stage 2.1 (engine worker and render target) is Complete
   (2026-12-01): the worker, its message protocol, the WebGL2 backend, the target pool, and
@@ -135,8 +133,11 @@ Phase 7, architecture §15).
   G23 to G31 and Q2.28 to Q2.30 are recorded in its *Result*. On 2026-12-03 the user ran the
   second-GPU check (Q2.29) on an NVIDIA GeForce RTX 2060: 90 passed, and no pixel of the 76 cases
   differed from the references by more than 2, as on the Intel GPU. The plan's rule (CAL2) then
-  gives the final tolerance, 2 per channel and 0.05 %; sub-step C7 sets it in `golden.ts`, and
-  the stage closes as its *Result* lists. Q2.28 and Q2.30 stay open.
+  gives the final tolerance, 2 per channel and 0.05 %; sub-step C7 set it in `golden.ts`
+  (`f652672`), and the Reviewer's gate in a fresh clone of `54c8312` passed (4 759 tests; 90
+  browser tests headless). Stage 2.5 and Phase 2 are Complete (2026-12-03); the Phase 2 handoff
+  lists what Phases 3 to 5 rely on. Q2.28 and Q2.30 stay open with the user, so the Phase 2
+  document is not archived yet.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -296,8 +297,8 @@ Run each command from the repository root, after `pnpm install`.
    `127.0.0.1:4173`, and runs the specs in `apps/playground/tests/golden/` in Chromium. Six spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
    `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
-   frames*; calibrated on 2026-12-03 to 2 per channel and 0.05 %, set in code by Phase 2 stage
-   2.5's sub-step C7, until which `golden.ts` holds 0.1 %),
+   frames*: `GOLDEN_TOLERANCE` in `golden.ts`, 2 per channel and 0.05 %, calibrated on
+   2026-12-03 on an Intel and an NVIDIA GPU),
    and `golden-harness.spec.ts` checks that comparison; `engine-worker.spec.ts`, `sources.spec.ts`,
    `presets.spec.ts`, and `transitions.spec.ts` check the engine worker and rendered pixels against
    values computed by the shared oracle (`oracle.ts`, `browser.ts`). The script no longer has
@@ -339,7 +340,8 @@ agents' *Who runs the gate* sections.
   Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
   (`pnpm --filter @moviemaker/playground exec playwright test --headed`, as in Phase 2 stage 2.5's
   calibration runs on the Intel and NVIDIA GPUs). Reference images come only from headless
-  SwiftShader:
+  SwiftShader, made on Windows; CI's Linux SwiftShader has not compared them yet (Phase 2 G31),
+  and a failure there stops for the user rather than widening the tolerance.
   `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting
   existing ones is a hand-typed `--update-snapshots=changed` or `=all` run (test instructions,
   *Golden frames*). A failing case leaves its actual, expected, and diff PNGs, and every run its
