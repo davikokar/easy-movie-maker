@@ -45,23 +45,23 @@ export async function createOpfsWriter<Closed>(
     await directory.removeEntry(temporaryName).catch(() => undefined);
   };
 
-  // An abort that arrives while `commit` runs wins: nothing stays under the name, and close answers 'aborted'.
+  // An abort that arrives before the move starts wins and leaves any earlier file alone; once the move has
+  // replaced the earlier file, close wins and the abort waits for it, so the name never goes missing.
   const commit = async (): Promise<PlatformResult<Closed>> => {
     const { directories, leaf } = splitName(name);
-    let placedIn = undefined as FileSystemDirectoryHandle | undefined;
+    let moveStarted = false;
     const closed = await attempt(async () => {
       await stream.close();
       if (abortRequested) return undefined;
       const target = await directoryAt(root, [folder, ...directories], true);
       if (abortRequested) return undefined;
+      moveStarted = true;
       await moveFile(handle, target, leaf);
-      placedIn = target;
       const file = await (await target.getFileHandle(leaf)).getFile();
       return finish({ name, size: file.size, modified: file.lastModified });
     });
     state = 'done';
-    if (abortRequested) {
-      if (placedIn) await placedIn.removeEntry(leaf).catch(() => undefined);
+    if (abortRequested && !moveStarted) {
       await discard();
       return aborted('The writer was aborted while it closed');
     }

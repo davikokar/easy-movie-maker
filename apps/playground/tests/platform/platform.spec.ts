@@ -11,7 +11,7 @@ interface CheckResult {
 const EXPECTED_CASES: Readonly<Record<string, readonly [page: number, worker: number]>> = {
   MediaAccess: [17, 17],
   'MediaAccess over HTTP': [11, 11],
-  AppPaths: [26, 26],
+  AppPaths: [27, 27],
   'Browser storage': [8, 8],
   ExportSink: [20, 0],
   'ExportSink in the browser': [1, 0],
@@ -25,8 +25,8 @@ const EXPECTED_TOTAL =
   Object.values(EXPECTED_CASES).reduce((sum, [page, worker]) => sum + page + worker, 0) +
   ENVIRONMENT_CASES;
 
-// What the page's screen wake lock request answered, as the environment case reports it: `granted`, or
-// the failure code. The KeepAwake cases that need a lock skip unless it was granted.
+// What a probe of `navigator.wakeLock` itself answered, as the environment case reports it: `granted`,
+// `permission-denied`, or `unsupported`. Where it is not `granted`, the KeepAwake cases that need a lock skip.
 // The bundled headless Chromium has navigator.wakeLock but refuses the request.
 const HEADLESS_WAKE_LOCK_OUTCOME = 'permission-denied';
 const KNOWN_WAKE_LOCK_OUTCOMES = ['granted', 'permission-denied', 'unsupported'];
@@ -38,6 +38,11 @@ const KEEP_AWAKE_NEEDING_A_LOCK = [
   'KeepAwake: a hold gets its lock back when the page is shown again after it was hidden',
 ];
 
+interface ExpectedSkip {
+  name: string;
+  reason: string;
+}
+
 let results: CheckResult[] = [];
 
 const environmentCase = (): CheckResult | undefined =>
@@ -46,16 +51,23 @@ const environmentCase = (): CheckResult | undefined =>
 const wakeLockOutcome = (): string | undefined =>
   /acquire ([a-z-]+)/.exec(environmentCase()?.message ?? '')?.[1];
 
-// Every case skipped on purpose, exactly: a subject that loses a hook, or a change in the environment, fails here.
-const expectedSkipped = (): readonly string[] => [
-  // The browser's ExportSink shows no dialog.
-  '[page] ExportSink: a dismissed dialog is cancelled and leaves nothing',
+// Every case skipped on purpose, with its exact reason. A case skipped for a missing hook ('missing hook: ...')
+// is not listed, so a subject that loses a hook fails here even where the wake lock is refused.
+const expectedSkipped = (): readonly ExpectedSkip[] => [
+  {
+    name: '[page] ExportSink: a dismissed dialog is cancelled and leaves nothing',
+    reason: 'the export shows no dialog to dismiss',
+  },
   ...(wakeLockOutcome() === 'granted'
     ? []
-    : KEEP_AWAKE_NEEDING_A_LOCK.map((name) => `[page] ${name}`)),
+    : KEEP_AWAKE_NEEDING_A_LOCK.map((name) => ({
+        name: `[page] ${name}`,
+        reason: 'no wake lock: the environment has none',
+      }))),
 ];
 
 test.beforeAll(async ({ browser }) => {
+  test.setTimeout(120_000);
   const page = await browser.newPage();
   try {
     await page.goto('/');
@@ -82,11 +94,13 @@ const failures = (cases: CheckResult[]): string[] =>
     .filter((result) => result.status === 'failed')
     .map((result) => `${result.name}: ${result.message}`);
 
-const skippedNames = (cases: CheckResult[]): string[] =>
+const skippedOf = (cases: CheckResult[]): ExpectedSkip[] =>
   cases
     .filter((result) => result.status === 'skipped')
-    .map((result) => result.name)
-    .sort();
+    .map((result) => ({ name: result.name, reason: result.message }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+const byName = (a: ExpectedSkip, b: ExpectedSkip): number => a.name.localeCompare(b.name);
 
 for (const [suite, [pageCount, workerCount]] of Object.entries(EXPECTED_CASES)) {
   for (const [where, count] of [
@@ -99,9 +113,9 @@ for (const [suite, [pageCount, workerCount]] of Object.entries(EXPECTED_CASES)) 
       expect(cases.length).toBe(count);
       expect(failures(cases)).toEqual([]);
       const expectedHere = expectedSkipped()
-        .filter((name) => name.startsWith(`[${where}] ${suite}: `))
-        .sort();
-      expect(skippedNames(cases)).toEqual(expectedHere);
+        .filter((skip) => skip.name.startsWith(`[${where}] ${suite}: `))
+        .sort(byName);
+      expect(skippedOf(cases)).toEqual(expectedHere);
     });
   }
 }
@@ -118,17 +132,14 @@ test('the wake lock outcome is a known one (headless: refused), and KeepAwake sa
   expect(acquire?.status).toBe('passed');
 });
 
-test('exactly the expected cases were skipped, each with a reason, and every other case passed', () => {
+test('exactly the expected cases were skipped, each for its expected reason, and every other case passed', () => {
   const environment = environmentCase();
   if (environment) {
     test.info().annotations.push({ type: 'environment', description: environment.message });
   }
   expect(failures(results)).toEqual([]);
   expect(results.length).toBe(EXPECTED_TOTAL);
-  expect(skippedNames(results)).toEqual([...expectedSkipped()].sort());
-  for (const skipped of results.filter((result) => result.status === 'skipped')) {
-    expect(skipped.message, skipped.name).not.toBe('');
-  }
+  expect(skippedOf(results)).toEqual([...expectedSkipped()].sort(byName));
   const passed = results.filter((result) => result.status === 'passed').length;
   expect(passed).toBe(EXPECTED_TOTAL - expectedSkipped().length);
 });

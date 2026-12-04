@@ -4,6 +4,7 @@ import {
   failedWith,
   isPlainData,
   patternBytes,
+  pause,
   readAll,
   sameBytes,
   sameValue,
@@ -218,6 +219,37 @@ export const appPathsContract: ContractSuite<AppPathsSubject> = {
           'the earlier file',
         );
         sameValue(await names(store), ['entry.bin'], 'names');
+      },
+    },
+    {
+      name: 'an abort at any point of a close leaves the earlier file or the whole replacement, never a missing or partial file',
+      async run({ paths, access }) {
+        const store = paths.store('cache');
+        const earlier = patternBytes(100, 1);
+        const replacement = patternBytes(500, 2);
+        // Microtask turns reach the early steps of a close, timers the later ones.
+        const abortAfter: readonly (readonly [turns: number, milliseconds: number])[] = [
+          ...[0, 1, 2, 4, 8, 16].map((turns) => [turns, 0] as const),
+          ...[0, 2, 8].map((milliseconds) => [16, milliseconds] as const),
+        ];
+        for (const [turns, milliseconds] of abortAfter) {
+          const when = `an abort after ${turns} turns and ${milliseconds} ms`;
+          await writeFile(store, 'entry.bin', earlier);
+          const writer = succeeded(await store.create('entry.bin'), `create again, ${when}`);
+          succeeded(await writer.write(0, replacement), `write, ${when}`);
+          const closing = writer.close();
+          for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();
+          if (milliseconds > 0) await pause(milliseconds);
+          await writer.abort();
+          const closed = await closing;
+          if (!closed.ok) failedWith(closed, 'aborted', `close, ${when}`);
+          sameBytes(
+            await readAll(access, store.location('entry.bin'), `read, ${when}`),
+            closed.ok ? replacement : earlier,
+            `the file under the name, ${when}`,
+          );
+          sameValue(await names(store), ['entry.bin'], `names, ${when}`);
+        }
       },
     },
     {

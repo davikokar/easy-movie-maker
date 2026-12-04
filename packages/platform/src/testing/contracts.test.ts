@@ -462,6 +462,28 @@ rejectsFlaws<WithMemory<AppPathsSubject>>(appPathsContract, appPathsSubject, [
     apply: (subject) => withStoreWriter(subject, abortIgnoredWhileClosing),
   },
   {
+    flaw: 'an abort during close that removes the name',
+    caught:
+      'an abort at any point of a close leaves the earlier file or the whole replacement, never a missing or partial file',
+    apply: (subject) =>
+      withStore(subject, (store) => ({
+        create: (name) =>
+          withWriter(store.create(name), (writer) => {
+            let closing = false;
+            return {
+              close() {
+                closing = true;
+                return writer.close();
+              },
+              async abort() {
+                await writer.abort();
+                if (closing) await store.delete(name);
+              },
+            };
+          }),
+      })),
+  },
+  {
     flaw: 'a writer that forgets its failure',
     caught: 'writer: a failed writer keeps failing, and abort still cleans up',
     apply: (subject) => withStoreWriter(subject, forgetsItsFailure),
@@ -903,13 +925,40 @@ describe('runContractSuite', () => {
     const results = await runContractSuite(keepAwakeContract, () => {
       const { keepAwake } = createFakePlatform();
       keepAwake.failNext('unsupported');
-      return { keepAwake, wakeLockSupported: false, activeHolds: () => keepAwake.activeHolds() };
+      return {
+        keepAwake,
+        wakeLockSupported: false,
+        activeHolds: () => keepAwake.activeHolds(),
+        hideAndShowPage: async () => {},
+      };
     });
 
     expect(results.failed).toBe(0);
     expect(results.passed).toBe(1);
     expect(results.skipped).toBe(keepAwakeContract.cases.length - 1);
+    for (const skipped of results.cases.filter((result) => result.status === 'skipped')) {
+      expect(skipped.message, skipped.name).toMatch(/^no wake lock: /);
+    }
   });
+
+  it.each([
+    ['no active holds', { activeHolds: undefined }],
+    ['no way to hide the page', { hideAndShowPage: undefined }],
+  ] as const)(
+    'checks the hooks before the wake lock: a subject with %s and no wake lock still reports the missing hook',
+    async (_label, lost) => {
+      const results = await runContractSuite(keepAwakeContract, () => {
+        const { keepAwake } = createFakePlatform();
+        keepAwake.failNext('permission-denied');
+        return { ...keepAwakeSubject(), keepAwake, wakeLockSupported: false, ...lost };
+      });
+
+      const missing = results.cases.filter((result) => result.message.startsWith('missing hook: '));
+      const lostHolds = 'activeHolds' in lost;
+      expect(missing.length).toBe(lostHolds ? 4 : 1);
+      expect(results.failed).toBe(0);
+    },
+  );
 });
 
 describe('the fakes', () => {

@@ -14,13 +14,17 @@ export interface KeepAwakeSubject {
 
 const RENEWAL_WAIT_MS = 2000;
 
+/** Prefixes of the reasons a case is skipped: a lost hook is told apart from an environment without a lock. */
+const MISSING_HOOK = 'missing hook: ';
+const NO_WAKE_LOCK = 'no wake lock: ';
+
 function holdsOf(subject: KeepAwakeSubject): () => number {
-  if (!subject.activeHolds) skip('the subject cannot show its active holds');
+  if (!subject.activeHolds) skip(`${MISSING_HOOK}the subject cannot show its active holds`);
   return subject.activeHolds;
 }
 
 function needsWakeLock(subject: KeepAwakeSubject): void {
-  if (!subject.wakeLockSupported) skip('the environment has no wake lock');
+  if (!subject.wakeLockSupported) skip(`${NO_WAKE_LOCK}the environment has none`);
 }
 
 async function acquireHold(subject: KeepAwakeSubject, what: string): Promise<KeepAwakeHold> {
@@ -42,8 +46,8 @@ export const keepAwakeContract: ContractSuite<KeepAwakeSubject> = {
     {
       name: 'a hold lasts until released',
       async run(subject) {
-        needsWakeLock(subject);
         const activeHolds = holdsOf(subject);
+        needsWakeLock(subject);
         const hold = await acquireHold(subject, 'acquire');
         sameValue(activeHolds(), 1, 'holds while held');
         hold.release();
@@ -53,8 +57,8 @@ export const keepAwakeContract: ContractSuite<KeepAwakeSubject> = {
     {
       name: 'overlapping holds are allowed and each is released on its own',
       async run(subject) {
-        needsWakeLock(subject);
         const activeHolds = holdsOf(subject);
+        needsWakeLock(subject);
         const first = await acquireHold(subject, 'first acquire');
         const second = await acquireHold(subject, 'second acquire');
         sameValue(activeHolds(), 2, 'holds while both are held');
@@ -67,8 +71,8 @@ export const keepAwakeContract: ContractSuite<KeepAwakeSubject> = {
     {
       name: 'release is idempotent and does not release another hold',
       async run(subject) {
-        needsWakeLock(subject);
         const activeHolds = holdsOf(subject);
+        needsWakeLock(subject);
         const first = await acquireHold(subject, 'first acquire');
         const second = await acquireHold(subject, 'second acquire');
         first.release();
@@ -82,9 +86,11 @@ export const keepAwakeContract: ContractSuite<KeepAwakeSubject> = {
     {
       name: 'a hold gets its lock back when the page is shown again after it was hidden',
       async run(subject) {
-        needsWakeLock(subject);
         const activeHolds = holdsOf(subject);
-        if (!subject.hideAndShowPage) skip('the subject cannot hide and show its page');
+        if (!subject.hideAndShowPage) {
+          skip(`${MISSING_HOOK}the subject cannot hide and show its page`);
+        }
+        needsWakeLock(subject);
         const hold = await acquireHold(subject, 'acquire');
         sameValue(activeHolds(), 1, 'holds while held');
 

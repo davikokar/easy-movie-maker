@@ -294,13 +294,19 @@ async function describeEnvironment(wakeLockOutcome: string): Promise<CheckResult
   };
 }
 
-/** What the real `navigator.wakeLock` answers here: `granted`, or the failure code. KeepAwake expects a hold if granted. */
+/** What `navigator.wakeLock` itself answers here, independent of the code under test: `granted`, `permission-denied`, or `unsupported`. */
 async function probeWakeLock(): Promise<string> {
-  const tracked = trackedWakeLock();
-  const result = await createBrowserKeepAwake({ wakeLock: tracked.wakeLock }).acquire();
-  if (!result.ok) return result.failure.code;
-  result.value.release();
-  return 'granted';
+  if (typeof navigator.wakeLock === 'undefined') return 'unsupported';
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    await sentinel.release();
+    return 'granted';
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      return 'permission-denied';
+    }
+    throw error;
+  }
 }
 
 /** Runs every contract suite against the browser implementation: the page's, and a worker's MediaAccess and AppPaths. */

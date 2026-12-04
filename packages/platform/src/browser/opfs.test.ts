@@ -499,19 +499,39 @@ describe('AppPaths over a fake origin private file system', () => {
       expect(fake.paths()).toEqual(['data/out.bin']);
     });
 
-    it('removes the file a move put under the name when the abort arrives during the move', async () => {
-      const { fake, writer } = await open();
-      value(await writer.write(0, pattern(100)));
+    it('lets the close win over an abort that arrives during the move, and keeps the new file whole', async () => {
+      const { fake, writer, finished } = await open();
+      value(await writer.write(0, pattern(100, 2)));
       let aborting: Promise<void> | undefined;
       fake.control.onMove = () => {
         aborting = writer.abort();
       };
 
-      const closing = await writer.close();
+      const closed = value(await writer.close());
       await aborting;
 
-      expect(codeOf(closing)).toBe('aborted');
-      expect(fake.paths()).toEqual([]);
+      expect(await finished(closed)).toEqual(pattern(100, 2));
+      expect(fake.paths()).toEqual(['data/out.bin']);
+    });
+
+    it('never loses the earlier file to an abort during the move: the replacement is complete under the name', async () => {
+      const { fake, paths, access } = setup();
+      const store = paths.store('data');
+      await storeFile(store, 'out.bin', pattern(30, 1));
+      const replacement = value(await store.create('out.bin'));
+      value(await replacement.write(0, pattern(100, 2)));
+      let aborting: Promise<void> | undefined;
+      fake.control.onMove = () => {
+        aborting = replacement.abort();
+      };
+
+      const closing = await replacement.close();
+      await aborting;
+
+      expect(codeOf(closing)).toBe('ok');
+      const reader = value(await access.open(store.location('out.bin')));
+      expect(value(await reader.read(0, reader.size))).toEqual(pattern(100, 2));
+      expect(fake.paths()).toEqual(['data/out.bin']);
     });
 
     it('settles two aborts during a close only when the close has settled', async () => {
