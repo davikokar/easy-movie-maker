@@ -470,12 +470,15 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   names it, such as `WR5` or `MA2`.
 - **`runContractSuite(suite, createSubject)` runs it**: every case gets a fresh subject from
   `createSubject`; a case that throws is a failed result, never a rejection. Each result is
-  `passed`, `failed`, or `skipped`, with a message.
+  `passed`, `failed`, or `skipped`, with a message, and the suite's result counts each.
 - **A skip is never a pass.** A case that cannot check its rule on a subject (an optional hook the
   subject lacks, such as a way to make the device sleep) calls `skip(reason)` and is reported as
-  `skipped`. Whoever runs a suite asserts the exact set of cases it expects skipped, by name, not
-  only that none failed. (Added by stage 3.1's review remediation, being committed on
-  2026-12-03; before it, such cases passed vacuously.)
+  `skipped`. Whoever runs a suite asserts the exact set of cases it expects skipped, as (name,
+  reason) pairs, not only that none failed. A case checks its hooks before its environment, so a
+  missing hook is never hidden by another reason to skip: the keep-awake reasons start with
+  `missing hook: ` or `no wake lock: `, and no runner expects a `missing hook: ` skip. (Added by
+  stage 3.1's review remediation, `ac23b5e` and `5073a1d`; before it, such cases passed
+  vacuously.)
 - **One fake per interface**, `createFake…` in `@moviemaker/platform/testing`, all over one
   in-memory file store (`createMemoryFiles`), so a location one fake gives is readable through the
   fake `MediaAccess`; `createFakePlatform` builds the six together. `media`, `audio`, `engine`,
@@ -490,21 +493,40 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   from each body. They cannot run the suites: no file under `src/browser/` may import
   `src/testing/` (*Layout and commands*; Phase 3 Q3.12). In Chromium, the playground's platform
   check runs the suites against the real implementation.
+- **Abort against close, as built** (`5073a1d`; the contract wording awaits Phase 3 Q3.15). The
+  browser writer lets an `abort` that arrives before the move under the name starts win (the
+  staged file discarded, `close` resolving `aborted`, the earlier file untouched); once the move
+  has started, the `close` wins with the whole new file and the `abort` resolves after it. The
+  `AppPaths` case *an abort at any point of a close* accepts either outcome and checks that the
+  name never holds a partial file or none; the race against the move itself is pinned only by the
+  fake-OPFS `onMove` tests in `opfs.test.ts`, since the memory fake has no move step (Phase 3
+  G11).
 - **The platform check.** The playground creates the browser platform at startup and exposes
   `globalThis.moviemakerPlayground.platformCheck()`, which runs the suites, and suites of the
   playground's own for what only a browser shows (HTTP range answers, browser storage, the
   wake lock), on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker, and
   resolves to plain results. `platform.spec.ts` calls it once in `beforeAll` and asserts, per
-  suite and place, the exact number of cases, then that every result passed (or is in the
-  expected skipped set). A changed case count fails until the spec's count follows, so a case
-  cannot disappear silently.
+  suite and place, the exact number of cases, that none failed, and the exact (name, reason) pairs
+  of the skipped ones. A changed case count fails until the spec's count follows, so a case
+  cannot disappear silently. The counts at `5073a1d`, page and worker: *MediaAccess* 17 and 17,
+  *MediaAccess over HTTP* 11 and 11, *AppPaths* 27 and 27, *Browser storage* 8 and 8; page only:
+  *ExportSink* 20, *ExportSink in the browser* 1, *ProjectFiles* 13, *AssetPicker* 5,
+  *KeepAwake* 5, *KeepAwake in the browser* 1; 172 results with the environment line.
+- **The wake lock decides the keep-awake skips.** The check probes `navigator.wakeLock` itself,
+  never through the code under test, and reports `granted`, `permission-denied`, or
+  `unsupported` in its environment line. Headless Chromium answers `permission-denied` (the spec
+  asserts it), so the four keep-awake cases that need a lock skip with `no wake lock: `; a headed
+  run (`--workers=2`) answers `granted` and runs them. CI runs headless, so `KeepAwake` against a
+  granted lock is checked only by the fake in Node and by headed runs (Phase 3 G12). *ExportSink*'s
+  dismissed-dialog case skips on every run: the browser export shows no dialog.
 - **HTTP cases read `range-fixture.bin`**, a 256 KiB generated file that a plugin in
   `apps/playground/vite.config.ts` emits into every build; the spec also checks that
   `vite preview` answers `bytes=0-1` with `206` and `Content-Range: bytes 0-1/262144`. It ships
   in the build until the playground is published (Phase 3 G7).
 - **What runs where.** `pnpm test` runs the suites against the fakes and the browser
-  implementation's Node tests; `pnpm test:golden` runs the `platform` project (17 tests at
-  `268fd1a`; the remediation changes the per-suite counts). A change to a browser implementation
+  implementation's Node tests; `pnpm test:golden` runs the `platform` project (18 tests since
+  `5073a1d`: 14 per suite and place, the wake lock outcome, the exact skipped set and total, the
+  `206` answer, and the startup platform). A change to a browser implementation
   in `platform` runs both (AGENTS.md *Definition of done*, step 4). A headed run needs
   `--workers=2` (*Layout and commands*).
 

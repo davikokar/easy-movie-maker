@@ -30,8 +30,9 @@ Phase 1 complete
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
 since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is implemented
-(`34a16b3` to `268fd1a`, gate and fresh-clone review passed) and awaits Phase 3 Q3.12 and Q3.13
-and its review's remediation; stage 3.2 (probe and fingerprint) is next. Q3.2 to Q3.4 and Q3.7 to
+(`34a16b3` to `268fd1a`, gate and fresh-clone review passed), remediated (`ac23b5e`, `5073a1d`,
+gate and fresh-clone re-check passed), and awaits Phase 3 Q3.12, Q3.13, and Q3.15; stage 3.2
+(probe and fingerprint) is next. Q3.2 to Q3.4 and Q3.7 to
 Q3.11 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
@@ -159,7 +160,12 @@ Phase 7, architecture §15).
   the Reviewer's in a fresh clone of `268fd1a` passed (5 988 tests; 107 browser tests). It is not
   Complete: the contract suites run against the browser implementation in Chromium only, not in
   Node as its plan said (Q3.12), and the root exports `PlatformUsageErrorCode`, beyond the
-  approved signatures (Q3.13); the review's remediation is being committed. Known gaps G1 to G9
+  approved signatures (Q3.13); the review's remediation landed in two rounds on 2026-12-04
+  (`ac23b5e`, `5073a1d`): the Coder's gate and the Reviewer's in a fresh clone of `5073a1d`
+  passed (6 027 tests; 108 browser tests, 90 golden-frame and 18 platform). One finding remains
+  for the user: an abort that arrives once a close has begun moving the file loses to it, while
+  the frozen contract wording says an abort removes everything written (Q3.15). Known gaps G1 to
+  G12
   and Q3.14 are in its *Result*.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
@@ -324,7 +330,9 @@ Run each command from the repository root, after `pnpm install`.
    `apps/playground`), which builds the playground, serves it with `vite preview` on
    `127.0.0.1:4173`, and runs two Playwright projects on the bundled Chromium: `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
-   `apps/playground/tests/platform/` (Phase 3 Q3.11); 107 tests at Phase 3 stage 3.1 (90 and 17).
+   `apps/playground/tests/platform/` (Phase 3 Q3.11); 108 tests since Phase 3 stage 3.1's
+   remediation (`5073a1d`; 90 and 18). A headed run (`--workers=2`, *Environment*) also runs the
+   keep-awake cases that need a granted wake lock, which headless Chromium refuses (Phase 3 G12).
    Six golden spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
    `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
@@ -335,7 +343,8 @@ Run each command from the repository root, after `pnpm install`.
    values computed by the shared oracle (`oracle.ts`, `browser.ts`). `platform.spec.ts` runs the
    playground's platform check: the contract suites of `@moviemaker/platform/testing` and the
    playground's own against the browser implementation, on the page and in a dedicated worker,
-   with each suite's case count asserted (test instructions, *Platform tests*). The script no longer has
+   with each suite's case count and its exact skipped cases, each with its reason, asserted (test
+   instructions, *Platform tests*). The script no longer has
    `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
    `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
    frames*). Audio

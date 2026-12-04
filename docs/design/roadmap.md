@@ -70,7 +70,7 @@ flowchart LR
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
-| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 implemented, awaiting Phase 3 Q3.12 and Q3.13) | Walking skeleton |
+| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 implemented and remediated, awaiting Phase 3 Q3.12, Q3.13, and Q3.15) | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
@@ -196,6 +196,7 @@ blocking open question.
 | 2026-12-03 | Phase 3 Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 answered by the user as recommended (two decoders and a few cached frames to start, measured; in-house fixture media in plain Git within 1 MB each and 5 MB in all; an in-house photo header reader; Google Chrome for the media specs; a mirrored video imported without its flip, with a diagnostic), and Q3.2's process accepted. Architecture §9's *Probe* row records Q3.7. **Phase 3 In progress:** stage 3.1 (adapter interfaces and browser implementation) planned, waiting for the user's approval of the draft signatures in its *Plan* (Q3.2) and for Q3.10 and Q3.11, which that plan opened. No milestone reached. |
 | 2026-12-03 | Phase 3 Q3.2, Q3.10, and Q3.11 answered by the user as recommended: the six adapter interface signatures of stage 3.1 *Plan*, *B*, approved as written and frozen for the stage (a later change is a new question); the test-only `@moviemaker/platform/testing` entry point; a second Playwright project `platform` run by `pnpm test:golden`. **Phase 3 stage 3.1 In progress:** session C1 under way, uncommitted. §6 updated. No milestone reached. |
 | 2026-12-03 | **Phase 3 stage 3.1 implemented** (`34a16b3` to `268fd1a`): the six platform adapter interfaces, the test-only `@moviemaker/platform/testing` entry point with fakes and contract suites, the browser implementation over OPFS and HTTP range requests, and the playground's platform check, run by a second Playwright project; `pnpm test:golden` now runs 107 browser tests (90 golden-frame, 17 platform). The Coder's gate and the Reviewer's fresh-clone gate on `268fd1a` passed. Not Complete: the contract suites run against the browser implementation in Chromium only, not in Node as the plan's criterion said (Phase 3 Q3.12), and the root exports one type beyond the approved signatures (Q3.13); the review's remediation is being committed. Known gaps G1 to G9 and Phase 3 Q3.14 recorded; Phases 5, 6, and 9 gained notes from the stage's plan. Architecture §4, §13.1, §13.5, and §14.2, the test instructions, the architecture-docs instructions, and AGENTS.md updated. No milestone reached. |
+| 2026-12-04 | Phase 3 stage 3.1's review remediation landed in two rounds (`ac23b5e`, `5073a1d`): skipped contract cases reported apart from passed ones, shared cases for WR3, WR5, MA2, and KA3, the picker's rollback, and, after the Reviewer's check of `ac23b5e`, an abort during the move no longer deleting the earlier file, a missing keep-awake hook failing in every environment, and a direct wake lock probe. `pnpm test:golden` now runs 108 browser tests (90 golden-frame, 18 platform); the Coder's gate (headless, and headed with `--workers=2`) and the Reviewer's fresh-clone re-check of `5073a1d` passed. One finding remains for the user: an abort that arrives once the close has begun the move loses to it, which the frozen contract wording does not say (Phase 3 Q3.15, recommended: amend the wording). Known gaps G10 to G12 added to Phase 3 Q3.14. The test instructions and AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
@@ -204,8 +205,9 @@ blocking open question.
   [Phase 2](phase-2-engine.md) are archived; [Phase 1](phase-1-core-model.md) is complete. The
   Phase 1 and Phase 2 handoffs list what later phases rely on.
 - **Do next:** Phase 3 (media and platform) is in progress: stage 3.1 is implemented
-  (`34a16b3` to `268fd1a`) and closes once the user answers Phase 3 Q3.12 and Q3.13 and the
-  review's remediation is committed with a reported gate; Q3.14 (where its known gaps close)
+  (`34a16b3` to `268fd1a`) and remediated (`ac23b5e`, `5073a1d`, gate and fresh-clone re-check
+  passed), and closes once the user answers Phase 3 Q3.12, Q3.13, and Q3.15 and Q3.15's answer
+  is applied; Q3.14 (where its known gaps close)
   blocks nothing. Stage 3.2 (probe and fingerprint) is next, with the Mediabunny install and its
   licence check, and stage 3.5's scheduler and caches may be planned beside it (Phase 3
   handoff). Its stage 3.3 implements

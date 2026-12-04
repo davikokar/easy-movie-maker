@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 implemented, awaiting Q3.12, Q3.13, and its review's remediation) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 implemented and remediated, awaiting Q3.12, Q3.13, and Q3.15) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ decoding and preparation belong to Phase 4.
 
 | Stage | Title | Status |
 |---|---|---|
-| 3.1 | Adapter interfaces and browser implementation | Implemented, awaiting Q3.12 and Q3.13 (since 2026-12-03): code `34a16b3` to `268fd1a`, gate and fresh-clone review passed; criterion L holds in Chromium only (Q3.12), and the root exports one type beyond *B* (Q3.13); the review's remediation is being committed (*Result*) |
+| 3.1 | Adapter interfaces and browser implementation | Implemented, awaiting Q3.12, Q3.13, and Q3.15 (since 2026-12-03): code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; criterion L holds in Chromium only (Q3.12), the root exports one type beyond *B* (Q3.13), and an abort that arrives during the move loses to the close, which WR5, AP3, and the `abort` doc comment do not say (Q3.15) (*Result*) |
 | 3.2 | Probe and fingerprint | Not started |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
@@ -328,6 +328,8 @@ The contract suites (*F*) test each rule that has a tag in *B*.
 - **AP3** A file appears under its name, replacing any earlier one, only when its writer's
   `close` resolves. `abort`, a failure, or a crash leaves the earlier file or nothing: never a
   partial file under the name (stage 3.5: "a cancelled job leaves no partial cache entry").
+  *(2026-12-04: an `abort` that arrives once `close` has begun moving the file leaves the whole new
+  file, as built in `5073a1d`; the wording awaits Q3.15.)*
 - **AP4** `list` gives every closed file of the area with its size and modification time, and no
   file still being written.
 - **AP5** `delete` of a missing name succeeds.
@@ -345,6 +347,8 @@ The contract suites (*F*) test each rule that has a tag in *B*.
 - **WR4** `close` resolves when everything is durable (on disk or in MediaStore).
 - **WR5** `abort` removes everything written, may be called at any time before `close` resolves,
   and is idempotent; after `abort` or a successful `close`, `write` and `close` throw `closed`.
+  *(2026-12-04: the browser writer lets a `close` that has begun moving the file win over an
+  `abort` (stage 3.1 *Result*, `5073a1d`); the wording awaits Q3.15.)*
 - **EX1** `open` chooses the destination: on desktop a save dialog suggesting the name, on Android
   `Movies/` in MediaStore, in the browser the app's own storage. A dismissed dialog is
   `cancelled`.
@@ -595,7 +599,7 @@ progress while Android copies a large import (Phase 9).
 - Apps may import every entry point (architecture §4), so lint cannot stop a shipped app's source
   from importing `@moviemaker/platform/testing`; the desktop and Android apps' reviews check it.
 
-#### Result (2026-12-03; implemented, awaiting Q3.12 and Q3.13)
+#### Result (2026-12-03, remediation 2026-12-04; implemented, awaiting Q3.12, Q3.13, and Q3.15)
 
 **What landed** in `34a16b3` (C1), `2c2a343` (C2), `2a42c1f` (C3), `db45f07` (C4), `ac55364`
 (C5), `31fc06a` (C6), `128a518` (C7), and `268fd1a` (C8, the commit the gate and the review ran
@@ -675,8 +679,8 @@ and details it left open:
   *AssetPicker* 5, *KeepAwake* 4, *KeepAwake in the browser* 1), so 14; one that every one of the
   153 results passed (96 on the page, 56 in the worker, and an environment line); one that
   `vite preview` answers `bytes=0-1` with `206` and `Content-Range: bytes 0-1/262144`; and one that
-  the startup platform opens `range-fixture.bin`. The counts are `268fd1a`'s; the remediation
-  changes them.
+  the startup platform opens `range-fixture.bin`. The counts are `268fd1a`'s; `5073a1d`'s are
+  under *Remediation, round 2*.
 
 **Gate.** The Coder ran it on `268fd1a`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
 `pnpm build` exit 0; `pnpm test` 66 files, 5 988 tests; `pnpm test:golden` 107 passed headless on
@@ -701,10 +705,71 @@ and the `curl` check of *R* are not in the review's report. Findings:
    skipped cases.
 5. WR3, WR5, MA2, and KA3 had no shared case. Added in the remediation.
 
-**Remediation** (being committed by the Coder on 2026-12-03; no hash yet): the four fixes above
-and a rollback of the asset picker's copies. Its gate is not reported yet.
+**Remediation, round 1** (`ac23b5e`, 2026-12-04): the three fixes above and a rollback of the
+asset picker's copies.
 
-**Exit criteria, checked on disk at `268fd1a`.** Approval before implementation: held (Q3.2,
+- `opfs-writer.ts` handles an `abort` that arrives while `close` runs (finding 3).
+- `runContractSuite` resolves each case as `passed`, `failed`, or `skipped`, with a message, and
+  the suite's counts of each; a case that cannot check its rule calls `skip(reason)` (finding 4).
+- Shared cases for WR3, WR5, MA2, and KA3, with the hooks they need in the fakes (finding 5).
+- `AssetPicker` deletes the copies it made when a later copy fails, so a pick stays all or
+  nothing.
+
+**The Reviewer's fresh-clone check of `ac23b5e`** found three more:
+
+1. **Hard, data loss:** an `abort` that won while `moveFile` ran deleted the **earlier** file under
+   the name.
+2. A missing keep-awake hook still passed in headless Chromium: the cases asked `needsWakeLock`
+   before checking their hooks, so they skipped for the refused wake lock, and the platform spec
+   compared the skipped cases by name only.
+3. The playground's `probeWakeLock`, which decides which keep-awake cases may skip, asked the code
+   under test.
+
+**Remediation, round 2** (`5073a1d`, 2026-12-04):
+
+- **The writer's rule as built** (`opfs-writer.ts`): an `abort` that arrives before `moveFile`
+  starts wins: the staged file is discarded, `close` resolves `aborted`, and the earlier file under
+  the name is untouched. Once the move has started, the close wins: `close` resolves ok with the
+  whole new file under the name, and `abort` waits for it and resolves after it. Either way the
+  name holds the earlier file or the whole new one, never a partial file or none. WR5, AP3, the
+  `abort` doc comment in `packages/platform/src/writer.ts`, and architecture §13.1 still say that
+  `abort` removes everything written: Q3.15. `opfs.test.ts` pins both sides of the move with the
+  fake OPFS's `onMove` hook; a new `AppPaths` case, *an abort at any point of a close leaves the
+  earlier file or the whole replacement, never a missing or partial file*, aborts after 0 to 16
+  microtask turns and 0 to 8 ms and accepts either outcome.
+- **Keep-awake cases check their hooks first.** A skip reason starts with `missing hook: ` or
+  `no wake lock: `; the platform spec compares the exact (name, reason) pairs of the skipped cases
+  and expects no `missing hook: ` skip, so a subject that loses a hook fails in every environment.
+- **`probeWakeLock` requests `navigator.wakeLock` itself** and reports `granted`,
+  `permission-denied`, or `unsupported` in the environment line; headless Chromium answers
+  `permission-denied`, a headed run on the Intel GPU `granted`.
+- **The platform spec now has 18 tests:** 14 per suite and place, each asserting its exact case
+  count and its exact skipped pairs (page and worker: *MediaAccess* 17 and 17, *MediaAccess over
+  HTTP* 11 and 11, *AppPaths* 27 and 27, *Browser storage* 8 and 8; page only: *ExportSink* 20,
+  *ExportSink in the browser* 1, *ProjectFiles* 13, *AssetPicker* 5, *KeepAwake* 5, *KeepAwake in
+  the browser* 1); one that the wake lock outcome is a known one, `permission-denied` when
+  headless; one that all 172 results (108 on the page, 63 in the worker, and the environment line)
+  passed except the expected skips; the `206` answer; and the startup platform opening
+  `range-fixture.bin`. Expected skips: *ExportSink*'s dismissed-dialog case on every run, and,
+  where the outcome is not `granted`, the four *KeepAwake* cases that need a lock (KA1's three and
+  KA3's).
+
+**Gate at `5073a1d`.** The Coder: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
+`pnpm build` exit 0; `pnpm test` 66 files, 6 027 tests; `pnpm test:golden` 108 passed headless on
+SwiftShader (90 golden-frame and 18 platform tests; wake lock `permission-denied`, so the four
+keep-awake cases that need a lock skipped as expected); headed with `--workers=2` on the Intel GPU
+108 passed (wake lock `granted`, no Playwright test skipped, the four cases run); every mutation
+killed. The Reviewer re-ran the whole gate in a **fresh clone of `5073a1d`**: every command exit 0,
+6 027 tests and 108 browser tests; fixes 1 to 3 of round 2 hold. **One hard finding remains**,
+documentation against the frozen signatures: WR5, AP3, the `abort` doc comment in `writer.ts`, and
+architecture §13.1 say an `abort` removes everything written, but an `abort` that arrives during
+the move leaves the new file under the name (Q3.15). The Planner ran no command; it read
+`opfs-writer.ts`, `keep-awake-contract.ts`, `contract.ts`, `app-paths-contract.ts`,
+`platform-check.ts`, and `platform.spec.ts` at `5073a1d` for the rule, the prefixes, the counts,
+and the expected skips above.
+
+**Exit criteria, checked on disk at `268fd1a`** (at `5073a1d` only what is read above).
+Approval before implementation: held (Q3.2,
 2026-12-03, before `34a16b3`). `MediaAccess` reads byte ranges and never a whole asset (OPFS
 `slice`, HTTP `Range` with the excess body cancelled): held. `ExportSink` takes chunks and its
 `abort` deletes the partial file: held, by the shared *ExportSink* suite in Chromium. Of *L*: the
@@ -713,8 +778,11 @@ broken fakes in Node, and pass against the browser implementation in Chromium on
 Chromium `MediaAccess` and `AppPaths` pass in a dedicated worker over HTTP and OPFS: held; MA2's
 byte counts in `http.test.ts` (at most one chunk beyond the range, none for a refused location):
 held; `ExportSink`'s positioned writes, `abort`, and read-back: held; the lint cases: held; the
-playground creates the implementation at startup: held. **So stage 3.1 is not Complete:** it
-closes when Q3.12 and Q3.13 are answered and the remediation's commit has a reported gate.
+playground creates the implementation at startup: held. The remediation's gate is reported (the
+Coder's and the Reviewer's, at `5073a1d`). **So stage 3.1 is not Complete:** it closes when the
+user answers Q3.12, Q3.13, and Q3.15, and what Q3.15's answer asks for has landed (the amended
+wording, or the other behaviour with a reported gate); the Planner then checks the criteria on disk
+again.
 
 **Known gaps** (Q3.14 proposes where each closes; nothing blocks stage 3.2):
 
@@ -750,6 +818,22 @@ closes when Q3.12 and Q3.13 are answered and the remediation's commit has a repo
   lint accepts because apps may import every entry point (architecture §4); the fakes ship in its
   build. *Proposed:* a known limit for the playground; the desktop and Android apps' reviews check
   their source (*M*).
+- **G10** *(2026-12-04, a judgement call, no gap.)* `opfs-writer.ts` sets `moveStarted` just
+  before it calls `moveFile`, and reads it only once the close's work has finished, so the flag
+  records that the move was reached. Setting it after the move instead is an equivalent mutant
+  unless the move fails, and either way the staged file is discarded. *Proposed:* nothing to close;
+  recorded so that the surviving mutant is not reported again.
+- **G11** *(2026-12-04.)* The new `AppPaths` case *an abort at any point of a close* does not
+  check that the staged file is removed, and the memory fake has no move step, so the race against
+  the move is pinned only by the fake-OPFS `onMove` tests in `opfs.test.ts`. *Proposed:* a known
+  limit; stage 3.5's plan, which sweeps `.tmp/` (G1), adds a check that no staged file remains
+  after an aborted close.
+- **G12** *(2026-12-04.)* Headless Chromium refuses the wake lock (`permission-denied`), so the
+  four keep-awake cases that need a lock (KA1's three and KA3's) skip there and run for real only
+  in a headed run. CI runs headless, so `KeepAwake` against a granted lock is checked only by the
+  fake in Node and by headed runs. *Proposed:* a known limit; a change to the browser `KeepAwake`
+  reports a headed run (`--workers=2`) with its gate, and Phase 5 stage 5.3, its first caller,
+  checks it on the platforms it ships.
 
 ### 3.2 Probe and fingerprint
 
@@ -837,7 +921,8 @@ closes when Q3.12 and Q3.13 are answered and the remediation's commit has a repo
 | Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **Resolved 2026-12-03, as recommended:** a second Playwright project `platform` in `apps/playground/tests/platform/`, on the bundled Chromium, run by `pnpm test:golden`; one lint group per spec folder; `AGENTS.md` *Definition of done* step 4 covers changes to a browser implementation in `platform` (updated in step P). The recommendation as it stood: **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
 | Q3.12 | Restate stage 3.1's criterion *L* "the contract suites pass against every fake and against the browser implementation, in Node and in Chromium"? They pass against the browser implementation in Chromium only: *G*'s second `entryIsolation` row, which the user approved with Q3.10, forbids every file under `src/browser/`, tests included, to import `src/testing/`, so *H*'s Node runs cannot be written. In Node the browser implementation has hand-written tests of the same rules over a fake OPFS and a fake `fetch` server (stage 3.1 *Result*). | **Restate it** as: "The contract suites pass against every fake in Node and against the browser implementation in Chromium (the real implementation, on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker); in Node the browser implementation passes hand-written unit tests of the same rules over fakes of the browser APIs; each suite rejects every broken fake of *H*." The Chromium run is the stronger check (real OPFS, real HTTP range answers, a real worker), and the Node tests already cover each rule, with MA2's byte counts. Alternatives: run the suites in Node from files under `packages/platform/tests/`, which import the package by name (that folder needs a Vitest pattern, a tsconfig, and a fake OPFS of its own), or from a playground unit test; or a lint exception for `src/browser/*.test.ts`, a new pattern in the rule. | 3.1's Complete |
 | Q3.13 | Approve `PlatformUsageErrorCode`, an exported type of `platform`'s root that *B* does not have? *B* is frozen for the stage, so any addition is a question. It is `'invalid-range' \| 'invalid-name' \| 'closed' \| 'busy'`, the union *B* writes inline as `PlatformUsageError['code']`. | **Approve it as an additive alias.** It changes no caller's type (`index.test.ts` pins that it equals `PlatformUsageError['code']`), and it is used across entry points: by the class's field and constructor, by `@moviemaker/platform/testing`'s `throwsUsageError`, by the browser tests, and by the playground's `expectUsageError`, so a consumer's test helper can name the code. Removing it means writing `PlatformUsageError['code']` in those places. Architecture §13.1 lists it beside `PlatformUsageError` once approved. | 3.1's Complete |
-| Q3.14 | Where do stage 3.1's known gaps G1 to G9 close? | As proposed in stage 3.1 *Result*, *Known gaps*: G1 (staged files left by a crash) in stage 3.5's sweep, run at Phase 5 stage 5.1's start-up; G2 (two exports with one name) a known limit, one export at a time in Phase 5 stage 5.3; G3 (a project file reaching any same-origin path) a known limit until the playground is published; G4 (helpers written three times) in stage 3.5's plan; G5 (`fake-opfs.ts` shared) accepted as an exception in the test instructions; G6 (`platform-check-shared.ts` size) in stage 3.3; G7 (`range-fixture.bin` in the build) kept until the playground is published; G8 (a spec importing `src/` by path) and G9 (playground source importing the fakes) known limits kept by review. | Nothing; the plans of stages 3.3 and 3.5 and Phase 5 stages 5.1 and 5.3 |
+| Q3.14 | Where do stage 3.1's known gaps G1 to G12 close? *(2026-12-04: G10 to G12 added after the remediation.)* | As proposed in stage 3.1 *Result*, *Known gaps*: G10 (`moveStarted`) no gap, nothing to close; G11 (the abort case does not check the staged file; only `opfs.test.ts` pins the move race) a known limit, with a check in stage 3.5's plan beside G1's sweep; G12 (the keep-awake cases that need a lock run only headed) a known limit, a change to the browser `KeepAwake` reporting a headed run, and Phase 5 stage 5.3 checking it on its platforms; G1 (staged files left by a crash) in stage 3.5's sweep, run at Phase 5 stage 5.1's start-up; G2 (two exports with one name) a known limit, one export at a time in Phase 5 stage 5.3; G3 (a project file reaching any same-origin path) a known limit until the playground is published; G4 (helpers written three times) in stage 3.5's plan; G5 (`fake-opfs.ts` shared) accepted as an exception in the test instructions; G6 (`platform-check-shared.ts` size) in stage 3.3; G7 (`range-fixture.bin` in the build) kept until the playground is published; G8 (a spec importing `src/` by path) and G9 (playground source importing the fakes) known limits kept by review. | Nothing; the plans of stages 3.3 and 3.5 and Phase 5 stages 5.1 and 5.3 |
+| Q3.15 | May an `abort` lose to a `close` that has already begun replacing the name? Since `5073a1d` the browser writer does this (stage 3.1 *Result*, round 2): an `abort` that arrives before `moveFile` starts wins (the staged file is discarded, `close` resolves `aborted`, the earlier file is untouched); once the move has started, the close wins (`close` resolves ok with the whole new file under the name) and `abort` resolves after it. The wording still says otherwise, and it belongs to the approved, frozen signatures (Q3.2): WR5 ("`abort` removes everything written, may be called at any time before `close` resolves"), AP3 ("`abort`, a failure, or a crash leaves the earlier file or nothing"), the `abort` doc comment in `packages/platform/src/writer.ts` ("Removes everything written; idempotent."), and architecture §13.1 (the `ExportSink` row's "`abort` deletes it" and *Writers*' "`abort` removes everything written"). | **Yes: amend the wording, not the code.** WR5 and AP3, the `abort` doc comment in `writer.ts` (a comment only, the signature unchanged), and architecture §13.1 say: "`abort` may lose the race against a `close` that has already begun replacing the name: then `close` resolves ok with the whole new file and `abort` resolves after it; otherwise `abort` removes everything written and the earlier file is untouched." No data is lost either way: the name holds the earlier file or the whole new one, never a partial file or none. The alternative, an `abort` that always wins, must restore the earlier file after the move has replaced it, which needs a backup copy before every move (more I/O on every close, and a crash between the steps leaves two files to reconcile) and is more complex. Owners: the Planner for *C* and §13.1, the Coder for the comment, whose change runs the gate's lint and format steps. | 3.1's Complete |
 
 ## 6. Stage log
 
@@ -854,6 +939,7 @@ closes when Q3.12 and Q3.13 are answered and the remediation's commit has a repo
 | 2026-12-03 | The user accepted every recommendation: Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 resolved; Q3.2's process accepted, the question open until the signatures are approved. Architecture §9's *Probe* row says photos are probed in-house (Q3.7). **Phase 3 In progress; stage 3.1 planned, waiting for Q3.2:** its *Plan* holds the draft signatures of the six adapter interfaces, their contract rules, the browser implementation, fakes and contract suites, the lint edits, and sessions C1 to C8, R, and P. Q3.10 (a test-only `platform/testing` entry point) and Q3.11 (a Playwright project for `platform`'s browser checks) opened; checked against Mediabunny's `StreamTarget` and `CustomSource` documentation and Vite 8.3.8's static server (range requests). |
 | 2026-12-03 | The user accepted every recommendation: Q3.2 resolved (stage 3.1 *Plan*, *B*, approved as written with its five points; the signatures are frozen for stage 3.1, and a later change to them is a new question), Q3.10 (the test-only entry point `@moviemaker/platform/testing`) and Q3.11 (a second Playwright project `platform` in `tests/platform/` on the bundled Chromium, run by `pnpm test:golden`) resolved. **Stage 3.1 In progress:** the plan is approved and session C1 is under way, uncommitted (HEAD `e266557`). |
 | 2026-12-03 | **Stage 3.1 implemented** (`34a16b3` to `268fd1a`): the six adapter interfaces in `platform`'s root, the lint tables, the fakes and contract suites in `@moviemaker/platform/testing`, the browser implementation over OPFS and HTTP range requests, and the playground's check hook with the Playwright project `platform`. The Coder's gate and the Reviewer's fresh-clone gate on `268fd1a` passed (5 988 tests; 107 browser tests, 90 golden-frame and 17 platform); 14 mutations killed. Not Complete: criterion *L* holds in Chromium only, because *G* and *H* contradicted each other (both annotated; Q3.12), and the root exports `PlatformUsageErrorCode` beyond *B* (Q3.13); the review's remediation (WR5 abort during close, skipped cases reported, shared cases for WR3, WR5, MA2, and KA3, the picker's rollback) is being committed. Known gaps G1 to G9 and Q3.14 recorded. Architecture §4, §13.1, §13.5 (the browser implementation's Chromium APIs), and §14.2 (a *Platform* test level), the test instructions (*Platform tests*), the architecture-docs instructions' status note, and AGENTS.md describe what landed; Phases 5, 6, and 9 gained the notes found while planning stage 3.1. |
+| 2026-12-04 | **Stage 3.1's review remediation landed** in two rounds. `ac23b5e`: an abort during close, `runContractSuite` reporting `passed`, `failed`, or `skipped` with counts, shared cases for WR3, WR5, MA2, and KA3, and the picker's rollback. The Reviewer's fresh-clone check of `ac23b5e` found an abort winning during the move deleting the earlier file (hard, data loss), a missing keep-awake hook passing headless, and a wake lock probe asking the code under test; `5073a1d` fixes the three: an abort before the move wins, once the move has started the close wins; hook checks first, with `missing hook: ` and `no wake lock: ` reasons and exact (name, reason) skip pairs in the spec; a direct `navigator.wakeLock` probe. The Coder's gate (6 027 tests; 108 browser tests, 90 golden-frame and 18 platform, headless and headed with `--workers=2`) and the Reviewer's fresh-clone re-check of `5073a1d` passed. One hard finding remains: WR5, AP3, the `abort` doc comment, and architecture §13.1 say an abort removes everything written; Q3.15 opened. Known gaps G10 to G12 recorded and added to Q3.14. Stage 3.1 stays Implemented, awaiting Q3.12, Q3.13, and Q3.15. The test instructions (*Platform tests*), AGENTS.md, and the roadmap updated; architecture §13.1 unchanged until Q3.15 is answered. |
 
 ## 7. Handoff
 
@@ -861,14 +947,17 @@ closes when Q3.12 and Q3.13 are answered and the remediation's commit has a repo
   stage 3.1 *Result*; the test instructions, *Platform tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-03, after stage 3.1's review).** Stage 3.1 is
-  implemented; no other stage has started.
-  - 3.1: implemented (`34a16b3` to `268fd1a`), its gate and fresh-clone review passed. It closes
-    when the user answers Q3.12 (criterion *L*) and Q3.13 (`PlatformUsageErrorCode`) and the
-    remediation's commit has a reported gate; the Planner then checks the criteria on disk again.
-    The signatures of *B* stay frozen. Phase 5 stage 5.1 also depends on it.
+- **Stages and what each needs (updated 2026-12-04, after stage 3.1's remediation).** Stage 3.1
+  is implemented; no other stage has started.
+  - 3.1: implemented (`34a16b3` to `268fd1a`) and remediated (`ac23b5e`, `5073a1d`); the gate and
+    the Reviewer's fresh-clone re-check of `5073a1d` passed. It closes when the user answers Q3.12
+    (criterion *L*), Q3.13 (`PlatformUsageErrorCode`), and Q3.15 (an abort during the move), and
+    what Q3.15's answer asks for has landed: if accepted, the Planner rewords WR5, AP3, and
+    architecture §13.1, and the Coder the `abort` doc comment in `writer.ts`. The Planner then
+    checks the criteria on disk again. The signatures of *B* stay frozen. Phase 5 stage 5.1 also
+    depends on it.
   - **3.2 next.** It needs 3.1's interfaces and fakes, which no open question changes, so its plan
-    may be written now and its code may start once the remediation is committed; it needs: the
+    may be written now and its code may start now that the remediation is committed; it needs: the
     Mediabunny install and licence check (*Approvals*); Q3.4 and Q3.7, answered (the in-house
     fixture generator, committed fixtures within the budget, and the in-house JPEG and PNG header
     reader); Q3.9, answered, before its Complete (a mirrored video's flip dropped, with a
@@ -879,10 +968,10 @@ closes when Q3.12 and Q3.13 are answered and the remediation's commit has a repo
   - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered.
   - 3.4 needs 3.3.
   - 3.5 needs `AppPaths` from 3.1, so its scheduler and caches may be planned and built beside
-    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It also takes G1 and G4 if
-    the user accepts Q3.14. Phase 4 starts after 3.2 and 3.5.
-- **Do next:** the Coder commits the remediation and reports its gate; the user answers Q3.12,
-  Q3.13, and Q3.14; the Planner closes stage 3.1 and plans stage 3.2 (and, in parallel, 3.5). A
+    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It also takes G1, G4, and
+    G11 if the user accepts Q3.14. Phase 4 starts after 3.2 and 3.5.
+- **Do next:** the user answers Q3.12, Q3.13, Q3.14, and Q3.15; the Planner and the Coder apply
+  Q3.15's answer; the Planner closes stage 3.1 and plans stage 3.2 (and, in parallel, 3.5). A
   change to an approved signature stops for the user as a new question.
 - **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** Approved 2026-12-03: the
   adapter signatures (Q3.2), the test-only entry point (Q3.10), and the `platform` Playwright
