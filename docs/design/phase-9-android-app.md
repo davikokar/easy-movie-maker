@@ -46,6 +46,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Depends on:** 9.1.
 - **Exit criteria:** a project keeps working after its source files are deleted from the gallery;
   the same media imported by two projects is stored once.
+- *Added 2026-12-03 ([Phase 3](phase-3-media-and-platform.md) stage 3.1):* `AssetPicker` copies a
+  file into the app media folder before its fingerprint is known, so the copy is renamed to its
+  fingerprint once `media` has computed it (ADR-0005); this stage's plan says how a crash between
+  the copy and the rename is cleaned up.
 
 ### 9.3 Export, capture, and remaining adapters
 
@@ -120,6 +124,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-02 | Stage 9.5's G16 criterion extended from Phase 2 Q2.27: if stage 2.5 closed with provisional golden-frame numbers, the phone run also recalibrates them. Both runs need an on-phone way to run the specs, which this stage plans. |
 | 2026-12-03 | Stage 9.5's Q2.27 clause marked as not applying: Phase 2 stage 2.5 calibrated on an NVIDIA desktop GPU (Phase 2 Q2.29), so its numbers are not provisional. The G16 run of the preset and transition specs on the phone stays, since the second GPU was not the phone. |
 | 2026-12-03 | Stage 9.5 gains an exit criterion from Phase 2 Q2.30 (G23): `oversize`'s strip gets stripes and a new reference so that a sideways shift fails, unless an earlier change to the playground's fixtures did it. |
+| 2026-12-03 | Stage 9.2 notes, from Phase 3 stage 3.1, that a picked file is copied before its fingerprint is known and renamed afterwards. |
 
 ## 7. Handoff
 

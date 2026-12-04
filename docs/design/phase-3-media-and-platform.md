@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 in progress, its signatures approved) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 implemented, awaiting Q3.12, Q3.13, and its review's remediation) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ decoding and preparation belong to Phase 4.
 
 | Stage | Title | Status |
 |---|---|---|
-| 3.1 | Adapter interfaces and browser implementation | In progress (since 2026-12-03): plan and signatures approved (Q3.2, Q3.10, Q3.11); session C1 under way, nothing committed |
+| 3.1 | Adapter interfaces and browser implementation | Implemented, awaiting Q3.12 and Q3.13 (since 2026-12-03): code `34a16b3` to `268fd1a`, gate and fresh-clone review passed; criterion L holds in Chromium only (Q3.12), and the root exports one type beyond *B* (Q3.13); the review's remediation is being committed (*Result*) |
 | 3.2 | Probe and fingerprint | Not started |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
@@ -57,7 +57,8 @@ playground, over the origin private file system (OPFS) and same-origin HTTP rang
 `showOpenFilePicker` for choosing media. A third entry point, `@moviemaker/platform/testing`
 (Q3.10), holds in-memory fakes and **contract suites**: test cases, written without a test
 framework, that every implementation of an interface must pass. Vitest runs them in Node against
-the fakes and against the browser implementation over fakes of the browser APIs; a Playwright
+the fakes and against the browser implementation over fakes of the browser APIs *(not possible
+under G's second `entryIsolation` row; corrected 2026-12-03 in *H* and Q3.12)*; a Playwright
 project of its own runs them in Chromium against the real browser APIs, inside a dedicated worker
 for `MediaAccess` and `AppPaths` (Q3.11). The playground creates the browser implementation at
 startup. Nothing in `media`, `engine`, `audio`, or `app-state` changes.
@@ -457,7 +458,10 @@ The contract suites (*F*) test each rule that has a tag in *B*.
   - `entryIsolation`: add a second `platform` row, from `{ folder: 'src', except: 'src/testing' }`
     to `{ folder: 'src/testing', names: ['@moviemaker/platform/testing'] }`, reason "the platform
     root and browser implementation must not reach the test fakes (Phase 3 Q3.10)". The existing
-    row already keeps `src/testing/` out of `src/browser/`.
+    row already keeps `src/testing/` out of `src/browser/`. *(Corrected 2026-12-03:* this row's
+    `from` covers every file under `src/` outside `src/testing/`, the tests under `src/browser/`
+    included, so *H*'s `src/browser/*.test.ts` cannot import the suites; G and H contradicted each
+    other, and the code follows G (stage 3.1 *Result*, Q3.12).)
   - A new exported table, `packageTestEntryPoints`, giving `engine`, `audio`, `media`, and
     `app-state` (the packages whose allowlist has `@moviemaker/platform`) the specifier
     `'@moviemaker/platform/testing'`, added to the allowlist of their **test** file groups only
@@ -495,7 +499,11 @@ The contract suites (*F*) test each rule that has a tag in *B*.
     returned, a second write accepted, an aborted signal ignored, a location outside the store
     read) and must reject each with at least one case.
   - `src/browser/*.test.ts`: the same suites against the browser implementation over fakes of the
-    browser APIs, kept local to each test file as the engine's tests keep `makeFakeGl`: a fake
+    browser APIs *(corrected 2026-12-03: G's second row forbids these files to import
+    `src/testing/`, so they are hand-written tests of the same rules, and the suites run against
+    the browser implementation in Chromium only; the fake OPFS is one module,
+    `src/browser/fake-opfs.ts`, shared by the test files; stage 3.1 Result, Q3.12)*, kept local to
+    each test file as the engine's tests keep `makeFakeGl`: a fake
     OPFS directory and a fake `fetch` server, which also plays the HTTP cases a real server can
     produce: a `200` answer, a body longer than the range (Vite's server sends the whole file for
     `bytes=0-0`, because it reads an end of `0` as missing), `Content-Encoding`, `416` for an
@@ -553,9 +561,10 @@ progress while Android copies a large import (Phase 9).
 ##### L. Exit criteria added by the plan
 
 - The root's public shape is *B* as the user approved it, it imports nothing, and it names no
-  browser-only type.
+  browser-only type. *(2026-12-03: it also exports `PlatformUsageErrorCode`, not in *B*; Q3.13.)*
 - The contract suites pass against every fake and against the browser implementation, in Node and
-  in Chromium, and each suite rejects every broken fake of *H*.
+  in Chromium, and each suite rejects every broken fake of *H*. *(2026-12-03: met in Chromium
+  only, since G's lint row keeps the suites out of `src/browser/`; restating it is Q3.12.)*
 - In Chromium, `MediaAccess` and `AppPaths` pass their suites inside a dedicated worker, reading
   over HTTP range requests from `vite preview` and from OPFS.
 - An HTTP answer longer than the range, or a `200`, never brings more than one transfer unit
@@ -585,6 +594,162 @@ progress while Android copies a large import (Phase 9).
   and KA3 requests it again on visibility.
 - Apps may import every entry point (architecture §4), so lint cannot stop a shipped app's source
   from importing `@moviemaker/platform/testing`; the desktop and Android apps' reviews check it.
+
+#### Result (2026-12-03; implemented, awaiting Q3.12 and Q3.13)
+
+**What landed** in `34a16b3` (C1), `2c2a343` (C2), `2a42c1f` (C3), `db45f07` (C4), `ac55364`
+(C5), `31fc06a` (C6), `128a518` (C7), and `268fd1a` (C8, the commit the gate and the review ran
+on); the plan's documents are `e266557` and `4dc67a1`. None is pushed. Differences from the plan
+and details it left open:
+
+- **C1, the root.** The six interfaces, the result model, `PlatformUsageError`, `checkStoreName`,
+  `checkRange`, and `MAX_PROJECT_FILE_BYTES` as in *B*, in the files *I* lists; the root imports
+  only its own modules and names no `Blob`, `File`, `ReadableStream`, `FileSystem*`, `Request`, or
+  `Response` type (searched at `268fd1a`). **Added by the Coder:** an exported type
+  `PlatformUsageErrorCode`, the union *B* writes inline as `PlatformUsageError['code']`, used by
+  the class, by the testing entry point's `throwsUsageError`, by the browser tests, and by the
+  playground's `expectUsageError`; `index.test.ts` pins that the two are equal. *B* is frozen, so
+  this is Q3.13.
+- **C2, lint.** As *G*, with one change of shape: `moviemaker/entry-isolation` now takes several
+  rows per package, each with its own `from`, and the rows of one package share one ESLint block
+  (ESLint keeps only the last options of a rule for a file, so a file under two rows needs both
+  in one block). `packageTestEntryPoints` gives `engine`, `audio`, `media`, and `app-state`
+  `@moviemaker/platform/testing` in their test groups only; the playground's `specs` map has
+  `golden` and `platform`, one group per `tests/<key>/` folder. `workspace-configuration.test.ts`
+  fails when a `packageTestEntryPoints` row names a package missing from `allowedImports`, a
+  specifier that is no entry point, or a package the row's allowlist does not name, and counts
+  every `specs` group's third-party names. `package-boundary.test.ts` has *G*'s cases except one:
+  a `tests/platform/` spec importing a path under the playground's `src/` (G8 below).
+- **C3, fakes and suites.** A suite is plain data, `{ name, cases: { name, run(subject) }[] }`, run
+  by `runContractSuite(suite, createSubject)`, which gives every case a fresh subject and
+  resolves one `{ name, ok, message }` per case (at `268fd1a`); six suites, one per interface, the
+  writer rules (WR) shared by `AppPaths` and `ExportSink`. The fakes share one in-memory file store
+  (`createMemoryFiles`), so a location from one fake is readable through the fake `MediaAccess`;
+  `createFakePlatform` builds all six. `src/testing/contracts.test.ts` runs each suite against its
+  fake and against the broken fakes of *H*, each rejected by at least one case.
+- **G and H contradicted each other.** *G*'s second `entryIsolation` row keeps every file under
+  `src/` outside `src/testing/`, tests included, from importing `src/testing/`, so *H*'s
+  `src/browser/*.test.ts` could not run the suites. The Node tests of the browser implementation
+  are hand-written tests of the same rules: over a fake OPFS, `src/browser/fake-opfs.ts`, a
+  non-test module shared by five test files (*H* said each test file keeps its fakes), and a fake
+  `fetch` server local to `http.test.ts`, which counts the bytes taken from each body (MA2). The
+  suites run against the real browser implementation only in Chromium (Q3.12).
+- **C4 to C7, the browser implementation** (`packages/platform/src/browser/`), each factory taking
+  optional injections:
+  - *Locations* as *F*: `opfs:<folder>/<name>` for the six folders, or a same-origin path; a path
+    with a control character, a backslash, `?`, `#`, an empty segment, or a segment that decodes to
+    `.`, `..`, or a separator is refused before any I/O.
+  - *Writers* (`opfs-writer.ts`, shared by `AppPaths`, `ExportSink`, `ProjectFiles`, and
+    `AssetPicker`) stage into a file named by `crypto.randomUUID()` in one hidden `.tmp/` folder
+    at the OPFS root, write at positions through `createWritable()`, and on `close` move the file
+    under its name with `FileSystemHandle.move()`, which Chromium has and TypeScript's DOM library
+    does not declare.
+  - *HTTP* (`http.ts`): every request carries `Range` and `redirect: 'error'`; the size comes from
+    a probe of `bytes=0-1`; an answer's `Content-Range` is checked against the range asked for and
+    the known total; a body longer than the range is cancelled once the range has arrived; a
+    caller's signal is combined with the reader's own through `AbortSignal.any`.
+  - `ExportSink` writes `exports/<name>.mp4` or `.webm`, the name made from `suggestedName` and
+    unused among the files listed at `open`. `ProjectFiles` keeps `projects/*.mmproj`, refuses a
+    file above the limit before reading it, and decodes with a fatal UTF-8 decoder.
+  - `AssetPicker` uses `showOpenFilePicker` where the browser has it and **otherwise an
+    `<input type="file">`** (not in *F*); it copies each file into `opfs:media/<uuid>.<ext>`
+    (*F*: `<uuid>`; the lower-cased extension is kept so the format can be told from the name) in
+    4 MiB chunks, all or nothing.
+  - `KeepAwake` holds one screen wake lock while any hold is held and requests it again on
+    `visibilitychange` (KA3).
+- **C8, the playground.** `src/platform.ts` (`createBrowserPlatform`); `src/platform-check.ts`,
+  whose `installPlatformHook()`, called by `main.tsx`, creates the platform at startup and exposes
+  `moviemakerPlayground.platform` and `.platformCheck()`; `src/platform-check.worker.ts`; and
+  `src/platform-check-shared.ts` (698 lines), the checks the page and the worker share, with two
+  suites of the playground's own, *MediaAccess over HTTP* and *Browser storage*, beside the
+  page-only *ExportSink in the browser* and *KeepAwake in the browser*. `engine-view.tsx` now
+  merges its `capture` hook into the global object instead of replacing it. **Not in *H*:** the
+  HTTP cases read `range-fixture.bin`, a 256 KiB generated file that a plugin in `vite.config.ts`
+  emits into every build, rather than `index.html` and a script under `assets/`. The Playwright
+  configuration has the projects `chromium` (`tests/golden/`) and `platform` (`tests/platform/`),
+  both on the bundled Chromium; the Chrome channel comes with stage 3.3 (Q3.8).
+- **The platform spec** (`tests/platform/platform.spec.ts`) runs the hook once in `beforeAll` and
+  has 17 tests: one per suite and place, asserting that suite's exact case count (page and worker:
+  *MediaAccess* 16 and 16, *MediaAccess over HTTP* 11 and 11, *AppPaths* 21 and 21, *Browser
+  storage* 8 and 8; page only: *ExportSink* 16, *ExportSink in the browser* 1, *ProjectFiles* 13,
+  *AssetPicker* 5, *KeepAwake* 4, *KeepAwake in the browser* 1), so 14; one that every one of the
+  153 results passed (96 on the page, 56 in the worker, and an environment line); one that
+  `vite preview` answers `bytes=0-1` with `206` and `Content-Range: bytes 0-1/262144`; and one that
+  the startup platform opens `range-fixture.bin`. The counts are `268fd1a`'s; the remediation
+  changes them.
+
+**Gate.** The Coder ran it on `268fd1a`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
+`pnpm build` exit 0; `pnpm test` 66 files, 5 988 tests; `pnpm test:golden` 107 passed headless on
+SwiftShader (90 golden-frame and 17 platform tests). A headed run on the Intel GPU with the
+default number of workers hit Playwright's 30 s page-load timeout under GPU contention; with
+`--workers=2` 107 passed. The Reviewer re-ran the whole gate in a **fresh clone of `268fd1a`**:
+every command exit 0, the same counts, the clone clean afterwards. The Planner ran no command but
+the searches named here.
+
+**Review.** No hard Standards violation. Mutations: 4 by the Coder and 10 by the Reviewer, all
+killed; one of them crashed the platform spec's `beforeAll` rather than failing a named case.
+*R* asked the Reviewer for at least 12; the two together made 14. The by-hand lint attacks of *G*
+and the `curl` check of *R* are not in the review's report. Findings:
+
+1. **Hard (Spec): criterion L** holds in Chromium only (above); Q3.12.
+2. `PlatformUsageErrorCode` beyond *B*; Q3.13.
+3. WR5: an `abort` arriving while `close` was moving the file could leave it under its name.
+   Fixed in the remediation, in `opfs-writer.ts`.
+4. Cases that cannot check their rule on a subject (an optional hook the subject lacks, the
+   keep-awake cases' early returns) passed vacuously. Fixed in the remediation: such a case is
+   reported as skipped, distinct from passed, and the platform spec asserts the exact set of
+   skipped cases.
+5. WR3, WR5, MA2, and KA3 had no shared case. Added in the remediation.
+
+**Remediation** (being committed by the Coder on 2026-12-03; no hash yet): the four fixes above
+and a rollback of the asset picker's copies. Its gate is not reported yet.
+
+**Exit criteria, checked on disk at `268fd1a`.** Approval before implementation: held (Q3.2,
+2026-12-03, before `34a16b3`). `MediaAccess` reads byte ranges and never a whole asset (OPFS
+`slice`, HTTP `Range` with the excess body cancelled): held. `ExportSink` takes chunks and its
+`abort` deletes the partial file: held, by the shared *ExportSink* suite in Chromium. Of *L*: the
+root's shape is *B* plus one type (Q3.13); the suites pass against every fake and reject the
+broken fakes in Node, and pass against the browser implementation in Chromium only (Q3.12); in
+Chromium `MediaAccess` and `AppPaths` pass in a dedicated worker over HTTP and OPFS: held; MA2's
+byte counts in `http.test.ts` (at most one chunk beyond the range, none for a refused location):
+held; `ExportSink`'s positioned writes, `abort`, and read-back: held; the lint cases: held; the
+playground creates the implementation at startup: held. **So stage 3.1 is not Complete:** it
+closes when Q3.12 and Q3.13 are answered and the remediation's commit has a reported gate.
+
+**Known gaps** (Q3.14 proposes where each closes; nothing blocks stage 3.2):
+
+- **G1** A crash during a write leaves its staged file in `.tmp/`; it is never listed (AP4) but
+  uses quota. *M* gave the sweep to stage 3.5. *Proposed:* stage 3.5 sweeps the whole `.tmp/`
+  folder, which every browser writer shares, and Phase 5 stage 5.1's start-up runs it; its plan
+  handles a second tab writing at that moment.
+- **G2** Two exports open at once with the same suggested name get the same name (chosen from a
+  listing at `open`), and the later `close` replaces the earlier file. *Proposed:* a known limit;
+  Phase 5 stage 5.3's export controller runs one export at a time, as *M* says of `chooseToSave`.
+- **G3** A crafted project file can make the browser `MediaAccess` fetch any same-origin path
+  (PS6 serves them), with the origin's cookies. Low risk while the playground's origin serves only
+  its static build. *Proposed:* a known limit, revisited by whoever publishes the playground
+  (architecture §13.1) or puts an API on its origin; Electron and Android use allowlists of their
+  own (Phase 6 stage 6.2, Phase 9 stage 9.2).
+- **G4** Test helpers are written three times: in `src/testing/contract.ts`,
+  `src/browser/fake-opfs.ts`, and the playground's `platform-check-shared.ts`. *Proposed:* stage
+  3.5's plan, the next to touch the browser storage, exports the helpers from
+  `@moviemaker/platform/testing` for the playground and, after Q3.12, reduces the copies.
+- **G5** `fake-opfs.ts` is a shared non-test module in `src/browser/`, compiled with the package
+  source though not exported, where *H* and the test instructions keep fakes local to a test file.
+  *Proposed:* accept it as the recorded exception (test instructions, *Platform tests*).
+- **G6** `platform-check-shared.ts` is 698 lines. *Proposed:* split when stage 3.3 adds the media
+  checks to the playground.
+- **G7** `range-fixture.bin` is emitted into every playground build, so it ships. *Proposed:* keep
+  it; stage 3.2's fixture media (Q3.4) may replace it, and it leaves the build before the
+  playground is published.
+- **G8** A `tests/platform/` spec can import the playground's `src/` by relative path: an app's
+  path rule stops at the app root, so *G*'s "not a path under `src/`" has no lint case and cannot
+  have one without a new rule option; the same holds for `tests/golden/`. *Proposed:* a known
+  limit kept by review.
+- **G9** The playground's source imports `@moviemaker/platform/testing` for its check hook, which
+  lint accepts because apps may import every entry point (architecture §4); the fakes ship in its
+  build. *Proposed:* a known limit for the playground; the desktop and Android apps' reviews check
+  their source (*M*).
 
 ### 3.2 Probe and fingerprint
 
@@ -670,6 +835,9 @@ progress while Android copies a large import (Phase 9).
 | Q3.9 | What does probing do with a mirrored video track? Mediabunny reports a horizontal flip after rotation (`getFlip()`, from the track's transformation matrix), but schema version 1's `VideoMetadata` stores only `rotation` (frozen 2026-11-27), and the engine refuses a video frame with a flip of its own (architecture §8.2). | **Resolved 2026-12-03, as recommended:** a mirrored video imports with its rotation, the flip dropped, and the probe reports a diagnostic; storing the flip would need schema version 2. The recommendation: **import it with its rotation and drop the flip, with a diagnostic from the probe** that the picture may appear mirrored. Such files are rare (some front-camera recordings); storing a flip is a schema change (version 2 with a migration), left to Phase 8 if real files need it. Alternative: refuse the file as unsupported. | 3.2's Complete, not its start |
 | Q3.10 | May `platform` have a third entry point, `@moviemaker/platform/testing`, with in-memory fakes and the contract suites, importable by the **tests** of `engine`, `audio`, `media`, and `app-state` but not by their source? It is a new pattern (AGENTS.md *What to ask before doing*): today an entry point a package may import is allowed in its source and tests alike. | **Resolved 2026-12-03, as recommended:** yes, the test-only entry point `@moviemaker/platform/testing`, with the edits of stage 3.1 *Plan*, *G*. The recommendation as it stood: **Yes**, with the edits of stage 3.1 *Plan*, *G*: an `exports` key, an `entryPoints` entry, an `entryIsolation` row so the root and the browser implementation cannot reach the fakes, and a `packageTestEntryPoints` table for the test file groups only. One set of fakes, checked by the same contract suites as the real implementations, serves `media` (stage 3.2 on) and `app-state` (Phase 5), and the playground can run the suites in a browser. Alternatives: fakes kept private to `platform`'s tests, with each consumer writing its own unchecked fakes and the browser check rewritten by hand in the playground; or the fakes in the root, which would put an implementation where `engine`, `audio`, and `media` source can import it (architecture §4). | 3.1 (sessions C2 on) |
 | Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **Resolved 2026-12-03, as recommended:** a second Playwright project `platform` in `apps/playground/tests/platform/`, on the bundled Chromium, run by `pnpm test:golden`; one lint group per spec folder; `AGENTS.md` *Definition of done* step 4 covers changes to a browser implementation in `platform` (updated in step P). The recommendation as it stood: **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
+| Q3.12 | Restate stage 3.1's criterion *L* "the contract suites pass against every fake and against the browser implementation, in Node and in Chromium"? They pass against the browser implementation in Chromium only: *G*'s second `entryIsolation` row, which the user approved with Q3.10, forbids every file under `src/browser/`, tests included, to import `src/testing/`, so *H*'s Node runs cannot be written. In Node the browser implementation has hand-written tests of the same rules over a fake OPFS and a fake `fetch` server (stage 3.1 *Result*). | **Restate it** as: "The contract suites pass against every fake in Node and against the browser implementation in Chromium (the real implementation, on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker); in Node the browser implementation passes hand-written unit tests of the same rules over fakes of the browser APIs; each suite rejects every broken fake of *H*." The Chromium run is the stronger check (real OPFS, real HTTP range answers, a real worker), and the Node tests already cover each rule, with MA2's byte counts. Alternatives: run the suites in Node from files under `packages/platform/tests/`, which import the package by name (that folder needs a Vitest pattern, a tsconfig, and a fake OPFS of its own), or from a playground unit test; or a lint exception for `src/browser/*.test.ts`, a new pattern in the rule. | 3.1's Complete |
+| Q3.13 | Approve `PlatformUsageErrorCode`, an exported type of `platform`'s root that *B* does not have? *B* is frozen for the stage, so any addition is a question. It is `'invalid-range' \| 'invalid-name' \| 'closed' \| 'busy'`, the union *B* writes inline as `PlatformUsageError['code']`. | **Approve it as an additive alias.** It changes no caller's type (`index.test.ts` pins that it equals `PlatformUsageError['code']`), and it is used across entry points: by the class's field and constructor, by `@moviemaker/platform/testing`'s `throwsUsageError`, by the browser tests, and by the playground's `expectUsageError`, so a consumer's test helper can name the code. Removing it means writing `PlatformUsageError['code']` in those places. Architecture §13.1 lists it beside `PlatformUsageError` once approved. | 3.1's Complete |
+| Q3.14 | Where do stage 3.1's known gaps G1 to G9 close? | As proposed in stage 3.1 *Result*, *Known gaps*: G1 (staged files left by a crash) in stage 3.5's sweep, run at Phase 5 stage 5.1's start-up; G2 (two exports with one name) a known limit, one export at a time in Phase 5 stage 5.3; G3 (a project file reaching any same-origin path) a known limit until the playground is published; G4 (helpers written three times) in stage 3.5's plan; G5 (`fake-opfs.ts` shared) accepted as an exception in the test instructions; G6 (`platform-check-shared.ts` size) in stage 3.3; G7 (`range-fixture.bin` in the build) kept until the playground is published; G8 (a spec importing `src/` by path) and G9 (playground source importing the fakes) known limits kept by review. | Nothing; the plans of stages 3.3 and 3.5 and Phase 5 stages 5.1 and 5.3 |
 
 ## 6. Stage log
 
@@ -685,26 +853,37 @@ progress while Android copies a large import (Phase 9).
 | 2026-12-03 | Phase 2 Complete and its document archived. **Start review** (handoff): stages and their dependencies, approvals, carried items, and findings recorded. Checked against Mediabunny's and Playwright's documentation: Mediabunny's rotation is clockwise (stage 3.2 note), it reads no image format (Q3.7 opened) and reports a flip that schema version 1 cannot store (Q3.9 opened); Playwright's bundled Chromium lacks H.264 and AAC (Q3.8 opened). Q3.2 and Q3.4 gain detail. The handoff's "after Phase 1 stage 1.2" and its stage 2.2 bullet were stale and are replaced. No stage started: stage 3.1 waits for Q3.2. Mediabunny's `getRotation()` and `getFlip()` re-checked against its guide (*Reading media files*) the same day; G31's "push" corrected (nothing pushed yet). |
 | 2026-12-03 | The user accepted every recommendation: Q3.3, Q3.4, Q3.7, Q3.8, and Q3.9 resolved; Q3.2's process accepted, the question open until the signatures are approved. Architecture §9's *Probe* row says photos are probed in-house (Q3.7). **Phase 3 In progress; stage 3.1 planned, waiting for Q3.2:** its *Plan* holds the draft signatures of the six adapter interfaces, their contract rules, the browser implementation, fakes and contract suites, the lint edits, and sessions C1 to C8, R, and P. Q3.10 (a test-only `platform/testing` entry point) and Q3.11 (a Playwright project for `platform`'s browser checks) opened; checked against Mediabunny's `StreamTarget` and `CustomSource` documentation and Vite 8.3.8's static server (range requests). |
 | 2026-12-03 | The user accepted every recommendation: Q3.2 resolved (stage 3.1 *Plan*, *B*, approved as written with its five points; the signatures are frozen for stage 3.1, and a later change to them is a new question), Q3.10 (the test-only entry point `@moviemaker/platform/testing`) and Q3.11 (a second Playwright project `platform` in `tests/platform/` on the bundled Chromium, run by `pnpm test:golden`) resolved. **Stage 3.1 In progress:** the plan is approved and session C1 is under way, uncommitted (HEAD `e266557`). |
+| 2026-12-03 | **Stage 3.1 implemented** (`34a16b3` to `268fd1a`): the six adapter interfaces in `platform`'s root, the lint tables, the fakes and contract suites in `@moviemaker/platform/testing`, the browser implementation over OPFS and HTTP range requests, and the playground's check hook with the Playwright project `platform`. The Coder's gate and the Reviewer's fresh-clone gate on `268fd1a` passed (5 988 tests; 107 browser tests, 90 golden-frame and 17 platform); 14 mutations killed. Not Complete: criterion *L* holds in Chromium only, because *G* and *H* contradicted each other (both annotated; Q3.12), and the root exports `PlatformUsageErrorCode` beyond *B* (Q3.13); the review's remediation (WR5 abort during close, skipped cases reported, shared cases for WR3, WR5, MA2, and KA3, the picker's rollback) is being committed. Known gaps G1 to G9 and Q3.14 recorded. Architecture §4, §13.1, §13.5 (the browser implementation's Chromium APIs), and §14.2 (a *Platform* test level), the test instructions (*Platform tests*), the architecture-docs instructions' status note, and AGENTS.md describe what landed; Phases 5, 6, and 9 gained the notes found while planning stage 3.1. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §8.2 (*Frame source*, *Texture size*), §9, §12, §13.1; ADR-0005;
+  stage 3.1 *Result*; the test instructions, *Platform tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-03, after the user's answers).** Stage 3.1 is in
-  progress; no other stage has started.
-  - 3.1: its plan and signatures are approved (Q3.2, Q3.10, Q3.11, 2026-12-03), and the
-    signatures of *B* are frozen for the stage. Session C1 is under way. Phase 5 stage 5.1 also
-    depends on it.
-  - 3.2 needs 3.1 and the Mediabunny install check (*Approvals*); Q3.4, Q3.7, and Q3.9 are
-    answered, and its fixture codecs follow Q3.8 (answered).
+- **Stages and what each needs (updated 2026-12-03, after stage 3.1's review).** Stage 3.1 is
+  implemented; no other stage has started.
+  - 3.1: implemented (`34a16b3` to `268fd1a`), its gate and fresh-clone review passed. It closes
+    when the user answers Q3.12 (criterion *L*) and Q3.13 (`PlatformUsageErrorCode`) and the
+    remediation's commit has a reported gate; the Planner then checks the criteria on disk again.
+    The signatures of *B* stay frozen. Phase 5 stage 5.1 also depends on it.
+  - **3.2 next.** It needs 3.1's interfaces and fakes, which no open question changes, so its plan
+    may be written now and its code may start once the remediation is committed; it needs: the
+    Mediabunny install and licence check (*Approvals*); Q3.4 and Q3.7, answered (the in-house
+    fixture generator, committed fixtures within the budget, and the in-house JPEG and PNG header
+    reader); Q3.9, answered, before its Complete (a mirrored video's flip dropped, with a
+    diagnostic). The fixture generator encodes H.264 and AAC with WebCodecs, so it runs in Google
+    Chrome (Q3.8), whose Playwright project arrives with stage 3.3; stage 3.2's plan says how the
+    generator is run before then. Its tests use `@moviemaker/platform/testing`'s fakes
+    (`packageTestEntryPoints` already allows them in `media`'s tests).
   - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered.
   - 3.4 needs 3.3.
-  - 3.5 needs 3.2 (and `AppPaths` from 3.1) and may run beside 3.3 and 3.4. Phase 4 starts after
-    3.2 and 3.5.
-- **Do next:** the Coder finishes stage 3.1 session C1 and commits it, then runs C2 to C8 in the
-  order of *I*; the Reviewer checks C8's commit (R), and the Planner closes the stage (P). A change
-  to an approved signature stops for the user as a new question.
+  - 3.5 needs `AppPaths` from 3.1, so its scheduler and caches may be planned and built beside
+    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It also takes G1 and G4 if
+    the user accepts Q3.14. Phase 4 starts after 3.2 and 3.5.
+- **Do next:** the Coder commits the remediation and reports its gate; the user answers Q3.12,
+  Q3.13, and Q3.14; the Planner closes stage 3.1 and plans stage 3.2 (and, in parallel, 3.5). A
+  change to an approved signature stops for the user as a new question.
 - **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** Approved 2026-12-03: the
   adapter signatures (Q3.2), the test-only entry point (Q3.10), and the `platform` Playwright
   project (Q3.11).
@@ -714,15 +893,18 @@ progress while Android copies a large import (Phase 9).
   MPL-2.0, it brings a dependency, or it has an install script, as Phase 2 Q2.8 did, and adds
   `mediabunny` to `media`'s allowlist in `eslint.config.js`. Approved 2026-12-03: Google Chrome as
   the media specs' browser, downloaded and installed locally and in CI (Q3.8); committed fixture
-  media within the budget (Q3.4); no photo-metadata library (Q3.7). Stage 3.1 adds no dependency,
-  IPC channel, Android permission, or schema change.
-- **Found while planning stage 3.1 (2026-12-03), for later stages:**
+  media within the budget (Q3.4); no photo-metadata library (Q3.7). Stage 3.1 added no dependency,
+  IPC channel, Android permission, or schema change; its one addition to the approved signatures
+  is Q3.13.
+- **Found while planning stage 3.1 (2026-12-03), for later stages.** *(2026-12-03: the first,
+  third, and fourth are now notes in [Phase 6](phase-6-desktop-shell.md) stage 6.2,
+  [Phase 5](phase-5-playback-and-export.md) stage 5.1, and [Phase 9](phase-9-android-app.md)
+  stage 9.2.)*
   - Phase 6 Q6.3's IPC list says "app paths"; with *B*'s `AppPaths`, the channels are the store
     operations, and 6.2's `media://` allowlist must include the app's own areas so their
     locations are readable. A worker in Electron has no preload bridge, so 6.2 gives the worker's
     `MediaAccess` (`fetch` of `media://`) and `AppPaths` (a `MessagePort` to the UI thread or main
-    process) a route of their own. Q3.2 is approved (2026-12-03); the Planner has not yet added
-    this to Phase 6.
+    process) a route of their own. Q3.2 is approved (2026-12-03); the note is in Phase 6 stage 6.2.
   - Architecture §9's *I/O* row says media is "never loaded whole into memory", while its *Image
     decode* row decodes a photo with `createImageBitmap`, which needs the whole file: stage 3.3's
     plan reads a photo whole, bounded, and the Planner words §9 to match.
@@ -747,9 +929,10 @@ progress while Android copies a large import (Phase 9).
     (`main` was 4 commits ahead of `origin/main` on 2026-12-03) as calibration data, in this
     document's stage log; a failure stops for the user, and the
     tolerance is not widened.
-  - Playwright runs only `apps/playground/tests/golden/`, and only that folder may import
-    `@playwright/test` (Phase 2 Q2.28); a Phase 3 browser spec adds a folder and a lint group of
-    its own (Q3.8).
+  - Playwright runs `apps/playground/tests/golden/` (project `chromium`) and, since stage 3.1,
+    `tests/platform/` (project `platform`), each folder with a lint group of its own (Phase 2
+    Q2.28, Q3.11); stage 3.3's media specs add a third folder, group, and project on the Chrome
+    channel (Q3.8).
 - **Found in the start review (2026-12-03):** stage 3.2's outcome assumed Mediabunny probes every
   asset, but it reads no image format (Q3.7); Mediabunny's flip has no place in schema version 1
   (Q3.9); H.264 cannot be expected to decode in Playwright's bundled Chromium (Q3.8); `media`'s

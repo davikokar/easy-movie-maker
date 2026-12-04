@@ -18,17 +18,23 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > (Phase 2 stage 2.1), in `passes/` and `source/` (stage 2.2), and in `backend/`, `catalog/`, and
 > `presets/` (stage 2.3), extended in stage 2.4 by `catalog/index.test.ts` and the compositing
 > cases and in stage 2.5 by the video source-time limits; and the playground's fixture
-> tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2).
+> tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2); and
+> the platform tests of `packages/platform/src/` (Phase 3 stage 3.1): the root's checks, the
+> contract suites run against the fakes in `testing/contracts.test.ts`, and the Node tests of the
+> browser implementation in `browser/`.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, *Browser checks*, and *Golden frames* below are what these established. The six
+> *Engine tests*, *Browser checks*, *Golden frames*, and *Platform tests* below are what these
+> established. The six
 > browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
 > check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
 > `transitions.spec.ts` (stage 2.4), which check rendered pixels against values their own
 > formulas compute; and `golden.spec.ts` and `golden-harness.spec.ts` (stage 2.5), the golden
-> frames compared with reference images and the checks of that comparison. Conventions for audio
+> frames compared with reference images and the checks of that comparison. The one spec in
+> `apps/playground/tests/platform/`, `platform.spec.ts` (Phase 3 stage 3.1), runs the platform
+> check (*Platform tests*). Conventions for audio
 > and export smoke tests are added by the change that writes the first test of that level, not
 > invented ahead of it.
 
@@ -42,17 +48,24 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 - **Import Vitest explicitly**: `import { describe, expect, it } from 'vitest'`. No globals.
 - **Test imports are allowlisted** in `eslint.config.js` (architecture §4), and the comparison is
   exact. Colocated package tests may import `vitest`, the `@moviemaker` entry points their
-  package may import, the third-party packages approved for their package (for `core`, `zod`), and,
+  package may import, the test-only entry points `packageTestEntryPoints` gives their package
+  (`@moviemaker/platform/testing` for `engine`, `audio`, `media`, and `app-state`; Phase 3
+  Q3.10), the third-party packages approved for their package (for `core`, `zod`), and,
   by relative path, only files inside their package's `src/`. A file of
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
-  confirmed 2026-11-27). The playground allows `vitest` in unit tests, and `@playwright/test`,
-  `node:fs`, `node:path`, and `node:zlib` in its golden-frame tests, every file under
-  `tests/golden/` (Phase 2 Q2.25 and Q2.28); `react` and `react-dom/client` are allowed in its
-  source, so its unit tests and golden-frame tests cannot import them. Any other file of the
-  playground, a spec outside `tests/golden/` included, counts as source to the allowlist, and
-  Playwright runs only `tests/golden/` (`testDir`), so a browser spec elsewhere needs a test
-  directory and a file group of its own, added by the change that brings it. Any
+  confirmed 2026-11-27). Inside `platform`, no file under `src/` outside `src/testing/`, tests
+  included, may import `src/testing/` (the `entryIsolation` row of Q3.10). The playground allows
+  `vitest` in unit tests, and one group per spec folder `tests/<key>/` (the `specs` table in
+  `eslint.config.js`): `@playwright/test`, `node:fs`, `node:path`, and `node:zlib` in its
+  golden-frame tests, every file under `tests/golden/` (Phase 2 Q2.25 and Q2.28), and
+  `@playwright/test` alone under `tests/platform/` (Phase 3 Q3.11); `react` and
+  `react-dom/client` are allowed in its source, so its unit tests and specs cannot import them.
+  Any other file of the playground, a spec outside those folders included, counts as source to
+  the allowlist, and Playwright runs only those two folders (one project each), so a browser spec
+  elsewhere needs a project and a file group of its own, added by the change that brings it. A
+  spec may not import the playground's `src/` by a relative path; lint cannot stop it (an app's
+  path limit is its root; Phase 3 stage 3.1 G8), so review does. Any
   other specifier fails `pnpm lint`, including any other Node built-in (in package tests, every
   Node built-in, such as `node:path`) and a subpath such as `vitest/config`, until it is
   added to that file group's list. A third-party package is a new dependency and needs approval
@@ -109,18 +122,23 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   - A change to the dependency rules or to `entryIsolation` updates or adds cases there, and a
     bypass that is found gets a rejecting case in the same change as its fix.
 - **Every project runs in Vitest's Node environment.** For `core` this is a rule (below).
-- **Browser specs live in `apps/playground/tests/golden/`**, the Playwright `testDir` in
-  `apps/playground/playwright.config.ts`, as `*.spec.ts` files. The configuration has one project,
-  Chromium, and a `webServer` that builds the playground and serves it with `vite preview` on
+- **Browser specs live in `apps/playground/tests/golden/` and `apps/playground/tests/platform/`**,
+  as `*.spec.ts` files. `apps/playground/playwright.config.ts` has two projects, both on
+  Playwright's bundled Chromium: `chromium` (`testDir` `./tests/golden`) and `platform`
+  (`./tests/platform`, Phase 3 Q3.11). Its `webServer` builds the playground and serves it with
+  `vite preview` on
   `127.0.0.1:4173` with `--strictPort`, so a spec checks what ships and fails if the port is taken.
   Playwright's Chromium must be installed first, once per machine:
   `pnpm --filter @moviemaker/playground exec playwright install chromium` (CI adds
-  `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU.
+  `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
+  and needs `--workers=2`, since with the default number of workers the pages contend for the GPU
+  and hit the 30 s page-load timeout (Phase 3 stage 3.1).
   A spec drives the playground through accessible names (roles and labels) and waits by polling
   under a bounded timeout, never by sleeping. A spec reads rendered pixels through the capture hook
-  (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below.
+  (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below, and the
+  platform check *Platform tests*.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
-  `pnpm test:golden` runs the Playwright specs (AGENTS.md *Definition of done*), and
+  `pnpm test:golden` runs both Playwright projects (AGENTS.md *Definition of done*), and
   `pnpm test:golden:update` writes missing reference images (*Golden frames*).
 
 ## Unit test style
@@ -141,7 +159,8 @@ Established by the timing tests in `packages/core/src/timing/` (Phase 1 stage 1.
   `expect(run).toThrow(rejectedWith('negative'))`, where `run` is a closure over the call and
   `rejectedWith(code)` returns `expect.objectContaining({ name: 'TimingError', code })`.
 - **Helpers are local to the test file**: `rejectedWith`, and builders such as
-  `clip(effectiveDuration, transitionInDuration)`. There is no shared test helper file.
+  `clip(effectiveDuration, transitionInDuration)`. There is no shared test helper file, except
+  `platform`'s fakes and contract helpers and `src/browser/fake-opfs.ts` (*Platform tests*).
 - **A loop over many values collects the failing values in an array and asserts it equals
   `[]`**, so a failure names every value that broke the rule, not only the first.
 - **`-0` is checked with `Object.is(value, 0)`.**
@@ -437,6 +456,58 @@ Established by `apps/playground/tests/golden/golden.spec.ts` and `golden-harness
   Playwright or Chromium upgrade that moves SwiftShader's output is a dependency change, asked for
   first, and its rewritten references are listed in its report.
 
+## Platform tests
+
+Established by `packages/platform/src/testing/`, `packages/platform/src/browser/*.test.ts`, and
+`apps/playground/tests/platform/platform.spec.ts` (Phase 3 stage 3.1, Q3.10 and Q3.11).
+Architecture §13.1 describes the interfaces; this is how an implementation of them is checked.
+
+- **One contract suite per interface**, in `@moviemaker/platform/testing`: `mediaAccessContract`,
+  `appPathsContract`, `exportSinkContract`, `keepAwakeContract`, `projectFilesContract`, and
+  `assetPickerContract`, with the writer rules (WR) shared by `AppPaths` and `ExportSink`. A
+  suite is plain data, `{ name, cases: { name, run(subject) }[] }`, and imports no test framework,
+  so it runs in Vitest and in a browser page or worker alike. A case pins one rule of the plan and
+  names it, such as `WR5` or `MA2`.
+- **`runContractSuite(suite, createSubject)` runs it**: every case gets a fresh subject from
+  `createSubject`; a case that throws is a failed result, never a rejection. Each result is
+  `passed`, `failed`, or `skipped`, with a message.
+- **A skip is never a pass.** A case that cannot check its rule on a subject (an optional hook the
+  subject lacks, such as a way to make the device sleep) calls `skip(reason)` and is reported as
+  `skipped`. Whoever runs a suite asserts the exact set of cases it expects skipped, by name, not
+  only that none failed. (Added by stage 3.1's review remediation, being committed on
+  2026-12-03; before it, such cases passed vacuously.)
+- **One fake per interface**, `createFake…` in `@moviemaker/platform/testing`, all over one
+  in-memory file store (`createMemoryFiles`), so a location one fake gives is readable through the
+  fake `MediaAccess`; `createFakePlatform` builds the six together. `media`, `audio`, `engine`,
+  and `app-state` use these in their tests and write no fakes of their own for these interfaces.
+- **Every fake passes its suite, and every suite rejects a broken fake.**
+  `src/testing/contracts.test.ts` runs each suite against its fake in Node, and against broken
+  fakes, each breaking one rule, which at least one case must fail. A new rule adds a case.
+- **The browser implementation is checked twice.** In Node, `src/browser/*.test.ts` are
+  hand-written tests of the same rules, over `src/browser/fake-opfs.ts` (a fake origin private
+  file system shared by those test files, the recorded exception to *Helpers are local to the test
+  file*; Phase 3 G5) and a fake `fetch` server local to `http.test.ts` that counts the bytes taken
+  from each body. They cannot run the suites: no file under `src/browser/` may import
+  `src/testing/` (*Layout and commands*; Phase 3 Q3.12). In Chromium, the playground's platform
+  check runs the suites against the real implementation.
+- **The platform check.** The playground creates the browser platform at startup and exposes
+  `globalThis.moviemakerPlayground.platformCheck()`, which runs the suites, and suites of the
+  playground's own for what only a browser shows (HTTP range answers, browser storage, the
+  wake lock), on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker, and
+  resolves to plain results. `platform.spec.ts` calls it once in `beforeAll` and asserts, per
+  suite and place, the exact number of cases, then that every result passed (or is in the
+  expected skipped set). A changed case count fails until the spec's count follows, so a case
+  cannot disappear silently.
+- **HTTP cases read `range-fixture.bin`**, a 256 KiB generated file that a plugin in
+  `apps/playground/vite.config.ts` emits into every build; the spec also checks that
+  `vite preview` answers `bytes=0-1` with `206` and `Content-Range: bytes 0-1/262144`. It ships
+  in the build until the playground is published (Phase 3 G7).
+- **What runs where.** `pnpm test` runs the suites against the fakes and the browser
+  implementation's Node tests; `pnpm test:golden` runs the `platform` project (17 tests at
+  `268fd1a`; the remediation changes the per-suite counts). A change to a browser implementation
+  in `platform` runs both (AGENTS.md *Definition of done*, step 4). A headed run needs
+  `--workers=2` (*Layout and commands*).
+
 ## Test levels
 
 The levels and their tools are defined in architecture §14.2. Pick the lowest level that can prove
@@ -446,6 +517,7 @@ the behaviour.
 |---|---|---|
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
+| Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
 | Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |

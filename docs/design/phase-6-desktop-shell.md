@@ -66,6 +66,13 @@ not in the skeleton.
     traversal and encoded separators. How far an opened project's locations are trusted (architecture
     §13.2 lets the files open projects reference into the allowlist) is decided in this stage's
     plan.
+  - *Added 2026-12-03 ([Phase 3](phase-3-media-and-platform.md) stage 3.1, approved signatures):*
+    `AppPaths` gives stores of named files, not paths, so Q6.3's "app paths" channels are the store
+    operations (create, write, close, abort, list, delete), and the `media://` allowlist includes
+    the app's own data, cache, and recovery areas, whose locations `MediaAccess` must read. A
+    worker has no preload bridge, so this stage gives the workers' `MediaAccess` (`fetch` of
+    `media://`) and `AppPaths` (a `MessagePort` to the UI thread or the main process) a route of
+    their own.
 
 ### 6.3 Skeleton UI
 
@@ -150,6 +157,7 @@ not in the skeleton.
 | 2026-11-27 | Notes on Phase 1 U3 and U4 (issue codes and messages of load errors) added under §5, from Phase 1 stage 1.2's closing check. |
 | 2026-11-28 | Q6.7 resolved by the user as recommended (a new photo clip 5 s, a new transition 1 s; §4); stage 6.3 gains its exit criterion, specification §3 and §5.1 state the values, and Phase 1 stage 1.3 makes them `core` constants. Phase 1 U1 accepted (no change to the lenient read); U3 and U4 stay noted under §5. |
 | 2026-12-01 | Stage 6.1 gains an exit criterion from [Phase 2](phase-2-engine.md) Q2.16 (G10): the app's engine worker leaves out the playground's development switches. Phase 2 had named 6.3 provisionally; 6.1 is where the engine worker first runs. |
+| 2026-12-03 | Stage 6.2 notes, from Phase 3 stage 3.1's approved signatures, that Q6.3's "app paths" channels are `AppPaths`' store operations, that `media://` must serve the app's own areas, and that workers need their own route to `MediaAccess` and `AppPaths`. |
 
 ## 7. Handoff
 

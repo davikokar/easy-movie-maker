@@ -42,6 +42,10 @@ export preset list (Phase 8).
     read-only keeps its read-only flag and reason with the document; the store creates no history
     for it and refuses every command, Save, Save As, and autosave, with tests; play, seek, and
     export stay available.
+  - *Added 2026-12-03 ([Phase 3](phase-3-media-and-platform.md) stage 3.1):* schema version 1's
+    `AssetPlatform` has no key for the browser, so a playground project cannot store the location
+    a browser `AssetPicker` gives (`opfs:media/…`). This stage's plan decides where it goes; the
+    schema is frozen, so a new key is a version 2 change with a migration (ADR-0010).
 
 ### 5.2 Playback controller
 
@@ -106,6 +110,7 @@ export preset list (Phase 8).
 | 2026-11-24 | Document created. |
 | 2026-11-26 | Q5.5 resolved through Phase 0 Q0.11. |
 | 2026-11-27 | Stage 5.1 gains an exit criterion on read-only projects (Phase 6 Q6.6). |
+| 2026-12-03 | Stage 5.1 notes, from Phase 3 stage 3.1, that schema version 1 has no `AssetPlatform` key for the browser. |
 
 ## 7. Handoff
 
