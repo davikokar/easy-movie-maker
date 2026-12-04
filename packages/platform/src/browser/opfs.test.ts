@@ -871,13 +871,6 @@ describe('MediaAccess over a fake origin private file system', () => {
     expect(fake.control.rootCalls).toBe(0);
   });
 
-  it('answers a location on the origin as unsupported until HTTP reads exist', async () => {
-    const { fake, access } = setup();
-
-    expect(codeOf(await access.open('/assets/index.html'))).toBe('unsupported');
-    expect(fake.control.rootCalls).toBe(0);
-  });
-
   it('answers an already aborted signal as aborted with no I/O', async () => {
     const { fake, access, reader } = await seeded();
     const before = fake.control.getFileCalls;
