@@ -1,3 +1,5 @@
+import type { PlatformFailure } from '../index';
+
 export interface MemoryFile {
   bytes: Uint8Array<ArrayBuffer>;
   modified: number;
@@ -9,6 +11,8 @@ export interface MemoryFiles {
   readonly now: () => number;
   /** A write that would grow a file past this fails with 'no-space'. */
   readonly maxFileBytes: number;
+  /** The next write of any writer is refused with this code, once. */
+  refuseNextWrite?: 'no-space' | 'io-error';
 }
 
 export interface MemoryFilesOptions {
@@ -48,4 +52,12 @@ export function filesUnder(
 
 export async function tick(): Promise<void> {
   await Promise.resolve();
+}
+
+/** The failure the next write must give, once; none when no refusal was set. */
+export function takeWriteRefusal(memory: MemoryFiles): PlatformFailure | undefined {
+  const code = memory.refuseNextWrite;
+  if (!code) return undefined;
+  memory.refuseNextWrite = undefined;
+  return { code, message: `The write was refused: ${code}` };
 }

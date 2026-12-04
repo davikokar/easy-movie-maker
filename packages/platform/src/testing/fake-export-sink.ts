@@ -1,6 +1,6 @@
 import type { ExportedFile, ExportRequest, ExportSink } from '../index';
 import { MEMORY_LOCATION_PREFIX } from './fake-media-access';
-import { filesUnder, putMemoryFile, tick } from './memory-files';
+import { filesUnder, putMemoryFile, takeWriteRefusal, tick } from './memory-files';
 import type { MemoryFiles } from './memory-files';
 import { createMemoryWriter } from './memory-writer';
 
@@ -50,6 +50,7 @@ export function createFakeExportSink(memory: MemoryFiles): FakeExportSink {
       putMemoryFile(memory, location, new Uint8Array(0));
       const writer = createMemoryWriter<ExportedFile>({
         maxBytes: memory.maxFileBytes,
+        takeRefusal: () => takeWriteRefusal(memory),
         onWritten(bytes) {
           memory.files.set(location, { bytes, modified: memory.now() });
         },

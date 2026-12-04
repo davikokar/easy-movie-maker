@@ -20,6 +20,7 @@ import {
   mediaAccessContract,
   projectFilesContract,
   runContractSuite,
+  skip,
 } from './index';
 import type {
   AppPathsSubject,
@@ -57,27 +58,46 @@ function mediaAccessSubject(): WithMemory<MediaAccessSubject> {
     async change(location, bytes) {
       memory.files.set(location, { bytes: bytes.slice(), modified: memory.now() });
     },
+    bytesTaken: () => mediaAccess.bytesTaken(),
   };
 }
 
 function appPathsSubject(): WithMemory<AppPathsSubject> {
   const { memory, appPaths, mediaAccess } = createFakePlatform();
-  return { memory, paths: appPaths, access: mediaAccess };
+  return {
+    memory,
+    paths: appPaths,
+    access: mediaAccess,
+    refuseNextWrite: () => {
+      memory.refuseNextWrite = 'io-error';
+    },
+  };
 }
 
 function exportSinkSubject(): ExportSinkSubject {
-  const { exportSink, mediaAccess } = createFakePlatform();
+  const { memory, exportSink, mediaAccess } = createFakePlatform();
   return {
     sink: exportSink,
     access: mediaAccess,
     exportedLocations: async () => exportSink.exportedLocations(),
     dialog: exportSink,
+    refuseNextWrite: () => {
+      memory.refuseNextWrite = 'io-error';
+    },
   };
 }
 
 function keepAwakeSubject(): KeepAwakeSubject {
   const { keepAwake } = createFakePlatform();
-  return { keepAwake, activeHolds: () => keepAwake.activeHolds() };
+  return {
+    keepAwake,
+    wakeLockSupported: true,
+    activeHolds: () => keepAwake.activeHolds(),
+    async hideAndShowPage() {
+      keepAwake.hidePage();
+      keepAwake.showPage();
+    },
+  };
 }
 
 function projectFilesSubject(): WithMemory<ProjectFilesSubject> {
@@ -137,7 +157,9 @@ function rejectsFlaws<S>(
   describe(`${suite.name} suite rejects`, () => {
     it.each(flaws)('$flaw', async ({ apply, caught }) => {
       const results = await runContractSuite(suite, () => apply(create()));
-      const failed = results.filter((result) => !result.ok).map((result) => result.name);
+      const failed = results.cases
+        .filter((result) => result.status === 'failed')
+        .map((result) => result.name);
       expect(failed).toContain(`${suite.name}: ${caught}`);
     });
   });
@@ -258,6 +280,18 @@ rejectsFlaws<MediaAccessSubject>(mediaAccessContract, mediaAccessSubject, [
         },
       })),
   },
+  {
+    flaw: 'a read that takes the whole file from its source',
+    caught:
+      'a read takes from the source its range plus at most one transfer unit, never the whole file',
+    apply: (subject) =>
+      withReader(subject, (reader) => ({
+        async read(start, end, options) {
+          await reader.read(0, reader.size, options);
+          return reader.read(start, end, options);
+        },
+      })),
+  },
 ]);
 
 function writerOf<Closed>(
@@ -346,6 +380,29 @@ function ignoredPositions<Closed>(writer: ByteWriter<Closed>): Partial<ByteWrite
   };
 }
 
+function abortIgnoredWhileClosing<Closed>(writer: ByteWriter<Closed>): Partial<ByteWriter<Closed>> {
+  let closing = false;
+  return {
+    close() {
+      closing = true;
+      return writer.close();
+    },
+    abort: () => (closing ? Promise.resolve() : writer.abort()),
+  };
+}
+
+function forgetsItsFailure<Closed>(writer: ByteWriter<Closed>): Partial<ByteWriter<Closed>> {
+  let failed = false;
+  return {
+    async write(position, data) {
+      if (failed) return { ok: true, value: undefined };
+      const result = await writer.write(position, data);
+      failed = !result.ok;
+      return result;
+    },
+  };
+}
+
 rejectsFlaws<WithMemory<AppPathsSubject>>(appPathsContract, appPathsSubject, [
   {
     flaw: 'a name listed before close',
@@ -393,6 +450,21 @@ rejectsFlaws<WithMemory<AppPathsSubject>>(appPathsContract, appPathsSubject, [
     flaw: 'positions ignored',
     caught: 'writer: a gap reads back as zero bytes',
     apply: (subject) => withStoreWriter(subject, ignoredPositions),
+  },
+  {
+    flaw: 'an abort ignored while a close is in flight',
+    caught: 'writer: abort during close leaves nothing under the name, and close answers aborted',
+    apply: (subject) => withStoreWriter(subject, abortIgnoredWhileClosing),
+  },
+  {
+    flaw: 'an abort during close that lets the replacement commit',
+    caught: 'abort during close leaves the earlier file untouched',
+    apply: (subject) => withStoreWriter(subject, abortIgnoredWhileClosing),
+  },
+  {
+    flaw: 'a writer that forgets its failure',
+    caught: 'writer: a failed writer keeps failing, and abort still cleans up',
+    apply: (subject) => withStoreWriter(subject, forgetsItsFailure),
   },
   {
     flaw: 'a failure on delete of a missing name',
@@ -465,6 +537,22 @@ rejectsFlaws<ExportSinkSubject>(exportSinkContract, exportSinkSubject, [
         open: (request) => withWriter(sink.open(request), serialisedWrites),
       })),
   },
+  {
+    flaw: 'an abort ignored while a close is in flight',
+    caught: 'writer: abort during close leaves nothing under the name, and close answers aborted',
+    apply: (subject) =>
+      withSink(subject, (sink) => ({
+        open: (request) => withWriter(sink.open(request), abortIgnoredWhileClosing),
+      })),
+  },
+  {
+    flaw: 'a writer that forgets its failure',
+    caught: 'writer: a failed writer keeps failing, and abort still cleans up',
+    apply: (subject) =>
+      withSink(subject, (sink) => ({
+        open: (request) => withWriter(sink.open(request), forgetsItsFailure),
+      })),
+  },
 ]);
 
 rejectsFlaws<KeepAwakeSubject>(keepAwakeContract, keepAwakeSubject, [
@@ -474,6 +562,7 @@ rejectsFlaws<KeepAwakeSubject>(keepAwakeContract, keepAwakeSubject, [
     apply: () => {
       let holds = 0;
       return {
+        wakeLockSupported: true,
         activeHolds: () => holds,
         keepAwake: {
           acquire: async () => {
@@ -483,6 +572,55 @@ rejectsFlaws<KeepAwakeSubject>(keepAwakeContract, keepAwakeSubject, [
         },
       };
     },
+  },
+  {
+    flaw: 'a hold whose lock a hidden page drops and nothing asks for again',
+    caught: 'a hold gets its lock back when the page is shown again after it was hidden',
+    apply: () => {
+      let locks = 0;
+      return {
+        wakeLockSupported: true,
+        activeHolds: () => locks,
+        keepAwake: {
+          acquire: async () => {
+            locks += 1;
+            let released = false;
+            return {
+              ok: true,
+              value: {
+                release() {
+                  if (!released) locks -= 1;
+                  released = true;
+                },
+              },
+            };
+          },
+        },
+        hideAndShowPage: async () => {
+          locks = 0;
+        },
+      };
+    },
+  },
+  {
+    flaw: 'a wake lock granted where the environment has none',
+    caught:
+      'acquire gives a hold where the environment has a wake lock, and unsupported or permission-denied where it has none',
+    apply: (subject) => ({ ...subject, wakeLockSupported: false }),
+  },
+  {
+    flaw: 'unsupported answered where the environment has a wake lock',
+    caught:
+      'acquire gives a hold where the environment has a wake lock, and unsupported or permission-denied where it has none',
+    apply: (subject) => ({
+      ...subject,
+      keepAwake: {
+        acquire: async () => ({
+          ok: false,
+          failure: { code: 'unsupported', message: 'no wake lock' },
+        }),
+      },
+    }),
   },
   {
     flaw: 'a release that does nothing',
@@ -672,7 +810,7 @@ rejectsFlaws<AssetPickerSubject>(assetPickerContract, assetPickerSubject, [
 // ----- The runner and the fakes' own controls -----
 
 describe('runContractSuite', () => {
-  it('reports a case that throws as a failed result, and runs each case on a subject of its own', async () => {
+  it('reports a case that throws as a failed result, a skipped case as skipped, and runs each case on a subject of its own', async () => {
     let subjects = 0;
     const suite: ContractSuite<number> = {
       name: 'Demo',
@@ -690,17 +828,87 @@ describe('runContractSuite', () => {
             throw 'plain' as unknown as Error;
           },
         },
+        { name: 'cannot run', run: async () => skip('no hook') },
       ],
     };
 
     const results = await runContractSuite(suite, () => (subjects += 1));
 
-    expect(results).toEqual([
-      { name: 'Demo: passes', ok: true, message: '' },
-      { name: 'Demo: fails', ok: false, message: 'broken' },
-      { name: 'Demo: throws a string', ok: false, message: 'plain' },
-    ]);
-    expect(subjects).toBe(3);
+    expect(results).toEqual({
+      cases: [
+        { name: 'Demo: passes', status: 'passed', message: '' },
+        { name: 'Demo: fails', status: 'failed', message: 'broken' },
+        { name: 'Demo: throws a string', status: 'failed', message: 'plain' },
+        { name: 'Demo: cannot run', status: 'skipped', message: 'no hook' },
+      ],
+      passed: 1,
+      failed: 2,
+      skipped: 1,
+    });
+    expect(subjects).toBe(4);
+  });
+
+  it.each([
+    [
+      'MediaAccess without a byte counter',
+      mediaAccessContract,
+      () => ({ ...mediaAccessSubject(), bytesTaken: undefined }),
+      'MediaAccess: a read takes from the source its range plus at most one transfer unit, never the whole file',
+    ],
+    [
+      'MediaAccess without a way to change a file',
+      mediaAccessContract,
+      () => ({ ...mediaAccessSubject(), change: undefined }),
+      'MediaAccess: a read of a file whose size changed is changed',
+    ],
+    [
+      'AppPaths without a way to refuse a write',
+      appPathsContract,
+      () => ({ ...appPathsSubject(), refuseNextWrite: undefined }),
+      'AppPaths: writer: a failed writer keeps failing, and abort still cleans up',
+    ],
+    [
+      'ExportSink without a dialog',
+      exportSinkContract,
+      () => ({ ...exportSinkSubject(), dialog: undefined }),
+      'ExportSink: a dismissed dialog is cancelled and leaves nothing',
+    ],
+    [
+      'KeepAwake that cannot hide its page',
+      keepAwakeContract,
+      () => ({ ...keepAwakeSubject(), hideAndShowPage: undefined }),
+      'KeepAwake: a hold gets its lock back when the page is shown again after it was hidden',
+    ],
+    [
+      'KeepAwake that cannot show its holds',
+      keepAwakeContract,
+      () => ({ ...keepAwakeSubject(), activeHolds: undefined }),
+      'KeepAwake: a hold lasts until released',
+    ],
+  ] as const)(
+    'reports a subject with no hook as skipped with a reason, never passed: %s',
+    async (_label, suite, create, skippedCase) => {
+      const results = await runContractSuite(suite as ContractSuite<unknown>, () => create());
+
+      const skipped = results.cases.find((result) => result.name === skippedCase);
+      expect(skipped?.status).toBe('skipped');
+      expect(skipped?.message).not.toBe('');
+      expect(results.failed).toBe(0);
+      expect(results.passed + results.skipped).toBe(suite.cases.length);
+      expect(results.skipped).toBeGreaterThanOrEqual(1);
+    },
+  );
+
+  it('skips the cases that need a wake lock where the environment has none, and still checks unsupported', async () => {
+    const results = await runContractSuite(keepAwakeContract, () => {
+      const { keepAwake } = createFakePlatform();
+      keepAwake.failNext('unsupported');
+      return { keepAwake, wakeLockSupported: false, activeHolds: () => keepAwake.activeHolds() };
+    });
+
+    expect(results.failed).toBe(0);
+    expect(results.passed).toBe(1);
+    expect(results.skipped).toBe(keepAwakeContract.cases.length - 1);
   });
 });
 

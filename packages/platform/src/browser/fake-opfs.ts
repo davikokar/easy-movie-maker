@@ -25,6 +25,10 @@ export function makeFakeOpfs() {
     failNextWrite: undefined as string | undefined,
     failNextMove: undefined as string | undefined,
     moveAvailable: true,
+    /** Every `removeEntry` in the directory of this name throws this error. */
+    failRemoveIn: undefined as { directory: string; error: string } | undefined,
+    /** Runs when a move starts, before it changes anything. */
+    onMove: undefined as (() => void) | undefined,
   };
   const top: FakeDirectory = { kind: 'directory', children: new Map() };
   const tick = (): Promise<void> => Promise.resolve();
@@ -94,6 +98,7 @@ export function makeFakeOpfs() {
     }
 
     async move(destination: DirectoryHandle, name: string): Promise<void> {
+      control.onMove?.();
       await tick();
       if (control.failNextMove) {
         const failure = control.failNextMove;
@@ -145,6 +150,7 @@ export function makeFakeOpfs() {
 
     async removeEntry(name: string, options: { recursive?: boolean } = {}): Promise<void> {
       await tick();
+      if (control.failRemoveIn?.directory === this.name) throw domError(control.failRemoveIn.error);
       const child = this.node.children.get(name);
       if (!child) throw domError('NotFoundError');
       if (child.kind === 'directory' && child.children.size > 0 && !options.recursive) {

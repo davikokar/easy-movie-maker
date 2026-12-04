@@ -20,8 +20,16 @@ export interface ContractSuite<Subject> {
 
 export interface ContractCaseResult {
   readonly name: string;
-  readonly ok: boolean;
+  readonly status: 'passed' | 'failed' | 'skipped';
+  /** The failure, or the reason a case was skipped; empty when it passed. */
   readonly message: string;
+}
+
+export interface ContractSuiteResult {
+  readonly cases: readonly ContractCaseResult[];
+  readonly passed: number;
+  readonly failed: number;
+  readonly skipped: number;
 }
 
 export class ContractFailure extends Error {
@@ -31,26 +39,41 @@ export class ContractFailure extends Error {
   }
 }
 
+/** Thrown by a case that cannot check its rule on this subject; never a pass. */
+export class ContractSkipped extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'ContractSkipped';
+  }
+}
+
+export function skip(reason: string): never {
+  throw new ContractSkipped(reason);
+}
+
 /** Runs each case on a subject of its own; a case that throws is a failed result, never a rejection. */
 export async function runContractSuite<Subject>(
   suite: ContractSuite<Subject>,
   createSubject: () => Subject | Promise<Subject>,
-): Promise<readonly ContractCaseResult[]> {
-  const results: ContractCaseResult[] = [];
+): Promise<ContractSuiteResult> {
+  const cases: ContractCaseResult[] = [];
   for (const contractCase of suite.cases) {
     const name = `${suite.name}: ${contractCase.name}`;
     try {
       await contractCase.run(await createSubject());
-      results.push({ name, ok: true, message: '' });
+      cases.push({ name, status: 'passed', message: '' });
     } catch (error) {
-      results.push({
+      const message = error instanceof Error ? error.message : String(error);
+      cases.push({
         name,
-        ok: false,
-        message: error instanceof Error ? error.message : String(error),
+        status: error instanceof ContractSkipped ? 'skipped' : 'failed',
+        message,
       });
     }
   }
-  return results;
+  const count = (status: ContractCaseResult['status']): number =>
+    cases.filter((result) => result.status === status).length;
+  return { cases, passed: count('passed'), failed: count('failed'), skipped: count('skipped') };
 }
 
 export function check(condition: unknown, message: string): asserts condition {

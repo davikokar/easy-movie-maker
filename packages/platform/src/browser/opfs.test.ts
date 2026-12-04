@@ -458,6 +458,87 @@ describe('AppPaths over a fake origin private file system', () => {
       expect(fake.paths()).toEqual([]);
     });
 
+    it('answers a write in flight at abort with a result, and a later write throws closed', async () => {
+      const { fake, writer } = await open();
+      const pending = writer.write(0, pattern(5000));
+
+      await writer.abort();
+
+      expect(['ok', 'io-error']).toContain(codeOf(await pending));
+      expect(fake.paths()).toEqual([]);
+      await expect(writer.write(0, pattern(4))).rejects.toEqual(usageError('closed'));
+      await expect(writer.close()).rejects.toEqual(usageError('closed'));
+    });
+
+    it('answers a close that an abort overtakes as aborted, and leaves nothing under the name or staged', async () => {
+      const { fake, writer } = await open();
+      value(await writer.write(0, pattern(100)));
+
+      const closing = writer.close();
+      await writer.abort();
+
+      expect(codeOf(await closing)).toBe('aborted');
+      expect(fake.paths()).toEqual([]);
+      await expect(writer.write(0, pattern(4))).rejects.toEqual(usageError('closed'));
+      await expect(writer.close()).rejects.toEqual(usageError('closed'));
+    });
+
+    it('keeps the earlier file when an abort overtakes the close of its replacement', async () => {
+      const { fake, paths, access } = setup();
+      const store = paths.store('data');
+      await storeFile(store, 'out.bin', pattern(30, 1));
+      const replacement = value(await store.create('out.bin'));
+      value(await replacement.write(0, pattern(100, 2)));
+
+      const closing = replacement.close();
+      await replacement.abort();
+
+      expect(codeOf(await closing)).toBe('aborted');
+      const reader = value(await access.open(store.location('out.bin')));
+      expect(value(await reader.read(0, reader.size))).toEqual(pattern(30, 1));
+      expect(fake.paths()).toEqual(['data/out.bin']);
+    });
+
+    it('removes the file a move put under the name when the abort arrives during the move', async () => {
+      const { fake, writer } = await open();
+      value(await writer.write(0, pattern(100)));
+      let aborting: Promise<void> | undefined;
+      fake.control.onMove = () => {
+        aborting = writer.abort();
+      };
+
+      const closing = await writer.close();
+      await aborting;
+
+      expect(codeOf(closing)).toBe('aborted');
+      expect(fake.paths()).toEqual([]);
+    });
+
+    it('settles two aborts during a close only when the close has settled', async () => {
+      const { fake, writer } = await open();
+      value(await writer.write(0, pattern(100)));
+
+      const closing = writer.close();
+      const first = writer.abort();
+      const second = writer.abort();
+      await Promise.all([first, second]);
+
+      expect(fake.paths()).toEqual([]);
+      expect(codeOf(await closing)).toBe('aborted');
+    });
+
+    it('changes nothing when it is aborted after close resolved', async () => {
+      const { fake, writer, finished } = await open();
+      value(await writer.write(0, pattern(100, 3)));
+      const closed = value(await writer.close());
+
+      await writer.abort();
+      await writer.abort();
+
+      expect(fake.paths()).toEqual(['data/out.bin']);
+      expect(await finished(closed)).toEqual(pattern(100, 3));
+    });
+
     it('fails every later write and close with the first failure, and abort still cleans up', async () => {
       const { fake, writer } = await open();
       fake.control.failNextWrite = 'QuotaExceededError';

@@ -5,13 +5,12 @@ import {
   createBrowserMediaAccess,
   createBrowserProjectFiles,
 } from '@moviemaker/platform/browser';
-import type { WakeLockLike } from '@moviemaker/platform/browser';
+import type { PageVisibility, WakeLockLike } from '@moviemaker/platform/browser';
 import {
   assetPickerContract,
   exportSinkContract,
   keepAwakeContract,
   projectFilesContract,
-  runContractSuite,
 } from '@moviemaker/platform/testing';
 import type {
   AssetPickerSubject,
@@ -30,7 +29,9 @@ import {
   expectOk,
   patternBytes,
   prefixed,
+  refusableRoot,
   runStorageChecks,
+  runSuite,
   sameBytes,
   writeRawFile,
 } from './platform-check-shared';
@@ -41,10 +42,11 @@ const RANGE_FIXTURE_PATH = '/range-fixture.bin';
 
 async function exportSinkSubject(sandbox: Sandbox): Promise<ExportSinkSubject> {
   const root = await sandbox.newRoot();
-  const options = { root: async () => root };
+  const refusable = refusableRoot(root);
   return {
-    sink: createBrowserExportSink(options),
-    access: createBrowserMediaAccess(options),
+    sink: createBrowserExportSink({ root: refusable.root }),
+    access: createBrowserMediaAccess({ root: async () => root }),
+    refuseNextWrite: refusable.refuseNextWrite,
     // The staged files count: an export that is not finished is a partial file.
     async exportedLocations() {
       const found: string[] = [];
@@ -145,16 +147,24 @@ async function assetPickerSubject(sandbox: Sandbox): Promise<AssetPickerSubject>
 interface TrackedWakeLock {
   readonly wakeLock: () => WakeLockLike | undefined;
   readonly sentinels: WakeLockSentinel[];
-  readonly releaseCalls: () => number;
+  /** Locks neither released by the implementation nor ended by the browser. */
+  readonly activeLocks: () => number;
+  /** Ends every lock the way a hidden page makes the browser end it. */
+  readonly endLocks: () => Promise<void>;
 }
 
 // The real `navigator.wakeLock`, remembering each sentinel and each release the implementation made.
 function trackedWakeLock(): TrackedWakeLock {
   const sentinels: WakeLockSentinel[] = [];
-  let releases = 0;
+  const releasedByImplementation = new Set<WakeLockSentinel>();
   return {
     sentinels,
-    releaseCalls: () => releases,
+    activeLocks: () =>
+      sentinels.filter((sentinel) => !sentinel.released && !releasedByImplementation.has(sentinel))
+        .length,
+    async endLocks() {
+      for (const sentinel of sentinels) if (!sentinel.released) await sentinel.release();
+    },
     wakeLock() {
       const lock = typeof navigator.wakeLock === 'undefined' ? undefined : navigator.wakeLock;
       if (!lock) return undefined;
@@ -167,7 +177,7 @@ function trackedWakeLock(): TrackedWakeLock {
               return sentinel.released;
             },
             release() {
-              releases += 1;
+              releasedByImplementation.add(sentinel);
               return sentinel.release();
             },
           };
@@ -177,11 +187,35 @@ function trackedWakeLock(): TrackedWakeLock {
   };
 }
 
-function keepAwakeSubject(): KeepAwakeSubject {
-  const tracked = trackedWakeLock();
+// The page's visibility, which the subject changes where a test cannot hide the page.
+function controllableVisibility(): PageVisibility & { show(shown: boolean): void } {
+  let visible = true;
+  const listeners = new Set<() => void>();
   return {
-    keepAwake: createBrowserKeepAwake({ wakeLock: tracked.wakeLock }),
-    activeHolds: () => tracked.sentinels.length - tracked.releaseCalls(),
+    isVisible: () => visible,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    show(shown) {
+      visible = shown;
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+function keepAwakeSubject(wakeLockSupported: boolean): KeepAwakeSubject {
+  const tracked = trackedWakeLock();
+  const visibility = controllableVisibility();
+  return {
+    keepAwake: createBrowserKeepAwake({ wakeLock: tracked.wakeLock, visibility }),
+    wakeLockSupported,
+    activeHolds: tracked.activeLocks,
+    async hideAndShowPage() {
+      visibility.show(false);
+      await tracked.endLocks();
+      visibility.show(true);
+    },
   };
 }
 
@@ -245,22 +279,28 @@ function runInWorker(request: CheckRequest): Promise<readonly CheckResult[]> {
   });
 }
 
-async function describeEnvironment(): Promise<CheckResult> {
-  const tracked = trackedWakeLock();
-  const result = await createBrowserKeepAwake({ wakeLock: tracked.wakeLock }).acquire();
-  if (result.ok) result.value.release();
+async function describeEnvironment(wakeLockOutcome: string): Promise<CheckResult> {
   const root = await navigator.storage.getDirectory();
   const probeName = `platform-check-${crypto.randomUUID()}`;
   const handle = await root.getFileHandle(probeName, { create: true });
   await root.removeEntry(probeName);
-  const wakeLock = `navigator.wakeLock ${typeof navigator.wakeLock === 'undefined' ? 'absent' : 'present'}, acquire ${result.ok ? 'granted' : result.failure.code}`;
+  const wakeLock = `navigator.wakeLock ${typeof navigator.wakeLock === 'undefined' ? 'absent' : 'present'}, acquire ${wakeLockOutcome}`;
   const picker = `showOpenFilePicker ${'showOpenFilePicker' in globalThis ? 'present' : 'absent'} (not exercised: it needs a dialog)`;
   const move = `FileSystemHandle.move ${'move' in handle ? 'present' : 'absent'}`;
   return {
     name: '[page] info: environment',
-    ok: true,
+    status: 'passed',
     message: [wakeLock, picker, move].join('; '),
   };
+}
+
+/** What the real `navigator.wakeLock` answers here: `granted`, or the failure code. KeepAwake expects a hold if granted. */
+async function probeWakeLock(): Promise<string> {
+  const tracked = trackedWakeLock();
+  const result = await createBrowserKeepAwake({ wakeLock: tracked.wakeLock }).acquire();
+  if (!result.ok) return result.failure.code;
+  result.value.release();
+  return 'granted';
 }
 
 /** Runs every contract suite against the browser implementation: the page's, and a worker's MediaAccess and AppPaths. */
@@ -270,23 +310,26 @@ export async function runPlatformChecks(): Promise<CheckResult[]> {
     compressiblePath: moduleScriptPath(),
   };
   const results: CheckResult[] = [...(await runStorageChecks('page', request))];
+  const wakeLockOutcome = await probeWakeLock();
   const sandbox = await createSandbox();
   try {
     results.push(
       ...prefixed('page', [
-        ...(await runContractSuite(exportSinkContract, () => exportSinkSubject(sandbox))),
-        ...(await runContractSuite(exportSinkBrowserSuite, () => exportSinkSubject(sandbox))),
-        ...(await runContractSuite(projectFilesContract, () => projectFilesSubject(sandbox))),
-        ...(await runContractSuite(assetPickerContract, () => assetPickerSubject(sandbox))),
-        ...(await runContractSuite(keepAwakeContract, keepAwakeSubject)),
-        ...(await runContractSuite(keepAwakeBrowserSuite, trackedWakeLock)),
+        ...(await runSuite(exportSinkContract, () => exportSinkSubject(sandbox))),
+        ...(await runSuite(exportSinkBrowserSuite, () => exportSinkSubject(sandbox))),
+        ...(await runSuite(projectFilesContract, () => projectFilesSubject(sandbox))),
+        ...(await runSuite(assetPickerContract, () => assetPickerSubject(sandbox))),
+        ...(await runSuite(keepAwakeContract, () =>
+          keepAwakeSubject(wakeLockOutcome === 'granted'),
+        )),
+        ...(await runSuite(keepAwakeBrowserSuite, trackedWakeLock)),
       ]),
     );
   } finally {
     await sandbox.dispose();
   }
   results.push(...(await runInWorker(request)));
-  results.push(await describeEnvironment());
+  results.push(await describeEnvironment(wakeLockOutcome));
   return results;
 }
 

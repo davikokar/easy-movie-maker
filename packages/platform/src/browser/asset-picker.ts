@@ -178,8 +178,10 @@ export function createBrowserAssetPicker(options: BrowserAssetPickerOptions = {}
       for (const file of files) {
         const result = await copyIntoMedia(root.value, file);
         if (!result.ok) {
-          // All or nothing: a failure removes the copies already made.
-          for (const { name } of copied) await removeStoredFile(root.value, FOLDER, name);
+          // All or nothing: a copy that cannot be removed does not hide the original failure.
+          for (const { name } of copied) {
+            await removeStoredFile(root.value, FOLDER, name).catch(() => undefined);
+          }
           return result;
         }
         copied.push(result.value);

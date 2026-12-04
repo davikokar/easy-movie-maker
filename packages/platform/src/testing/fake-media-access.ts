@@ -13,8 +13,16 @@ function failure<T>(
   return { ok: false, failure: { code, message } };
 }
 
-export function createFakeMediaAccess(memory: MemoryFiles): MediaAccess {
+export interface FakeMediaAccess extends MediaAccess {
+  /** The bytes read from the files so far. */
+  bytesTaken(): number;
+}
+
+export function createFakeMediaAccess(memory: MemoryFiles): FakeMediaAccess {
+  const taken = { bytes: 0 };
   return {
+    bytesTaken: () => taken.bytes,
+
     async open(location, options?: AbortOptions) {
       if (options?.signal?.aborted) return failure('aborted', 'Aborted before opening');
       await tick();
@@ -27,12 +35,17 @@ export function createFakeMediaAccess(memory: MemoryFiles): MediaAccess {
       }
       const file = memory.files.get(location);
       if (!file) return failure('not-found', `Nothing at ${location}`);
-      return { ok: true, value: createReader(memory, location, file.bytes.length) };
+      return { ok: true, value: createReader(memory, taken, location, file.bytes.length) };
     },
   };
 }
 
-function createReader(memory: MemoryFiles, location: string, size: number): MediaReader {
+function createReader(
+  memory: MemoryFiles,
+  taken: { bytes: number },
+  location: string,
+  size: number,
+): MediaReader {
   let closed = false;
   return {
     size,
@@ -48,6 +61,7 @@ function createReader(memory: MemoryFiles, location: string, size: number): Medi
       if (!file) return failure('not-found', `Nothing at ${location} any more`);
       if (file.bytes.length !== size)
         return failure('changed', `The file is no longer ${size} bytes`);
+      taken.bytes += end - start;
       return { ok: true, value: file.bytes.slice(start, end) };
     },
     close() {

@@ -1,5 +1,10 @@
-export { runContractSuite } from './contract';
-export type { ContractCase, ContractCaseResult, ContractSuite } from './contract';
+export { runContractSuite, skip } from './contract';
+export type {
+  ContractCase,
+  ContractCaseResult,
+  ContractSuite,
+  ContractSuiteResult,
+} from './contract';
 
 export { mediaAccessContract } from './media-access-contract';
 export type { MediaAccessSubject } from './media-access-contract';
@@ -17,6 +22,7 @@ export type { AssetPickerSubject } from './asset-picker-contract';
 export { createFakePlatform } from './fake-platform';
 export type { FakePlatform } from './fake-platform';
 export { createFakeMediaAccess } from './fake-media-access';
+export type { FakeMediaAccess } from './fake-media-access';
 export { createFakeAppPaths } from './fake-app-paths';
 export { createFakeExportSink } from './fake-export-sink';
 export type { FakeExportSink } from './fake-export-sink';

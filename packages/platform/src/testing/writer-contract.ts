@@ -1,5 +1,14 @@
 import type { ByteWriter } from '../index';
-import { check, patternBytes, sameBytes, sameValue, succeeded, throwsUsageError } from './contract';
+import {
+  check,
+  failedWith,
+  patternBytes,
+  sameBytes,
+  sameValue,
+  skip,
+  succeeded,
+  throwsUsageError,
+} from './contract';
 import type { ContractCase } from './contract';
 
 /** How the shared writer cases reach one kind of writer and look at its destination. */
@@ -10,6 +19,8 @@ export interface WriterHarness<Closed> {
   finished(closed: Closed): Promise<Uint8Array>;
   /** How many files are at the destination now: closed ones, and a partial one where the platform shows it. */
   visibleFiles(): Promise<number>;
+  /** The destination refuses the next write once (no space, an I/O error); where it can. */
+  refuseNextWrite?(): void;
 }
 
 const invalidPositions: readonly (readonly [string, number])[] = [
@@ -151,5 +162,63 @@ export function writerCases<Subject, Closed>(
       await writer.abort();
       sameValue(await harness.visibleFiles(), 0, 'files at the destination after abort');
     }),
+
+    writerCase(
+      'abort during a write settles the write and leaves nothing',
+      async (harness, writer) => {
+        const pending = writer.write(0, patternBytes(5000));
+        await writer.abort();
+        await pending;
+        sameValue(await harness.visibleFiles(), 0, 'files at the destination after abort');
+        await throwsUsageError(
+          'closed',
+          () => writer.write(0, patternBytes(8)),
+          'write after abort',
+        );
+        await throwsUsageError('closed', () => writer.close(), 'close after abort');
+      },
+    ),
+
+    writerCase(
+      'abort during close leaves nothing under the name, and close answers aborted',
+      async (harness, writer) => {
+        succeeded(await writer.write(0, patternBytes(100)), 'write');
+        const closing = writer.close();
+        await writer.abort();
+        failedWith(await closing, 'aborted', 'close that was aborted');
+        sameValue(await harness.visibleFiles(), 0, 'files at the destination after abort');
+        await throwsUsageError(
+          'closed',
+          () => writer.write(0, patternBytes(8)),
+          'write after abort',
+        );
+        await throwsUsageError('closed', () => writer.close(), 'close after abort');
+      },
+    ),
+
+    writerCase('abort after close resolved changes nothing', async (harness, writer) => {
+      const bytes = patternBytes(100, 6);
+      succeeded(await writer.write(0, bytes), 'write');
+      const closed = succeeded(await writer.close(), 'close');
+      await writer.abort();
+      await writer.abort();
+      sameValue(await harness.visibleFiles(), 1, 'files at the destination after a late abort');
+      sameBytes(await harness.finished(closed), bytes, 'the finished file after a late abort');
+    }),
+
+    writerCase(
+      'a failed writer keeps failing, and abort still cleans up',
+      async (harness, writer) => {
+        if (!harness.refuseNextWrite) skip('the destination cannot refuse a write');
+        succeeded(await writer.write(0, patternBytes(10, 1)), 'a write before the refusal');
+        harness.refuseNextWrite();
+        const first = await writer.write(10, patternBytes(10, 2));
+        check(!first.ok, 'the refused write succeeded');
+        sameValue(await writer.write(20, patternBytes(10, 3)), first, 'a write after the failure');
+        sameValue(await writer.close(), first, 'close after the failure');
+        await writer.abort();
+        sameValue(await harness.visibleFiles(), 0, 'files at the destination after abort');
+      },
+    ),
   ];
 }

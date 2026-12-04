@@ -1,7 +1,7 @@
 import { PlatformUsageError } from '../index';
 import type { ByteWriter, PlatformFailure, PlatformResult, StoredFile } from '../index';
 import type { OpfsFolder } from './locations';
-import { attempt, directoryAt, moveFile, splitName, TEMPORARY_FOLDER } from './opfs';
+import { aborted, attempt, directoryAt, moveFile, splitName, TEMPORARY_FOLDER } from './opfs';
 
 export interface OpfsWriterOptions<Closed> {
   readonly root: FileSystemDirectoryHandle;
@@ -32,19 +32,49 @@ export async function createOpfsWriter<Closed>(
   if (!staged.ok) return staged;
   const { directory, temporaryName, handle, stream } = staged.value;
 
-  let open = true;
+  let state: 'open' | 'closing' | 'done' = 'open';
   let busy = false;
   let writing: Promise<PlatformResult<undefined>> | undefined;
   let failure: PlatformFailure | undefined;
+  let closing: Promise<PlatformResult<Closed>> | undefined;
+  let abortRequested = false;
+  let aborting: Promise<void> | undefined;
 
   const discard = async (): Promise<void> => {
     await stream.abort().catch(() => undefined);
     await directory.removeEntry(temporaryName).catch(() => undefined);
   };
 
+  // An abort that arrives while `commit` runs wins: nothing stays under the name, and close answers 'aborted'.
+  const commit = async (): Promise<PlatformResult<Closed>> => {
+    const { directories, leaf } = splitName(name);
+    let placedIn = undefined as FileSystemDirectoryHandle | undefined;
+    const closed = await attempt(async () => {
+      await stream.close();
+      if (abortRequested) return undefined;
+      const target = await directoryAt(root, [folder, ...directories], true);
+      if (abortRequested) return undefined;
+      await moveFile(handle, target, leaf);
+      placedIn = target;
+      const file = await (await target.getFileHandle(leaf)).getFile();
+      return finish({ name, size: file.size, modified: file.lastModified });
+    });
+    state = 'done';
+    if (abortRequested) {
+      if (placedIn) await placedIn.removeEntry(leaf).catch(() => undefined);
+      await discard();
+      return aborted('The writer was aborted while it closed');
+    }
+    if (!closed.ok) {
+      await discard();
+      return closed;
+    }
+    return closed as PlatformResult<Closed>;
+  };
+
   const writer: ByteWriter<Closed> = {
     async write(position, data) {
-      if (!open) throw new PlatformUsageError('closed', 'The writer is closed');
+      if (state !== 'open') throw new PlatformUsageError('closed', 'The writer is closed');
       if (busy) throw new PlatformUsageError('busy', 'A write is already in flight');
       if (!Number.isSafeInteger(position) || position < 0) {
         throw new PlatformUsageError('invalid-range', `Invalid write position ${position}`);
@@ -68,27 +98,31 @@ export async function createOpfsWriter<Closed>(
     },
 
     async close() {
-      if (!open) throw new PlatformUsageError('closed', 'The writer is closed');
+      if (state !== 'open') throw new PlatformUsageError('closed', 'The writer is closed');
       if (busy) throw new PlatformUsageError('busy', 'A write is in flight');
       if (failure) return { ok: false, failure };
-      open = false;
-      const closed = await attempt(async () => {
-        await stream.close();
-        const { directories, leaf } = splitName(name);
-        const target = await directoryAt(root, [folder, ...directories], true);
-        await moveFile(handle, target, leaf);
-        const file = await (await target.getFileHandle(leaf)).getFile();
-        return finish({ name, size: file.size, modified: file.lastModified });
-      });
-      if (!closed.ok) await discard();
-      return closed;
+      state = 'closing';
+      closing = commit();
+      return closing;
     },
 
-    async abort() {
-      if (!open) return;
-      open = false;
-      await writing;
-      await discard();
+    abort() {
+      if (aborting) return aborting;
+      if (state === 'closing') {
+        abortRequested = true;
+        aborting = (closing as Promise<unknown>).then(
+          () => undefined,
+          () => undefined,
+        );
+        return aborting;
+      }
+      if (state === 'done') return Promise.resolve();
+      state = 'done';
+      aborting = (async () => {
+        await writing;
+        await discard();
+      })();
+      return aborting;
     },
   };
   return { ok: true, value: writer };

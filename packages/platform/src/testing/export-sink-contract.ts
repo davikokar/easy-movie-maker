@@ -6,6 +6,7 @@ import {
   readAll,
   sameBytes,
   sameValue,
+  skip,
   succeeded,
 } from './contract';
 import type { ContractSuite } from './contract';
@@ -19,6 +20,8 @@ export interface ExportSinkSubject {
   exportedLocations(): Promise<readonly string[]>;
   /** Present where `open` shows a dialog: the user dismisses the next one. */
   readonly dialog?: { dismissNext(): void };
+  /** The destination refuses the next write once (no space, an I/O error); where it can. */
+  refuseNextWrite?(): void;
 }
 
 const mp4: ExportRequest = { suggestedName: 'My holiday movie.mp4', mimeType: 'video/mp4' };
@@ -98,7 +101,7 @@ export const exportSinkContract: ContractSuite<ExportSinkSubject> = {
     {
       name: 'a dismissed dialog is cancelled and leaves nothing',
       async run(subject) {
-        if (!subject.dialog) return;
+        if (!subject.dialog) skip('the export shows no dialog to dismiss');
         subject.dialog.dismissNext();
         failedWith(await subject.sink.open(mp4), 'cancelled', 'open with a dismissed dialog');
         sameValue((await subject.exportedLocations()).length, 0, 'files in the destination');
@@ -121,6 +124,7 @@ export const exportSinkContract: ContractSuite<ExportSinkSubject> = {
       start: async () => succeeded(await subject.sink.open(mp4), 'open'),
       finished: (closed) => readAll(subject.access, closed.location, 'read the finished export'),
       visibleFiles: async () => (await subject.exportedLocations()).length,
+      refuseNextWrite: subject.refuseNextWrite && (() => subject.refuseNextWrite?.()),
     })),
   ],
 };

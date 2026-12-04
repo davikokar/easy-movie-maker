@@ -6,6 +6,7 @@ import {
   patternBytes,
   sameBytes,
   sameValue,
+  skip,
   succeeded,
   throwsUsageError,
 } from './contract';
@@ -21,9 +22,14 @@ export interface MediaAccessSubject {
   readonly outsideLocation: string;
   /** Replaces the file at `location` with `bytes`; absent where the platform cannot change a file. */
   change?(location: string, bytes: Uint8Array): Promise<void>;
+  /** The bytes the implementation has taken from its source so far (file or network), where it can count them. */
+  bytesTaken?(): number;
 }
 
 const SIZE = 1000;
+// A transfer unit a read may take beyond its range; a read of the large file must stay well under the whole file.
+const TRANSFER_UNIT = 64 * 1024;
+const LARGE_SIZE = 4 * TRANSFER_UNIT;
 
 async function openSeeded(
   subject: MediaAccessSubject,
@@ -226,10 +232,39 @@ const cases: readonly ContractCase<MediaAccessSubject>[] = [
   {
     name: 'a read of a file whose size changed is changed',
     async run(subject) {
-      if (!subject.change) return;
+      if (!subject.change) skip('the subject cannot change a file under a reader');
       const { location, reader } = await openSeeded(subject);
       await subject.change(location, patternBytes(SIZE + 10, 5));
       failedWith(await reader.read(0, 10), 'changed', 'read after the file grew');
+    },
+  },
+  {
+    name: 'a read takes from the source its range plus at most one transfer unit, never the whole file',
+    async run(subject) {
+      const count = subject.bytesTaken;
+      if (!count) skip('the subject cannot count the bytes taken from its source');
+      const bytesTaken = (): number => count.call(subject);
+      const bytes = patternBytes(LARGE_SIZE, 3);
+      const location = await subject.seed(bytes);
+      const reader = succeeded(await subject.access.open(location), 'open');
+      const atOpen = bytesTaken();
+      check(
+        atOpen <= TRANSFER_UNIT,
+        `open took ${atOpen} bytes, more than a transfer unit (${TRANSFER_UNIT})`,
+      );
+
+      const value = succeeded(await reader.read(1000, 1100), 'read [1000, 1100)');
+      sameBytes(value, bytes.subarray(1000, 1100), 'read [1000, 1100)');
+      const taken = bytesTaken() - atOpen;
+
+      check(
+        taken >= 100,
+        `the read took ${taken} bytes, fewer than the 100 it returned: not counted`,
+      );
+      check(
+        taken <= 100 + TRANSFER_UNIT,
+        `a read of 100 bytes took ${taken} bytes of a ${LARGE_SIZE}-byte file`,
+      );
     },
   },
   {

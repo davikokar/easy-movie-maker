@@ -1,69 +1,100 @@
-import type { KeepAwake } from '../index';
-import { check, sameValue } from './contract';
+import type { KeepAwake, KeepAwakeHold } from '../index';
+import { failedWith, pause, sameValue, skip, succeeded } from './contract';
 import type { ContractSuite } from './contract';
 
 export interface KeepAwakeSubject {
   readonly keepAwake: KeepAwake;
-  /** Holds acquired and not released, where the platform shows it. */
+  /** Whether the environment grants a screen wake lock: if so `acquire` must succeed, if not it must be `unsupported` or `permission-denied`. */
+  readonly wakeLockSupported: boolean;
+  /** Locks held and not released, where the platform shows it. */
   activeHolds?(): number;
+  /** Ends every lock as a hidden page does, then shows the page again; where the platform can. */
+  hideAndShowPage?(): Promise<void>;
 }
 
-function holdsAre(subject: KeepAwakeSubject, expected: number, what: string): void {
-  if (subject.activeHolds) sameValue(subject.activeHolds(), expected, what);
+const RENEWAL_WAIT_MS = 2000;
+
+function holdsOf(subject: KeepAwakeSubject): () => number {
+  if (!subject.activeHolds) skip('the subject cannot show its active holds');
+  return subject.activeHolds;
+}
+
+function needsWakeLock(subject: KeepAwakeSubject): void {
+  if (!subject.wakeLockSupported) skip('the environment has no wake lock');
+}
+
+async function acquireHold(subject: KeepAwakeSubject, what: string): Promise<KeepAwakeHold> {
+  return succeeded(await subject.keepAwake.acquire(), what);
 }
 
 export const keepAwakeContract: ContractSuite<KeepAwakeSubject> = {
   name: 'KeepAwake',
   cases: [
     {
-      name: 'acquire gives a hold, or says why not',
+      name: 'acquire gives a hold where the environment has a wake lock, and unsupported or permission-denied where it has none',
       async run(subject) {
         const result = await subject.keepAwake.acquire();
-        if (result.ok) {
-          result.value.release();
-          return;
-        }
-        check(
-          result.failure.code === 'unsupported' || result.failure.code === 'permission-denied',
-          `acquire failed with ${result.failure.code}`,
-        );
+        if (subject.wakeLockSupported) succeeded(result, 'acquire').release();
+        else
+          failedWith(result, ['unsupported', 'permission-denied'], 'acquire without a wake lock');
       },
     },
     {
       name: 'a hold lasts until released',
       async run(subject) {
-        const result = await subject.keepAwake.acquire();
-        if (!result.ok) return;
-        holdsAre(subject, 1, 'holds while held');
-        result.value.release();
-        holdsAre(subject, 0, 'holds after release');
+        needsWakeLock(subject);
+        const activeHolds = holdsOf(subject);
+        const hold = await acquireHold(subject, 'acquire');
+        sameValue(activeHolds(), 1, 'holds while held');
+        hold.release();
+        sameValue(activeHolds(), 0, 'holds after release');
       },
     },
     {
       name: 'overlapping holds are allowed and each is released on its own',
       async run(subject) {
-        const first = await subject.keepAwake.acquire();
-        const second = await subject.keepAwake.acquire();
-        if (!first.ok || !second.ok) return;
-        holdsAre(subject, 2, 'holds while both are held');
-        first.value.release();
-        holdsAre(subject, 1, 'holds after the first release');
-        second.value.release();
-        holdsAre(subject, 0, 'holds after both are released');
+        needsWakeLock(subject);
+        const activeHolds = holdsOf(subject);
+        const first = await acquireHold(subject, 'first acquire');
+        const second = await acquireHold(subject, 'second acquire');
+        sameValue(activeHolds(), 2, 'holds while both are held');
+        first.release();
+        sameValue(activeHolds(), 1, 'holds after the first release');
+        second.release();
+        sameValue(activeHolds(), 0, 'holds after both are released');
       },
     },
     {
       name: 'release is idempotent and does not release another hold',
       async run(subject) {
-        const first = await subject.keepAwake.acquire();
-        const second = await subject.keepAwake.acquire();
-        if (!first.ok || !second.ok) return;
-        first.value.release();
-        first.value.release();
-        holdsAre(subject, 1, 'holds after a double release');
-        second.value.release();
-        second.value.release();
-        holdsAre(subject, 0, 'holds after both are released');
+        needsWakeLock(subject);
+        const activeHolds = holdsOf(subject);
+        const first = await acquireHold(subject, 'first acquire');
+        const second = await acquireHold(subject, 'second acquire');
+        first.release();
+        first.release();
+        sameValue(activeHolds(), 1, 'holds after a double release');
+        second.release();
+        second.release();
+        sameValue(activeHolds(), 0, 'holds after both are released');
+      },
+    },
+    {
+      name: 'a hold gets its lock back when the page is shown again after it was hidden',
+      async run(subject) {
+        needsWakeLock(subject);
+        const activeHolds = holdsOf(subject);
+        if (!subject.hideAndShowPage) skip('the subject cannot hide and show its page');
+        const hold = await acquireHold(subject, 'acquire');
+        sameValue(activeHolds(), 1, 'holds while held');
+
+        await subject.hideAndShowPage();
+        const deadline = Date.now() + RENEWAL_WAIT_MS;
+        while (activeHolds() !== 1 && Date.now() < deadline) await pause(20);
+
+        sameValue(activeHolds(), 1, 'holds after the page was hidden and shown');
+        hold.release();
+        sameValue(activeHolds(), 0, 'holds after release');
       },
     },
   ],

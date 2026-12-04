@@ -1,6 +1,6 @@
 import { MAX_PROJECT_FILE_BYTES } from '../index';
 import type { ProjectFiles } from '../index';
-import { check, failedWith, isPlainData, pause, sameValue, succeeded } from './contract';
+import { check, failedWith, isPlainData, pause, sameValue, skip, succeeded } from './contract';
 import type { ContractSuite } from './contract';
 
 export interface ProjectFilesSubject {
@@ -163,7 +163,7 @@ export const projectFilesContract: ContractSuite<ProjectFilesSubject> = {
     {
       name: 'an interrupted write leaves the old text, never a mix',
       async run(subject) {
-        if (!subject.interruptNextWrite) return;
+        if (!subject.interruptNextWrite) skip('the subject cannot interrupt a write');
         const location = await saveNew(
           subject.files,
           'a.mmproj',

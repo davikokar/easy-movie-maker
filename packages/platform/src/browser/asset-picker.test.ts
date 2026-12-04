@@ -171,6 +171,19 @@ describe('AssetPicker over a fake origin private file system', () => {
     expect(fake.paths()).toEqual([]);
   });
 
+  it('answers the original failure when a copy already made cannot be removed', async () => {
+    const { fake, picker } = setup(() => [
+      fileOf('a.png', pattern(10)),
+      fileOf('b.png', pattern(100)),
+    ]);
+    fake.control.quotaBytes = 50;
+    fake.control.failRemoveIn = { directory: 'media', error: 'InvalidStateError' };
+
+    const result = await picker.pick('visual');
+
+    expect(codeOf(result)).toBe('no-space');
+  });
+
   it('answers a file that cannot be read as a failure and leaves nothing staged', async () => {
     const unreadable = fileOf('c.png', pattern(10));
     Object.defineProperty(unreadable, 'slice', {

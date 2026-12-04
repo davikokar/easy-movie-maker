@@ -17,6 +17,8 @@ export interface AppPathsSubject {
   readonly paths: AppPaths;
   /** Reads the locations the stores give. */
   readonly access: MediaAccess;
+  /** The store refuses the next write once (no space, an I/O error); where it can. */
+  refuseNextWrite?(): void;
 }
 
 const validNames = ['fp1-0123456789abcdef', 'movie.mp4', 'a/b/c.bin', 'a/b/c/d/e/f/g/h', '_0'];
@@ -200,6 +202,25 @@ export const appPathsContract: ContractSuite<AppPathsSubject> = {
       },
     },
     {
+      name: 'abort during close leaves the earlier file untouched',
+      async run({ paths, access }) {
+        const store = paths.store('cache');
+        const earlier = patternBytes(100, 1);
+        await writeFile(store, 'entry.bin', earlier);
+        const writer = succeeded(await store.create('entry.bin'), 'create again');
+        succeeded(await writer.write(0, patternBytes(500, 2)), 'write');
+        const closing = writer.close();
+        await writer.abort();
+        failedWith(await closing, 'aborted', 'close that was aborted');
+        sameBytes(
+          await readAll(access, store.location('entry.bin'), 'read'),
+          earlier,
+          'the earlier file',
+        );
+        sameValue(await names(store), ['entry.bin'], 'names');
+      },
+    },
+    {
       name: 'the areas are separate',
       async run({ paths, access }) {
         await writeFile(paths.store('data'), 'x', patternBytes(5));
@@ -224,13 +245,14 @@ export const appPathsContract: ContractSuite<AppPathsSubject> = {
         succeeded(await store.delete('gone.bin'), 'delete again');
       },
     },
-    ...writerCases<AppPathsSubject, StoredFile>(({ paths, access }) => {
+    ...writerCases<AppPathsSubject, StoredFile>(({ paths, access, refuseNextWrite }) => {
       const store = paths.store('data');
       return {
         start: async () => succeeded(await store.create('out.bin'), 'create'),
         finished: (closed) =>
           readAll(access, store.location(closed.name), 'read the finished file'),
         visibleFiles: async () => succeeded(await store.list(), 'list').length,
+        refuseNextWrite,
       };
     }),
   ],

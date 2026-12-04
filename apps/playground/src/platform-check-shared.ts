@@ -147,11 +147,17 @@ async function put(store: AppStore, name: string, bytes: Uint8Array): Promise<vo
 // A subject's root is a directory of the real file system, so every call reaches the real API.
 async function mediaAccessSubject(sandbox: Sandbox): Promise<MediaAccessSubject> {
   const root = await sandbox.newRoot();
-  const options = { root: async () => root };
-  const store = createBrowserAppPaths(options).store('data');
+  const store = createBrowserAppPaths({ root: async () => root }).store('data');
+  let taken = 0;
+  const countedRoot = interceptDirectory(root, {
+    wrapFile: (file) =>
+      countingFile(file, (bytes) => {
+        taken += bytes;
+      }),
+  });
 
   return {
-    access: createBrowserMediaAccess(options),
+    access: createBrowserMediaAccess({ root: async () => countedRoot }),
     async seed(bytes) {
       const name = `seed-${crypto.randomUUID()}.bin`;
       await put(store, name, bytes);
@@ -162,13 +168,18 @@ async function mediaAccessSubject(sandbox: Sandbox): Promise<MediaAccessSubject>
     async change(location, bytes) {
       await put(store, location.slice('opfs:data/'.length), bytes);
     },
+    bytesTaken: () => taken,
   };
 }
 
 async function appPathsSubject(sandbox: Sandbox): Promise<AppPathsSubject> {
   const root = await sandbox.newRoot();
-  const options = { root: async () => root };
-  return { paths: createBrowserAppPaths(options), access: createBrowserMediaAccess(options) };
+  const refusable = refusableRoot(root);
+  return {
+    paths: createBrowserAppPaths({ root: refusable.root }),
+    access: createBrowserMediaAccess({ root: async () => root }),
+    refuseNextWrite: refusable.refuseNextWrite,
+  };
 }
 
 interface SentRequest {
@@ -434,6 +445,8 @@ interface StorageSubject {
 interface Interception {
   /** Runs after `getFile()` took its snapshot and before the caller gets it. */
   readonly afterSnapshot?: () => Promise<void>;
+  /** Replaces the snapshot the caller gets. */
+  readonly wrapFile?: (file: File) => File;
   readonly wrapStream?: (stream: FileSystemWritableFileStream) => FileSystemWritableFileStream;
 }
 
@@ -472,7 +485,7 @@ function interceptFile(handle: FileSystemFileHandle, hooks: Interception): FileS
         return async () => {
           const file = await target.getFile();
           await hooks.afterSnapshot?.();
-          return file;
+          return hooks.wrapFile ? hooks.wrapFile(file) : file;
         };
       }
       if (property === 'createWritable') {
@@ -497,6 +510,59 @@ function quotaExceededStream(stream: FileSystemWritableFileStream): FileSystemWr
         return () =>
           Promise.reject(new DOMException('The quota is exceeded', 'QuotaExceededError'));
       }
+      return bound(target, property);
+    },
+  });
+}
+
+/** A root whose next write fails once with a quota error, as a full disk does. */
+export function refusableRoot(root: FileSystemDirectoryHandle): {
+  readonly root: () => Promise<FileSystemDirectoryHandle>;
+  readonly refuseNextWrite: () => void;
+} {
+  let refuse = false;
+  const wrapped = interceptDirectory(root, {
+    wrapStream: (stream) =>
+      new Proxy(stream, {
+        get(target, property) {
+          if (property !== 'write') return bound(target, property);
+          return (chunk: FileSystemWriteChunkType) => {
+            if (!refuse) return target.write(chunk);
+            refuse = false;
+            return Promise.reject(new DOMException('The quota is exceeded', 'QuotaExceededError'));
+          };
+        },
+      }),
+  });
+  return {
+    root: async () => wrapped,
+    refuseNextWrite() {
+      refuse = true;
+    },
+  };
+}
+
+/** Counts the bytes a reader takes from a file: a slice's bytes when read, the whole file for a whole read. */
+function countingFile(file: File, count: (bytes: number) => void): File {
+  const wholeReads = new Set<string | symbol>(['arrayBuffer', 'bytes', 'text', 'stream']);
+  return new Proxy(file, {
+    get(target, property) {
+      if (property === 'slice') {
+        return (start?: number, end?: number, type?: string): Blob => {
+          const piece = target.slice(start, end, type);
+          return new Proxy(piece, {
+            get(blob, name) {
+              if (name !== 'arrayBuffer') return bound(blob, name);
+              return async () => {
+                const buffer = await blob.arrayBuffer();
+                count(buffer.byteLength);
+                return buffer;
+              };
+            },
+          });
+        };
+      }
+      if (wholeReads.has(property)) count(target.size);
       return bound(target, property);
     },
   });
@@ -679,6 +745,14 @@ export function prefixed(where: string, results: readonly CheckResult[]): CheckR
   return results.map((result) => ({ ...result, name: `[${where}] ${result.name}` }));
 }
 
+/** The cases of one suite run, each on a subject of its own. */
+export async function runSuite<Subject>(
+  suite: ContractSuite<Subject>,
+  createSubject: () => Subject | Promise<Subject>,
+): Promise<readonly CheckResult[]> {
+  return (await runContractSuite(suite, createSubject)).cases;
+}
+
 /** MediaAccess and AppPaths: the code that must work in a dedicated worker as well as on the page. */
 export async function runStorageChecks(
   where: 'page' | 'worker',
@@ -687,10 +761,10 @@ export async function runStorageChecks(
   const sandbox = await createSandbox();
   try {
     return prefixed(where, [
-      ...(await runContractSuite(mediaAccessContract, () => mediaAccessSubject(sandbox))),
-      ...(await runContractSuite(appPathsContract, () => appPathsSubject(sandbox))),
-      ...(await runContractSuite(httpSuite, () => httpSubject(request))),
-      ...(await runContractSuite(storageSuite, async () => ({ root: await sandbox.newRoot() }))),
+      ...(await runSuite(mediaAccessContract, () => mediaAccessSubject(sandbox))),
+      ...(await runSuite(appPathsContract, () => appPathsSubject(sandbox))),
+      ...(await runSuite(httpSuite, () => httpSubject(request))),
+      ...(await runSuite(storageSuite, async () => ({ root: await sandbox.newRoot() }))),
     ]);
   } finally {
     await sandbox.dispose();
