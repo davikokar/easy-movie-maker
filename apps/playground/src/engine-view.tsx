@@ -21,7 +21,9 @@ interface PlaygroundHook {
   capture(t: Micros): Promise<CapturedFrame>;
 }
 
-const hookHost = globalThis as typeof globalThis & { moviemakerPlayground?: PlaygroundHook };
+const hookHost = globalThis as typeof globalThis & {
+  moviemakerPlayground?: Partial<PlaygroundHook>;
+};
 
 interface PendingCapture {
   resolve(frame: CapturedFrame): void;
@@ -76,6 +78,7 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
       else settle.reject(new Error(`capture skipped: ${message.reason}`));
     });
     hookHost.moviemakerPlayground = {
+      ...hookHost.moviemakerPlayground,
       capture: (t) =>
         new Promise<CapturedFrame>((resolve, reject) => {
           requestId.current += 1;
@@ -85,7 +88,7 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     };
 
     return () => {
-      delete hookHost.moviemakerPlayground;
+      if (hookHost.moviemakerPlayground) delete hookHost.moviemakerPlayground.capture;
       for (const settle of pending.values())
         settle.reject(new Error('the engine view was unmounted'));
       created.terminate();

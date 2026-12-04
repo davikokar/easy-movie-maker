@@ -19,6 +19,7 @@
   "dependencies": {
     "@moviemaker/core": "workspace:*",
     "@moviemaker/engine": "workspace:*",
+    "@moviemaker/platform": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
