@@ -2,7 +2,16 @@
 export const BROWSER_PLATFORM = 'browser';
 
 export { createBrowserAppPaths } from './app-paths';
+export { createBrowserAssetPicker } from './asset-picker';
+export type { BrowserAssetPickerOptions, ChooseFiles, FilePickRequest } from './asset-picker';
 export { createBrowserExportSink } from './export-sink';
+export { createBrowserKeepAwake } from './keep-awake';
+export type {
+  BrowserKeepAwakeOptions,
+  PageVisibility,
+  WakeLockLike,
+  WakeLockSentinelLike,
+} from './keep-awake';
 export { createBrowserProjectFiles } from './project-files';
 export { createBrowserMediaAccess } from './media-access';
 export type { BrowserMediaAccessOptions } from './media-access';
