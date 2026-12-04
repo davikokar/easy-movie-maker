@@ -16,9 +16,15 @@ interface LintTables {
   allowedImports: Record<string, string[]>;
   entryIsolation: { package: string }[];
   packageTestImports: string[];
+  packageTestEntryPoints: Record<string, string[]>;
   apps: Record<
     string,
-    { source: string[]; unitTest: string[]; golden: string[]; configs: Record<string, string[]> }
+    {
+      source: string[];
+      unitTest: string[];
+      specs: Record<string, string[]>;
+      configs: Record<string, string[]>;
+    }
   >;
 }
 
@@ -234,17 +240,47 @@ const findDependencyProblems = (root: string, tables: LintTables): string[] => {
   }
   // An app may import every package, so it may declare any of them but is not required to declare one.
   const everyPackage = unique(Object.values(tables.entryPoints).flat().map(packageOf));
-  for (const [name, { source, unitTest, golden, configs }] of Object.entries(tables.apps)) {
+  for (const [name, { source, unitTest, specs, configs }] of Object.entries(tables.apps)) {
     problems.push(
       ...compareDeclared(
         `apps/${name}/package.json`,
         readManifest(root, `apps/${name}`),
         rootNames,
         everyPackage,
-        thirdParty([...source, ...unitTest, ...golden, ...Object.values(configs).flat()]),
+        thirdParty([
+          ...source,
+          ...unitTest,
+          ...Object.values(specs).flat(),
+          ...Object.values(configs).flat(),
+        ]),
         true,
       ),
     );
+  }
+  return problems;
+};
+
+// A test-only entry point must be a real entry point of a package that the row's package may already import.
+const findTestEntryPointProblems = (tables: LintTables): string[] => {
+  const problems: string[] = [];
+  const everyEntryPoint = Object.values(tables.entryPoints).flat();
+  for (const [name, specifiers] of Object.entries(tables.packageTestEntryPoints)) {
+    const allowed = tables.allowedImports[name];
+    if (!allowed) {
+      problems.push(`packageTestEntryPoints lists '${name}', which is not in allowedImports`);
+      continue;
+    }
+    for (const specifier of specifiers) {
+      if (!everyEntryPoint.includes(specifier)) {
+        problems.push(
+          `packageTestEntryPoints lists '${specifier}' for ${name}, which is no entry point`,
+        );
+      } else if (!allowed.some((entry) => packageOf(entry) === packageOf(specifier))) {
+        problems.push(
+          `packageTestEntryPoints lists '${specifier}' for ${name}, whose allowlist does not name that package`,
+        );
+      }
+    }
   }
   return problems;
 };
@@ -305,6 +341,10 @@ describe('the repository configuration matches the lint tables', () => {
     expect(findDependencyProblems(repoRoot, realTables)).toEqual([]);
   });
 
+  it('lists test-only entry points that exist and that the package may import', () => {
+    expect(findTestEntryPointProblems(realTables)).toEqual([]);
+  });
+
   it('sets neither paths nor baseUrl in any tsconfig', () => {
     expect(findPathAliasProblems(repoRoot)).toEqual([]);
   });
@@ -332,8 +372,14 @@ describe('the checks on temporary trees', () => {
     allowedImports: { a: [], b: ['@moviemaker/a'] },
     entryIsolation: [{ package: 'b' }],
     packageTestImports: ['vitest'],
+    packageTestEntryPoints: { b: ['@moviemaker/a'] },
     apps: {
-      site: { source: [], unitTest: ['vitest'], golden: [], configs: { 'vite.config': ['vite'] } },
+      site: {
+        source: [],
+        unitTest: ['vitest'],
+        specs: { golden: [] },
+        configs: { 'vite.config': ['vite'] },
+      },
     },
   };
   const validFiles = (): Record<string, unknown> => ({
@@ -382,7 +428,38 @@ describe('the checks on temporary trees', () => {
     expect(findRegistrationProblems(root, tables)).toEqual([]);
     expect(findExportProblems(root, tables)).toEqual([]);
     expect(findDependencyProblems(root, tables)).toEqual([]);
+    expect(findTestEntryPointProblems(tables)).toEqual([]);
     expect(findPathAliasProblems(root)).toEqual([]);
+  });
+
+  it('reports a test-only entry point that is no entry point, or that the allowlist does not name', () => {
+    const bad: LintTables = {
+      ...tables,
+      packageTestEntryPoints: {
+        a: ['@moviemaker/b'],
+        b: ['@moviemaker/b/missing', '@moviemaker/a'],
+        ghost: ['@moviemaker/a'],
+      },
+    };
+
+    expect(findTestEntryPointProblems(bad)).toEqual([
+      "packageTestEntryPoints lists '@moviemaker/b' for a, whose allowlist does not name that package",
+      "packageTestEntryPoints lists '@moviemaker/b/missing' for b, which is no entry point",
+      "packageTestEntryPoints lists 'ghost', which is not in allowedImports",
+    ]);
+  });
+
+  it('counts the third-party names of every spec group of an app', () => {
+    const root = makeTree();
+    const withSpecs: LintTables = {
+      ...tables,
+      apps: { site: { ...tables.apps.site!, specs: { golden: ['left-pad'], platform: ['zod'] } } },
+    };
+
+    expect(findDependencyProblems(root, withSpecs)).toEqual([
+      'apps/site/package.json does not declare left-pad, which its lint allowlist allows',
+      'apps/site/package.json does not declare zod, which its lint allowlist allows',
+    ]);
   });
 
   it('reports a package folder missing from a list, and a list entry without a folder', () => {

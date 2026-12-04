@@ -13,7 +13,11 @@ import tseslint from 'typescript-eslint';
 // The entry points of each package (its package.json exports). Only these can be imported by name.
 const entryPoints = {
   core: ['@moviemaker/core'],
-  platform: ['@moviemaker/platform', '@moviemaker/platform/browser'],
+  platform: [
+    '@moviemaker/platform',
+    '@moviemaker/platform/browser',
+    '@moviemaker/platform/testing',
+  ],
   fonts: ['@moviemaker/fonts'],
   engine: ['@moviemaker/engine', '@moviemaker/engine/catalog'],
   audio: ['@moviemaker/audio'],
@@ -55,6 +59,13 @@ const entryIsolation = [
       'the platform root must not reach the browser implementation, so only apps import it (S1, Q0.12)',
   },
   {
+    package: 'platform',
+    from: { folder: 'src', except: 'src/testing' },
+    to: { folder: 'src/testing', names: ['@moviemaker/platform/testing'] },
+    reason:
+      'the platform root and browser implementation must not reach the test fakes (Phase 3 Q3.10)',
+  },
+  {
     package: 'engine',
     from: { folder: 'src/catalog' },
     to: { folder: 'src', except: 'src/catalog', names: ['@moviemaker/engine'] },
@@ -63,6 +74,13 @@ const entryIsolation = [
 ];
 // Package source imports no Node specifier and no third-party one that allowedImports does not list; only tests import 'vitest'.
 const packageTestImports = ['vitest'];
+// Entry points a package may import in its tests only, never in its source.
+const packageTestEntryPoints = {
+  engine: ['@moviemaker/platform/testing'],
+  audio: ['@moviemaker/platform/testing'],
+  media: ['@moviemaker/platform/testing'],
+  'app-state': ['@moviemaker/platform/testing'],
+};
 
 // Apps may import every entry point of every package, and each lists its own third-party specifiers.
 const everyEntryPoint = Object.values(entryPoints).flat();
@@ -71,13 +89,24 @@ const apps = {
   playground: {
     source: ['react', 'react-dom/client'],
     unitTest: ['vitest'],
-    golden: ['@playwright/test', 'node:fs', 'node:path', 'node:zlib'],
+    // One lint group per folder tests/<key>/.
+    specs: {
+      golden: ['@playwright/test', 'node:fs', 'node:path', 'node:zlib'],
+      platform: ['@playwright/test'],
+    },
     configs: { 'vite.config': ['vite'], 'playwright.config': ['@playwright/test'] },
   },
 };
 
 // Read by tools/lint/workspace-configuration.test.ts; ESLint itself uses only the default export.
-export { entryPoints, allowedImports, entryIsolation, packageTestImports, apps };
+export {
+  entryPoints,
+  allowedImports,
+  entryIsolation,
+  packageTestImports,
+  packageTestEntryPoints,
+  apps,
+};
 
 const tsExtensions = 'ts,tsx,mts,cts';
 const allExtensions = `${tsExtensions},js,jsx,mjs,cjs`;
@@ -185,13 +214,22 @@ const packageBoundary = {
 };
 
 // Reports an import that reaches `target` (a folder, minus an optional subfolder, or one of its package names).
+// Each option is one row; a row with `from` applies only to files of that part, so several rows can cover one file.
 const entryIsolationRule = {
   meta: {
     type: 'problem',
-    schema: [
-      {
+    schema: {
+      type: 'array',
+      minItems: 1,
+      items: {
         type: 'object',
         properties: {
+          from: {
+            type: 'object',
+            properties: { folder: { type: 'string' }, except: { type: 'string' } },
+            required: ['folder'],
+            additionalProperties: false,
+          },
           target: {
             type: 'object',
             properties: {
@@ -207,29 +245,31 @@ const entryIsolationRule = {
         required: ['target', 'reason'],
         additionalProperties: false,
       },
-    ],
+    },
     messages: { crossesEntryPoints: "{{reason}} (architecture section 4); got '{{specifier}}'." },
   },
   create(context) {
-    const { target, reason } = context.options[0];
     const within = (folder, except, file) =>
       isInside(folder, file) && !(except && isInside(except, file));
-    const reaches = (file) =>
-      within(target.folder, target.except, file) ||
-      within(realPath(target.folder), target.except && realPath(target.except), realPath(file));
+    const inPart = (part, file) =>
+      within(part.folder, part.except, file) ||
+      within(realPath(part.folder), part.except && realPath(part.except), realPath(file));
+    const rows = context.options.filter(({ from }) => !from || inPart(from, context.filename));
     const check = (node, rawSpecifier) => {
       if (typeof rawSpecifier !== 'string') return;
       const specifier = rawSpecifier.replaceAll('\\', '/');
       const isPath = specifier.startsWith('.') || specifier.startsWith('/');
-      const hit = isPath
-        ? reaches(path.resolve(path.dirname(context.filename), specifier))
-        : target.names.includes(specifier);
-      if (hit) {
-        context.report({
-          node,
-          messageId: 'crossesEntryPoints',
-          data: { reason, specifier: rawSpecifier },
-        });
+      for (const { target, reason } of rows) {
+        const hit = isPath
+          ? inPart(target, path.resolve(path.dirname(context.filename), specifier))
+          : target.names.includes(specifier);
+        if (hit) {
+          context.report({
+            node,
+            messageId: 'crossesEntryPoints',
+            data: { reason, specifier: rawSpecifier },
+          });
+        }
       }
     };
     return visitImportForms(check);
@@ -278,6 +318,7 @@ const dependencyRules = [
     const allowed = [...entryPoints[name], ...allowedImports[name]];
     const rules = (bare, inside) =>
       boundaryRules('packages', 'packages', name, [...allowed, ...bare], inside);
+    const testImports = [...packageTestImports, ...(packageTestEntryPoints[name] ?? [])];
     return [
       {
         ...guarded,
@@ -287,7 +328,7 @@ const dependencyRules = [
       {
         ...guarded,
         files: [`${root}/**/*.test.{${allExtensions}}`, `${root}/tests/**/*.{${allExtensions}}`],
-        rules: rules(packageTestImports),
+        rules: rules(testImports),
       },
       // Under src/ a relative path stays in src/, tests included (Phase 0 Q0.13).
       {
@@ -298,7 +339,7 @@ const dependencyRules = [
       {
         ...guarded,
         files: [`${root}/src/**/*.test.{${allExtensions}}`],
-        rules: rules(packageTestImports, 'src'),
+        rules: rules(testImports, 'src'),
       },
       // Outside src/ (tests/, package root) the entry points are reached by package name only, so isolation applies.
       {
@@ -318,21 +359,30 @@ const dependencyRules = [
       },
     ];
   }),
-  ...entryIsolation.map(({ package: name, from, to, reason }) => {
+  // Rows of one package share a block: ESLint keeps only the last options for a rule, so a file in two rows needs both.
+  ...[...new Set(entryIsolation.map((row) => row.package))].map((name) => {
     const root = path.resolve(import.meta.dirname, 'packages', name);
-    const target = {
-      folder: path.resolve(root, to.folder),
-      ...(to.except && { except: path.resolve(root, to.except) }),
-      names: to.names,
-    };
+    const rows = entryIsolation
+      .filter((row) => row.package === name)
+      .map(({ from, to, reason }) => ({
+        from: {
+          folder: path.resolve(root, from.folder),
+          ...(from.except && { except: path.resolve(root, from.except) }),
+        },
+        target: {
+          folder: path.resolve(root, to.folder),
+          ...(to.except && { except: path.resolve(root, to.except) }),
+          names: to.names,
+        },
+        reason,
+      }));
     return {
       ...guarded,
-      files: [`packages/${name}/${from.folder}/**/*.{${allExtensions}}`],
-      ignores: from.except ? [`packages/${name}/${from.except}/**`] : [],
-      rules: { 'moviemaker/entry-isolation': ['error', { target, reason }] },
+      files: [`packages/${name}/src/**/*.{${allExtensions}}`],
+      rules: { 'moviemaker/entry-isolation': ['error', ...rows] },
     };
   }),
-  ...Object.entries(apps).flatMap(([name, { source, unitTest, golden, configs }]) => {
+  ...Object.entries(apps).flatMap(([name, { source, unitTest, specs, configs }]) => {
     const root = `apps/${name}`;
     const rules = (bare) => boundaryRules('apps', 'apps', name, [...everyEntryPoint, ...bare]);
     return [
@@ -342,11 +392,11 @@ const dependencyRules = [
         rules: { ...rules(source), '@typescript-eslint/triple-slash-reference': noDirectives },
       },
       { ...guarded, files: [`${root}/**/*.test.{${allExtensions}}`], rules: rules(unitTest) },
-      {
+      ...Object.entries(specs).map(([folder, bare]) => ({
         ...guarded,
-        files: [`${root}/tests/golden/**/*.{${allExtensions}}`],
-        rules: rules(golden),
-      },
+        files: [`${root}/tests/${folder}/**/*.{${allExtensions}}`],
+        rules: rules(bare),
+      })),
       ...Object.entries(configs).map(([file, bare]) => ({
         ...guarded,
         files: [`${root}/${file}.{${allExtensions}}`],

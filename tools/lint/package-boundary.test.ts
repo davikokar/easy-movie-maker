@@ -760,6 +760,7 @@ describe('Q0.9 to Q0.11: which package may import which entry point of another p
     'core',
     'platform',
     'platform/browser',
+    'platform/testing',
     'fonts',
     'engine',
     'engine/catalog',
@@ -779,6 +780,10 @@ describe('Q0.9 to Q0.11: which package may import which entry point of another p
     'app-state': ['core', 'engine', 'engine/catalog', 'audio', 'media', 'platform'].map(entry),
     'ui-kit': ['app-state', 'engine/catalog', 'fonts'].map(entry),
   };
+  // The test-only entry point: these packages may import it in tests, never in source.
+  const testOnly: Record<string, string[]> = Object.fromEntries(
+    ['engine', 'audio', 'media', 'app-state'].map((name) => [name, [entry('platform/testing')]]),
+  );
   const pairs = Object.entries(allowed).flatMap(([from, accepted]) =>
     everyEntry
       .filter((specifier) => !specifier.startsWith(`${entry(from)}/`) && specifier !== entry(from))
@@ -787,7 +792,9 @@ describe('Q0.9 to Q0.11: which package may import which entry point of another p
           from,
           specifier,
           file: `packages/${from}/src/${file}`,
-          isAccepted: accepted.includes(specifier),
+          isAccepted:
+            accepted.includes(specifier) ||
+            (file === 'x.test.ts' && (testOnly[from] ?? []).includes(specifier)),
         })),
       ),
   );
@@ -1694,4 +1701,233 @@ describe('Phase 2 stage 2.5 (Q2.25): only the playground golden group imports no
   );
 
   it.each(refusedOutsideGoldenFolder)('rejects: $name', expectRejected);
+});
+
+describe('Phase 3 stage 3.1: the platform test-only entry point', () => {
+  const testing = '@moviemaker/platform/testing';
+  const testImporters = ['engine', 'audio', 'media', 'app-state'];
+  const otherPackages = ['core', 'fonts', 'ui-kit'];
+
+  const refusedInSource = testImporters.flatMap((name) =>
+    ['x.ts', 'deep/x.ts', 'x.js', 'x.tsx'].flatMap((file) =>
+      inFile(`packages/${name}/src/${file}`, importForms(testing)).map((c) => ({
+        ...c,
+        name: `packages/${name}/src/${file}: ${c.name}`,
+      })),
+    ),
+  );
+  const refusedByPath = testImporters.flatMap((name) => [
+    {
+      name: `packages/${name}/src/x.ts imports the fakes by relative path`,
+      file: `packages/${name}/src/x.ts`,
+      code: `import '../../platform/src/testing/index';`,
+    },
+    {
+      name: `packages/${name}/src/x.test.ts imports the fakes by relative path`,
+      file: `packages/${name}/src/x.test.ts`,
+      code: `import '../../platform/src/testing/index';`,
+    },
+    {
+      name: `packages/${name}/tests/x.ts imports the fakes by relative path`,
+      file: `packages/${name}/tests/x.ts`,
+      code: `import '../../platform/src/testing/index';`,
+    },
+  ]);
+  const refusedInOtherTests = otherPackages.flatMap((name) =>
+    ['src/x.test.ts', 'src/deep/x.test.ts', 'tests/x.ts', 'src/x.ts'].map((file) => ({
+      name: `packages/${name}/${file} imports ${testing}`,
+      file: `packages/${name}/${file}`,
+      code: `import '${testing}';`,
+    })),
+  );
+  const refusedSubpaths = testImporters.flatMap((name) =>
+    [
+      `${testing}/contracts`,
+      `${testing}/`,
+      `${testing}/../browser`,
+      '@moviemaker/platform/Testing',
+      '@MovieMaker/platform/testing',
+    ].map((specifier) => ({
+      name: `packages/${name}/src/x.test.ts imports '${specifier}'`,
+      file: `packages/${name}/src/x.test.ts`,
+      code: `import '${specifier}';`,
+    })),
+  );
+  const stillRefusedInTests = testImporters.flatMap((name) =>
+    ['src/x.test.ts', 'tests/x.ts'].map((file) => ({
+      name: `packages/${name}/${file} imports the browser implementation`,
+      file: `packages/${name}/${file}`,
+      code: `import '${platformBrowser}';`,
+    })),
+  );
+
+  it.each(refusedInSource)('rejects: $name', expectRejected);
+  it.each(refusedByPath)('rejects: $name', expectRejected);
+  it.each(refusedInOtherTests)('rejects: $name', expectRejected);
+  it.each(refusedSubpaths)('rejects: $name', expectRejected);
+  it.each(stillRefusedInTests)('rejects: $name', expectRejected);
+
+  const acceptedInTests = testImporters.flatMap((name) =>
+    ['src/x.test.ts', 'src/deep/x.test.ts', 'tests/x.ts', 'tests/deep/x.test.ts'].flatMap((file) =>
+      inFile(`packages/${name}/${file}`, importForms(testing)).map((c) => ({
+        ...c,
+        name: `packages/${name}/${file}: ${c.name}`,
+      })),
+    ),
+  );
+
+  it.each(acceptedInTests)('accepts $name', expectAccepted);
+
+  describe('inside the platform package', () => {
+    const reaches = [
+      ['packages/platform/src/x.ts', './testing/index'],
+      ['packages/platform/src/x.test.ts', './testing'],
+      ['packages/platform/src/x.js', './testing/index.ts'],
+      ['packages/platform/src/deep/x.ts', '../testing/index'],
+      ['packages/platform/src/deep/x.ts', '../testing/deeper/x'],
+      ['packages/platform/src/browser/x.ts', '../testing/index'],
+      ['packages/platform/src/browser/x.test.ts', '../testing'],
+      ['packages/platform/src/browser/deep/x.ts', '../../testing/index'],
+      ['packages/platform/src/index.ts', './testing/index'],
+    ] as const;
+    const specifierCases = [
+      ...reaches.flatMap(([file, specifier]) => inFile(file, importForms(specifier))),
+      ...[
+        'packages/platform/src/x.ts',
+        'packages/platform/src/x.test.ts',
+        'packages/platform/src/deep/x.ts',
+        'packages/platform/src/index.ts',
+        'packages/platform/src/browser/x.ts',
+        'packages/platform/src/browser/x.test.ts',
+        'packages/platform/src/browser/deep/x.ts',
+      ].flatMap((file) => inFile(file, importForms(testing))),
+    ].map((c) => ({ ...c, name: `${c.file}: ${c.name}` }));
+
+    it.each(specifierCases)('rejects $name', (c) => expectRejected({ ...c, rule: ISOLATION }));
+
+    it('still rejects the root and the fakes reaching the browser implementation', async () => {
+      const cases: Case[] = [
+        {
+          name: 'the root imports the browser implementation',
+          file: 'packages/platform/src/x.ts',
+          code: `import '${platformBrowser}'; import './browser/index';`,
+        },
+        {
+          name: 'the fakes import the browser implementation by name',
+          file: 'packages/platform/src/testing/x.ts',
+          code: `import '${platformBrowser}';`,
+        },
+        {
+          name: 'the fakes import the browser implementation by relative path',
+          file: 'packages/platform/src/testing/x.ts',
+          code: `import '../browser/index';`,
+        },
+        {
+          name: 'a nested test of the fakes imports the browser implementation',
+          file: 'packages/platform/src/testing/deep/x.test.ts',
+          code: `import '../../browser/index';`,
+        },
+      ];
+
+      for (const c of cases) await expectRejected({ ...c, rule: ISOLATION });
+    });
+
+    const accepted: Case[] = [
+      {
+        name: 'the fakes import the platform root by relative path',
+        file: 'packages/platform/src/testing/x.ts',
+        code: `import '../index';`,
+      },
+      {
+        name: 'the fakes import the platform root by name',
+        file: 'packages/platform/src/testing/x.ts',
+        code: `import '@moviemaker/platform';`,
+      },
+      {
+        name: 'the fakes import a root sibling by a path leaving their folder',
+        file: 'packages/platform/src/testing/deep/x.ts',
+        code: `import '../../checks';`,
+      },
+      {
+        name: 'the fakes import their own files and their own name',
+        file: 'packages/platform/src/testing/x.ts',
+        code: `import './y'; import '${testing}';`,
+      },
+      {
+        name: 'a test of the fakes imports them by relative path',
+        file: 'packages/platform/src/testing/contracts.test.ts',
+        code: `import 'vitest'; import './index';`,
+      },
+      {
+        name: 'the root imports a folder whose name only starts with testing',
+        file: 'packages/platform/src/x.ts',
+        code: `import './testing-extra/index';`,
+      },
+      {
+        name: 'the browser implementation imports its own files',
+        file: 'packages/platform/src/browser/x.ts',
+        code: `import './y'; import '${platformBrowser}';`,
+      },
+    ];
+
+    it.each(accepted)('accepts: $name', expectAccepted);
+
+    it('keeps vitest out of the fakes', () =>
+      expectRejected({
+        name: '',
+        file: 'packages/platform/src/testing/x.ts',
+        code: `import 'vitest';`,
+      }));
+  });
+
+  describe('the apps and the playground spec folders', () => {
+    it.each([
+      'apps/playground/src/x.ts',
+      'apps/playground/src/x.tsx',
+      'apps/playground/tests/golden/x.spec.ts',
+      'apps/playground/tests/platform/x.spec.ts',
+    ])('accepts an app file %s importing the fakes by name', (file) =>
+      expectAccepted({ name: '', file, code: `import '${testing}';` }),
+    );
+
+    const platformSpecs = [
+      'apps/playground/tests/platform/x.spec.ts',
+      'apps/playground/tests/platform/x.ts',
+      'apps/playground/tests/platform/nested/x.ts',
+    ];
+    const acceptedSpecs = platformSpecs.flatMap((file) => [
+      { name: `${file} imports @playwright/test`, file, code: `import '@playwright/test';` },
+      { name: `${file} imports a sibling`, file, code: `import './y';` },
+    ]);
+    const refusedSpecs = platformSpecs.flatMap((file) =>
+      ['node:fs', 'node:path', 'node:zlib', 'vitest', 'react', 'react-dom/client', 'vite'].map(
+        (specifier) => ({
+          name: `${file} imports '${specifier}'`,
+          file,
+          code: `import '${specifier}';`,
+        }),
+      ),
+    );
+    const outsideSpecFolders = [
+      'apps/playground/tests/platformx/zz.ts',
+      'apps/playground/tests/platform.spec.ts',
+      'apps/playground/tests/other/zz.ts',
+    ].map((file) => ({
+      name: `${file} imports @playwright/test`,
+      file,
+      code: `import '@playwright/test';`,
+    }));
+    const goldenKeepsItsGroup = ['node:fs', 'node:path', 'node:zlib', '@playwright/test'].map(
+      (specifier) => ({
+        name: `golden spec imports '${specifier}'`,
+        file: 'apps/playground/tests/golden/x.spec.ts',
+        code: `import '${specifier}';`,
+      }),
+    );
+
+    it.each(acceptedSpecs)('accepts: $name', expectAccepted);
+    it.each(goldenKeepsItsGroup)('accepts: $name', expectAccepted);
+    it.each(refusedSpecs)('rejects: $name', expectRejected);
+    it.each(outsideSpecFolders)('rejects: $name', expectRejected);
+  });
 });
