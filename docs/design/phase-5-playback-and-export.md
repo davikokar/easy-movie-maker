@@ -46,6 +46,9 @@ export preset list (Phase 8).
     `AssetPlatform` has no key for the browser, so a playground project cannot store the location
     a browser `AssetPicker` gives (`opfs:media/…`). This stage's plan decides where it goes; the
     schema is frozen, so a new key is a version 2 change with a migration (ADR-0010).
+  - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G1, Q3.14):* the
+    document controller's start-up runs Phase 3 stage 3.5's sweep of the browser writers' staged
+    files, so a crash during a write leaves no quota used for good.
 
 ### 5.2 Playback controller
 
@@ -70,6 +73,11 @@ export preset list (Phase 8).
   - Memory stays flat during a long export (measured on a project of several minutes).
   - Cancel at any point leaves no output file.
   - The export uses the same `renderFrame` and mixer as preview; no export-only render path exists.
+  - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G2 and G12, Q3.14):*
+    the controller runs one export at a time (two browser exports with one suggested name would get
+    one file name, and the later `close` would replace the earlier file), with a test; and
+    `KeepAwake` is checked against a granted lock on each platform this stage ships, by a headed
+    or on-device run, since headless Chromium refuses the wake lock.
 
 ### 5.4 Export presets and smoke tests
 
@@ -111,6 +119,7 @@ export preset list (Phase 8).
 | 2026-11-26 | Q5.5 resolved through Phase 0 Q0.11. |
 | 2026-11-27 | Stage 5.1 gains an exit criterion on read-only projects (Phase 6 Q6.6). |
 | 2026-12-03 | Stage 5.1 notes, from Phase 3 stage 3.1, that schema version 1 has no `AssetPlatform` key for the browser. |
+| 2026-12-06 | From Phase 3 Q3.14 (stage 3.1's gaps): stage 5.1 runs the staged-file sweep at start-up (G1); stage 5.3 runs one export at a time (G2) and checks `KeepAwake` against a granted lock (G12). |
 
 ## 7. Handoff
 

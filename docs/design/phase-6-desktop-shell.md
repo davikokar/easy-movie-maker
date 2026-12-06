@@ -45,6 +45,9 @@ not in the skeleton.
     engine without `allowFrameCapture` and `allowContextLossSimulation`, the playground's
     development switches, and a test fails if either is passed. If the worker file is first
     written in another stage, the test moves with it.
+  - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G9, Q3.14):* the
+    desktop app's source does not import `@moviemaker/platform/testing`. Lint lets apps import
+    every entry point, so the review of each change to `apps/desktop` checks it.
 
 ### 6.2 Desktop adapters
 
@@ -158,6 +161,7 @@ not in the skeleton.
 | 2026-11-28 | Q6.7 resolved by the user as recommended (a new photo clip 5 s, a new transition 1 s; §4); stage 6.3 gains its exit criterion, specification §3 and §5.1 state the values, and Phase 1 stage 1.3 makes them `core` constants. Phase 1 U1 accepted (no change to the lenient read); U3 and U4 stay noted under §5. |
 | 2026-12-01 | Stage 6.1 gains an exit criterion from [Phase 2](phase-2-engine.md) Q2.16 (G10): the app's engine worker leaves out the playground's development switches. Phase 2 had named 6.3 provisionally; 6.1 is where the engine worker first runs. |
 | 2026-12-03 | Stage 6.2 notes, from Phase 3 stage 3.1's approved signatures, that Q6.3's "app paths" channels are `AppPaths`' store operations, that `media://` must serve the app's own areas, and that workers need their own route to `MediaAccess` and `AppPaths`. |
+| 2026-12-06 | Stage 6.1 gains an exit criterion from Phase 3 Q3.14 (G9): the desktop app's source does not import the platform test fakes, checked by review. |
 
 ## 7. Handoff
 

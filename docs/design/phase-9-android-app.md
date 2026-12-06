@@ -35,6 +35,9 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Depends on:** Phase 7 stage 7.12.
 - **Exit criteria:** the check passes on the device matrix and fails clearly on a WebView without
   WebCodecs.
+- *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G9, Q3.14):* the mobile
+  app's source does not import `@moviemaker/platform/testing`. Lint lets apps import every entry
+  point, so the review of each change to `apps/mobile` checks it.
 
 ### 9.2 Media storage and serving
 
@@ -125,6 +128,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-03 | Stage 9.5's Q2.27 clause marked as not applying: Phase 2 stage 2.5 calibrated on an NVIDIA desktop GPU (Phase 2 Q2.29), so its numbers are not provisional. The G16 run of the preset and transition specs on the phone stays, since the second GPU was not the phone. |
 | 2026-12-03 | Stage 9.5 gains an exit criterion from Phase 2 Q2.30 (G23): `oversize`'s strip gets stripes and a new reference so that a sideways shift fails, unless an earlier change to the playground's fixtures did it. |
 | 2026-12-03 | Stage 9.2 notes, from Phase 3 stage 3.1, that a picked file is copied before its fingerprint is known and renamed afterwards. |
+| 2026-12-06 | Stage 9.1 gains an exit criterion from Phase 3 Q3.14 (G9): the mobile app's source does not import the platform test fakes, checked by review. |
 
 ## 7. Handoff
 

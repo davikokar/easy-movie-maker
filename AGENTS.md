@@ -29,11 +29,11 @@ Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands,
 history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
-since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is implemented
-(`34a16b3` to `268fd1a`, gate and fresh-clone review passed), remediated (`ac23b5e`, `5073a1d`,
-gate and fresh-clone re-check passed), and awaits Phase 3 Q3.12, Q3.13, and Q3.15; stage 3.2
-(probe and fingerprint) is next. Q3.2 to Q3.4 and Q3.7 to
-Q3.11 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
+since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is Complete
+(2026-12-06; code `34a16b3` to `268fd1a`, remediation `ac23b5e` and `5073a1d`, Q3.12 to Q3.15
+answered); stage 3.2 (probe and fingerprint) is in progress since 2026-12-06 with its plan, its
+sessions C1 and C2 free to start and the rest waiting for Phase 3 Q3.16 to Q3.18. Q3.2 to Q3.4
+and Q3.7 to Q3.15 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
 
@@ -157,16 +157,18 @@ Phase 7, architecture §15).
   `268fd1a`): the six interfaces in `platform`'s root, the fakes and contract suites in
   `@moviemaker/platform/testing`, the browser implementation over OPFS and HTTP range requests,
   and the playground's platform check in the Playwright project `platform`. The Coder's gate and
-  the Reviewer's in a fresh clone of `268fd1a` passed (5 988 tests; 107 browser tests). It is not
-  Complete: the contract suites run against the browser implementation in Chromium only, not in
-  Node as its plan said (Q3.12), and the root exports `PlatformUsageErrorCode`, beyond the
-  approved signatures (Q3.13); the review's remediation landed in two rounds on 2026-12-04
-  (`ac23b5e`, `5073a1d`): the Coder's gate and the Reviewer's in a fresh clone of `5073a1d`
-  passed (6 027 tests; 108 browser tests, 90 golden-frame and 18 platform). One finding remains
-  for the user: an abort that arrives once a close has begun moving the file loses to it, while
-  the frozen contract wording says an abort removes everything written (Q3.15). Known gaps G1 to
-  G12
-  and Q3.14 are in its *Result*.
+  the Reviewer's in a fresh clone of `268fd1a` passed (5 988 tests; 107 browser tests). The
+  review's remediation landed in two rounds on 2026-12-04 (`ac23b5e`, `5073a1d`): the Coder's
+  gate and the Reviewer's in a fresh clone of `5073a1d` passed (6 027 tests; 108 browser tests,
+  90 golden-frame and 18 platform). On 2026-12-06 the user answered Q3.12 to Q3.15 as
+  recommended: the contract suites run against the real implementation in Chromium and the Node
+  tests of the browser code cover the same rules by hand (Q3.12); `PlatformUsageErrorCode` is
+  approved (Q3.13); the known gaps G1 to G12 close where its *Result* proposes (Q3.14); and an
+  `abort` may lose to a `close` that has already begun replacing the name, the wording amended
+  (Q3.15; the `writer.ts` comment in `7560be6`). **Stage 3.1 is Complete (2026-12-06).** Stage
+  3.2 (probe and fingerprint) is in progress since 2026-12-06 with its file-level plan (sessions
+  C1 to C6); C1 and C2 may start, and the Mediabunny install, the fixture generator, and the
+  Chrome project `media` wait for Q3.16 to Q3.18.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

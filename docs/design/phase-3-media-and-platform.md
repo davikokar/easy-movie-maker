@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 implemented and remediated, awaiting Q3.12, Q3.13, and Q3.15) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 In progress since 2026-12-06, its sessions C3 to C6 waiting for Q3.16 to Q3.18) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,8 +18,8 @@ decoding and preparation belong to Phase 4.
 
 | Stage | Title | Status |
 |---|---|---|
-| 3.1 | Adapter interfaces and browser implementation | Implemented, awaiting Q3.12, Q3.13, and Q3.15 (since 2026-12-03): code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; criterion L holds in Chromium only (Q3.12), the root exports one type beyond *B* (Q3.13), and an abort that arrives during the move loses to the close, which WR5, AP3, and the `abort` doc comment do not say (Q3.15) (*Result*) |
-| 3.2 | Probe and fingerprint | Not started |
+| 3.1 | Adapter interfaces and browser implementation | **Complete (2026-12-06):** code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; Q3.12 to Q3.15 answered by the user on 2026-12-06 as recommended (criterion L restated, `PlatformUsageErrorCode` approved, gaps placed, the abort wording amended); every exit criterion checked on disk (*Result*, *Closing*) |
+| 3.2 | Probe and fingerprint | **In progress (since 2026-12-06):** file-level plan ready (*Plan*); sessions C1 and C2 may start; C3 to C6 wait for Q3.16 and Q3.17 (C6 also for Q3.18); Complete also needs the user's phone run U |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
 | 3.5 | Job scheduler, caches, and thumbnails | Not started |
@@ -267,6 +267,10 @@ export interface PickedAsset {
 }
 ```
 
+*(2026-12-06: the block above stays as approved. Q3.13 adds the exported alias
+`PlatformUsageErrorCode` (the union written inline as `PlatformUsageError['code']`) to the public
+shape, and Q3.15 rewords what `abort` promises, as WR5 and AP3 below now say.)*
+
 **What approving *B* also approves** (approved with *B*, 2026-12-03). These refine architecture §13.1 and Phase 6 Q6.3 without
 contradicting them; the Planner records them there after the code lands (step P):
 
@@ -326,10 +330,13 @@ The contract suites (*F*) test each rule that has a tag in *B*.
   backslash, no empty segment. Anything else throws `invalid-name`. A fingerprint (`fp1-…`) fits.
 - **AP2** `location(name)` is readable by the same platform's `MediaAccess` once the file exists.
 - **AP3** A file appears under its name, replacing any earlier one, only when its writer's
-  `close` resolves. `abort`, a failure, or a crash leaves the earlier file or nothing: never a
-  partial file under the name (stage 3.5: "a cancelled job leaves no partial cache entry").
-  *(2026-12-04: an `abort` that arrives once `close` has begun moving the file leaves the whole new
-  file, as built in `5073a1d`; the wording awaits Q3.15.)*
+  `close` resolves. A failure or a crash leaves the earlier file or nothing: never a partial file
+  under the name (stage 3.5: "a cancelled job leaves no partial cache entry"). `abort` removes
+  everything written and leaves any earlier file untouched, except that it may lose the race
+  against a `close` that has already begun replacing the name: then `close` resolves ok with the
+  whole new file and `abort` resolves after it. *(Reworded 2026-12-06, Q3.15; the browser writer
+  behaves so since `5073a1d`. Until then this rule said `abort` always leaves the earlier file or
+  nothing.)*
 - **AP4** `list` gives every closed file of the area with its size and modification time, and no
   file still being written.
 - **AP5** `delete` of a missing name succeeds.
@@ -345,10 +352,12 @@ The contract suites (*F*) test each rule that has a tag in *B*.
 - **WR3** After a failed write the writer is failed: `write` and `close` give the same failure;
   `abort` still cleans up.
 - **WR4** `close` resolves when everything is durable (on disk or in MediaStore).
-- **WR5** `abort` removes everything written, may be called at any time before `close` resolves,
-  and is idempotent; after `abort` or a successful `close`, `write` and `close` throw `closed`.
-  *(2026-12-04: the browser writer lets a `close` that has begun moving the file win over an
-  `abort` (stage 3.1 *Result*, `5073a1d`); the wording awaits Q3.15.)*
+- **WR5** `abort` removes everything written and leaves any earlier file untouched, except that
+  it may lose the race against a `close` that has already begun replacing the name: then `close`
+  resolves ok with the whole new file and `abort` resolves after it. It may be called at any time
+  before `close` resolves and is idempotent; after `abort` or a successful `close`, `write` and
+  `close` throw `closed`. *(Reworded 2026-12-06, Q3.15, to match the browser writer of
+  `5073a1d`; the name holds the earlier file or the whole new one, never a partial file or none.)*
 - **EX1** `open` chooses the destination: on desktop a save dialog suggesting the name, on Android
   `Movies/` in MediaStore, in the browser the app's own storage. A dismissed dialog is
   `cancelled`.
@@ -565,10 +574,14 @@ progress while Android copies a large import (Phase 9).
 ##### L. Exit criteria added by the plan
 
 - The root's public shape is *B* as the user approved it, it imports nothing, and it names no
-  browser-only type. *(2026-12-03: it also exports `PlatformUsageErrorCode`, not in *B*; Q3.13.)*
-- The contract suites pass against every fake and against the browser implementation, in Node and
-  in Chromium, and each suite rejects every broken fake of *H*. *(2026-12-03: met in Chromium
-  only, since G's lint row keeps the suites out of `src/browser/`; restating it is Q3.12.)*
+  browser-only type. *(2026-12-03: it also exports `PlatformUsageErrorCode`, not in *B*;
+  approved on 2026-12-06 as an additive exported alias, so it is part of the public shape;
+  Q3.13.)*
+- The contract suites pass against every fake in Node, and each suite rejects every broken fake of
+  *H*. The real implementation runs the shared contract suites in Chromium (the `platform`
+  Playwright project), and the Node unit tests of the browser code cover the same rules by hand.
+  *(Restated 2026-12-06, Q3.12. It said: "against every fake and against the browser
+  implementation, in Node and in Chromium", which G's lint row made impossible in Node.)*
 - In Chromium, `MediaAccess` and `AppPaths` pass their suites inside a dedicated worker, reading
   over HTTP range requests from `vite preview` and from OPFS.
 - An HTTP answer longer than the range, or a `200`, never brings more than one transfer unit
@@ -599,7 +612,7 @@ progress while Android copies a large import (Phase 9).
 - Apps may import every entry point (architecture §4), so lint cannot stop a shipped app's source
   from importing `@moviemaker/platform/testing`; the desktop and Android apps' reviews check it.
 
-#### Result (2026-12-03, remediation 2026-12-04; implemented, awaiting Q3.12, Q3.13, and Q3.15)
+#### Result (2026-12-03, remediation 2026-12-04; Complete 2026-12-06)
 
 **What landed** in `34a16b3` (C1), `2c2a343` (C2), `2a42c1f` (C3), `db45f07` (C4), `ac55364`
 (C5), `31fc06a` (C6), `128a518` (C7), and `268fd1a` (C8, the commit the gate and the review ran
@@ -779,12 +792,57 @@ Chromium `MediaAccess` and `AppPaths` pass in a dedicated worker over HTTP and O
 byte counts in `http.test.ts` (at most one chunk beyond the range, none for a refused location):
 held; `ExportSink`'s positioned writes, `abort`, and read-back: held; the lint cases: held; the
 playground creates the implementation at startup: held. The remediation's gate is reported (the
-Coder's and the Reviewer's, at `5073a1d`). **So stage 3.1 is not Complete:** it closes when the
-user answers Q3.12, Q3.13, and Q3.15, and what Q3.15's answer asks for has landed (the amended
-wording, or the other behaviour with a reported gate); the Planner then checks the criteria on disk
-again.
+Coder's and the Reviewer's, at `5073a1d`). *(2026-12-04: so stage 3.1 was not Complete until the
+user answered Q3.12, Q3.13, and Q3.15; see *Closing*.)*
 
-**Known gaps** (Q3.14 proposes where each closes; nothing blocks stage 3.2):
+**Closing (2026-12-06).** The user accepted Q3.12 to Q3.15 as recommended on 2026-12-06:
+criterion *L*'s second bullet is restated (Q3.12); `PlatformUsageErrorCode` is approved as an
+additive exported alias (Q3.13); the known gaps close where *Known gaps* proposes (Q3.14); and the
+wording of `abort` is amended, not the code (Q3.15): AP3 and WR5 above, architecture §13.1 (the
+`ExportSink` row and *Writers*), and the test instructions (*Platform tests*) now say that `abort`
+removes everything written and leaves any earlier file untouched, except that it may lose the race
+against a `close` that has already begun replacing the name, when `close` resolves ok with the
+whole new file and `abort` resolves after it. The `abort` doc comment in
+`packages/platform/src/writer.ts` says the same since the Coder's comment-only commit `7560be6`
+(2026-12-06). Two test titles still carry the old unconditional wording, *abort removes everything
+written* (`packages/platform/src/testing/writer-contract.ts`) and *removes everything on abort,
+idempotently, and then throws closed* (`packages/platform/src/browser/opfs.test.ts`): a cosmetic
+follow-up in stage 3.2's session C1. **Exit criteria re-checked on
+disk at `a511a6c`** (the Planner read files and ran searches, no build or test):
+
+- Approval before implementation: Q3.2 answered while HEAD was `e266557`, before C1's commit
+  `34a16b3` (stage log). Held.
+- `MediaAccess` reads byte ranges and never a whole asset: the HTTP reader asks `Range` and cancels
+  a longer body, and `http.test.ts` counts the bytes each body gave (*takes only the range from a
+  server that answers the whole file…*, *…from a 206 whose body is longer than asked*). Held.
+- `ExportSink` takes chunks and its `abort` deletes the partial file: the shared *ExportSink*
+  suite's case *abort deletes the partial file* and the writer cases, run by `platform-check.ts`
+  on the page. Held.
+- *L*, the root: `packages/platform/src/index.ts` exports *B*'s names plus
+  `PlatformUsageErrorCode` (approved, Q3.13); the ten root modules import only `./result` and
+  `./writer`, and none names `Blob`, `File`, `ReadableStream`, `FileSystem*`, `Request`, or
+  `Response` (searched). Held.
+- *L*, the suites, as restated: `src/testing/contracts.test.ts` runs every suite against its fake
+  and, through `rejectsFlaws`, against the broken fakes; `platform-check.ts` and
+  `platform-check-shared.ts` run all six suites from `@moviemaker/platform/testing` against the
+  real implementation, and `tests/platform/platform.spec.ts` asserts each suite's exact case count
+  per place; `src/browser/` has Node tests for every interface (`opfs`, `http`, `locations`,
+  `export-sink`, `project-files`, `asset-picker`, `keep-awake`, `file-names`). Held.
+- *L*, the worker: `platform-check.worker.ts` runs `runStorageChecks` (the *MediaAccess* and
+  *AppPaths* suites over HTTP and OPFS), and the spec asserts the worker's counts. Held.
+- *L*, MA2's byte counts, `ExportSink`'s positioned writes and read-back, the lint cases
+  (`package-boundary.test.ts`, *Phase 3 stage 3.1: the platform test-only entry point*), and the
+  playground creating the implementation at startup (`main.tsx` calls `installPlatformHook()`):
+  held.
+
+The gate of record is the Coder's and the Reviewer's at `5073a1d`; `a511a6c` changed only
+documents. **Stage 3.1 Complete (2026-12-06).**
+
+**Known gaps** (accepted as proposed on 2026-12-06, Q3.14; each is written into the stage that
+closes it: G6 in stage 3.3, G1, G4, and G11 in stage 3.5, G1 also in Phase 5 stage 5.1, G2 and
+G12 in Phase 5 stage 5.3, G9 in Phase 6 stage 6.1 and Phase 9 stage 9.1; G5, G8, and G12 in the
+test instructions; G3 in architecture §13.1; G7 is kept, and stage 3.2's plan does not replace
+it):
 
 - **G1** A crash during a write leaves its staged file in `.tmp/`; it is never listed (AP4) but
   uses quota. *M* gave the sweep to stage 3.5. *Proposed:* stage 3.5 sweeps the whole `.tmp/`
@@ -857,6 +915,425 @@ again.
   - Fixture files (H.264 MP4 with and without audio, rotated phone video, JPEG with EXIF
     orientation, PNG) probe to the expected metadata.
   - Files under 3 MiB fingerprint correctly, with overlapping or short ranges handled.
+  - *Added 2026-12-06 with the plan below:* the criteria of *N. Exit criteria added by the plan*.
+
+#### Plan (2026-12-06): sessions C1 and C2 may start; C3 to C6 wait for Q3.16 to Q3.18
+
+Drafted by the Planner on 2026-12-06 from architecture §4, §5.2, §9, and §13.1, Phase 1 M8 and
+M9, `core`'s schema (`packages/core/src/project-file/schema.ts`: the asset metadata and the
+fingerprint pattern), stage 3.1's interfaces and fakes as built, and Mediabunny's guide (*Reading
+media files*, checked 2026-12-06: `CustomSource`, `getRotation`, `getFlip`,
+`computeFrameRateMetrics`, `getMimeType`, `dispose`) and npm metadata (1.66.5, the latest on
+2026-12-06, declares two `@types` dependencies, as 1.66.4 did in prototype 7.1's lockfile; Q3.16).
+Rule tags (PI, MB, FR, PH, FP, RT, FX, T, LN) are for this plan and its tests' titles; new code
+comments carry none.
+
+##### A. Summary
+
+`media`'s root gains `probeAsset(access, location, options)`: it opens the location once through
+`MediaAccess`, tells a photo from a container by its first bytes, reads a JPEG's or PNG's header in
+house or a video's or audio file's metadata through Mediabunny, computes the `fp1` fingerprint
+with Web Crypto's SHA-256, closes the reader, and resolves a result: the asset's `kind` and
+`metadata` in `core`'s types, its fingerprint and size, and diagnostics, or a failure with a code.
+Nothing is ever read whole. Fixture media are made once by an in-house generator that runs in
+Google Chrome (WebCodecs encoders, Mediabunny's muxer, the browser's JPEG and PNG encoders, an
+in-house EXIF writer) and committed as TypeScript modules of base64 bytes in `media`, which its
+Node tests import and the Chrome specs read by path. The Chrome-channel Playwright project of Q3.8
+comes forward from stage 3.3 for the generator, a worker check of the probe, and G8. No schema
+change, no new platform interface, no hash library: SHA-256 is `crypto.subtle`, present in Node,
+browsers, and workers.
+
+##### B. Public interface (PI)
+
+The whole addition to `@moviemaker/media`'s root; `PACKAGE_NAME` stays.
+
+```ts
+// ===== @moviemaker/media: packages/media/src/index.ts (root), stage 3.2 =====
+import type { AbortOptions, MediaAccess, PlatformFailure } from '@moviemaker/platform';
+import type { AudioAsset, Fingerprint, PhotoAsset, VideoAsset } from '@moviemaker/core';
+
+/** Every expected outcome is a result, never a rejection (PI1), as in platform. */
+export type MediaResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly failure: MediaFailure };
+
+export type MediaFailureCode =
+  | 'aborted'           // the caller's signal fired
+  | 'read-failed'       // MediaAccess answered another failure: see readFailure
+  | 'unsupported-media' // no reader here knows it, or it has no track or codec the app can name
+  | 'invalid-media';    // recognised, but a header breaks a rule of PH, MB, or PI5
+
+export interface MediaFailure {
+  readonly code: MediaFailureCode;
+  /** For developers and logs, never UI text. */
+  readonly message: string;
+  /** Present exactly when code is 'read-failed'. */
+  readonly readFailure?: PlatformFailure;
+}
+
+export type ProbeDiagnosticCode =
+  | 'video-flip-dropped'           // mirrored video imported with its rotation only (Q3.9)
+  | 'video-non-square-pixels'      // pixel aspect ratio not 1:1; metadata keeps coded pixels
+  | 'video-audio-track-ignored'    // an audio track whose codec has no name is left out
+  | 'photo-orientation-unreadable'; // EXIF present but its orientation unreadable or not 1-8
+
+export interface ProbeDiagnostic {
+  readonly code: ProbeDiagnosticCode;
+  readonly message: string;
+}
+
+/** Exactly the probed part of an asset, in core's types. */
+export type ProbedMedia =
+  | Pick<PhotoAsset, 'kind' | 'metadata'>
+  | Pick<VideoAsset, 'kind' | 'metadata'>
+  | Pick<AudioAsset, 'kind' | 'metadata'>;
+
+export interface ProbedAsset {
+  readonly fingerprint: Fingerprint;
+  /** In bytes: MediaReader.size. */
+  readonly size: number;
+  readonly media: ProbedMedia;
+  readonly diagnostics: readonly ProbeDiagnostic[];
+}
+
+/** Opens `location` once, probes and fingerprints it, closes it. Any thread (PI6). */
+export function probeAsset(
+  access: MediaAccess,
+  location: string,
+  options?: AbortOptions,
+): Promise<MediaResult<ProbedAsset>>;
+```
+
+- **PI1** Every expected outcome (an I/O failure, an abort, unsupported or invalid content) is a
+  result. A `PlatformUsageError` (a bug, such as a read after close) is rethrown; so is anything
+  `media`'s own code throws. An error Mediabunny throws is mapped (MB6) and never escapes.
+- **PI2** One `open` per call. The reader is closed on every path, success, failure, abort, and
+  throw, and every Mediabunny `Input` is disposed (MB5).
+- **PI3** Order: an aborted signal resolves `aborted` before `open`; then the probe; then, only if
+  the probe succeeded, the fingerprint (unsupported files are not hashed). Each step passes the
+  signal to every read.
+- **PI4** Kind by content, never by location or name: bytes `[0, min(size, 8))` starting
+  `FF D8 FF` are a JPEG and the 8-byte PNG signature a PNG, both read by PH and never given to
+  Mediabunny; anything else goes to MB. A video is a file with a primary video track; a file with
+  only a primary audio track is audio; neither is `unsupported-media`. A file of 0 bytes is
+  `unsupported-media`.
+- **PI5** Values hold `core`'s schema: widths, heights, sample rates, and channel counts positive
+  safe integers; durations positive safe integer microseconds; codec strings and MIME types
+  non-empty, a MIME type lower-case `type/subtype` without parameters. Anything else is
+  `invalid-media` naming the field. Tests build an `Asset` from every successful probe and check
+  that a project holding it passes `validateProject` (through `core`'s `addAssets` and
+  `validateProject`).
+- **PI6** Worker-safe: the probe uses only ES, `AbortSignal`, `crypto.subtle`, and the
+  `MediaAccess` it is given; no `document`, `window`, `Blob`, object URL, `fetch`, timer, or
+  WebCodecs call (Mediabunny's metadata calls in MB4 decode nothing; `canDecode` is stage 3.4's).
+  The Chrome spec runs it in a dedicated worker.
+- **PI7** Results are plain data and survive `structuredClone`; diagnostics are in the order found.
+
+##### C. Where each `Asset` field comes from
+
+| Field | Source |
+|---|---|
+| `id`, `fileName`, `locations` | Not `media`: `app-state` (Phase 5, Phase 6 stage 6.3), from a `PickedAsset`'s `name` and `location`; the browser's location key is Phase 5 stage 5.1's (schema version 1 has none) |
+| `fingerprint` | FP |
+| `kind` | PI4 |
+| Photo `mimeType` | `image/jpeg` or `image/png` (PH5) |
+| Photo `width`, `height` | JPEG: the first SOF segment; PNG: IHDR (coded, before orientation) |
+| Photo `orientation` | JPEG: EXIF IFD0 tag `0x0112`, 1 when absent; PNG: 1 (PH3, PH4) |
+| Video `mimeType` | `input.getMimeType()` before its first `;`, trimmed, lower-case (MB4) |
+| Video `duration` | `round(videoTrack.computeDuration() × 1 000 000)` |
+| Video `width`, `height` | `getCodedWidth()`, `getCodedHeight()`; non-square pixels add a diagnostic |
+| Video `rotation` | `getRotation()` (RT1); `getFlip()` only adds a diagnostic (RT2) |
+| Video `frameRate` | FR, from `computeFrameRateMetrics().underlyingFrameRate`; absent when null |
+| Video `videoCodec` | `getCodecParameterString()`; null is `unsupported-media` |
+| Video `audio` | The primary audio track: `getCodecParameterString()`, `getSampleRate()`, `getNumberOfChannels()`; absent with no audio track, absent with a diagnostic when its codec string is null |
+| Audio `mimeType` | As video's, with a `video/` top-level type replaced by `audio/` (an `.m4a` is `audio/mp4`) |
+| Audio `duration`, `codec`, `sampleRate`, `channels` | The primary audio track, as above |
+
+##### D. The Mediabunny seam (MB)
+
+- **MB1** Exactly one file imports `mediabunny`: `packages/media/src/mediabunny-input.ts`. It
+  exports `openContainer(reader, signal)`, returning a small interface of `media`'s own with only
+  the calls of MB4 and `dispose()`. `container.ts` maps that interface to `ProbedMedia` and takes
+  the opener as a parameter, so its tests feed values no real file gives. The one-file rule is a
+  review convention, as Zod's in `core` (architecture §4); lint allows `mediabunny` in every file
+  of `media`.
+- **MB2** Source: `new CustomSource({ getSize, read, prefetchProfile: 'network', maxCacheSize:
+  8 MiB })` over the `MediaReader`; `read(start, end)` calls `reader.read(start, end, { signal })`
+  and returns the bytes or throws a private error carrying the `PlatformFailure`. Never
+  `BufferSource`, `BlobSource`, `UrlSource`, `FilePathSource`, a pathed source, or the deprecated
+  `StreamSource` alias.
+- **MB3** Formats: the named input formats for MP4, QuickTime, Matroska, WebM, MP3, WAVE, ADTS,
+  FLAC, and Ogg, by the constant names of the installed version (C3 records them). Never
+  `ALL_FORMATS`, HLS (it resolves further files by path), or MPEG-TS (not a camera or music format
+  of the skeleton; added when wanted).
+- **MB4** Calls: `canRead()`, `getMimeType()`, `getPrimaryVideoTrack()`,
+  `getPrimaryAudioTrack()`; on a video track `getCodedWidth()`, `getCodedHeight()`,
+  `getRotation()`, `getFlip()`, `getPixelAspectRatio()`, `getCodecParameterString()`,
+  `computeDuration()`, `computeFrameRateMetrics()` (its default 256 packets); on an audio track
+  `getCodecParameterString()`, `getSampleRate()`, `getNumberOfChannels()`, `computeDuration()`.
+  Nothing that decodes.
+- **MB5** Every `Input` is disposed in `finally`. An abort calls `dispose()`, which cancels
+  Mediabunny's reads; the probe then resolves `aborted`, whatever Mediabunny threw.
+- **MB6** Mapping: `canRead()` false, no video and no audio track, or a video codec string of null
+  is `unsupported-media`; the carried `PlatformFailure` is `read-failed` (or `aborted` for its
+  `aborted`); any other error Mediabunny throws on a recognised file is `invalid-media` with the
+  error's name and message; a `PlatformUsageError` is rethrown.
+- **MB7** Memory: Mediabunny's cache (at most 8 MiB) plus the reads in flight; `media` never
+  concatenates a container.
+
+##### E. Frame rate (FR)
+
+- **FR1** `underlyingFrameRate` null: no `frameRate` (variable or unknown, architecture §5.2).
+- **FR2** Otherwise, with `r` that value and `n = round(r)`: if `n ≥ 1` and `|r − n| ≤ 10⁻⁶·r`,
+  `{ num: n, den: 1 }`; else with `n = round(r × 1001 / 1000)`: if `n ≥ 1` and
+  `|r − n × 1000 / 1001| ≤ 10⁻⁶·r`, `{ num: 1000·n, den: 1001 }`; else no `frameRate`. The pair is
+  reduced by its greatest common divisor (`7000/1001` is `1000/143`); `30000/1001`, `24000/1001`,
+  and `60000/1001` stay.
+
+##### F. The photo header reader (PH)
+
+- **PH1** Reads through the `MediaReader` in blocks of at most 64 KiB, at most 1 MiB in all, and
+  walks at most 1 024 JPEG segments; past either cap, `unsupported-media` naming the cap. A
+  segment's body is skipped by its length, not read, except an APP1 that may hold EXIF and the
+  SOF's first bytes.
+- **PH2** JPEG: SOI (`FF D8`) at 0, then markers, each one or more `FF` fill bytes and a marker
+  byte. `01` and `D0` to `D7` stand alone; any other has a 2-byte big-endian length of at least 2
+  that must end inside the file. SOF is `C0`–`C3`, `C5`–`C7`, `C9`–`CB`, or `CD`–`CF` (not `C4`,
+  `C8`, `CC`): length at least 8; height then width, 2 bytes each, both at least 1 (a height of 0
+  is `unsupported-media`). The walk stops at the first SOF. SOS (`DA`) or EOI (`D9`) before a SOF,
+  a length below 2, or a segment past the end is `invalid-media`.
+- **PH3** EXIF: the first APP1 before the SOF whose body starts `Exif\0\0`; then `II` with 42
+  little-endian or `MM` with 42 big-endian; IFD0's offset and every one of its 12-byte entries must
+  lie inside the segment; tag `0x0112` with type SHORT and count 1 gives a value. Values 1 to 8 are
+  the orientation; a missing tag is 1; anything else (another byte order mark, an offset outside,
+  another type or count, a value 0 or above 8) is 1 with `photo-orientation-unreadable`. Only
+  IFD0 is read: no next IFD, no sub-IFD, so no offset is followed twice. An XMP APP1 is skipped.
+- **PH4** PNG: the signature, then a chunk of length 13 and type `IHDR` at byte 8; width and
+  height 1 to 2³¹ − 1; else `invalid-media`. Orientation 1. The CRC is not checked.
+- **PH5** `mimeType` is `image/jpeg` or `image/png`.
+- **PH6** No regular expression, no recursion, no allocation sized by a header field; every index
+  is checked against the bytes held before it is read.
+
+##### G. The fingerprint (FP)
+
+- **FP1** With `C` = 1 048 576 and `S` the reader's size, the sampled bytes are the union of the
+  first, middle, and last `C` bytes, each byte once, in file order: for `S ≤ 3C` the whole file; for
+  `S > 3C` the three disjoint ranges `[0, C)`, `[m, m + C)`, and `[S − C, S)` with
+  `m = floor((S − C) / 2)`. (At `S = 3C` both readings give the whole file; at `3C + 1`, `m = C`.)
+- **FP2** `fp1-<S>-<hex>`: `S` in decimal without leading zeros; `hex` the 64 lower-case digits of
+  one SHA-256, `crypto.subtle.digest('SHA-256', …)`, over the sampled bytes concatenated, nothing
+  else (no size, no separator). It matches `core`'s fingerprint pattern.
+- **FP3** Reads only sampled bytes, in reads of at most `C`; at most 3 MiB held plus one copy.
+- **FP4** The result depends only on `S` and the sampled bytes, not on read order or timing.
+- **FP5** No `crypto.subtle` (an insecure context) is an environment fault and throws; the apps'
+  origins are secure contexts (Phase 6's renderer is cross-origin isolated, which needs one).
+- **Vectors** (T1): `S = 0` gives `fp1-0-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`;
+  the bytes `abc` give `fp1-3-ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`
+  (FIPS 180-2's vectors); 4 MiB of zero bytes give `fp1-4194304-` and the SHA-256 of 3 MiB of zero
+  bytes, which C1 computes with `head -c 3145728 /dev/zero | sha256sum` and pins with that command
+  beside it.
+
+##### H. Rotation, flip, and G8 (RT)
+
+- **RT1** `rotation` is `getRotation()`, which Mediabunny documents as "the clockwise rotation in
+  degrees by which the track's frames should be rotated", stored as is (a `Rotation` turns
+  clockwise, Phase 2 Q2.13); a value other than 0, 90, 180, or 270 is `invalid-media`.
+- **RT2** `getFlip()` true keeps RT1's rotation and adds `video-flip-dropped` (Q3.9): the picture
+  may appear mirrored; schema version 1 has no place for the flip.
+- **RT3** G8, in Chrome (C6): for `video-rotated-90`, the probe in a worker answers 90; a `<video>`
+  element playing it reports `videoWidth × videoHeight` 180 × 320; and its frame at time 0, drawn
+  on a canvas, matches the first frame decoded by Mediabunny and turned by the probed rotation
+  clockwise (mean absolute difference per channel below 8, and below half of the same frame turned
+  counter-clockwise), and each quadrant colour lies where the spec's own restatement of a
+  clockwise quarter turn puts it. If Chrome draws the video unrotated, C6 stops and reports.
+- **RT4** G8 on a real file (U): the same test without the quadrant part, skipped with a reason
+  unless `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone; the user runs
+  it once (the Samsung SM-G990B or any phone), the file is not committed, and the stage's *Result*
+  records the outcome. The user may waive it, and then G8 is recorded as checked against the
+  generator's file and Chrome only.
+
+##### I. Fixture media and the generator (FX)
+
+- **FX1** One generator, in the playground's source under `apps/playground/src/media-fixtures/`:
+  `generate.ts` (frames drawn with `fixture-patterns.ts`, so a frame's ring colour numbers it;
+  encoded by Mediabunny's `Output` with WebCodecs), `exif.ts` (an APP1 writer: TIFF header and an
+  IFD0 with one Orientation entry, inserted after SOI), and `mp4-flip.ts` (sets the video track's
+  `tkhd` matrix to a horizontal flip, found by walking `moov`, `trak`, `tkhd` boxes, not by a byte
+  search). A hook, `moviemakerPlayground.generateFixtureMedia()`, imports it on demand and resolves
+  to `{ name, made, base64 }[]`.
+- **FX2** It runs only through `pnpm fixtures:media` (root and playground script; Playwright
+  project `media-generate`, spec `tests/media/generate.spec.ts`, Google Chrome), which writes each
+  fixture to `packages/media/src/fixtures/<name>.fixture.ts` and the registry
+  `packages/media/src/fixtures/index.ts`. It fails unless Chrome's `VideoEncoder` accepts H.264
+  and its `AudioEncoder` AAC, so it runs on Windows or macOS, never in CI (Linux Chrome has no AAC
+  encoder), and never inside `pnpm test:golden`.
+- **FX3** The set (budget: at most 1 MB a module and 5 MB in all, Q3.4; expected well under
+  0.5 MB):
+
+| Name | Content | For |
+|---|---|---|
+| `video-h264-aac` | MP4: H.264 Baseline 320 × 180, 60 frames at 30000/1001, frame-numbered; AAC-LC 48 kHz stereo tone | MP4 with audio; FR's 1001 rule; stage 3.3's frame-numbered seek fixture |
+| `video-h264` | MP4: H.264 320 × 180, 50 frames at 25/1, no audio | MP4 without audio; an integer frame rate |
+| `video-rotated-90` | MP4: H.264 320 × 180, 30 frames at 30/1, rotation 90, as a phone's portrait recording | the rotated video; G8 |
+| `video-mirrored` | MP4: H.264 320 × 180, 15 frames at 30/1, `tkhd` matrix flipped horizontally | Q3.9 |
+| `audio-aac` | MP4 audio only (`.m4a`): AAC-LC 44.1 kHz mono, 1 s | an audio asset |
+| `photo-orientation-1` to `-8` | JPEG 64 × 48 from Chrome's encoder, EXIF Orientation 1 to 8; odd values little-endian (`II`), even big-endian (`MM`) | EXIF orientation |
+| `photo-no-exif` | JPEG 48 × 64 without APP1 | orientation absent |
+| `photo-png` | PNG 40 × 30 from Chrome's encoder | PNG |
+
+- **FX4** A module starts with a comment naming the generator, the command, the date, Chrome's
+  version, and the OS, and that the content is made in house from generated test patterns; it
+  exports one `FixtureMedia` object, `{ name, made, base64 }`, where `made` lists what was asked
+  (sizes, frame count and rate, rotation, flip, sample rate, channels, orientation). The registry
+  exports the list, the type, and a `fixtureBytes` decoder. Only tests import fixtures, as `core`'s
+  stored project files. The PNG comes from Chrome's encoder, not the golden harness's codec as
+  Q3.4's detail suggested, so one generator makes every fixture.
+- **FX5** `.gitattributes` marks `packages/media/src/fixtures/*.fixture.ts` binary (Q3.4);
+  Prettier still checks them, so C4 runs `pnpm format` after generating.
+- **FX6** Expected metadata in tests comes from `made`, except codec strings: `videoCodec` is
+  `avc1.` and 6 hexadecimal digits beginning `42` (Baseline was asked), an AAC track `mp4a.40.2`.
+  `video-h264-aac`'s duration is 2 002 000 µs; a different value stops C5 for a report.
+- **FX7** `range-fixture.bin` (G7) stays; the fixtures do not replace it.
+
+##### J. Tests (T)
+
+- **T1** `src/fingerprint.test.ts`: the vectors of *G*; files built by a local virtual
+  `MediaAccess` whose byte `i` is `(31·i + (i >>> 13)) mod 256`, at `S` = `C − 1`, `C`, `3C − 1`,
+  `3C`, `3C + 1`, `3C + 2`, `4C`, and 1 GiB + 7, against a test-local oracle that builds the
+  sampled bytes by its own loop; the 1 GiB file reads exactly 3 MiB, no read above `C`; a reader
+  answering in reverse order gives the same fingerprint; abort before and during; a read failure.
+  The virtual `MediaAccess` (the memory fakes cannot hold 1 GiB) passes `mediaAccessContract` in
+  the same file, the one exception to "no fakes of their own" (test instructions, *Platform
+  tests*; P records it).
+- **T2** `src/photo-header.test.ts`: synthetic headers from local builders (`jpeg(...segments)`,
+  `png(width, height)`), not the generator's writer: every SOF marker against `C4`, `C8`, `CC`;
+  fill bytes; standalone markers; SOS or EOI before SOF; a length below 2; a segment past the end;
+  EXIF `II` and `MM`, tag absent, wrong type or count, values 0, 9, and 65 535, IFD0 or an entry
+  outside the segment, XMP before EXIF; PNG with a wrong IHDR length or type and widths 0 and 2³¹;
+  the caps (SOF at 1 MiB + 1, 1 025 segments); every truncation of each synthetic header; 5 000
+  seeded mutations (a mulberry32 written in the test: flips, insertions, deletions, truncations):
+  none throws, each resolves ok, `unsupported-media`, or `invalid-media`, with at most 1 MiB read
+  and no read above 64 KiB.
+- **T3** `src/container.test.ts` and `src/frame-rate.test.ts`: the mapping over a fake of
+  `media`'s own container interface (NaN, infinite, zero, and negative durations; rotation 45;
+  flip; pixel aspect 4:3; codec null for video and for audio; sample rate 0; a thrown non-`Error`;
+  an abort mid-call; a `PlatformUsageError`), `dispose` called once on every path; FR as a table
+  (24, 25, 30, 50, 60, 24000/1001, 30000/1001, 60000/1001, 12.5, 7000/1001, null).
+- **T4** `src/probe-asset.test.ts`: every fixture through `createMemoryFiles` and
+  `createFakeMediaAccess` from `@moviemaker/platform/testing`, with the real Mediabunny: the
+  expected `ProbedAsset` from `made`; PI5's `validateProject` check; `video-mirrored`'s diagnostic;
+  each video truncated to half and to 1 KiB, and 64 seeded random bytes, resolve
+  `invalid-media` or `unsupported-media` without throwing; an aborted signal reads nothing; an
+  abort during the probe resolves `aborted` and leaves no reader open; a missing location is
+  `read-failed` with `readFailure.code` `not-found`.
+- **T5** `src/fixtures/fixtures.test.ts`: every module registered once, names unique and
+  kebab-case, every `base64` decodes, at most 990 000 characters each and 4 950 000 together.
+- **T6** Chrome, `apps/playground/tests/media/media.spec.ts` (project `media`): an environment line
+  (Chrome's version; `VideoDecoder.isConfigSupported` for `video-h264-aac`'s codec, recorded for
+  stage 3.3); each fixture probed in a dedicated worker (`media-check.worker.ts`) from OPFS
+  through the browser `MediaAccess`, after the page wrote its bytes through `AppPaths`, equal to a
+  table the spec restates; RT3; RT4, skipped with its reason unless the variable is set. The spec
+  reads each fixture module by path with `node:fs` and takes the text between `base64: '` and the
+  next `'` (a string search, no regular expression).
+
+##### K. Lint, scripts, and the gate (LN)
+
+- **LN1** `allowedImports.media` gains `'mediabunny'`; `packages/media/package.json` declares it
+  (the current release at install, recorded, as `zod` in `core`).
+- **LN2** The playground declares `@moviemaker/media` (workspace) and `mediabunny` (the same
+  range) and references `packages/media` in its tsconfig; `apps.playground.source` gains
+  `'mediabunny'` (Q3.17), and `specs` gains `media: ['@playwright/test', 'node:fs', 'node:path']`.
+- **LN3** `package-boundary.test.ts`: `mediabunny` refused in the source and tests of `core`,
+  `platform`, `fonts`, `engine`, `audio`, `app-state`, and `ui-kit`, and in `tests/golden/`,
+  `tests/platform/`, and `tests/media/`; accepted in `media`'s source and tests and the
+  playground's source; `tests/media/` accepts `node:fs` and `node:path` and refuses `node:zlib`,
+  `vitest`, and `react`. `workspace-configuration.test.ts`'s fixture tables follow.
+- **LN4** `playwright.config.ts`: project `media` (`testDir: './tests/media'`, `testIgnore:
+  'generate.spec.ts'`, `use: { channel: 'chrome' }`) and `media-generate` (`testMatch:
+  'generate.spec.ts'`, the same channel). The playground's `test:golden` becomes
+  `playwright test --project chromium --project platform --project media` (Q3.18);
+  `fixtures:media` is `playwright test --project media-generate`.
+- **LN5** CI (`.github/workflows/ci.yml`): before the golden step,
+  `pnpm --filter @moviemaker/playground exec playwright install --with-deps chrome` (Q3.8).
+
+##### L. Sessions
+
+Each Coder session ends with its own checks, scoped to what it touched, and a local commit
+(`Phase 3 stage 3.2 Cn: …`); none pushes. Every session runs `pnpm typecheck`, `pnpm lint`, and
+`pnpm format:check` (run `pnpm format` first). New comments carry no rule tag or question number.
+
+| Session | Content | Files | Checks | Needs |
+|---|---|---|---|---|
+| C1 | Result model, types of *B*, fingerprint; stage 3.1's two test titles (below) | `packages/media/src/{index,result,fingerprint}.ts`, `src/{index,fingerprint}.test.ts`; `packages/platform/src/testing/writer-contract.ts`, `packages/platform/src/browser/opfs.test.ts` (titles only) | `pnpm exec vitest run --project media` and `--project platform` | — |
+| C2 | Photo header reader | `packages/media/src/photo-header.ts`, `src/photo-header.test.ts` | `--project media` | C1 |
+| C3 | Install Mediabunny; registration and lint (*K* LN1 to LN3) | `packages/media/package.json`, `apps/playground/package.json` (dependencies), `apps/playground/tsconfig.json`, `eslint.config.js`, `tools/lint/{package-boundary,workspace-configuration}.test.ts`, `pnpm-lock.yaml` | `--project lint-rules`; a report of the name, version, licence, dependencies, and install scripts of `mediabunny` and the two `@types` packages from their installed `package.json`; stop on anything but MPL-2.0 and MIT, another dependency, or an install script | C2, Q3.16, Q3.17 |
+| C4 | Generator; run it; commit the fixtures | `apps/playground/src/media-fixtures/{generate,exif,mp4-flip}.ts`, `apps/playground/src/main.tsx`, `apps/playground/playwright.config.ts` (`media-generate`), `apps/playground/package.json` and root `package.json` (`fixtures:media`), `apps/playground/tests/media/generate.spec.ts`, `packages/media/src/fixtures/{*.fixture.ts,index.ts,fixtures.test.ts}`, `.gitattributes` | `playwright install chrome` once; `pnpm fixtures:media`; `--project media`; the fixture sizes reported | C3 |
+| C5 | Mediabunny seam, container probe, frame rate, `probeAsset` | `packages/media/src/{mediabunny-input,container,frame-rate,probe-asset}.ts`, their tests, `src/index.ts` | `--project media` | C4 |
+| C6 | Playground media check, G8, Chrome spec, scripts, CI; **the full gate** | `apps/playground/src/{media-check,media-check.worker}.ts`, `apps/playground/src/media-fixtures/rotation-check.ts`, `apps/playground/src/main.tsx`, `apps/playground/tests/media/media.spec.ts`, `apps/playground/playwright.config.ts` (`media`), `apps/playground/package.json` (`test:golden`), `.github/workflows/ci.yml` | All six gate commands (AGENTS.md *Definition of done*) with what they printed; one headed run of the three projects with `--workers=2` | C5, Q3.18 |
+| U | The user: G8 on a phone video (RT4) | — | `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter @moviemaker/playground exec playwright test --project media -g phone` | C6 |
+| R | Reviewer: fresh clone of C6's commit | — | `pnpm install`, `playwright install chrome`, the six gate commands; at least 15 mutations, each killed (FP's middle offset ±1 and `3C` boundary, a size in the hash input; PH's SOF set, byte order, default orientation, a cap off by one; FR's 1001 rule and reduction; RT1 negated; RT2's diagnostic dropped; MB5's dispose; PI3's order; the audio MIME rule); 50 000 seeded mutations of the photo fixtures and crafted MP4s (truncated `moov`, box sizes beyond the file, a `tkhd` with a rotation of 45) resolve without throwing or hanging; LN3's attacks by hand | C6 |
+| P | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§4 allowlists; §9 *Probe* and *Fingerprint* rows: the sampling of FP1 and the result model; §14.2), `docs/moviemaker-glossary.md` (*Diagnostic* also covers probing), `.github/instructions/tests.instructions.md` (*Media tests*: fixtures, generator, the Chrome project, the virtual reader), `AGENTS.md` (DoD step 4, *Environment*: Chrome), the roadmap, this document | R, U |
+
+C1 also takes stage 3.1's cosmetic follow-up (Q3.15), in a commit of its own before its media
+work: the test titles *abort removes everything written* in
+`packages/platform/src/testing/writer-contract.ts` and *removes everything on abort, idempotently,
+and then throws closed* in `packages/platform/src/browser/opfs.test.ts` are reworded to say that
+the abort happens before any close (titles only, no assertion changed); checks
+`pnpm exec vitest run --project platform`. No spec names either case (searched 2026-12-06), so the
+platform spec's counts and skip pairs do not change; C6's full gate covers it.
+
+C1 and C2 need nothing open and may start now. C3 to C6 touch shared files one after another.
+C6 owns the definition-of-done gate; the Reviewer's run is the independent check.
+
+##### M. Shared files (hotspots)
+
+- `eslint.config.js`, `tools/lint/*.test.ts`, `pnpm-lock.yaml`, `packages/media/package.json`:
+  C3 only. `apps/playground/package.json`: C3 (dependencies), C4 (`fixtures:media`), C6
+  (`test:golden`), in order.
+- `apps/playground/playwright.config.ts` and `src/main.tsx`: C4, then C6.
+- `packages/media/src/index.ts`: C1, then C5. `packages/media/src/fixtures/`: C4 only (and the
+  generator thereafter).
+- Root `package.json` and `.gitattributes`: C4. `.github/workflows/ci.yml`: C6.
+- `packages/platform/src/`: C1's two test titles only; nothing else in stage 3.2 touches
+  `platform`.
+- The architecture, the glossary, the test instructions, and `AGENTS.md`: P only.
+
+##### N. Exit criteria added by the plan
+
+- `media`'s root adds exactly *B*; only `src/mediabunny-input.ts` imports `mediabunny`; the probe
+  code is worker-safe (PI6) and runs in a dedicated worker in Chrome.
+- Every fixture of *I* probes to its expected metadata in Node and in Chrome, and every successful
+  probe makes an `Asset` that `validateProject` accepts; `video-mirrored` carries
+  `video-flip-dropped` (Q3.9).
+- The fingerprint vectors and boundary sizes of T1 hold, and a 1 GiB file reads exactly 3 MiB.
+- The photo header reader's caps hold and no malformed input makes it throw (T2).
+- G8: RT3 passes in Chrome; RT4 has been run by the user, or the user waived it.
+- The fixtures are generated in house, within the budget, marked binary, with their provenance.
+- Mediabunny's version, licence, dependencies, and install scripts are recorded from the installed
+  metadata, as are those of the two `@types` packages.
+- Lint holds LN3's cases; `pnpm test:golden` runs the `media` project; the gate is reported.
+
+##### O. Edge cases and known limits
+
+- PNG `eXIf` is not read (PH4). If Chrome's `createImageBitmap` applies it, the decoded picture and
+  the stored orientation disagree; stage 3.3 checks.
+- A video track whose first timestamp is not 0, or an edit list: the duration is the end of the
+  last frame (MB4); how source time maps to frames is stage 3.3's.
+- Audio longer than the video in a video asset: the asset's duration is the video's.
+- A cover picture in an MP3 is not a video track: the file is audio.
+- HEIC, WebP, GIF, and anything else: `unsupported-media` (HEIC through `ImageConverter`, Phase 8).
+- A file that changes while probed: `read-failed` with `changed` (MA4).
+- Two files with equal sampled bytes and size share a fingerprint (ADR-0005's accepted risk);
+  `core` refuses two assets with one fingerprint, so importing the second is the first again
+  (Phase 6 stage 6.3's plan).
+- Non-square pixels: coded sizes are stored and the picture may look stretched; schema version 1
+  has no pixel aspect.
+
+##### P. Not in stage 3.2
+
+Decoding and the frame source (3.3); `canDecode` and the capability profile (3.4); probe and
+fingerprint as jobs, caches, thumbnails (3.5); the browser's location key (Phase 5 stage 5.1);
+relink (Phase 8); replacing `range-fixture.bin` (G7).
 
 ### 3.3 Video and image decoding
 
@@ -871,6 +1348,9 @@ again.
   - Seeking to any time returns the frame whose presentation interval contains it, checked against
     a frame-numbered fixture video.
   - Every `VideoFrame` is closed; a long scrub does not grow memory.
+  - *Added 2026-12-06 (stage 3.1 G6, Q3.14):* `apps/playground/src/platform-check-shared.ts`
+    (over 750 lines at `a511a6c`) is split into modules of one suite or helper group each before
+    this stage adds to the playground's checks; the platform spec's counts do not change.
 
 ### 3.4 Capability profile
 
@@ -894,6 +1374,13 @@ again.
   - A cancelled job leaves no partial cache entry.
   - Deleting the cache directory loses no project data; everything is recomputed.
   - Thumbnails are cached by fingerprint and reused across projects.
+  - *Added 2026-12-06 (stage 3.1 G1, G4, and G11; Q3.14):* a sweep deletes every staged file in
+    the browser writers' shared hidden `.tmp/` folder that no writer of this page or worker holds
+    (G1); this stage's plan says how a second tab writing at that moment keeps its file, and
+    Phase 5 stage 5.1's start-up runs the sweep. A shared case checks that no staged file remains
+    after an aborted close (G11). The test helpers written three times (`src/testing/contract.ts`,
+    `src/browser/fake-opfs.ts`, the playground's `platform-check-shared.ts`) are exported once
+    from `@moviemaker/platform/testing` for the playground, and the copies reduced (G4).
 
 ## 4. Decisions already taken
 
@@ -919,10 +1406,13 @@ again.
 | Q3.9 | What does probing do with a mirrored video track? Mediabunny reports a horizontal flip after rotation (`getFlip()`, from the track's transformation matrix), but schema version 1's `VideoMetadata` stores only `rotation` (frozen 2026-11-27), and the engine refuses a video frame with a flip of its own (architecture §8.2). | **Resolved 2026-12-03, as recommended:** a mirrored video imports with its rotation, the flip dropped, and the probe reports a diagnostic; storing the flip would need schema version 2. The recommendation: **import it with its rotation and drop the flip, with a diagnostic from the probe** that the picture may appear mirrored. Such files are rare (some front-camera recordings); storing a flip is a schema change (version 2 with a migration), left to Phase 8 if real files need it. Alternative: refuse the file as unsupported. | 3.2's Complete, not its start |
 | Q3.10 | May `platform` have a third entry point, `@moviemaker/platform/testing`, with in-memory fakes and the contract suites, importable by the **tests** of `engine`, `audio`, `media`, and `app-state` but not by their source? It is a new pattern (AGENTS.md *What to ask before doing*): today an entry point a package may import is allowed in its source and tests alike. | **Resolved 2026-12-03, as recommended:** yes, the test-only entry point `@moviemaker/platform/testing`, with the edits of stage 3.1 *Plan*, *G*. The recommendation as it stood: **Yes**, with the edits of stage 3.1 *Plan*, *G*: an `exports` key, an `entryPoints` entry, an `entryIsolation` row so the root and the browser implementation cannot reach the fakes, and a `packageTestEntryPoints` table for the test file groups only. One set of fakes, checked by the same contract suites as the real implementations, serves `media` (stage 3.2 on) and `app-state` (Phase 5), and the playground can run the suites in a browser. Alternatives: fakes kept private to `platform`'s tests, with each consumer writing its own unchecked fakes and the browser check rewritten by hand in the playground; or the fakes in the root, which would put an implementation where `engine`, `audio`, and `media` source can import it (architecture §4). | 3.1 (sessions C2 on) |
 | Q3.11 | How are `platform`'s browser checks run? Only `apps/playground/tests/golden/` may hold Playwright specs today, and Q3.8's Chrome project is for the media tests. | **Resolved 2026-12-03, as recommended:** a second Playwright project `platform` in `apps/playground/tests/platform/`, on the bundled Chromium, run by `pnpm test:golden`; one lint group per spec folder; `AGENTS.md` *Definition of done* step 4 covers changes to a browser implementation in `platform` (updated in step P). The recommendation as it stood: **A second Playwright project, `platform`, in `apps/playground/tests/platform/`, on the bundled Chromium** (no codec needed), run by the same `pnpm test:golden` command so the gate stays one command; the playground's lint table turns its `golden` key into `specs: { golden, platform }`, one group per folder, which stage 3.3 extends with `media`. `AGENTS.md` *Definition of done* step 4 then also applies when a browser implementation in `platform` changes, and the Planner updates it in step P. Alternative: a separate script (`test:browser`) and gate line. | 3.1 (sessions C2, C8) |
-| Q3.12 | Restate stage 3.1's criterion *L* "the contract suites pass against every fake and against the browser implementation, in Node and in Chromium"? They pass against the browser implementation in Chromium only: *G*'s second `entryIsolation` row, which the user approved with Q3.10, forbids every file under `src/browser/`, tests included, to import `src/testing/`, so *H*'s Node runs cannot be written. In Node the browser implementation has hand-written tests of the same rules over a fake OPFS and a fake `fetch` server (stage 3.1 *Result*). | **Restate it** as: "The contract suites pass against every fake in Node and against the browser implementation in Chromium (the real implementation, on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker); in Node the browser implementation passes hand-written unit tests of the same rules over fakes of the browser APIs; each suite rejects every broken fake of *H*." The Chromium run is the stronger check (real OPFS, real HTTP range answers, a real worker), and the Node tests already cover each rule, with MA2's byte counts. Alternatives: run the suites in Node from files under `packages/platform/tests/`, which import the package by name (that folder needs a Vitest pattern, a tsconfig, and a fake OPFS of its own), or from a playground unit test; or a lint exception for `src/browser/*.test.ts`, a new pattern in the rule. | 3.1's Complete |
-| Q3.13 | Approve `PlatformUsageErrorCode`, an exported type of `platform`'s root that *B* does not have? *B* is frozen for the stage, so any addition is a question. It is `'invalid-range' \| 'invalid-name' \| 'closed' \| 'busy'`, the union *B* writes inline as `PlatformUsageError['code']`. | **Approve it as an additive alias.** It changes no caller's type (`index.test.ts` pins that it equals `PlatformUsageError['code']`), and it is used across entry points: by the class's field and constructor, by `@moviemaker/platform/testing`'s `throwsUsageError`, by the browser tests, and by the playground's `expectUsageError`, so a consumer's test helper can name the code. Removing it means writing `PlatformUsageError['code']` in those places. Architecture §13.1 lists it beside `PlatformUsageError` once approved. | 3.1's Complete |
-| Q3.14 | Where do stage 3.1's known gaps G1 to G12 close? *(2026-12-04: G10 to G12 added after the remediation.)* | As proposed in stage 3.1 *Result*, *Known gaps*: G10 (`moveStarted`) no gap, nothing to close; G11 (the abort case does not check the staged file; only `opfs.test.ts` pins the move race) a known limit, with a check in stage 3.5's plan beside G1's sweep; G12 (the keep-awake cases that need a lock run only headed) a known limit, a change to the browser `KeepAwake` reporting a headed run, and Phase 5 stage 5.3 checking it on its platforms; G1 (staged files left by a crash) in stage 3.5's sweep, run at Phase 5 stage 5.1's start-up; G2 (two exports with one name) a known limit, one export at a time in Phase 5 stage 5.3; G3 (a project file reaching any same-origin path) a known limit until the playground is published; G4 (helpers written three times) in stage 3.5's plan; G5 (`fake-opfs.ts` shared) accepted as an exception in the test instructions; G6 (`platform-check-shared.ts` size) in stage 3.3; G7 (`range-fixture.bin` in the build) kept until the playground is published; G8 (a spec importing `src/` by path) and G9 (playground source importing the fakes) known limits kept by review. | Nothing; the plans of stages 3.3 and 3.5 and Phase 5 stages 5.1 and 5.3 |
-| Q3.15 | May an `abort` lose to a `close` that has already begun replacing the name? Since `5073a1d` the browser writer does this (stage 3.1 *Result*, round 2): an `abort` that arrives before `moveFile` starts wins (the staged file is discarded, `close` resolves `aborted`, the earlier file is untouched); once the move has started, the close wins (`close` resolves ok with the whole new file under the name) and `abort` resolves after it. The wording still says otherwise, and it belongs to the approved, frozen signatures (Q3.2): WR5 ("`abort` removes everything written, may be called at any time before `close` resolves"), AP3 ("`abort`, a failure, or a crash leaves the earlier file or nothing"), the `abort` doc comment in `packages/platform/src/writer.ts` ("Removes everything written; idempotent."), and architecture §13.1 (the `ExportSink` row's "`abort` deletes it" and *Writers*' "`abort` removes everything written"). | **Yes: amend the wording, not the code.** WR5 and AP3, the `abort` doc comment in `writer.ts` (a comment only, the signature unchanged), and architecture §13.1 say: "`abort` may lose the race against a `close` that has already begun replacing the name: then `close` resolves ok with the whole new file and `abort` resolves after it; otherwise `abort` removes everything written and the earlier file is untouched." No data is lost either way: the name holds the earlier file or the whole new one, never a partial file or none. The alternative, an `abort` that always wins, must restore the earlier file after the move has replaced it, which needs a backup copy before every move (more I/O on every close, and a crash between the steps leaves two files to reconcile) and is more complex. Owners: the Planner for *C* and §13.1, the Coder for the comment, whose change runs the gate's lint and format steps. | 3.1's Complete |
+| Q3.12 | Restate stage 3.1's criterion *L* "the contract suites pass against every fake and against the browser implementation, in Node and in Chromium"? They pass against the browser implementation in Chromium only: *G*'s second `entryIsolation` row, which the user approved with Q3.10, forbids every file under `src/browser/`, tests included, to import `src/testing/`, so *H*'s Node runs cannot be written. In Node the browser implementation has hand-written tests of the same rules over a fake OPFS and a fake `fetch` server (stage 3.1 *Result*). | **Resolved 2026-12-06, as recommended:** criterion *L* is restated as "the real implementation runs the shared contract suites in Chromium (the `platform` Playwright project) and the Node unit tests of the browser code cover the same rules by hand"; the fakes' part (every suite passes against its fake in Node and rejects every broken fake) is unchanged. The recommendation as it stood: **Restate it** as: "The contract suites pass against every fake in Node and against the browser implementation in Chromium (the real implementation, on the page and, for `MediaAccess` and `AppPaths`, in a dedicated worker); in Node the browser implementation passes hand-written unit tests of the same rules over fakes of the browser APIs; each suite rejects every broken fake of *H*." The Chromium run is the stronger check (real OPFS, real HTTP range answers, a real worker), and the Node tests already cover each rule, with MA2's byte counts. Alternatives: run the suites in Node from files under `packages/platform/tests/`, which import the package by name (that folder needs a Vitest pattern, a tsconfig, and a fake OPFS of its own), or from a playground unit test; or a lint exception for `src/browser/*.test.ts`, a new pattern in the rule. | 3.1's Complete |
+| Q3.13 | Approve `PlatformUsageErrorCode`, an exported type of `platform`'s root that *B* does not have? *B* is frozen for the stage, so any addition is a question. It is `'invalid-range' \| 'invalid-name' \| 'closed' \| 'busy'`, the union *B* writes inline as `PlatformUsageError['code']`. | **Resolved 2026-12-06, as recommended:** approved as an additive exported alias; *B*'s public shape gains it, and architecture §13.1 names it. The recommendation as it stood: **Approve it as an additive alias.** It changes no caller's type (`index.test.ts` pins that it equals `PlatformUsageError['code']`), and it is used across entry points: by the class's field and constructor, by `@moviemaker/platform/testing`'s `throwsUsageError`, by the browser tests, and by the playground's `expectUsageError`, so a consumer's test helper can name the code. Removing it means writing `PlatformUsageError['code']` in those places. Architecture §13.1 lists it beside `PlatformUsageError` once approved. | 3.1's Complete |
+| Q3.14 | Where do stage 3.1's known gaps G1 to G12 close? *(2026-12-04: G10 to G12 added after the remediation.)* | **Resolved 2026-12-06, as recommended:** each gap closes as stage 3.1 *Result*, *Known gaps*, proposes, and is written into its closing stage (listed there). The recommendation as it stood: As proposed in stage 3.1 *Result*, *Known gaps*: G10 (`moveStarted`) no gap, nothing to close; G11 (the abort case does not check the staged file; only `opfs.test.ts` pins the move race) a known limit, with a check in stage 3.5's plan beside G1's sweep; G12 (the keep-awake cases that need a lock run only headed) a known limit, a change to the browser `KeepAwake` reporting a headed run, and Phase 5 stage 5.3 checking it on its platforms; G1 (staged files left by a crash) in stage 3.5's sweep, run at Phase 5 stage 5.1's start-up; G2 (two exports with one name) a known limit, one export at a time in Phase 5 stage 5.3; G3 (a project file reaching any same-origin path) a known limit until the playground is published; G4 (helpers written three times) in stage 3.5's plan; G5 (`fake-opfs.ts` shared) accepted as an exception in the test instructions; G6 (`platform-check-shared.ts` size) in stage 3.3; G7 (`range-fixture.bin` in the build) kept until the playground is published; G8 (a spec importing `src/` by path) and G9 (playground source importing the fakes) known limits kept by review. | Nothing; the plans of stages 3.3 and 3.5 and Phase 5 stages 5.1 and 5.3 |
+| Q3.15 | May an `abort` lose to a `close` that has already begun replacing the name? Since `5073a1d` the browser writer does this (stage 3.1 *Result*, round 2): an `abort` that arrives before `moveFile` starts wins (the staged file is discarded, `close` resolves `aborted`, the earlier file is untouched); once the move has started, the close wins (`close` resolves ok with the whole new file under the name) and `abort` resolves after it. The wording still says otherwise, and it belongs to the approved, frozen signatures (Q3.2): WR5 ("`abort` removes everything written, may be called at any time before `close` resolves"), AP3 ("`abort`, a failure, or a crash leaves the earlier file or nothing"), the `abort` doc comment in `packages/platform/src/writer.ts` ("Removes everything written; idempotent."), and architecture §13.1 (the `ExportSink` row's "`abort` deletes it" and *Writers*' "`abort` removes everything written"). | **Resolved 2026-12-06, as recommended:** the wording is amended, not the code, to "`abort` removes everything written and leaves any earlier file untouched, except that it may lose the race against a `close` that has already begun replacing the name: then `close` resolves ok with the whole new file and `abort` resolves after it": in WR5, AP3, architecture §13.1, and the test instructions by the Planner on 2026-12-06, and in the `abort` doc comment of `writer.ts` by the Coder (a comment-only change). The recommendation as it stood: **Yes: amend the wording, not the code.** WR5 and AP3, the `abort` doc comment in `writer.ts` (a comment only, the signature unchanged), and architecture §13.1 say: "`abort` may lose the race against a `close` that has already begun replacing the name: then `close` resolves ok with the whole new file and `abort` resolves after it; otherwise `abort` removes everything written and the earlier file is untouched." No data is lost either way: the name holds the earlier file or the whole new one, never a partial file or none. The alternative, an `abort` that always wins, must restore the earlier file after the move has replaced it, which needs a backup copy before every move (more I/O on every close, and a crash between the steps leaves two files to reconcile) and is more complex. Owners: the Planner for *C* and §13.1, the Coder for the comment, whose change runs the gate's lint and format steps. | 3.1's Complete |
+| Q3.16 | May Mediabunny's two dependencies be installed with it? The install rule (Q3.1; *Approvals* in §7) stops if Mediabunny brings a dependency, and its npm metadata (1.66.5, the latest on 2026-12-06, as 1.66.4 in prototype 7.1's lockfile) declares `@types/dom-webcodecs` (0.1.13) and `@types/dom-mediacapture-transform` (^0.1.11). | **Yes.** Both are TypeScript declarations (WebCodecs, insertable media streams) with no runtime code. C3 confirms from the installed metadata that both are MIT with no install script and no dependency of their own, and stops otherwise. pnpm installs a package's dependencies with it, so refusing them means not using Mediabunny, against Q3.1 and architecture §2. TypeScript 6.0's DOM library already declares WebCodecs; `skipLibCheck` in the base tsconfig keeps a duplicate declaration between two `.d.ts` files from failing, which C3's typecheck shows. | Stage 3.2 sessions C3 to C6 (not C1, C2) |
+| Q3.17 | How do the fixture generator and the Chrome media specs reach Mediabunny and the fixture bytes? Q3.4's detail encodes the video fixtures with WebCodecs and muxes them with Mediabunny in a browser and has `media`'s tests read them as TypeScript modules; the handoff installs Mediabunny "in `media` only", and the playground cannot import `media`'s internal files. | **Three small extensions, no new entry point or dependency:** (1) the playground also declares `mediabunny`, at `media`'s range, in its `source` allowlist, imported only under `apps/playground/src/media-fixtures/` (the generator and stage 3.2's G8 check; a review convention, as Zod in `core`); (2) the spec folder `tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and `node:path`; (3) the media specs read, and the generator writes, the fixture modules in `packages/media/src/fixtures/` through `node:fs` by path (not an import, which lint would refuse), so the bytes are committed once. Alternatives: a test-only entry point `@moviemaker/media/testing` exporting the fixtures (an entry point, an isolation row, and allowlist rows, as Q3.10); or committing each fixture twice, as a module in `media` and a binary in the playground's `public/` (twice the budget, and nothing checks that the copies agree). | Stage 3.2 sessions C3 (its playground part), C4, C6 |
+| Q3.18 | Which command runs the Chrome media specs, from which stage? Q3.8 placed the `chrome` channel project in stage 3.3; stage 3.2 needs Chrome for its generator and for G8. | **Bring the project `media` into stage 3.2 and run it with `pnpm test:golden`**, which then names its three projects (`chromium`, `platform`, `media`) so the generator's project `media-generate` runs only through `pnpm fixtures:media`. DoD step 4 then also applies when `media` or its fixtures change, and every machine that runs the gate needs Google Chrome (`pnpm --filter @moviemaker/playground exec playwright install chrome`; CI the same with `--with-deps`, approved with Q3.8). One gate command, as Q3.11 chose. Alternative: a separate `pnpm test:media` with its own DoD line, so a machine without Chrome still runs the golden frames. | Stage 3.2 session C6 |
 
 ## 6. Stage log
 
@@ -940,39 +1430,36 @@ again.
 | 2026-12-03 | The user accepted every recommendation: Q3.2 resolved (stage 3.1 *Plan*, *B*, approved as written with its five points; the signatures are frozen for stage 3.1, and a later change to them is a new question), Q3.10 (the test-only entry point `@moviemaker/platform/testing`) and Q3.11 (a second Playwright project `platform` in `tests/platform/` on the bundled Chromium, run by `pnpm test:golden`) resolved. **Stage 3.1 In progress:** the plan is approved and session C1 is under way, uncommitted (HEAD `e266557`). |
 | 2026-12-03 | **Stage 3.1 implemented** (`34a16b3` to `268fd1a`): the six adapter interfaces in `platform`'s root, the lint tables, the fakes and contract suites in `@moviemaker/platform/testing`, the browser implementation over OPFS and HTTP range requests, and the playground's check hook with the Playwright project `platform`. The Coder's gate and the Reviewer's fresh-clone gate on `268fd1a` passed (5 988 tests; 107 browser tests, 90 golden-frame and 17 platform); 14 mutations killed. Not Complete: criterion *L* holds in Chromium only, because *G* and *H* contradicted each other (both annotated; Q3.12), and the root exports `PlatformUsageErrorCode` beyond *B* (Q3.13); the review's remediation (WR5 abort during close, skipped cases reported, shared cases for WR3, WR5, MA2, and KA3, the picker's rollback) is being committed. Known gaps G1 to G9 and Q3.14 recorded. Architecture §4, §13.1, §13.5 (the browser implementation's Chromium APIs), and §14.2 (a *Platform* test level), the test instructions (*Platform tests*), the architecture-docs instructions' status note, and AGENTS.md describe what landed; Phases 5, 6, and 9 gained the notes found while planning stage 3.1. |
 | 2026-12-04 | **Stage 3.1's review remediation landed** in two rounds. `ac23b5e`: an abort during close, `runContractSuite` reporting `passed`, `failed`, or `skipped` with counts, shared cases for WR3, WR5, MA2, and KA3, and the picker's rollback. The Reviewer's fresh-clone check of `ac23b5e` found an abort winning during the move deleting the earlier file (hard, data loss), a missing keep-awake hook passing headless, and a wake lock probe asking the code under test; `5073a1d` fixes the three: an abort before the move wins, once the move has started the close wins; hook checks first, with `missing hook: ` and `no wake lock: ` reasons and exact (name, reason) skip pairs in the spec; a direct `navigator.wakeLock` probe. The Coder's gate (6 027 tests; 108 browser tests, 90 golden-frame and 18 platform, headless and headed with `--workers=2`) and the Reviewer's fresh-clone re-check of `5073a1d` passed. One hard finding remains: WR5, AP3, the `abort` doc comment, and architecture §13.1 say an abort removes everything written; Q3.15 opened. Known gaps G10 to G12 recorded and added to Q3.14. Stage 3.1 stays Implemented, awaiting Q3.12, Q3.13, and Q3.15. The test instructions (*Platform tests*), AGENTS.md, and the roadmap updated; architecture §13.1 unchanged until Q3.15 is answered. |
+| 2026-12-06 | The user accepted Q3.12 to Q3.15 as recommended: criterion *L*'s second bullet restated (the real implementation runs the suites in Chromium, the Node tests cover the same rules by hand); `PlatformUsageErrorCode` approved as an additive exported alias; the known gaps placed as proposed, each written into its closing stage (3.3, 3.5, Phase 5 stages 5.1 and 5.3, Phase 6 stage 6.1, Phase 9 stage 9.1) or recorded as a known limit; the abort wording amended in AP3, WR5, architecture §13.1, and the test instructions (the `writer.ts` comment is the Coder's comment-only commit `7560be6`; two test titles that keep the old wording go to stage 3.2's C1). Every exit criterion re-checked on disk at `a511a6c`. **Stage 3.1 Complete.** |
+| 2026-12-06 | **Stage 3.2 In progress** with its file-level plan (*Plan*: public interface, the Mediabunny seam, frame rate, the photo header reader, the fingerprint, rotation and G8, the fixture generator, tests, lint, sessions C1 to C6, U, R, and P). Checked against Mediabunny's guide (*Reading media files*) and API (`FrameRateMetrics`, `InputFormat`) and its npm metadata, which shows two `@types` dependencies. Q3.16 (those dependencies), Q3.17 (Mediabunny and the fixture bytes in the playground), and Q3.18 (the Chrome project in `pnpm test:golden`) opened; sessions C1 and C2 need none of them. The Chrome-channel project moves from stage 3.3 to 3.2 if Q3.18 is accepted. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §8.2 (*Frame source*, *Texture size*), §9, §12, §13.1; ADR-0005;
-  stage 3.1 *Result*; the test instructions, *Platform tests*;
+  stage 3.1 *Result* and stage 3.2 *Plan*; the test instructions, *Platform tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-04, after stage 3.1's remediation).** Stage 3.1
-  is implemented; no other stage has started.
-  - 3.1: implemented (`34a16b3` to `268fd1a`) and remediated (`ac23b5e`, `5073a1d`); the gate and
-    the Reviewer's fresh-clone re-check of `5073a1d` passed. It closes when the user answers Q3.12
-    (criterion *L*), Q3.13 (`PlatformUsageErrorCode`), and Q3.15 (an abort during the move), and
-    what Q3.15's answer asks for has landed: if accepted, the Planner rewords WR5, AP3, and
-    architecture §13.1, and the Coder the `abort` doc comment in `writer.ts`. The Planner then
-    checks the criteria on disk again. The signatures of *B* stay frozen. Phase 5 stage 5.1 also
-    depends on it.
-  - **3.2 next.** It needs 3.1's interfaces and fakes, which no open question changes, so its plan
-    may be written now and its code may start now that the remediation is committed; it needs: the
-    Mediabunny install and licence check (*Approvals*); Q3.4 and Q3.7, answered (the in-house
-    fixture generator, committed fixtures within the budget, and the in-house JPEG and PNG header
-    reader); Q3.9, answered, before its Complete (a mirrored video's flip dropped, with a
-    diagnostic). The fixture generator encodes H.264 and AAC with WebCodecs, so it runs in Google
-    Chrome (Q3.8), whose Playwright project arrives with stage 3.3; stage 3.2's plan says how the
-    generator is run before then. Its tests use `@moviemaker/platform/testing`'s fakes
+- **Stages and what each needs (updated 2026-12-06).** Stage 3.1 is Complete; stage 3.2 is In
+  progress.
+  - 3.1: Complete (2026-12-06). Its code is `34a16b3` to `268fd1a` with the remediation `ac23b5e`
+    and `5073a1d`; the signatures of *B*, with `PlatformUsageErrorCode` (Q3.13), are the platform
+    root's public shape, and a change to them is a question for the user.
+  - **3.2 in progress.** Sessions C1 (result model, fingerprint) and C2 (photo header reader) may
+    start now. C3 (the Mediabunny install) waits for Q3.16 and Q3.17, C4 and C5 follow it, and C6
+    (the Chrome project and the gate) also waits for Q3.18. Its Complete needs the user's phone
+    run U (or its waiver) and the Reviewer's fresh clone. Its tests use
+    `@moviemaker/platform/testing`'s fakes
     (`packageTestEntryPoints` already allows them in `media`'s tests).
-  - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered.
+  - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered. If Q3.18 is
+    accepted, the Chrome project `media` already exists when it starts; it also takes G6 (its
+    criteria) and the PNG `eXIf` check of stage 3.2 *Plan*, *O*.
   - 3.4 needs 3.3.
   - 3.5 needs `AppPaths` from 3.1, so its scheduler and caches may be planned and built beside
-    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It also takes G1, G4, and
-    G11 if the user accepts Q3.14. Phase 4 starts after 3.2 and 3.5.
-- **Do next:** the user answers Q3.12, Q3.13, Q3.14, and Q3.15; the Planner and the Coder apply
-  Q3.15's answer; the Planner closes stage 3.1 and plans stage 3.2 (and, in parallel, 3.5). A
-  change to an approved signature stops for the user as a new question.
+    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It takes G1, G4, and G11
+    (its criteria, Q3.14). Phase 4 starts after 3.2 and 3.5.
+- **Do next:** the user answers Q3.16 to Q3.18; meanwhile the Coder runs stage 3.2's sessions C1
+  and C2. The Planner may plan stage 3.5 in parallel. A change to an approved signature stops for
+  the user as a new question.
 - **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** Approved 2026-12-03: the
   adapter signatures (Q3.2), the test-only entry point (Q3.10), and the `platform` Playwright
   project (Q3.11).
@@ -980,11 +1467,13 @@ again.
   puts the current release in `media` only (the prototypes use 1.66.4), records its licence,
   dependencies, and install scripts from the installed metadata, stops if the licence is not
   MPL-2.0, it brings a dependency, or it has an install script, as Phase 2 Q2.8 did, and adds
-  `mediabunny` to `media`'s allowlist in `eslint.config.js`. Approved 2026-12-03: Google Chrome as
+  `mediabunny` to `media`'s allowlist in `eslint.config.js`. *(2026-12-06: its npm metadata
+  declares two `@types` dependencies, Q3.16; stage 3.2's plan also declares it in the playground,
+  Q3.17.)* Approved 2026-12-03: Google Chrome as
   the media specs' browser, downloaded and installed locally and in CI (Q3.8); committed fixture
   media within the budget (Q3.4); no photo-metadata library (Q3.7). Stage 3.1 added no dependency,
-  IPC channel, Android permission, or schema change; its one addition to the approved signatures
-  is Q3.13.
+  IPC channel, Android permission, or schema change; its one addition to the approved signatures,
+  `PlatformUsageErrorCode`, was approved on 2026-12-06 (Q3.13).
 - **Found while planning stage 3.1 (2026-12-03), for later stages.** *(2026-12-03: the first,
   third, and fourth are now notes in [Phase 6](phase-6-desktop-shell.md) stage 6.2,
   [Phase 5](phase-5-playback-and-export.md) stage 5.1, and [Phase 9](phase-9-android-app.md)
@@ -1010,18 +1499,20 @@ again.
     settled, since the engine sets no timeout; decoders honour `maxSize`, so the engine's 2D-canvas
     downscale stays unused (G7); a video request's source time always lies in the layer's
     `[in, out)` (VL1).
-  - G8: stage 3.2 confirms with the rotated fixture that Mediabunny's rotation is clockwise.
+  - G8: stage 3.2 confirms with the rotated fixture that Mediabunny's rotation is clockwise
+    (its *Plan*, RT3 and RT4).
   - The golden frames draw through the playground's `fixture-source.ts`, not `media`'s, so stage
     3.3's frame source is checked by its own tests. If a Phase 3 change edits the playground's
-    fixtures, it also does G23 (test instructions, *Golden frames*).
+    fixtures, it also does G23 (test instructions, *Golden frames*); stage 3.2's generator only
+    imports `fixture-patterns.ts` and must not edit it or `fixtures.ts`.
   - G31: the Planner records the golden result of the first CI run after the user's next push
     (`main` was 4 commits ahead of `origin/main` on 2026-12-03) as calibration data, in this
     document's stage log; a failure stops for the user, and the
     tolerance is not widened.
   - Playwright runs `apps/playground/tests/golden/` (project `chromium`) and, since stage 3.1,
     `tests/platform/` (project `platform`), each folder with a lint group of its own (Phase 2
-    Q2.28, Q3.11); stage 3.3's media specs add a third folder, group, and project on the Chrome
-    channel (Q3.8).
+    Q2.28, Q3.11); the media specs add a third folder, group, and project on the Chrome channel
+    (Q3.8), in stage 3.2 if Q3.18 is accepted.
 - **Found in the start review (2026-12-03):** stage 3.2's outcome assumed Mediabunny probes every
   asset, but it reads no image format (Q3.7); Mediabunny's flip has no place in schema version 1
   (Q3.9); H.264 cannot be expected to decode in Playwright's bundled Chromium (Q3.8); `media`'s

@@ -493,10 +493,13 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   from each body. They cannot run the suites: no file under `src/browser/` may import
   `src/testing/` (*Layout and commands*; Phase 3 Q3.12). In Chromium, the playground's platform
   check runs the suites against the real implementation.
-- **Abort against close, as built** (`5073a1d`; the contract wording awaits Phase 3 Q3.15). The
-  browser writer lets an `abort` that arrives before the move under the name starts win (the
-  staged file discarded, `close` resolving `aborted`, the earlier file untouched); once the move
-  has started, the `close` wins with the whole new file and the `abort` resolves after it. The
+- **Abort against close** (`5073a1d`; the contract wording since Phase 3 Q3.15, 2026-12-06: WR5
+  and AP3). `abort` removes everything written and leaves any earlier file untouched, except that
+  it may lose the race against a `close` that has already begun replacing the name: then `close`
+  resolves ok with the whole new file and `abort` resolves after it. The browser writer lets an
+  `abort` that arrives before the move under the name starts win (the staged file discarded,
+  `close` resolving `aborted`, the earlier file untouched); once the move has started, the
+  `close` wins. The
   `AppPaths` case *an abort at any point of a close* accepts either outcome and checks that the
   name never holds a partial file or none; the race against the move itself is pinned only by the
   fake-OPFS `onMove` tests in `opfs.test.ts`, since the memory fake has no move step (Phase 3
@@ -517,7 +520,8 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   `unsupported` in its environment line. Headless Chromium answers `permission-denied` (the spec
   asserts it), so the four keep-awake cases that need a lock skip with `no wake lock: `; a headed
   run (`--workers=2`) answers `granted` and runs them. CI runs headless, so `KeepAwake` against a
-  granted lock is checked only by the fake in Node and by headed runs (Phase 3 G12). *ExportSink*'s
+  granted lock is checked only by the fake in Node and by headed runs (Phase 3 G12), so a change
+  to the browser `KeepAwake` reports a headed run (`--workers=2`) with its gate. *ExportSink*'s
   dismissed-dialog case skips on every run: the browser export shows no dialog.
 - **HTTP cases read `range-fixture.bin`**, a 256 KiB generated file that a plugin in
   `apps/playground/vite.config.ts` emits into every build; the spec also checks that
