@@ -9,7 +9,7 @@ describe('media entry point', () => {
     expect(name).toBe('@moviemaker/media');
   });
 
-  it('has no other runtime export yet: the result model is types only', () => {
-    expect(Object.keys(media)).toEqual(['PACKAGE_NAME']);
+  it('exports only probeAsset besides its package name: the result model is types only', () => {
+    expect(Object.keys(media)).toEqual(['PACKAGE_NAME', 'probeAsset']);
   });
 });
