@@ -11,6 +11,13 @@ export default defineConfig({
   projects: [
     { name: 'chromium', testDir: './tests/golden', use: { browserName: 'chromium' } },
     { name: 'platform', testDir: './tests/platform', use: { browserName: 'chromium' } },
+    // Writes the committed fixture media; Chrome only, and never part of test:golden.
+    {
+      name: 'media-generate',
+      testDir: './tests/media',
+      testMatch: 'generate.spec.ts',
+      use: { channel: 'chrome' },
+    },
   ],
   webServer: {
     command: `pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
