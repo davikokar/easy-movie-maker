@@ -6,6 +6,7 @@ export interface ByteWriter<Closed> {
   write(position: number, data: Uint8Array): Promise<PlatformResult<undefined>>;
   /** Resolves once everything written is durable. */
   close(): Promise<PlatformResult<Closed>>;
-  /** Removes everything written; idempotent. */
+  /** Removes everything written and leaves any earlier file untouched; idempotent. Loses the race against a
+   *  `close` that has begun replacing the name: `close` resolves ok with the whole new file, `abort` after it. */
   abort(): Promise<void>;
 }
