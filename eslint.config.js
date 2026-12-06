@@ -26,7 +26,7 @@ const entryPoints = {
   'ui-kit': ['@moviemaker/ui-kit'],
 };
 // Besides its own entry points, each package may import only these specifiers: @moviemaker entry points of other packages
-// and the third-party packages approved for it ('zod' for core, Phase 1 Q1.4). Its package.json declares the third-party ones.
+// and the third-party packages approved for it ('zod' for core, 'mediabunny' for media). Its package.json declares the third-party ones.
 const allowedImports = {
   core: ['zod'],
   platform: [],
@@ -35,7 +35,7 @@ const allowedImports = {
   // fonts: the engine loads the bundled font set into its worker (Phase 0 Q0.9).
   engine: ['@moviemaker/core', '@moviemaker/platform', '@moviemaker/fonts'],
   audio: ['@moviemaker/core', '@moviemaker/platform'],
-  media: ['@moviemaker/core', '@moviemaker/platform'],
+  media: ['@moviemaker/core', '@moviemaker/platform', 'mediabunny'],
   'app-state': [
     '@moviemaker/core',
     '@moviemaker/engine',
@@ -87,12 +87,13 @@ const everyEntryPoint = Object.values(entryPoints).flat();
 // `source` is every TypeScript file of the app that no other group below claims.
 const apps = {
   playground: {
-    source: ['react', 'react-dom/client'],
+    source: ['react', 'react-dom/client', 'mediabunny'],
     unitTest: ['vitest'],
     // One lint group per folder tests/<key>/.
     specs: {
       golden: ['@playwright/test', 'node:fs', 'node:path', 'node:zlib'],
       platform: ['@playwright/test'],
+      media: ['@playwright/test', 'node:fs', 'node:path'],
     },
     configs: { 'vite.config': ['vite'], 'playwright.config': ['@playwright/test'] },
   },

@@ -1472,6 +1472,131 @@ describe('Phase 1 Q1.4: only core may import zod, and only by that exact name', 
   it.each(importForms('zod'))('rejects zod in media by every import form: $name', expectRejected);
 });
 
+describe('Phase 3 stage 3.2: only media and the playground source import mediabunny, by that exact name', () => {
+  const mediaFiles = [
+    'packages/media/src/x.ts',
+    'packages/media/src/x.test.ts',
+    'packages/media/src/deep/x.ts',
+    'packages/media/src/x.tsx',
+  ];
+  const playgroundSourceFiles = [
+    'apps/playground/src/x.ts',
+    'apps/playground/src/x.tsx',
+    'apps/playground/src/media-fixtures/x.ts',
+  ];
+  const accepted = [...mediaFiles, ...playgroundSourceFiles].flatMap((file) =>
+    inFile(file, importForms('mediabunny')).map((c) => ({ ...c, name: `${file}: ${c.name}` })),
+  );
+
+  // Written out by hand, so a change to eslint.config.js must change this list too.
+  const otherPackages = ['core', 'platform', 'fonts', 'engine', 'audio', 'app-state', 'ui-kit'];
+  const refusedFiles = [
+    ...otherPackages.flatMap((name) => [
+      `packages/${name}/src/x.ts`,
+      `packages/${name}/src/x.test.ts`,
+      `packages/${name}/src/deep/x.ts`,
+    ]),
+    'apps/playground/src/x.test.ts',
+    'apps/playground/src/x.test.tsx',
+    'apps/playground/tests/golden/x.spec.ts',
+    'apps/playground/tests/platform/x.spec.ts',
+    'apps/playground/tests/media/x.spec.ts',
+    'apps/playground/tests/media/x.ts',
+    'apps/playground/vite.config.ts',
+    'apps/playground/playwright.config.ts',
+  ];
+  const refused = refusedFiles.flatMap((file) =>
+    importForms('mediabunny').map((c) => ({ ...c, file, name: `${file}: ${c.name}` })),
+  );
+
+  const inexact = ['mediabunny/dist/x', 'mediabunny/', 'Mediabunny', 'MEDIABUNNY', 'mediabunny@1'];
+  const refusedInexact = ['packages/media/src/x.ts', 'packages/media/src/x.test.ts'].flatMap(
+    (file) =>
+      inexact.map((specifier): Case => ({
+        name: `${file} imports '${specifier}'`,
+        file,
+        code: `import '${specifier}';`,
+      })),
+  );
+
+  it.each(accepted)('accepts: $name', expectAccepted);
+  it.each(refused)('rejects: $name', expectRejected);
+  it.each(refusedInexact)('rejects: $name', expectRejected);
+});
+
+describe('Phase 3 stage 3.2 (Q3.17): the playground media spec group allows only @playwright/test, node:fs, and node:path', () => {
+  const forms = (specifier: string) => [
+    ['static import', `import x from '${specifier}'; export { x };`],
+    ['side-effect import', `import '${specifier}';`],
+    ['import type', `import type { X } from '${specifier}'; export type Y = X;`],
+    ['dynamic import()', `export const load = () => import('${specifier}');`],
+    ['require()', `const x = require('${specifier}'); export { x };`],
+  ];
+  const mediaFiles = [
+    'apps/playground/tests/media/x.ts',
+    'apps/playground/tests/media/x.spec.ts',
+    'apps/playground/tests/media/nested/x.ts',
+  ];
+  const accepted = ['@playwright/test', 'node:fs', 'node:path'].flatMap((specifier) =>
+    mediaFiles.flatMap((file) =>
+      forms(specifier).map(([form, code]): Case => ({
+        name: `${file}: ${form} of '${specifier}'`,
+        file,
+        code: code!,
+      })),
+    ),
+  );
+  const refusedSpecifiers = [
+    'node:zlib',
+    'vitest',
+    'react',
+    'vite',
+    'node:child_process',
+    'node:fs/promises',
+    'node:os',
+    'fs',
+    'path',
+    'node:Fs',
+    'node:PATH',
+    'node:path/',
+    '@playwright/test/',
+    '@playwright/Test',
+  ];
+  const refused = refusedSpecifiers.flatMap((specifier) =>
+    mediaFiles.flatMap((file) =>
+      forms(specifier).map(([form, code]): Case => ({
+        name: `${file}: ${form} of '${specifier}'`,
+        file,
+        code: code!,
+      })),
+    ),
+  );
+  const notMediaFiles = [
+    'apps/playground/tests/zz.spec.ts',
+    'apps/playground/tests/mediax/x.spec.ts',
+    'apps/playground/tests/media.spec.ts',
+    'apps/playground/tests/Medias/x.spec.ts',
+    'apps/playground/tests/platform/x.spec.ts',
+    'apps/playground/src/x.ts',
+    'apps/playground/src/media/x.ts',
+    'apps/playground/src/x.test.ts',
+    'packages/media/src/x.ts',
+    'packages/media/src/x.test.ts',
+    'packages/media/tests/x.ts',
+  ];
+  const refusedOutsideMedia = ['node:fs', 'node:path'].flatMap((specifier) =>
+    notMediaFiles.map((file): Case => ({
+      name: `${file} imports '${specifier}'`,
+      file,
+      code: `import '${specifier}';`,
+    })),
+  );
+
+  it.each(accepted)('accepts: $name', expectAccepted);
+  it.each(refused)('rejects: $name', expectRejected);
+  it.each(refusedOutsideMedia)('rejects: $name', expectRejected);
+});
+
 describe('Phase 2 stage 2.1 L1 and L3: only the playground source imports react and react-dom/client', () => {
   const importForm = (specifier: string) => `import '${specifier}';`;
   const accepted: Case[] = [

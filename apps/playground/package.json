@@ -19,7 +19,9 @@
   "dependencies": {
     "@moviemaker/core": "workspace:*",
     "@moviemaker/engine": "workspace:*",
+    "@moviemaker/media": "workspace:*",
     "@moviemaker/platform": "workspace:*",
+    "mediabunny": "^1.66.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

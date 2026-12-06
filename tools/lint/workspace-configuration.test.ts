@@ -345,6 +345,25 @@ describe('the repository configuration matches the lint tables', () => {
     expect(findTestEntryPointProblems(realTables)).toEqual([]);
   });
 
+  it('allows mediabunny in media and the playground source only, at one range in both manifests', () => {
+    const range = (folder: string) =>
+      (readManifest(repoRoot, folder)?.dependencies as Record<string, string> | undefined)?.[
+        'mediabunny'
+      ];
+    const allowing = [
+      ...Object.entries(realTables.allowedImports)
+        .filter(([, allowed]) => allowed.includes('mediabunny'))
+        .map(([name]) => `packages/${name}`),
+      ...Object.entries(realTables.apps)
+        .filter(([, { source }]) => source.includes('mediabunny'))
+        .map(([name]) => `apps/${name}`),
+    ];
+
+    expect(allowing).toEqual(['packages/media', 'apps/playground']);
+    expect(range('packages/media')).toMatch(/^\^\d+\.\d+\.\d+$/);
+    expect(range('apps/playground')).toBe(range('packages/media'));
+  });
+
   it('sets neither paths nor baseUrl in any tsconfig', () => {
     expect(findPathAliasProblems(repoRoot)).toEqual([]);
   });

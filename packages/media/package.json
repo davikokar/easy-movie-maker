@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@moviemaker/core": "workspace:*",
-    "@moviemaker/platform": "workspace:*"
+    "@moviemaker/platform": "workspace:*",
+    "mediabunny": "^1.66.5"
   }
 }
