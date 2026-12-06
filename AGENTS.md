@@ -32,8 +32,9 @@ frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is
 since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is Complete
 (2026-12-06; code `34a16b3` to `268fd1a`, remediation `ac23b5e` and `5073a1d`, Q3.12 to Q3.15
 answered); stage 3.2 (probe and fingerprint) is in progress since 2026-12-06 with its plan, its
-sessions C1 and C2 free to start and the rest waiting for Phase 3 Q3.16 to Q3.18. Q3.2 to Q3.4
-and Q3.7 to Q3.15 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
+session C1 committed (`7caea6e`), C2 under way, and C3 to C6 unblocked by Phase 3 Q3.16 to
+Q3.18 (answered 2026-12-06). Q3.2 to Q3.4
+and Q3.7 to Q3.18 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
 
@@ -167,8 +168,15 @@ Phase 7, architecture §15).
   `abort` may lose to a `close` that has already begun replacing the name, the wording amended
   (Q3.15; the `writer.ts` comment in `7560be6`). **Stage 3.1 is Complete (2026-12-06).** Stage
   3.2 (probe and fingerprint) is in progress since 2026-12-06 with its file-level plan (sessions
-  C1 to C6); C1 and C2 may start, and the Mediabunny install, the fixture generator, and the
-  Chrome project `media` wait for Q3.16 to Q3.18.
+  C1 to C6); C1 is committed (`7caea6e`) and C2 is under way. On 2026-12-06 the user answered
+  Q3.16 to Q3.18 as recommended: Mediabunny's two type-only dependencies, `@types/dom-webcodecs`
+  and `@types/dom-mediacapture-transform`, may be installed with it (the install stops if either
+  is not MIT or has an install script); the playground may declare `mediabunny`, and
+  `apps/playground/tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and
+  `node:path`, with no new entry point; and a Playwright project `media` on Google Chrome is part
+  of stage 3.2 and runs with `pnpm test:golden`, so once it lands *Definition of done* step 4
+  covers it and every machine that runs the gate needs Chrome (stage 3.2's step P updates step 4
+  and *Environment*). C3 to C6 follow C2 in order.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
