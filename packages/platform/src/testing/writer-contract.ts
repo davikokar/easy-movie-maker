@@ -138,7 +138,7 @@ export function writerCases<Subject, Closed>(
       await throwsUsageError('closed', () => writer.close(), 'close after close');
     }),
 
-    writerCase('abort removes everything written', async (harness, writer) => {
+    writerCase('an abort before any close removes everything written', async (harness, writer) => {
       succeeded(await writer.write(0, patternBytes(1000)), 'write');
       succeeded(await writer.write(1000, patternBytes(1000)), 'second write');
       await writer.abort();

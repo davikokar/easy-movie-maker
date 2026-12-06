@@ -427,7 +427,7 @@ describe('AppPaths over a fake origin private file system', () => {
       expect(fake.paths()).toEqual(['data/out.bin']);
     });
 
-    it('removes everything on abort, idempotently, and then throws closed', async () => {
+    it('removes everything on an abort before any close, idempotently, and then throws closed', async () => {
       const { fake, writer } = await open();
       value(await writer.write(0, pattern(1000)));
       value(await writer.write(1000, pattern(1000)));

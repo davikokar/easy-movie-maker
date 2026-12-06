@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { PACKAGE_NAME } from './index';
+import * as media from './index';
 
 describe('media entry point', () => {
   it('exposes its package name', () => {
-    const name = PACKAGE_NAME;
+    const name = media.PACKAGE_NAME;
 
     expect(name).toBe('@moviemaker/media');
+  });
+
+  it('has no other runtime export yet: the result model is types only', () => {
+    expect(Object.keys(media)).toEqual(['PACKAGE_NAME']);
   });
 });
