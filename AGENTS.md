@@ -31,9 +31,10 @@ history, and the edit plan compiler are in `packages/core`; schema version 1 was
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
 since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is Complete
 (2026-12-06; code `34a16b3` to `268fd1a`, remediation `ac23b5e` and `5073a1d`, Q3.12 to Q3.15
-answered); stage 3.2 (probe and fingerprint) is in progress since 2026-12-06 with its plan, its
-session C1 committed (`7caea6e`), C2 under way, and C3 to C6 unblocked by Phase 3 Q3.16 to
-Q3.18 (answered 2026-12-06). Q3.2 to Q3.4
+answered); stage 3.2 (probe and fingerprint) is implemented (2026-12-07; code `7caea6e` to
+`031f658`, remediation `6b6e628`) and awaits the user's phone check U or its waiver; Q3.19
+(where its known gaps close) is open and blocks nothing. Stage 3.3 (decoding) is next, and
+stage 3.5 may run beside it. Q3.2 to Q3.4
 and Q3.7 to Q3.18 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
@@ -174,9 +175,17 @@ Phase 7, architecture §15).
   is not MIT or has an install script); the playground may declare `mediabunny`, and
   `apps/playground/tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and
   `node:path`, with no new entry point; and a Playwright project `media` on Google Chrome is part
-  of stage 3.2 and runs with `pnpm test:golden`, so once it lands *Definition of done* step 4
-  covers it and every machine that runs the gate needs Chrome (stage 3.2's step P updates step 4
-  and *Environment*). C3 to C6 follow C2 in order.
+  of stage 3.2 and runs with `pnpm test:golden`, so every machine that runs the gate needs
+  Chrome. Stage 3.2's code landed on 2026-12-07 (`7caea6e` to `031f658`, review remediation
+  `6b6e628`): `media`'s `probeAsset` (Mediabunny 1.66.5 for containers, an in-house JPEG and PNG
+  header reader for photos) and the `fp1` fingerprint, fifteen fixture media made in house and
+  committed as modules, and the Playwright project `media` on Google Chrome. Phase 2 G8 is
+  confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s. The Coder's gate at
+  `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115
+  unit tests; 132 browser tests, 1 skipped: the phone case). **Stage 3.2 is Implemented,
+  awaiting the phone check (U)**: every exit criterion but RT4 holds on disk; it is Complete once
+  the user runs U (commands in its *Result*) and it passes, or waives it. Its known gaps G13 to
+  G23 and their proposed placements are Q3.19, which blocks nothing.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -197,7 +206,10 @@ pipeline steps passing the picture on unchanged (§8.1 to §8.4), the playground
 harness (§14.2), and `platform`'s six adapter interfaces with their result model, its test-only
 fakes and contract suites (`@moviemaker/platform/testing`), and its browser implementation
 (`@moviemaker/platform/browser`, over OPFS and same-origin HTTP range requests), which the
-playground creates at startup (§4, §13.1), exist as code. Do not read the rest
+playground creates at startup (§4, §13.1), and `media`'s probe (`probeAsset`, through Mediabunny
+for containers and an in-house JPEG and PNG header reader for photos) and `fp1` fingerprint, with
+its committed fixture media and the playground's media check (§9's *Probe* and *Fingerprint*
+rows, §14.2), exist as code. Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -334,15 +346,24 @@ Run each command from the repository root, after `pnpm install`.
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
    `baseUrl`). Audio-level tests run here too.
-4. **When the renderer, a preset, the mixer, export, or a browser implementation in `platform`
-   changed:** golden-frame, platform, audio, and export smoke tests (architecture §14.2) pass.
-   Golden frames and the platform check run with `pnpm test:golden` (Playwright in
+4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
+   `media` or its fixture media changed:** golden-frame, platform, media, audio, and export smoke
+   tests (architecture §14.2) pass.
+   Golden frames and the platform and media checks run with `pnpm test:golden` (Playwright in
    `apps/playground`), which builds the playground, serves it with `vite preview` on
-   `127.0.0.1:4173`, and runs two Playwright projects on the bundled Chromium: `chromium`, the
+   `127.0.0.1:4173`, and runs three Playwright projects: on the bundled Chromium, `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
-   `apps/playground/tests/platform/` (Phase 3 Q3.11); 108 tests since Phase 3 stage 3.1's
-   remediation (`5073a1d`; 90 and 18). A headed run (`--workers=2`, *Environment*) also runs the
-   keep-awake cases that need a granted wake lock, which headless Chromium refuses (Phase 3 G12).
+   `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the spec
+   `media.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18), so every machine that runs
+   the gate needs Chrome (*Environment*). 132 tests since Phase 3 stage 3.2 (`6b6e628`; 90 + 18 +
+   24), of which 1 is skipped on every ordinary run: the phone case, which runs only when
+   `MOVIEMAKER_PHONE_VIDEO` names a local video (test instructions, *Media tests*). A headed run
+   (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
+   chromium --project platform --project media`, *Environment*) also runs the keep-awake cases
+   that need a granted wake lock, which headless Chromium refuses (Phase 3 G12). The fixture
+   generator is not part of the gate: it runs only through `pnpm fixtures:media`, its own
+   configuration `apps/playground/playwright.fixtures.config.ts` (test instructions, *Media
+   tests*).
    Six golden spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
    `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
@@ -387,14 +408,21 @@ agents' *Who runs the gate* sections.
   its own.
 - `pnpm test:golden` needs Playwright's Chromium, downloaded once into the user's Playwright cache
   (outside the repository) with `pnpm --filter @moviemaker/playground exec playwright install
-  chromium`; CI adds `--with-deps`. Only the playground declares `@playwright/test`, so
+  chromium`, and, since Phase 3 stage 3.2, Google Chrome for the `media` project, installed
+  system-wide where it is missing with `pnpm --filter @moviemaker/playground exec playwright
+  install chrome`; CI adds `--with-deps` to both. Only the playground declares `@playwright/test`, so
   `pnpm exec playwright` from the root does not find it. The specs' web server uses port 4173 with
   `--strictPort`: a leftover `vite preview` on that port makes the run fail until it is stopped.
   Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
-  (`pnpm --filter @moviemaker/playground exec playwright test --headed`, as in Phase 2 stage 2.5's
-  calibration runs on the Intel and NVIDIA GPUs). Since Phase 3 stage 3.1 a headed run needs
+  (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
+  chromium --project platform --project media`; Phase 2 stage 2.5's calibration runs on the
+  Intel and NVIDIA GPUs used `--headed`). Since Phase 3 stage 3.1 a headed run needs
   `--workers=2`: with the default number of workers the pages contend for the GPU and hit
-  Playwright's 30 s page-load timeout. Reference images come only from headless
+  Playwright's 30 s page-load timeout. A headed run names the three projects, as `test:golden`
+  does. `pnpm fixtures:media` regenerates the committed fixture media in Google Chrome, through
+  `apps/playground/playwright.fixtures.config.ts` alone; it needs Chrome's H.264 and AAC encoders,
+  so it runs on Windows or macOS, never in CI, and a bare `playwright test` never runs it (test
+  instructions, *Media tests*). Reference images come only from headless
   SwiftShader, made on Windows; CI's Linux SwiftShader has not compared them yet (Phase 2 G31),
   and a failure there stops for the user rather than widening the tolerance.
   `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting

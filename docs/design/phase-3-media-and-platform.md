@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 In progress since 2026-12-06, session C1 committed, C2 under way, Q3.16 to Q3.18 answered) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 implemented 2026-12-07, awaiting the user's phone check U) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -19,7 +19,7 @@ decoding and preparation belong to Phase 4.
 | Stage | Title | Status |
 |---|---|---|
 | 3.1 | Adapter interfaces and browser implementation | **Complete (2026-12-06):** code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; Q3.12 to Q3.15 answered by the user on 2026-12-06 as recommended (criterion L restated, `PlatformUsageErrorCode` approved, gaps placed, the abort wording amended); every exit criterion checked on disk (*Result*, *Closing*) |
-| 3.2 | Probe and fingerprint | **In progress (since 2026-12-06):** file-level plan (*Plan*); C1 committed (`7caea6e`; plan `6c27cdf`), C2 under way; Q3.16 to Q3.18 answered by the user on 2026-12-06 as recommended, so C3 to C6 follow C2 in order with nothing open; Complete also needs the user's phone run U |
+| 3.2 | Probe and fingerprint | **Implemented, awaiting the phone check (U) (since 2026-12-07):** code `7caea6e` to `031f658`, review remediation `6b6e628`; the Coder's gate at `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115 unit tests; 132 browser tests, 90 golden-frame, 18 platform, 24 media, the phone case skipped); every exit criterion but RT4 checked on disk (*Result*). Complete needs the user's phone check U or its waiver; Q3.19 (its known gaps) blocks nothing |
 | 3.3 | Video and image decoding | Not started |
 | 3.4 | Capability profile | Not started |
 | 3.5 | Job scheduler, caches, and thumbnails | Not started |
@@ -917,11 +917,12 @@ it):
   - Files under 3 MiB fingerprint correctly, with overlapping or short ranges handled.
   - *Added 2026-12-06 with the plan below:* the criteria of *N. Exit criteria added by the plan*.
 
-#### Plan (2026-12-06): approved; C1 committed (`7caea6e`), C2 under way, C3 to C6 unblocked
+#### Plan (2026-12-06): approved; implemented (C1 to C6, `7caea6e` to `031f658`; remediation `6b6e628`)
 
 *(2026-12-06: the user answered Q3.16 to Q3.18 as recommended, so no session waits for a
 question; C3 to C6 wait only for the session before them. C1 landed in `7caea6e`, the plan in
-`6c27cdf`.)*
+`6c27cdf`.)* *(2026-12-07: C1 to C6 landed; what differs from this plan is in *Result*, and the
+stale rows are annotated where they stand: FX1, FX2, LN4, *L*, and *M*.)*
 
 Drafted by the Planner on 2026-12-06 from architecture §4, §5.2, §9, and §13.1, Phase 1 M8 and
 M9, `core`'s schema (`packages/core/src/project-file/schema.ts`: the asset metadata and the
@@ -1164,13 +1165,22 @@ export function probeAsset(
   IFD0 with one Orientation entry, inserted after SOI), and `mp4-flip.ts` (sets the video track's
   `tkhd` matrix to a horizontal flip, found by walking `moov`, `trak`, `tkhd` boxes, not by a byte
   search). A hook, `moviemakerPlayground.generateFixtureMedia()`, imports it on demand and resolves
-  to `{ name, made, base64 }[]`.
+  to `{ name, made, base64 }[]`. *(As built, 2026-12-07: no `mp4-flip.ts`. Mediabunny's `Output`
+  writes the rotation and the flip into the track header from the track's metadata, and the
+  generator reads every file back with Mediabunny and checks them before writing it; `exif.ts`
+  also strips the APP2 ICC profile Chrome's JPEG encoder embeds (`6b6e628`), and has a test of
+  its own, `exif.test.ts`.)*
 - **FX2** It runs only through `pnpm fixtures:media` (root and playground script; Playwright
   project `media-generate`, spec `tests/media/generate.spec.ts`, Google Chrome), which writes each
   fixture to `packages/media/src/fixtures/<name>.fixture.ts` and the registry
   `packages/media/src/fixtures/index.ts`. It fails unless Chrome's `VideoEncoder` accepts H.264
   and its `AudioEncoder` AAC, so it runs on Windows or macOS, never in CI (Linux Chrome has no AAC
-  encoder), and never inside `pnpm test:golden`.
+  encoder), and never inside `pnpm test:golden`. *(As built, `6b6e628`: the project
+  `media-generate` lives in a configuration of its own, `apps/playground/playwright.fixtures.config.ts`,
+  and `fixtures:media` is `playwright test -c playwright.fixtures.config.ts`, so no run of
+  `playwright.config.ts`, a bare `playwright test` included, can rewrite the committed fixtures;
+  in `031f658` the project sat in `playwright.config.ts`, and a bare run executed it, the review's
+  hard finding.)*
 - **FX3** The set (budget: at most 1 MB a module and 5 MB in all, Q3.4; expected well under
   0.5 MB):
 
@@ -1256,7 +1266,11 @@ export function probeAsset(
   'generate.spec.ts'`, `use: { channel: 'chrome' }`) and `media-generate` (`testMatch:
   'generate.spec.ts'`, the same channel). The playground's `test:golden` becomes
   `playwright test --project chromium --project platform --project media` (Q3.18);
-  `fixtures:media` is `playwright test --project media-generate`.
+  `fixtures:media` is `playwright test --project media-generate`. *(As built, `6b6e628`:
+  `playwright.config.ts` has `chromium`, `platform`, and `media` only; `media-generate` is the one
+  project of `playwright.fixtures.config.ts`, which `fixtures:media` names with `-c`; lint's
+  playground `configs` table gains `playwright.fixtures.config`, and `tsconfig.node.json` includes
+  it; see FX2.)*
 - **LN5** CI (`.github/workflows/ci.yml`): before the golden step,
   `pnpm --filter @moviemaker/playground exec playwright install --with-deps chrome` (Q3.8).
 
@@ -1269,14 +1283,14 @@ Each Coder session ends with its own checks, scoped to what it touched, and a lo
 | Session | Content | Files | Checks | Needs |
 |---|---|---|---|---|
 | C1 | **Committed (`7caea6e`).** Result model, types of *B*, fingerprint; stage 3.1's two test titles (below) | `packages/media/src/{index,result,fingerprint}.ts`, `src/{index,fingerprint}.test.ts`; `packages/platform/src/testing/writer-contract.ts`, `packages/platform/src/browser/opfs.test.ts` (titles only) | `pnpm exec vitest run --project media` and `--project platform` | — |
-| C2 | **Under way (2026-12-06).** Photo header reader | `packages/media/src/photo-header.ts`, `src/photo-header.test.ts` | `--project media` | C1 |
-| C3 | Install Mediabunny; registration and lint (*K* LN1 to LN3) | `packages/media/package.json`, `apps/playground/package.json` (dependencies), `apps/playground/tsconfig.json`, `eslint.config.js`, `tools/lint/{package-boundary,workspace-configuration}.test.ts`, `pnpm-lock.yaml` | `--project lint-rules`; a report of the name, version, licence, dependencies, and install scripts of `mediabunny` and the two `@types` packages from their installed `package.json`; stop on anything but MPL-2.0 and MIT, another dependency, or an install script | C2; Q3.16 and Q3.17 (approved) |
-| C4 | Generator; run it; commit the fixtures | `apps/playground/src/media-fixtures/{generate,exif,mp4-flip}.ts`, `apps/playground/src/main.tsx`, `apps/playground/playwright.config.ts` (`media-generate`), `apps/playground/package.json` and root `package.json` (`fixtures:media`), `apps/playground/tests/media/generate.spec.ts`, `packages/media/src/fixtures/{*.fixture.ts,index.ts,fixtures.test.ts}`, `.gitattributes` | `playwright install chrome` once; `pnpm fixtures:media`; `--project media`; the fixture sizes reported | C3 |
-| C5 | Mediabunny seam, container probe, frame rate, `probeAsset` | `packages/media/src/{mediabunny-input,container,frame-rate,probe-asset}.ts`, their tests, `src/index.ts` | `--project media` | C4 |
-| C6 | Playground media check, G8, Chrome spec, scripts, CI; **the full gate** | `apps/playground/src/{media-check,media-check.worker}.ts`, `apps/playground/src/media-fixtures/rotation-check.ts`, `apps/playground/src/main.tsx`, `apps/playground/tests/media/media.spec.ts`, `apps/playground/playwright.config.ts` (`media`), `apps/playground/package.json` (`test:golden`), `.github/workflows/ci.yml` | All six gate commands (AGENTS.md *Definition of done*) with what they printed; one headed run of the three projects with `--workers=2` | C5; Q3.18 (approved) |
-| U | The user: G8 on a phone video (RT4) | — | `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter @moviemaker/playground exec playwright test --project media -g phone` | C6 |
-| R | Reviewer: fresh clone of C6's commit | — | `pnpm install`, `playwright install chrome`, the six gate commands; at least 15 mutations, each killed (FP's middle offset ±1 and `3C` boundary, a size in the hash input; PH's SOF set, byte order, default orientation, a cap off by one; FR's 1001 rule and reduction; RT1 negated; RT2's diagnostic dropped; MB5's dispose; PI3's order; the audio MIME rule); 50 000 seeded mutations of the photo fixtures and crafted MP4s (truncated `moov`, box sizes beyond the file, a `tkhd` with a rotation of 45) resolve without throwing or hanging; LN3's attacks by hand | C6 |
-| P | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§4 allowlists; §9 *Probe* and *Fingerprint* rows: the sampling of FP1 and the result model; §14.2), `docs/moviemaker-glossary.md` (*Diagnostic* also covers probing), `.github/instructions/tests.instructions.md` (*Media tests*: fixtures, generator, the Chrome project, the virtual reader), `AGENTS.md` (DoD step 4, *Environment*: Chrome), the roadmap, this document | R, U |
+| C2 | **Committed (`30c4197`).** Photo header reader | `packages/media/src/photo-header.ts`, `src/photo-header.test.ts` | `--project media` | C1 |
+| C3 | **Committed (`b9d10ad`).** Install Mediabunny; registration and lint (*K* LN1 to LN3) | `packages/media/package.json`, `apps/playground/package.json` (dependencies), `apps/playground/tsconfig.json`, `eslint.config.js`, `tools/lint/{package-boundary,workspace-configuration}.test.ts`, `pnpm-lock.yaml` | `--project lint-rules`; a report of the name, version, licence, dependencies, and install scripts of `mediabunny` and the two `@types` packages from their installed `package.json`; stop on anything but MPL-2.0 and MIT, another dependency, or an install script | C2; Q3.16 and Q3.17 (approved) |
+| C4 | **Committed (`ddd7548`; no `mp4-flip.ts`, `exif.test.ts` added; the generator's project moved to `playwright.fixtures.config.ts` in `6b6e628`).** Generator; run it; commit the fixtures | `apps/playground/src/media-fixtures/{generate,exif,mp4-flip}.ts`, `apps/playground/src/main.tsx`, `apps/playground/playwright.config.ts` (`media-generate`), `apps/playground/package.json` and root `package.json` (`fixtures:media`), `apps/playground/tests/media/generate.spec.ts`, `packages/media/src/fixtures/{*.fixture.ts,index.ts,fixtures.test.ts}`, `.gitattributes` | `playwright install chrome` once; `pnpm fixtures:media`; `--project media`; the fixture sizes reported | C3 |
+| C5 | **Committed (`77d69f0`).** Mediabunny seam, container probe, frame rate, `probeAsset` | `packages/media/src/{mediabunny-input,container,frame-rate,probe-asset}.ts`, their tests, `src/index.ts` | `--project media` | C4 |
+| C6 | **Committed (`031f658`; `media-check-shared.ts` added; remediation `6b6e628`).** Playground media check, G8, Chrome spec, scripts, CI; **the full gate** | `apps/playground/src/{media-check,media-check.worker}.ts`, `apps/playground/src/media-fixtures/rotation-check.ts`, `apps/playground/src/main.tsx`, `apps/playground/tests/media/media.spec.ts`, `apps/playground/playwright.config.ts` (`media`), `apps/playground/package.json` (`test:golden`), `.github/workflows/ci.yml` | All six gate commands (AGENTS.md *Definition of done*) with what they printed; one headed run of the three projects with `--workers=2` | C5; Q3.18 (approved) |
+| U | **Open (2026-12-07; instructions in *Result*, *The phone check*).** The user: G8 on a phone video (RT4) | — | `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter @moviemaker/playground exec playwright test --project media -g phone` | C6 |
+| R | **Done (fresh clones of `031f658` and `6b6e628`).** Reviewer: fresh clone of C6's commit | — | `pnpm install`, `playwright install chrome`, the six gate commands; at least 15 mutations, each killed (FP's middle offset ±1 and `3C` boundary, a size in the hash input; PH's SOF set, byte order, default orientation, a cap off by one; FR's 1001 rule and reduction; RT1 negated; RT2's diagnostic dropped; MB5's dispose; PI3's order; the audio MIME rule); 50 000 seeded mutations of the photo fixtures and crafted MP4s (truncated `moov`, box sizes beyond the file, a `tkhd` with a rotation of 45) resolve without throwing or hanging; LN3's attacks by hand | C6 |
+| P | **Done 2026-12-07 but for the closing check after U.** Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§4 allowlists; §9 *Probe* and *Fingerprint* rows: the sampling of FP1 and the result model; §14.2), `docs/moviemaker-glossary.md` (*Diagnostic* also covers probing), `.github/instructions/tests.instructions.md` (*Media tests*: fixtures, generator, the Chrome project, the virtual reader), `AGENTS.md` (DoD step 4, *Environment*: Chrome), the roadmap, this document | R, U |
 
 C1 also takes stage 3.1's cosmetic follow-up (Q3.15), in a commit of its own before its media
 work: the test titles *abort removes everything written* in
@@ -1298,7 +1312,9 @@ C6 owns the definition-of-done gate; the Reviewer's run is the independent check
 - `eslint.config.js`, `tools/lint/*.test.ts`, `pnpm-lock.yaml`, `packages/media/package.json`:
   C3 only. `apps/playground/package.json`: C3 (dependencies), C4 (`fixtures:media`), C6
   (`test:golden`), in order.
-- `apps/playground/playwright.config.ts` and `src/main.tsx`: C4, then C6.
+- `apps/playground/playwright.config.ts` and `src/main.tsx`: C4, then C6. *(The remediation
+  `6b6e628` added `apps/playground/playwright.fixtures.config.ts`, `tsconfig.node.json`, and a
+  lint `configs` key.)*
 - `packages/media/src/index.ts`: C1, then C5. `packages/media/src/fixtures/`: C4 only (and the
   generator thereafter).
 - Root `package.json` and `.gitattributes`: C4. `.github/workflows/ci.yml`: C6.
@@ -1342,6 +1358,205 @@ C6 owns the definition-of-done gate; the Reviewer's run is the independent check
 Decoding and the frame source (3.3); `canDecode` and the capability profile (3.4); probe and
 fingerprint as jobs, caches, thumbnails (3.5); the browser's location key (Phase 5 stage 5.1);
 relink (Phase 8); replacing `range-fixture.bin` (G7).
+
+#### Result (2026-12-07): implemented, awaiting the phone check (U)
+
+**What landed** in `7caea6e` (C1), `30c4197` (C2), `b9d10ad` (C3), `ddd7548` (C4), `77d69f0` (C5),
+and `031f658` (C6), with the review's remediation `6b6e628`; the plan's documents are `6c27cdf`
+and `d223a3a`. C1 to C5 carry 2026-12-06, C6 and the remediation 2026-12-07. None is pushed.
+Differences from the plan and details it left open:
+
+- **C1, the result model and the fingerprint** (`result.ts`, `fingerprint.ts`). *B*'s types; the
+  root exports `PACKAGE_NAME`, `probeAsset`, and *B*'s seven types, nothing else (read at
+  `6b6e628`). `sampledRanges(size)` gives FP1's ranges, a file of at most 3 MiB as consecutive
+  reads of at most 1 MiB; `fingerprintReader` issues the reads together, places each at its
+  offset, and hashes once. Stage 3.1's two test titles went into the same commit, and
+  `result.test.ts` is beyond the file list (*L*).
+- **C2, the photo header reader** (`photo-header.ts`). As PH: blocks of at most 64 KiB
+  (`PHOTO_READ_BLOCK_BYTES`), nothing read at or past 1 MiB (`PHOTO_SCAN_BYTES`), at most 1 024
+  segments, offsets only moving forward through reads that never overlap (4 KiB read-ahead).
+  `photo-header.test.ts` (752 lines) has T2's cases and 5 000 seeded mutations.
+- **C3, the install** (read by the Planner from the installed `package.json` files at
+  `6b6e628`): `mediabunny` 1.66.5, MPL-2.0, in `packages/media` and `apps/playground` (`^1.66.5`);
+  its two dependencies `@types/dom-webcodecs` 0.1.13, MIT, no dependency, and
+  `@types/dom-mediacapture-transform` 0.1.12, MIT, which depends on `@types/dom-webcodecs`; no
+  install or prepare script in any of the three (Q3.16). Lint as LN1 to LN3: `allowedImports.media`
+  gains `mediabunny`, the playground's `source` gains it, and `specs.media` allows
+  `@playwright/test`, `node:fs`, and `node:path`. In the playground only
+  `src/media-fixtures/generate.ts` and `rotation-check.ts` import `mediabunny` (Q3.17's
+  convention, searched).
+- **C4, the generator and the fixtures.** `generate.ts` and `exif.ts` under
+  `apps/playground/src/media-fixtures/`, with `exif.test.ts` (not in *I*); **no `mp4-flip.ts`**
+  (FX1's annotation). H.264 is encoded with `hardwareAcceleration: 'prefer-software'` and the
+  MP4's creation time left out, so four runs gave the same bytes (the Coder's check). The fifteen
+  fixtures of FX3, as planned, are modules `packages/media/src/fixtures/<name>.fixture.ts` with the
+  registry `index.ts` (`FIXTURE_MEDIA`, `FixtureMedia`, `fixtureBytes`), marked binary in
+  `.gitattributes`. Each header names the generator, the command, the date, Chrome
+  158.0.8127.89, and Win32, and says the content is generated test patterns and tones. Sizes
+  (Q3.4: at most 1 MB a module, 5 MB in all): 136 740 decoded bytes at `ddd7548`; at `6b6e628`,
+  after the ICC strip, 132 474 decoded bytes in 183 933 bytes of modules, the largest
+  `video-h264-aac.fixture.ts` at 79 292 bytes (58 991 decoded; measured by the Planner).
+- **C5, the seam and the probe.** `mediabunny-input.ts`, the one importer in `media`: a
+  `CustomSource` with the `network` prefetch profile and an 8 MiB cache, the formats `MP4`,
+  `QTFF`, `MATROSKA`, `WEBM`, `MP3`, `WAVE`, `ADTS`, `FLAC`, and `OGG` (MB3's constant names in
+  1.66.5); `container.ts` (`media`'s own `OpenContainer` interface, *C*'s mapping, MB6's errors);
+  `frame-rate.ts` (FR); `probe-asset.ts`. The four diagnostics are *B*'s. **Phase 2 G8:**
+  Mediabunny's `getRotation()` is clockwise degrees, as `core`'s `Rotation`, so the value is
+  stored as is (RT1); C6 confirmed it in Chrome.
+- **C6, Chrome.** The hook `moviemakerPlayground.media` (`media-check.ts`: `storeMedia` writes
+  bytes to the `data` store through `AppPaths`, `probeMedia` probes on the page or in
+  `media-check.worker.ts`, `checkVideoTurn`, `canDecode`) and `media-check-shared.ts` (not in
+  *I*; the probe run that page and worker share, counting opens, closes, and bytes read);
+  `media-fixtures/rotation-check.ts` (RT3). `playwright.config.ts` gains the project `media`
+  (`tests/media`, `testIgnore: 'generate.spec.ts'`, channel `chrome`); `test:golden` names
+  `chromium`, `platform`, and `media`; CI installs Chrome with `--with-deps` before the browser
+  step. `media.spec.ts` has 24 tests: the fifteen modules registered and probed in both places;
+  the environment line (Chrome's version, `VideoDecoder.isConfigSupported` for the H.264
+  fixture); one per fixture (15), the page and the worker giving the expected result and the
+  fingerprint of its bytes; the eight EXIF orientations; a photo with 8 MiB behind its header,
+  fingerprinted from its first, middle, and last mebibyte and read no further; truncated files a
+  typed failure in both places; a missing location `read-failed` with `not-found`; an abort
+  before and during the probe; RT3; and RT4, skipped unless `MOVIEMAKER_PHONE_VIDEO` is set. T6
+  asked for the worker, RT3, and RT4; the page runs and the four failure and size tests are
+  beyond it.
+- **RT3, Phase 2 G8 in Chrome** (158.0.8127.89, Windows): `video-rotated-90` probes 90 in a
+  worker; a `<video>` element reports 180 × 320 for its 320 × 180 coded frame; the frame Chrome
+  draws differs from Mediabunny's first frame turned clockwise by a mean of 3.63 per channel and
+  from the counter-clockwise turn by 92.1; every quadrant colour lies where a clockwise quarter
+  turn puts it. Mediabunny, `core`, and Chrome agree: a rotation turns clockwise, and nothing is
+  converted.
+
+**Gate.** The Coder at `6b6e628`: `pnpm install`, `pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, and `pnpm build` exit 0; `pnpm test` 74 files, 7 115 tests;
+`pnpm test:golden` 132 tests (90 golden-frame, 18 platform, 24 media): 131 passed, 1 skipped (the
+phone case), headless, the `media` project on Google Chrome 158.0.8127.89; headed with
+`--workers=2`, the same counts. The Reviewer re-ran the gate in **fresh clones of `031f658` and
+`6b6e628`**: every command exit 0, the same counts. The Planner ran no build or test; it read the
+files and ran the searches named here.
+
+**Review.** Round 1, on `031f658`, found one hard violation: the generator's project
+`media-generate` sat in `playwright.config.ts`, so a bare `playwright test` rewrote the committed
+fixtures. Its other findings: the nine JPEG fixtures carried the sRGB ICC profile (Google Inc.
+2016) that Chrome's encoder embeds, third-party data in files that claim to be made in house; an
+abort during a read could be reported `read-failed`, because `mapError` asked for a read error
+before the signal; and `fingerprintReader` found a missing `crypto.subtle` only after its reads
+(FP5). Mutations: 8 of `media`'s code, then 5 and 3, all killed; *R* asked for at least 15. The
+report the Planner received does not give *R*'s 50 000 seeded mutations or LN3's attacks by hand.
+
+**Remediation** (`6b6e628`, 2026-12-07): the generator moved to its own configuration (FX2's and
+LN4's annotations), with a lint case for it; `exif.ts` strips every APP2 `ICC_PROFILE` segment and
+the nine JPEGs were regenerated (each module about 630 bytes smaller); `mapError` checks the
+signal before read errors; `fingerprintReader` throws on a missing `crypto.subtle` before it
+reads; and `main.tsx` loads the media hook and the generator on demand, which shrank the
+playground's index chunk from 763 kB to 308 kB. After it, the review found no hard violation.
+
+**Exit criteria, checked on disk at `6b6e628`** (the Planner read files and ran searches, no build
+or test):
+
+- The fixtures (H.264 MP4 with and without audio, the rotated video, JPEGs with EXIF orientation,
+  the PNG) probe to the expected metadata: `probe-asset.test.ts` in Node and `media.spec.ts` on the
+  page and in a worker, run by the gates above. Held.
+- Files under 3 MiB fingerprint correctly, with short and overlapping ranges: `sampledRanges` and
+  `fingerprint.test.ts` at `C − 1`, `C`, `3C − 1`, `3C`, `3C + 1`, and above. Held.
+- *N*: the root adds exactly *B*; only `mediabunny-input.ts` imports `mediabunny` in `media`; no
+  `document`, `window`, `fetch`, timer, `Blob`, or WebCodecs name in `media`'s non-test source,
+  and the probe runs in a dedicated worker in Chrome. Held.
+- *N*: every fixture probes in Node and in Chrome; `probe-asset.test.ts` builds an `Asset` with
+  `addAssets` and checks `validateProject`; `video-mirrored` carries `video-flip-dropped`. Held.
+- *N*: T1's vectors and boundary sizes, and the 1 GiB file reading exactly 3 MiB
+  (`fingerprint.test.ts`, whose virtual `MediaAccess` also passes `mediaAccessContract`). Held.
+- *N*: the photo reader's caps and no throw on malformed input (T2, 5 000 seeded mutations). Held.
+- *N*: G8: RT3 passes in Chrome. Held. **RT4 has not been run or waived: open (U).**
+- *N*: fixtures made in house, within the budget, marked binary, with their provenance (the ICC
+  profile stripped). Held.
+- *N*: Mediabunny's and the two `@types` packages' versions, licences, dependencies, and install
+  scripts recorded (C3 above). Held.
+- *N*: LN3's lint cases (`package-boundary.test.ts`); `pnpm test:golden` runs `media`; the gate is
+  reported. Held.
+
+So every criterion holds except RT4, and stage 3.2 is **Implemented, awaiting the phone check
+(U)**: Complete once the user runs U and it passes, or waives it.
+
+**Deviations, in one list:** no `mp4-flip.ts`; `exif.test.ts` and `media-check-shared.ts` added;
+the generator in `playwright.fixtures.config.ts`, run by `pnpm fixtures:media`
+(`playwright test -c playwright.fixtures.config.ts`), so `test:golden` names its three projects
+and a bare `playwright test` runs those three and never the generator; the ICC profile stripped
+from the JPEGs; the media hook loaded on demand; the media spec's tests beyond T6 (above); C1's two
+commits made one (*L*).
+
+**Known gaps** (numbered after stage 3.1's G12; *proposed* placements, Q3.19):
+
+- **G13** (MB7) Mediabunny's MP4 reader reads the whole declared `moov` box in one read, so a file
+  declaring a large `moov` gets one read of up to the file's size: memory is bounded by the file,
+  not by the 8 MiB cache (MB7's "plus the reads in flight" allows it). *Proposed:* stage 3.3's
+  plan, which extends the seam for decoding, caps a single container read in
+  `mediabunny-input.ts` (a read above the cap answered as `unsupported-media`) with a crafted-file
+  test, or records why not.
+- **G14** (FR2) A measured rate of exactly 29.97 gives no frame rate: 30000/1001 lies 2.997 × 10⁻⁵
+  away, just above the tolerance 10⁻⁶ × 29.97. *Proposed:* intended; a real 30000/1001 track
+  measures within the tolerance, and an absent rate means variable or unknown (architecture §5.2).
+  The user confirms (Q3.19).
+- **G15** (FP5) `fingerprintReader` checks `crypto.subtle` before its own reads, but `probeAsset`
+  probes before it fingerprints, so in an insecure context a probe reads the header first and then
+  throws. *Proposed:* stage 3.5's plan, which runs probe and fingerprint as jobs, checks the
+  environment once before any job reads.
+- **G16** Test titles carry tags: *G8 on a phone video* (Phase 2's G8, which reads as this phase's
+  G8) and *(FP1)*-style rule names. *Proposed:* rule names stay (test instructions, *Unit test
+  style*); the next change to `media.spec.ts` writes *Phase 2 G8* or drops the tag, keeping the
+  word `phone` that `-g phone` selects.
+- **G17** `photo-header.test.ts` is 752 lines. *Proposed:* split by format (JPEG, EXIF, PNG, caps
+  and mutations) when next extended.
+- **G18** The audio durations are checked within 100 ms: AAC pads to whole frames and adds
+  priming, so a probed duration is not the duration asked for. *Proposed:* a known limit;
+  Phase 4 stage 4.1 (audio preparation) decides how priming and padding are trimmed.
+- **G19** `OpenContainer.dispose` runs twice after an abort (the signal's listener and the
+  `finally`); harmless, since Mediabunny's `dispose` is idempotent, and the interface says it must
+  be, but no test pins it. *Proposed:* stage 3.3, which extends the seam, adds the case.
+- **G20** The fixture modules carry two dates: 2026-12-06 (the videos, the audio, the PNG) and
+  2026-12-07 (the nine JPEGs, regenerated after the ICC strip). *Proposed:* accept; each date is
+  when its file was made.
+- **G21** Lint allows `mediabunny` in every file of `media`; only `mediabunny-input.ts` importing
+  it (MB1) is a review convention, as Zod's in `core` (architecture §4). *Proposed:* a known limit
+  kept by review.
+- **G22** The fixtures depend on the encoder Chrome had when they were made. The bytes were
+  reproducible over four runs on one machine and Chrome version (software H.264, no creation
+  time); a later Chrome may encode differently. *Proposed:* a known limit: tests take their
+  expectations from `made`, not the bytes, and a regeneration is a deliberate change whose report
+  lists every module rewritten.
+- **G23** CI's Linux Chrome has not run the `media` project: nothing is pushed. *Proposed:* the
+  Planner records the first CI run after the user's next push, with Phase 2's G31 (§7); a failure
+  stops for the user.
+
+**The phone check (U).** Needs `pnpm install`, Google Chrome
+(`pnpm --filter @moviemaker/playground exec playwright install chrome`, once), and port 4173 free.
+Record a short portrait video (3 to 10 s, under about 50 MB) on a phone held upright, H.264 if the
+camera offers it (on Samsung, *High efficiency video* off); copy it outside the repository; never
+commit it. Then, from the repository root, in Git Bash:
+
+```bash
+cd /c/git/easy-movie-maker
+MOVIEMAKER_PHONE_VIDEO='C:/Users/<you>/Videos/phone.mp4' \
+PLAYWRIGHT_JSON_OUTPUT_FILE='C:/Users/<you>/phone-check.json' \
+pnpm --filter @moviemaker/playground exec playwright test --project media -g phone --reporter=list,json
+```
+
+or in PowerShell:
+
+```powershell
+cd C:\git\easy-movie-maker
+$env:MOVIEMAKER_PHONE_VIDEO = 'C:\Users\<you>\Videos\phone.mp4'
+$env:PLAYWRIGHT_JSON_OUTPUT_FILE = "$HOME\phone-check.json"
+pnpm --filter @moviemaker/playground exec playwright test --project media -g phone --reporter=list,json
+Remove-Item Env:MOVIEMAKER_PHONE_VIDEO, Env:PLAYWRIGHT_JSON_OUTPUT_FILE
+```
+
+Use an absolute path: the command runs in `apps/playground`. `1 skipped` means the variable was
+not seen. Send back: the last lines the terminal printed (passed or failed, and any error);
+`phone-check.json`, or at least its annotation `phone video` (the probed metadata and the
+clockwise difference); the phone model, Android version, and camera app; and whether HEVC was
+on. A failure with no picture on an HEVC file is a Chrome codec limit on Windows, not a rotation
+result: record again in H.264. The user may instead waive U, and G8 is then recorded as checked
+against the generator's file and Chrome only (RT4).
 
 ### 3.3 Video and image decoding
 
@@ -1421,6 +1636,7 @@ relink (Phase 8); replacing `range-fixture.bin` (G7).
 | Q3.16 | May Mediabunny's two dependencies be installed with it? The install rule (Q3.1; *Approvals* in §7) stops if Mediabunny brings a dependency, and its npm metadata (1.66.5, the latest on 2026-12-06, as 1.66.4 in prototype 7.1's lockfile) declares `@types/dom-webcodecs` (0.1.13) and `@types/dom-mediacapture-transform` (^0.1.11). | **Resolved 2026-12-06, as recommended:** yes, `@types/dom-webcodecs` and `@types/dom-mediacapture-transform` are installed with Mediabunny; C3 stops if either is not MIT or has an install script. The recommendation as it stood: **Yes.** Both are TypeScript declarations (WebCodecs, insertable media streams) with no runtime code. C3 confirms from the installed metadata that both are MIT with no install script and no dependency of their own, and stops otherwise. pnpm installs a package's dependencies with it, so refusing them means not using Mediabunny, against Q3.1 and architecture §2. TypeScript 6.0's DOM library already declares WebCodecs; `skipLibCheck` in the base tsconfig keeps a duplicate declaration between two `.d.ts` files from failing, which C3's typecheck shows. | Stage 3.2 sessions C3 to C6 (not C1, C2) |
 | Q3.17 | How do the fixture generator and the Chrome media specs reach Mediabunny and the fixture bytes? Q3.4's detail encodes the video fixtures with WebCodecs and muxes them with Mediabunny in a browser and has `media`'s tests read them as TypeScript modules; the handoff installs Mediabunny "in `media` only", and the playground cannot import `media`'s internal files. | **Resolved 2026-12-06, as recommended:** the playground may declare `mediabunny`, and `tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and `node:path`; no new entry point. The recommendation as it stood: **Three small extensions, no new entry point or dependency:** (1) the playground also declares `mediabunny`, at `media`'s range, in its `source` allowlist, imported only under `apps/playground/src/media-fixtures/` (the generator and stage 3.2's G8 check; a review convention, as Zod in `core`); (2) the spec folder `tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and `node:path`; (3) the media specs read, and the generator writes, the fixture modules in `packages/media/src/fixtures/` through `node:fs` by path (not an import, which lint would refuse), so the bytes are committed once. Alternatives: a test-only entry point `@moviemaker/media/testing` exporting the fixtures (an entry point, an isolation row, and allowlist rows, as Q3.10); or committing each fixture twice, as a module in `media` and a binary in the playground's `public/` (twice the budget, and nothing checks that the copies agree). | Stage 3.2 sessions C3 (its playground part), C4, C6 |
 | Q3.18 | Which command runs the Chrome media specs, from which stage? Q3.8 placed the `chrome` channel project in stage 3.3; stage 3.2 needs Chrome for its generator and for G8. | **Resolved 2026-12-06, as recommended:** a Playwright project `media` on Chrome is part of stage 3.2 and runs with `pnpm test:golden`; DoD step 4 grows to cover it (step P), and every machine that runs the gate needs Google Chrome. The recommendation as it stood: **Bring the project `media` into stage 3.2 and run it with `pnpm test:golden`**, which then names its three projects (`chromium`, `platform`, `media`) so the generator's project `media-generate` runs only through `pnpm fixtures:media`. DoD step 4 then also applies when `media` or its fixtures change, and every machine that runs the gate needs Google Chrome (`pnpm --filter @moviemaker/playground exec playwright install chrome`; CI the same with `--with-deps`, approved with Q3.8). One gate command, as Q3.11 chose. Alternative: a separate `pnpm test:media` with its own DoD line, so a machine without Chrome still runs the golden frames. | Stage 3.2 session C6 |
+| Q3.19 | Where do stage 3.2's known gaps G13 to G23 close, and is G14 (a measured 29.97 gives no frame rate) intended? *(2026-12-07.)* | **Accept the placements stage 3.2 *Result*, *Known gaps*, proposes:** G13 (one read of a whole declared `moov`) and G19 (`dispose` twice, unpinned) in stage 3.3's plan, which extends the Mediabunny seam; G15 (the `crypto.subtle` check after the probe's reads) in stage 3.5's plan, which runs probe and fingerprint as jobs; G18 (AAC durations within 100 ms) in Phase 4 stage 4.1; G23 (CI's Linux Chrome) recorded with Phase 2's G31 after the next push; G14 intended (an absent frame rate means variable or unknown, architecture §5.2, and a real 30000/1001 track measures within the tolerance); G16 and G17 cosmetic, done by the next change to those files; G20 accepted; G21 and G22 known limits kept by review and by the regeneration rule. Alternative for G14: widen FR2's tolerance so that 29.97, 23.976, and 59.94 map to the 1001 rates, at the cost of mapping a genuine 29.97 fps file to 30000/1001. | Nothing; the plans of stages 3.3 and 3.5 and Phase 4 stage 4.1 |
 
 ## 6. Stage log
 
@@ -1441,34 +1657,44 @@ relink (Phase 8); replacing `range-fixture.bin` (G7).
 | 2026-12-06 | The user accepted Q3.12 to Q3.15 as recommended: criterion *L*'s second bullet restated (the real implementation runs the suites in Chromium, the Node tests cover the same rules by hand); `PlatformUsageErrorCode` approved as an additive exported alias; the known gaps placed as proposed, each written into its closing stage (3.3, 3.5, Phase 5 stages 5.1 and 5.3, Phase 6 stage 6.1, Phase 9 stage 9.1) or recorded as a known limit; the abort wording amended in AP3, WR5, architecture §13.1, and the test instructions (the `writer.ts` comment is the Coder's comment-only commit `7560be6`; two test titles that keep the old wording go to stage 3.2's C1). Every exit criterion re-checked on disk at `a511a6c`. **Stage 3.1 Complete.** |
 | 2026-12-06 | **Stage 3.2 In progress** with its file-level plan (*Plan*: public interface, the Mediabunny seam, frame rate, the photo header reader, the fingerprint, rotation and G8, the fixture generator, tests, lint, sessions C1 to C6, U, R, and P). Checked against Mediabunny's guide (*Reading media files*) and API (`FrameRateMetrics`, `InputFormat`) and its npm metadata, which shows two `@types` dependencies. Q3.16 (those dependencies), Q3.17 (Mediabunny and the fixture bytes in the playground), and Q3.18 (the Chrome project in `pnpm test:golden`) opened; sessions C1 and C2 need none of them. The Chrome-channel project moves from stage 3.3 to 3.2 if Q3.18 is accepted. |
 | 2026-12-06 | Stage 3.2 session C1 committed (`7caea6e`: the result model, the `fp1` fingerprint, and stage 3.1's two test titles, in one commit rather than the plan's two, with `src/result.test.ts` beyond its file list); C2 under way. The user accepted Q3.16 to Q3.18 as recommended: Mediabunny's two type-only dependencies may be installed (C3 stops if either is not MIT or has an install script); the playground may declare `mediabunny` and `tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and `node:path`, with no new entry point; the Chrome project `media` belongs to stage 3.2 and runs with `pnpm test:golden`, so every gate machine needs Chrome (DoD step 4 grows in step P). C3 to C6 unblocked. Stage 3.2 stays In progress. |
+| 2026-12-07 | **Stage 3.2 implemented** (`7caea6e` to `031f658`, remediation `6b6e628`): `media`'s `probeAsset` with the result model, the `fp1` fingerprint, the in-house JPEG and PNG header reader, and the Mediabunny seam; Mediabunny 1.66.5 (MPL-2.0) and its two MIT `@types` packages installed; fifteen fixture media made in house in Chrome and committed as modules; the Playwright project `media` on Google Chrome, run by `pnpm test:golden`. Phase 2 G8 confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s and as Chrome draws it. The review's hard finding (a bare `playwright test` ran the generator) and three others fixed in `6b6e628`. The Coder's gate at `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115 unit tests; 132 browser tests, 90 golden-frame, 18 platform, 24 media, 1 skipped); 16 mutations killed. Every exit criterion but RT4 checked on disk. **Stage 3.2 Implemented, awaiting the phone check (U)**; known gaps G13 to G23 and Q3.19 (their placement, blocks nothing) recorded. Architecture §4, §9, and §14.2, the glossary (*Probe*, *Fingerprint*, *Diagnostic*), the test instructions (*Media tests*), the architecture-docs instructions' status note, AGENTS.md, and the roadmap describe what landed. |
 
 ## 7. Handoff
 
 - **Read first:** architecture §8.2 (*Frame source*, *Texture size*), §9, §12, §13.1; ADR-0005;
-  stage 3.1 *Result* and stage 3.2 *Plan*; the test instructions, *Platform tests*;
+  stage 3.1 *Result*, stage 3.2 *Plan* and *Result*; the test instructions, *Platform tests* and
+  *Media tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-06).** Stage 3.1 is Complete; stage 3.2 is In
-  progress.
+- **Stages and what each needs (updated 2026-12-07).** Stage 3.1 is Complete; stage 3.2 is
+  implemented and awaits the user's phone check U.
   - 3.1: Complete (2026-12-06). Its code is `34a16b3` to `268fd1a` with the remediation `ac23b5e`
     and `5073a1d`; the signatures of *B*, with `PlatformUsageErrorCode` (Q3.13), are the platform
     root's public shape, and a change to them is a question for the user.
-  - **3.2 in progress.** C1 (result model, fingerprint) is committed (`7caea6e`), and C2 (photo
-    header reader) is under way. Q3.16 to Q3.18 are answered (2026-12-06), so C3 (the Mediabunny
-    install), C4, C5, and C6 (the Chrome project and the gate) follow in order with nothing open.
-    Its Complete needs the user's phone run U (or its waiver) and the Reviewer's fresh clone. Its
-    tests use `@moviemaker/platform/testing`'s fakes
-    (`packageTestEntryPoints` already allows them in `media`'s tests).
-  - 3.3 needs 3.2 and Phase 2 stage 2.2 (Complete); Q3.3 and Q3.8 are answered. The Chrome
-    project `media` already exists when it starts (Q3.18); it also takes G6 (its
-    criteria) and the PNG `eXIf` check of stage 3.2 *Plan*, *O*.
+  - **3.2 implemented (2026-12-07), awaiting U.** Its code is `7caea6e` to `031f658` with the
+    remediation `6b6e628`; the gate and the Reviewer's fresh clones passed, and every exit
+    criterion but RT4 holds on disk (*Result*). Complete needs the user's phone check U, whose
+    commands are in *Result*, *The phone check*, or its waiver; the Planner then records the
+    outcome and closes the stage. Q3.19 (where its gaps G13 to G23 close) blocks nothing.
+  - **3.3 (video and image decoding: the frame source and the decoder pool) is next** and needs
+    only 3.2's code and Phase 2 stage 2.2 (Complete), not U. Q3.3 (two decoders, a few cached
+    frames each side of the playhead, measured before the numbers are fixed) and Q3.8 (Chrome)
+    are answered, and the Chrome project `media` and its fixtures exist: `video-h264-aac` is the
+    frame-numbered seek fixture, and `canDecode` and the environment line already report Chrome's
+    `VideoDecoder.isConfigSupported` for it. It inherits G6 (split
+    `platform-check-shared.ts`, 772 lines at `6b6e628`, before adding to the checks; its
+    criteria), the PNG `eXIf` check of stage 3.2 *Plan*, *O*, and, if Q3.19 is accepted, G13 (cap
+    a single container read: the whole declared `moov` is one read) and G19 (pin a second
+    `dispose`). Architecture §9's *I/O* and *Image decode* rows are worded by its plan (below,
+    *Found while planning stage 3.1*).
   - 3.4 needs 3.3.
-  - 3.5 needs `AppPaths` from 3.1, so its scheduler and caches may be planned and built beside
-    3.2; its probe and fingerprint jobs wait for 3.2 (its *Depends on*). It takes G1, G4, and G11
-    (its criteria, Q3.14). Phase 4 starts after 3.2 and 3.5.
-- **Do next:** the Coder finishes stage 3.2's C2, then runs C3 to C6 in order; C6 owns the gate.
-  The user runs U after C6. The Planner may plan stage 3.5 in parallel. A change to an approved
-  signature stops for the user as a new question.
+  - 3.5 needs `AppPaths` from 3.1 and `probeAsset` from 3.2, so it may be planned and built
+    beside 3.3. It takes G1, G4, and G11 (its criteria, Q3.14) and, if Q3.19 is accepted, G15.
+    Phase 4 starts after 3.2 (Complete) and 3.5.
+- **Do next:** the user runs U (or waives it) and answers Q3.19; the Planner records U's outcome
+  and closes stage 3.2. Meanwhile the Planner plans stage 3.3 (and may plan stage 3.5 beside it).
+  A change to an approved signature (stage 3.1 *B*, stage 3.2 *B*) stops for the user as a new
+  question.
 - **Approvals (AGENTS.md *What to ask before doing*; roadmap §6).** Approved 2026-12-03: the
   adapter signatures (Q3.2), the test-only entry point (Q3.10), and the `platform` Playwright
   project (Q3.11).
@@ -1480,7 +1706,9 @@ relink (Phase 8); replacing `range-fixture.bin` (G7).
   declares two `@types` dependencies, approved with it (Q3.16; C3 stops if either is not MIT or
   has an install script); the playground also declares it, with a `tests/media/` lint group
   allowing `@playwright/test`, `node:fs`, and `node:path` (Q3.17); the Chrome project `media`
-  runs with `pnpm test:golden` from stage 3.2 (Q3.18). All approved 2026-12-06.)* Approved
+  runs with `pnpm test:golden` from stage 3.2 (Q3.18). All approved 2026-12-06. Installed in
+  stage 3.2's `b9d10ad`: `mediabunny` 1.66.5 (MPL-2.0), `@types/dom-webcodecs` 0.1.13 and
+  `@types/dom-mediacapture-transform` 0.1.12 (MIT), no install script.)* Approved
   2026-12-03: Google Chrome as
   the media specs' browser, downloaded and installed locally and in CI (Q3.8); committed fixture
   media within the budget (Q3.4); no photo-metadata library (Q3.7). Stage 3.1 added no dependency,
@@ -1511,20 +1739,23 @@ relink (Phase 8); replacing `range-fixture.bin` (G7).
     settled, since the engine sets no timeout; decoders honour `maxSize`, so the engine's 2D-canvas
     downscale stays unused (G7); a video request's source time always lies in the layer's
     `[in, out)` (VL1).
-  - G8: stage 3.2 confirms with the rotated fixture that Mediabunny's rotation is clockwise
-    (its *Plan*, RT3 and RT4).
+  - G8: stage 3.2 confirmed in Chrome with the rotated fixture that Mediabunny's rotation is
+    clockwise, as `core`'s, and that Chrome draws it so; no conversion (its *Result*, RT3). The
+    check on a real phone video (RT4) is the user's U.
   - The golden frames draw through the playground's `fixture-source.ts`, not `media`'s, so stage
     3.3's frame source is checked by its own tests. If a Phase 3 change edits the playground's
-    fixtures, it also does G23 (test instructions, *Golden frames*); stage 3.2's generator only
-    imports `fixture-patterns.ts` and must not edit it or `fixtures.ts`.
+    fixtures, it also does Phase 2's G23 (test instructions, *Golden frames*); stage 3.2's
+    generator only imports `fixture-patterns.ts` and did not edit it or `fixtures.ts`.
   - G31: the Planner records the golden result of the first CI run after the user's next push
     (`main` was 4 commits ahead of `origin/main` on 2026-12-03) as calibration data, in this
     document's stage log; a failure stops for the user, and the
-    tolerance is not widened.
+    tolerance is not widened. The same run is the first of the `media` project on CI's Linux
+    Chrome (stage 3.2 G23).
   - Playwright runs `apps/playground/tests/golden/` (project `chromium`) and, since stage 3.1,
     `tests/platform/` (project `platform`), each folder with a lint group of its own (Phase 2
-    Q2.28, Q3.11); the media specs add a third folder, group, and project on the Chrome channel
-    (Q3.8), in stage 3.2 (Q3.18, answered 2026-12-06).
+    Q2.28, Q3.11), and since stage 3.2 `tests/media/` (project `media`, on Google Chrome, Q3.8
+    and Q3.18); the generator's project `media-generate` is in `playwright.fixtures.config.ts`
+    and runs only through `pnpm fixtures:media`.
 - **Found in the start review (2026-12-03):** stage 3.2's outcome assumed Mediabunny probes every
   asset, but it reads no image format (Q3.7); Mediabunny's flip has no place in schema version 1
   (Q3.9); H.264 cannot be expected to decode in Playwright's bundled Chromium (Q3.8); `media`'s

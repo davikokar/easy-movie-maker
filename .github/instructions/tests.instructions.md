@@ -21,20 +21,25 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > tests, `src/fixtures.test.ts` (stage 2.1) and `src/fixture-patterns.test.ts` (stage 2.2); and
 > the platform tests of `packages/platform/src/` (Phase 3 stage 3.1): the root's checks, the
 > contract suites run against the fakes in `testing/contracts.test.ts`, and the Node tests of the
-> browser implementation in `browser/`.
+> browser implementation in `browser/`; and the media tests of `packages/media/src/` (Phase 3
+> stage 3.2): the result model, the fingerprint, the photo header reader, the container mapping,
+> the frame rate, `probeAsset` over every fixture, and the fixture registry in `fixtures/`, with
+> the playground's EXIF writer test, `src/media-fixtures/exif.test.ts`.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, *Browser checks*, *Golden frames*, and *Platform tests* below are what these
-> established. The six
+> *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, and *Media tests* below are
+> what these established. The six
 > browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
 > check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
 > `transitions.spec.ts` (stage 2.4), which check rendered pixels against values their own
 > formulas compute; and `golden.spec.ts` and `golden-harness.spec.ts` (stage 2.5), the golden
 > frames compared with reference images and the checks of that comparison. The one spec in
 > `apps/playground/tests/platform/`, `platform.spec.ts` (Phase 3 stage 3.1), runs the platform
-> check (*Platform tests*). Conventions for audio
+> check (*Platform tests*). In `apps/playground/tests/media/`, `media.spec.ts` (Phase 3 stage
+> 3.2) runs the media check, and `generate.spec.ts` is the fixture generator, run only by
+> `pnpm fixtures:media` (*Media tests*). Conventions for audio
 > and export smoke tests are added by the change that writes the first test of that level, not
 > invented ahead of it.
 
@@ -50,7 +55,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   exact. Colocated package tests may import `vitest`, the `@moviemaker` entry points their
   package may import, the test-only entry points `packageTestEntryPoints` gives their package
   (`@moviemaker/platform/testing` for `engine`, `audio`, `media`, and `app-state`; Phase 3
-  Q3.10), the third-party packages approved for their package (for `core`, `zod`), and,
+  Q3.10), the third-party packages approved for their package (for `core`, `zod`; for `media`,
+  `mediabunny`), and,
   by relative path, only files inside their package's `src/`. A file of
   a package outside `src/` (under `tests/` or at the package root) may import other such files by
   relative path, and its own package only by name, never by a path into `src/` (Phase 0 Q0.14,
@@ -59,10 +65,12 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `vitest` in unit tests, and one group per spec folder `tests/<key>/` (the `specs` table in
   `eslint.config.js`): `@playwright/test`, `node:fs`, `node:path`, and `node:zlib` in its
   golden-frame tests, every file under `tests/golden/` (Phase 2 Q2.25 and Q2.28), and
-  `@playwright/test` alone under `tests/platform/` (Phase 3 Q3.11); `react` and
-  `react-dom/client` are allowed in its source, so its unit tests and specs cannot import them.
+  `@playwright/test` alone under `tests/platform/` (Phase 3 Q3.11), and `@playwright/test`,
+  `node:fs`, and `node:path` under `tests/media/` (Phase 3 Q3.17); `react`,
+  `react-dom/client`, and `mediabunny` are allowed in its source, so its unit tests and specs
+  cannot import them.
   Any other file of the playground, a spec outside those folders included, counts as source to
-  the allowlist, and Playwright runs only those two folders (one project each), so a browser spec
+  the allowlist, and Playwright runs only those three folders (one project each), so a browser spec
   elsewhere needs a project and a file group of its own, added by the change that brings it. A
   spec may not import the playground's `src/` by a relative path; lint cannot stop it (an app's
   path limit is its root; Phase 3 stage 3.1 G8), so review does. Any
@@ -122,24 +130,30 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   - A change to the dependency rules or to `entryIsolation` updates or adds cases there, and a
     bypass that is found gets a rejecting case in the same change as its fix.
 - **Every project runs in Vitest's Node environment.** For `core` this is a rule (below).
-- **Browser specs live in `apps/playground/tests/golden/` and `apps/playground/tests/platform/`**,
-  as `*.spec.ts` files. `apps/playground/playwright.config.ts` has two projects, both on
-  Playwright's bundled Chromium: `chromium` (`testDir` `./tests/golden`) and `platform`
-  (`./tests/platform`, Phase 3 Q3.11). Its `webServer` builds the playground and serves it with
+- **Browser specs live in `apps/playground/tests/golden/`, `apps/playground/tests/platform/`, and
+  `apps/playground/tests/media/`**, as `*.spec.ts` files. `apps/playground/playwright.config.ts`
+  has three projects: `chromium` (`testDir` `./tests/golden`) and `platform`
+  (`./tests/platform`, Phase 3 Q3.11) on Playwright's bundled Chromium, and `media`
+  (`./tests/media`, `testIgnore` `generate.spec.ts`) on Google Chrome (`channel: 'chrome'`,
+  Phase 3 Q3.8 and Q3.18), which decodes H.264 and AAC. The fixture generator's project,
+  `media-generate`, is the only project of `apps/playground/playwright.fixtures.config.ts`
+  (*Media tests*). Its `webServer` builds the playground and serves it with
   `vite preview` on
   `127.0.0.1:4173` with `--strictPort`, so a spec checks what ships and fails if the port is taken.
-  Playwright's Chromium must be installed first, once per machine:
-  `pnpm --filter @moviemaker/playground exec playwright install chromium` (CI adds
+  Playwright's Chromium and Google Chrome must be installed first, once per machine:
+  `pnpm --filter @moviemaker/playground exec playwright install chromium chrome` (CI adds
   `--with-deps`). Headless runs use SwiftShader (software GL); `--headed` uses the hardware GPU
   and needs `--workers=2`, since with the default number of workers the pages contend for the GPU
-  and hit the 30 s page-load timeout (Phase 3 stage 3.1).
+  and hit the 30 s page-load timeout (Phase 3 stage 3.1); a headed run names the three projects,
+  `--project chromium --project platform --project media`, as `test:golden` does.
   A spec drives the playground through accessible names (roles and labels) and waits by polling
   under a bounded timeout, never by sleeping. A spec reads rendered pixels through the capture hook
-  (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below, and the
-  platform check *Platform tests*.
+  (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below, the
+  platform check *Platform tests*, and the media check *Media tests*.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
-  `pnpm test:golden` runs both Playwright projects (AGENTS.md *Definition of done*), and
-  `pnpm test:golden:update` writes missing reference images (*Golden frames*).
+  `pnpm test:golden` runs the three Playwright projects (AGENTS.md *Definition of done*),
+  `pnpm test:golden:update` writes missing reference images (*Golden frames*), and
+  `pnpm fixtures:media` regenerates the fixture media (*Media tests*).
 
 ## Unit test style
 
@@ -311,8 +325,10 @@ like every Vitest project; what needs a browser is the browser specs'.
   its limit (`source/clamp.test.ts`).
 - **Fixture pictures are drawn in code** (`apps/playground/src/fixture-patterns.ts`): a coloured
   ring around four coloured quadrants, whose eight orientations all differ, with a ring colour that
-  numbers a video frame. No binary picture or video is checked in; `fixture-patterns.test.ts` pins
-  the pattern for even and odd sizes.
+  numbers a video frame. The golden frames' pictures and videos are never checked in as files;
+  `fixture-patterns.test.ts` pins the pattern for even and odd sizes. The one place encoded
+  pictures and videos are committed is `media`'s fixture media, as modules of bytes (*Media
+  tests*).
 
 ## Browser checks
 
@@ -534,6 +550,72 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   in `platform` runs both (AGENTS.md *Definition of done*, step 4). A headed run needs
   `--workers=2` (*Layout and commands*).
 
+## Media tests
+
+Established by the tests of `packages/media/src/` and `apps/playground/tests/media/` (Phase 3
+stage 3.2, Q3.4, Q3.8, Q3.17, and Q3.18). Architecture §9 describes the probe and the
+fingerprint, and §14.2 the level.
+
+- **Fixture media are modules of bytes**, in `packages/media/src/fixtures/<name>.fixture.ts`,
+  kebab-case names, each exporting one `FixtureMedia`, `{ name, made, base64 }`, where `made`
+  lists what the generator was asked to make (sizes, frames and rate, rotation, flip, sample rate,
+  channels, orientation). `fixtures/index.ts` registers them (`FIXTURE_MEDIA`) and decodes them
+  (`fixtureBytes`). Why modules: `media`'s tests may not import `node:fs` (architecture §4). Only
+  tests import fixtures; no `index` of the package exports them.
+- **Provenance and budget.** Each module starts with a comment naming the generator, the command,
+  the date, Chrome's version, and the OS, and saying the content is generated test patterns and
+  tones. Nothing third-party goes in: the generator strips the ICC profile Chrome's JPEG encoder
+  embeds. At most 1 MB a module and 5 MB in all (Q3.4); `fixtures/fixtures.test.ts` checks each
+  module is registered once, names are unique, every `base64` decodes, and the sizes stay within
+  990 000 characters each and 4 950 000 together. The modules are marked binary in
+  `.gitattributes`, in plain Git, without Git LFS. A file of 3 MiB or more, for the fingerprint,
+  is built in memory by the test, never committed.
+- **Expected values come from `made`**, never from the bytes, except codec strings (`avc1.42…`
+  for the Baseline H.264 asked for, `mp4a.40.2` for AAC-LC). Audio durations are checked within
+  100 ms, because AAC pads to whole frames (Phase 3 G18).
+- **The generator** is `apps/playground/src/media-fixtures/generate.ts` with the EXIF writer
+  `exif.ts`, run in Google Chrome by `apps/playground/tests/media/generate.spec.ts` through the
+  hook `moviemakerPlayground.generateFixtureMedia()`. It runs only through `pnpm fixtures:media`,
+  which is `playwright test -c playwright.fixtures.config.ts`: its project `media-generate` lives
+  in that configuration alone, so no run of `playwright.config.ts`, `pnpm test:golden` or a bare
+  `playwright test` included, can rewrite the committed fixtures. It needs Chrome's H.264 and AAC
+  encoders, so it runs on Windows or macOS, never in CI. It encodes H.264 with
+  `prefer-software` and no creation time, so a rerun on the same Chrome gives the same bytes; a
+  regeneration is a deliberate change whose report lists every module rewritten, and then runs
+  `pnpm format`.
+- **Node tests run the real Mediabunny** over `platform`'s fakes (`createMemoryFiles`,
+  `createFakeMediaAccess`): every fixture probes to its expected result, and each successful probe
+  makes an `Asset` that `core`'s `validateProject` accepts. `container.ts` is tested over a fake of
+  `media`'s own container interface, which feeds values no real file gives. The fingerprint
+  tests use a virtual `MediaAccess` local to `fingerprint.test.ts` (the memory fakes cannot hold
+  1 GiB), which passes `mediaAccessContract` in the same file: the one exception to *Platform
+  tests*' "no fakes of their own", recorded here. Malformed input is fed as seeded mutations
+  (a mulberry32 in the test), and each must resolve to a typed result with bounded reads, never a
+  throw.
+- **The media check.** The playground loads the hook `moviemakerPlayground.media` on demand
+  (`src/media-check.ts`): `storeMedia` writes bytes to the `data` store through the browser
+  `AppPaths`, `probeMedia` probes a location on the page or in a dedicated worker
+  (`media-check.worker.ts`, sharing `media-check-shared.ts`) and returns the result with the
+  reader's opens, closes, and bytes read, `checkVideoTurn` compares how Chrome draws a video with
+  Mediabunny's first frame turned each way, and `canDecode` asks `VideoDecoder.isConfigSupported`.
+  `media.spec.ts` reads each fixture module by path with `node:fs` and takes the text between
+  `base64: '` and the next `'`, a string search.
+- **Counts.** `media.spec.ts` has 24 tests: the fifteen modules registered and probed, the
+  environment line (Chrome's version and whether it decodes the H.264 fixture), one per fixture
+  on the page and in the worker, the eight EXIF orientations, an 8 MiB photo fingerprinted from
+  three mebibytes, truncated files, a missing location, an abort before and during a probe, the
+  rotated fixture drawn clockwise in Chrome, and the phone case. A new fixture adds a test and
+  changes the module count the first test asserts.
+- **The phone case** (*G8 on a phone video*) is skipped with its reason unless
+  `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone, by an absolute path
+  (the command runs in `apps/playground`): `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter
+  @moviemaker/playground exec playwright test --project media -g phone`. The video is never
+  committed. So `pnpm test:golden` reports 1 skipped on every ordinary run.
+- **What runs where.** `pnpm test` runs `media`'s Node tests and the EXIF writer's test;
+  `pnpm test:golden` runs the `media` project with the other two, on Google Chrome, so every
+  machine that runs the gate needs Chrome (AGENTS.md *Definition of done*, step 4). A headed run
+  names the three projects and uses `--workers=2` (*Layout and commands*).
+
 ## Test levels
 
 The levels and their tools are defined in architecture §14.2. Pick the lowest level that can prove
@@ -544,6 +626,7 @@ the behaviour.
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video | Vitest; Playwright in the playground on Google Chrome |
 | Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |
