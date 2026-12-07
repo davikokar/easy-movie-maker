@@ -35,9 +35,10 @@ answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7cae
 `031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
 (where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
 frame source and the decoder pool) is in progress since 2026-12-07 with its file-level plan
-(sessions C1 to C3 may start; C4 on waits for Q3.20; Q3.21 and Q3.22 block only its Complete),
+(sessions in order, C2 under way; Q3.20 to Q3.22 answered on 2026-12-07 as recommended; its
+Complete also needs the benchmark's table and the user's choice of values),
 and stage 3.5 may run beside it. Q3.2 to Q3.4
-and Q3.7 to Q3.19 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
+and Q3.7 to Q3.22 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
 of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
 SwiftShader) awaits the user's report. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
@@ -192,8 +193,10 @@ Phase 7, architecture §15).
   confirming G8 on a real recording. **Stage 3.2 is Complete (2026-12-07).** Its known gaps G13
   to G23 were placed by the user on 2026-12-07 (Q3.19), each in the stage that closes it. Stage
   3.3 (the frame source and the decoder pool) is in progress since 2026-12-07 with its plan;
-  Q3.20 (a photo read whole, bounded) blocks its session C4 and later, Q3.21 and Q3.22 only its
-  Complete.
+  the user answered Q3.20 to Q3.22 on 2026-12-07 as recommended: a photo may be read whole for
+  decoding, up to 64 MiB and 100 million pixels (architecture §9 amended); Play steps 33 333 µs
+  per frame with no clock and no dropping; the decoder and cache numbers are fixed from a headed
+  benchmark on Windows once the Planner has recorded it.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
