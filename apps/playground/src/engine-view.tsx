@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react';
 import type { EditPlan, Micros } from '@moviemaker/core';
 import type { HostMessage, WorkerMessage } from '@moviemaker/engine';
 
+import { askMediaSource } from './media-source-report';
+import type { MediaSourceCommand, MediaSourceReport } from './media-source-report';
+
 const CANVAS_WIDTH = 640;
 
 export const canvasSizeFor = (aspect: { w: number; h: number }) => ({
@@ -19,7 +22,22 @@ export interface CapturedFrame {
 interface PlaygroundHook {
   /** Renders `t` and resolves with its pixels; rejects when the frame is skipped. */
   capture(t: Micros): Promise<CapturedFrame>;
+  /** Every `render` posted and every answer to one, in order; a spec clears it by setting `length` to 0. */
+  renderLog: RenderLogEntry[];
+  /** Asks the engine worker's media frame source for its statistics, or to dispose first. */
+  mediaSource(command: MediaSourceCommand): Promise<MediaSourceReport>;
 }
+
+export type RenderLogEntry =
+  | { readonly event: 'post'; readonly requestId: number; readonly t: Micros }
+  | {
+      readonly event: 'answer';
+      readonly requestId: number;
+      readonly t: Micros;
+      readonly type: 'frame-ready' | 'frame-skipped';
+    };
+
+const renderLog: RenderLogEntry[] = [];
 
 const hookHost = globalThis as typeof globalThis & {
   moviemakerPlayground?: Partial<PlaygroundHook>;
@@ -50,6 +68,8 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
   sizeRef.current = size;
   const postedSize = useRef(size);
   const requestId = useRef(0);
+  // The ids of the renders posted, so an answer to a capture is not logged as one.
+  const renderIds = useRef(new Set<number>());
 
   const post = (message: HostMessage, transfer: Transferable[] = []) =>
     worker.current?.postMessage(message, transfer);
@@ -70,6 +90,16 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     const pending = new Map<number, PendingCapture>();
     created.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
       const message = event.data;
+      if (message.type === 'frame-ready' || message.type === 'frame-skipped') {
+        if (renderIds.current.delete(message.requestId)) {
+          renderLog.push({
+            event: 'answer',
+            requestId: message.requestId,
+            t: message.t,
+            type: message.type,
+          });
+        }
+      }
       if (message.type !== 'frame-captured' && message.type !== 'frame-skipped') return;
       const settle = pending.get(message.requestId);
       if (settle === undefined) return;
@@ -85,10 +115,15 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
           pending.set(requestId.current, { resolve, reject });
           post({ type: 'capture', requestId: requestId.current, t });
         }),
+      renderLog,
+      mediaSource: askMediaSource,
     };
 
     return () => {
-      if (hookHost.moviemakerPlayground) delete hookHost.moviemakerPlayground.capture;
+      if (hookHost.moviemakerPlayground) {
+        delete hookHost.moviemakerPlayground.capture;
+        delete hookHost.moviemakerPlayground.mediaSource;
+      }
       for (const settle of pending.values())
         settle.reject(new Error('the engine view was unmounted'));
       created.terminate();
@@ -110,6 +145,8 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
 
   useEffect(() => {
     requestId.current += 1;
+    renderIds.current.add(requestId.current);
+    renderLog.push({ event: 'post', requestId: requestId.current, t });
     post({ type: 'render', requestId: requestId.current, t });
   }, [plan, t, renderToken]);
 

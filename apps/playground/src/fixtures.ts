@@ -44,7 +44,7 @@ export const DEFAULT_FIXTURE: FixtureName = 'black-16x9';
 
 type Aspect = { w: number; h: number };
 
-const emptyProject = (
+export const emptyProject = (
   id: string,
   aspect: Aspect,
   background: 'black' | 'white',

@@ -1,41 +1,98 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { WorkerMessage } from '@moviemaker/engine';
 
 import { EngineView } from './engine-view';
-import { FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
+import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
+import { MEDIA_PLAN_NAME } from './media-plan';
+import { useMediaPlan } from './media-plan-store';
+import { nextPlayTime, startPlayAt } from './play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
 export function App() {
-  const [fixture, setFixture] = useState<FixtureName>(() => fixtureFromSearch(location.search));
+  const [fixture, setFixture] = useState<FixtureName | typeof MEDIA_PLAN_NAME>(() =>
+    fixtureFromSearch(location.search),
+  );
   const [t, setT] = useState(0);
   const [renderToken, setRenderToken] = useState(0);
   const [lossToken, setLossToken] = useState(0);
   const [lastFrameT, setLastFrameT] = useState<number | undefined>(undefined);
   const [renderer, setRenderer] = useState<string | undefined>(undefined);
   const [engineCodes, setEngineCodes] = useState<string[]>([]);
+  const [playing, setPlaying] = useState(false);
+  const mediaPlan = useMediaPlan();
 
-  const plan = useMemo(() => compileFixture(fixture), [fixture]);
+  const compiled = useMemo(
+    () => compileFixture(fixture === MEDIA_PLAN_NAME ? DEFAULT_FIXTURE : fixture),
+    [fixture],
+  );
+  const plan = fixture === MEDIA_PLAN_NAME && mediaPlan ? mediaPlan : compiled;
 
-  const onMessage = useCallback((message: WorkerMessage) => {
-    if (message.type === 'ready') setRenderer(message.renderer);
-    else if (message.type === 'frame-ready') setLastFrameT(message.t);
-    else if (message.type === 'diagnostic') {
-      const { diagnostic } = message;
-      const detail =
-        diagnostic.code === 'source-unavailable' || diagnostic.code === 'preset-unavailable'
-          ? diagnostic.reason
-          : diagnostic.code === 'preset-program-failed'
-            ? diagnostic.stage
-            : undefined;
-      const label = detail === undefined ? diagnostic.code : `${diagnostic.code} (${detail})`;
-      setEngineCodes((codes) => [...codes, label]);
-    }
+  // Play posts the next render only once the worker has answered the one it waits for.
+  const play = useRef<{ playing: boolean; waitingFor: number; duration: number }>({
+    playing: false,
+    waitingFor: 0,
+    duration: 0,
+  });
+  play.current.duration = plan.duration;
+  const answeredT = useRef<number | undefined>(undefined);
+
+  const stopPlay = useCallback(() => {
+    play.current.playing = false;
+    setPlaying(false);
   }, []);
 
-  const chooseFixture = (name: FixtureName) => {
+  const answered = useCallback(
+    (answeredT: number) => {
+      if (!play.current.playing || answeredT !== play.current.waitingFor) return;
+      const next = nextPlayTime(answeredT, play.current.duration);
+      if (next === undefined) return stopPlay();
+      play.current.waitingFor = next;
+      setT(next);
+    },
+    [stopPlay],
+  );
+
+  const onMessage = useCallback(
+    (message: WorkerMessage) => {
+      if (message.type === 'ready') setRenderer(message.renderer);
+      else if (message.type === 'frame-ready') {
+        answeredT.current = message.t;
+        setLastFrameT(message.t);
+        answered(message.t);
+      } else if (message.type === 'frame-skipped') {
+        answeredT.current = message.t;
+        answered(message.t);
+      } else if (message.type === 'diagnostic') {
+        const { diagnostic } = message;
+        const detail =
+          diagnostic.code === 'source-unavailable' || diagnostic.code === 'preset-unavailable'
+            ? diagnostic.reason
+            : diagnostic.code === 'preset-program-failed'
+              ? diagnostic.stage
+              : undefined;
+        const label = detail === undefined ? diagnostic.code : `${diagnostic.code} (${detail})`;
+        setEngineCodes((codes) => [...codes, label]);
+      }
+    },
+    [answered],
+  );
+
+  const chooseFixture = (name: FixtureName | typeof MEDIA_PLAN_NAME) => {
+    stopPlay();
     setFixture(name);
     setT(0);
+  };
+
+  // From the current time, or from 0 at the movie's end.
+  const startPlay = () => {
+    const { from, post } = startPlayAt(t, plan.duration, answeredT.current);
+    play.current.playing = true;
+    play.current.waitingFor = from;
+    setPlaying(true);
+    if (!post) return;
+    setT(from);
+    setRenderToken((token) => token + 1);
   };
 
   return (
@@ -46,9 +103,11 @@ export function App() {
           Fixture{' '}
           <select
             value={fixture}
-            onChange={(event) => chooseFixture(event.target.value as FixtureName)}
+            onChange={(event) =>
+              chooseFixture(event.target.value as FixtureName | typeof MEDIA_PLAN_NAME)
+            }
           >
-            {FIXTURE_NAMES.map((name) => (
+            {[...FIXTURE_NAMES, ...(mediaPlan ? [MEDIA_PLAN_NAME] : [])].map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
@@ -65,12 +124,18 @@ export function App() {
             max={plan.duration}
             step={1}
             value={Math.min(t, plan.duration)}
-            onChange={(event) => setT(Number(event.target.value))}
+            onChange={(event) => {
+              stopPlay();
+              setT(Number(event.target.value));
+            }}
           />
         </label>{' '}
         {t} µs of {plan.duration} µs
       </p>
       <p>
+        <button type="button" onClick={playing ? stopPlay : startPlay}>
+          {playing ? 'Pause' : 'Play'}
+        </button>{' '}
         <button type="button" onClick={() => setRenderToken((token) => token + 1)}>
           Render again
         </button>{' '}

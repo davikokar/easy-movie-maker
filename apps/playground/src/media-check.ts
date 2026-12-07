@@ -2,6 +2,9 @@ import { createBrowserAppPaths } from '@moviemaker/platform/browser';
 
 import { runProbe } from './media-check-shared';
 import type { ProbeOutcome, ProbeReply, ProbeRequest } from './media-check-shared';
+import { MEDIA_PLAN_TABLE, buildMediaPlan } from './media-plan';
+import type { StoredMedia } from './media-plan';
+import { setMediaPlan } from './media-plan-store';
 import { checkVideoTurn } from './media-fixtures/rotation-check';
 import type { TurnReport } from './media-fixtures/rotation-check';
 
@@ -15,6 +18,14 @@ export interface MediaHook {
   checkVideoTurn(base64: string, rotation: number): Promise<TurnReport>;
   /** Whether Chrome says it can decode `codec` at this size. */
   canDecode(codec: string, width: number, height: number): Promise<boolean>;
+  /** Probes the stored fixture media (name to location), makes the plan, and offers it as the fixture `media-plan`. */
+  loadMediaPlan(locations: Readonly<Record<string, string>>): Promise<MediaPlanSummary>;
+}
+
+export interface MediaPlanSummary {
+  readonly duration: number;
+  readonly segments: number;
+  readonly diagnostics: readonly string[];
 }
 
 const store = () => createBrowserAppPaths().store('data');
@@ -70,6 +81,26 @@ async function canDecode(codec: string, width: number, height: number): Promise<
   return support.supported === true;
 }
 
+async function loadMediaPlan(
+  locations: Readonly<Record<string, string>>,
+): Promise<MediaPlanSummary> {
+  const stored: StoredMedia[] = [];
+  for (const { asset } of MEDIA_PLAN_TABLE) {
+    const location = locations[asset];
+    if (location === undefined) throw new Error(`no stored location for ${asset}`);
+    const { result } = await runProbe({ location, abort: 'none' });
+    if (!result.ok) throw new Error(`probe ${asset}: ${result.failure.code}`);
+    stored.push({ name: asset, location, probed: result.value });
+  }
+  const plan = buildMediaPlan(stored);
+  setMediaPlan(plan);
+  return {
+    duration: plan.duration,
+    segments: plan.visual.length,
+    diagnostics: plan.diagnostics.map((diagnostic) => diagnostic.code),
+  };
+}
+
 export function installMediaHook(): void {
   const host = globalThis as { moviemakerPlayground?: object };
   const media: MediaHook = {
@@ -77,6 +108,7 @@ export function installMediaHook(): void {
     probeMedia: (request, where) => (where === 'page' ? runProbe(request) : probeInWorker(request)),
     checkVideoTurn: (base64, rotation) => checkVideoTurn(fromBase64(base64), rotation),
     canDecode,
+    loadMediaPlan,
   };
   host.moviemakerPlayground = { ...host.moviemakerPlayground, media };
 }
