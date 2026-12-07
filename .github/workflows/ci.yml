@@ -51,11 +51,15 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-      # The browser spec renders in Chromium's headless shell, on SwiftShader (software WebGL2).
+      # The golden-frame and platform specs run in Chromium's headless shell, on SwiftShader (software WebGL2).
       - name: Install Chromium for Playwright
         run: pnpm --filter @moviemaker/playground exec playwright install --with-deps chromium
 
-      - name: Golden-frame tests
+      # The media specs need Google Chrome: it decodes H.264 and AAC, which Chromium does not.
+      - name: Install Google Chrome for Playwright
+        run: pnpm --filter @moviemaker/playground exec playwright install --with-deps chrome
+
+      - name: Golden-frame, platform, and media tests
         run: pnpm test:golden
 
       - name: Build
