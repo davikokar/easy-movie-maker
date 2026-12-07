@@ -31,10 +31,10 @@ history, and the edit plan compiler are in `packages/core`; schema version 1 was
 frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
 since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is Complete
 (2026-12-06; code `34a16b3` to `268fd1a`, remediation `ac23b5e` and `5073a1d`, Q3.12 to Q3.15
-answered); stage 3.2 (probe and fingerprint) is implemented (2026-12-07; code `7caea6e` to
-`031f658`, remediation `6b6e628`) and awaits the user's phone check U or its waiver; Q3.19
-(where its known gaps close) is open and blocks nothing. Stage 3.3 (decoding) is next, and
-stage 3.5 may run beside it. Q3.2 to Q3.4
+answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7caea6e` to
+`031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
+(where its known gaps close) is open and blocks nothing. Stage 3.3 (decoding: the frame source
+and the decoder pool) is next, and stage 3.5 may run beside it. Q3.2 to Q3.4
 and Q3.7 to Q3.18 are answered. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
@@ -182,10 +182,11 @@ Phase 7, architecture §15).
   committed as modules, and the Playwright project `media` on Google Chrome. Phase 2 G8 is
   confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s. The Coder's gate at
   `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115
-  unit tests; 132 browser tests, 1 skipped: the phone case). **Stage 3.2 is Implemented,
-  awaiting the phone check (U)**: every exit criterion but RT4 holds on disk; it is Complete once
-  the user runs U (commands in its *Result*) and it passes, or waives it. Its known gaps G13 to
-  G23 and their proposed placements are Q3.19, which blocks nothing.
+  unit tests; 132 browser tests, 1 skipped: the phone case). On 2026-12-07 the user ran the
+  phone check U on a portrait H.264 video from a Samsung Galaxy S21 FE 5G (Android 16) in Chrome
+  158: it passed (rotation 90 probed; Chrome's frame matched the clockwise turn, difference 0),
+  confirming G8 on a real recording. **Stage 3.2 is Complete (2026-12-07).** Its known gaps G13
+  to G23 and their proposed placements are Q3.19, which blocks nothing.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

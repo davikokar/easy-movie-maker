@@ -70,7 +70,7 @@ flowchart LR
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
-| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 implemented 2026-12-07, awaiting the user's phone check U) | Walking skeleton |
+| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07) | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
@@ -200,6 +200,7 @@ blocking open question.
 | 2026-12-06 | Phase 3 Q3.12 to Q3.15 answered by the user as recommended: stage 3.1's criterion on the contract suites restated (the real implementation runs them in Chromium, its Node tests cover the same rules by hand); `PlatformUsageErrorCode` approved; stage 3.1's known gaps placed, each in the stage that closes it (Phase 3 stages 3.3 and 3.5, Phase 5 stages 5.1 and 5.3, Phase 6 stage 6.1, Phase 9 stage 9.1); the writer's `abort` wording amended to allow a `close` already replacing the name to win. **Phase 3 stage 3.1 Complete**, every exit criterion checked on disk. **Phase 3 stage 3.2 (probe and fingerprint) In progress** with a file-level plan in six Coder sessions; its first two may start, the rest wait for Phase 3 Q3.16 (Mediabunny's two `@types` dependencies), Q3.17 (Mediabunny and the fixture bytes in the playground), and Q3.18 (the Chrome media specs run by `pnpm test:golden`). Architecture §13.1 and the test instructions updated. No milestone reached. |
 | 2026-12-06 | Phase 3 stage 3.2 session C1 committed (`7caea6e`); C2 under way. Phase 3 Q3.16 to Q3.18 answered by the user as recommended: Mediabunny's two `@types` dependencies approved; the playground may declare `mediabunny`, with a `tests/media/` lint group; the Chrome project `media` belongs to stage 3.2 and runs with `pnpm test:golden`, so every gate machine needs Chrome. Stage 3.2's sessions C3 to C6 unblocked; §6 updated. No milestone reached. |
 | 2026-12-07 | **Phase 3 stage 3.2 implemented** (`7caea6e` to `031f658`, review remediation `6b6e628`): `media`'s `probeAsset` (Mediabunny for containers, an in-house JPEG and PNG header reader for photos) and the `fp1` fingerprint; Mediabunny 1.66.5 and its two `@types` packages installed; fifteen fixture media made in house and committed as modules; a third Playwright project `media` on Google Chrome, so `pnpm test:golden` runs 132 browser tests (90 golden-frame, 18 platform, 24 media, the phone case skipped). Mediabunny's rotation confirmed clockwise in Chrome (Phase 2 G8). The Coder's gate and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed. Not Complete: the user's check on a real phone video (Phase 3 U) is open, or its waiver; Phase 3 Q3.19 (where its known gaps G13 to G23 close) blocks nothing. Architecture §4, §9, and §14.2, the glossary, the test instructions, the architecture-docs instructions, and AGENTS.md updated. No milestone reached. |
+| 2026-12-07 | The user ran Phase 3's phone check U on a portrait H.264 video from a Samsung Galaxy S21 FE 5G (Android 16) in Google Chrome 158: passed (rotation 90 probed, Chrome's frame matching the clockwise turn with a difference of 0), so Phase 2 G8 is confirmed on a real recording. **Phase 3 stage 3.2 Complete**, every exit criterion checked on disk. Phase 3 Q3.19 stays open and blocks nothing. Stage 3.3 (the frame source and the decoder pool) is next, stage 3.5 beside it. AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
@@ -208,10 +209,9 @@ blocking open question.
   [Phase 2](phase-2-engine.md) are archived; [Phase 1](phase-1-core-model.md) is complete. The
   Phase 1 and Phase 2 handoffs list what later phases rely on.
 - **Do next:** Phase 3 (media and platform) is in progress: stage 3.1 is Complete (2026-12-06),
-  and stage 3.2 (probe and fingerprint) is implemented (2026-12-07) and awaits the user's check on
-  a real phone video (Phase 3 U, commands in its stage 3.2 *Result*) or its waiver, and the
-  answer to Phase 3 Q3.19, which blocks nothing. Stage 3.3 (the frame source and the decoder
-  pool) is next to plan, and stage 3.5's scheduler, caches, and jobs may be planned beside it
+  and stage 3.2 (probe and fingerprint) is Complete (2026-12-07), the user's check on a real
+  phone video having passed; Phase 3 Q3.19 (where its known gaps close) is open and blocks
+  nothing. Stage 3.3 (the frame source and the decoder pool) is next to plan, and stage 3.5's scheduler, caches, and jobs may be planned beside it
   (Phase 3 handoff). Stage 3.3 implements
   the frame source contract of architecture §8.2, including the size limit and that photos arrive
   upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5; Phase 5 needs Phases 2 to 4 and
