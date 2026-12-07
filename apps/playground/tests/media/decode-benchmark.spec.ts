@@ -34,6 +34,7 @@ interface Latency {
   hitPercent: number;
   decodersOpened: number;
   failures: number;
+  timeouts: number;
   gaveUp: boolean;
 }
 
@@ -45,9 +46,10 @@ interface Result {
   peakDecoders: number;
   peakCachedFrames: number;
   peakCachedBytes: number;
+  peakHeldFrames: number;
 }
 
-interface PlayRow extends Omit<Latency, 'decodersOpened' | 'failures' | 'gaveUp'> {
+interface PlayRow extends Omit<Latency, 'decodersOpened' | 'failures' | 'timeouts' | 'gaveUp'> {
   frames: number;
   framesPerSecond: number;
   skipped: number;
@@ -114,17 +116,16 @@ interface Material {
 }
 
 const MIB = 1_048_576;
-const DECODERS = [1, 2, 3] as const;
+const DECODERS = [1, 2] as const;
+// Up to the window where Chrome's decoder stops producing output while too many frames are held.
 const WINDOWS = [
   [0, 0],
+  [1, 1],
   [2, 2],
+  [3, 3],
   [4, 4],
-  [8, 8],
 ] as const;
 const DEFAULT_CACHE_MIB = 64;
-// One more setting: the widest window with room for it, to show what the cache budget costs.
-const WIDE_CACHE: number[] = [2];
-const WIDE_CACHE_MIB = 256;
 const OUTPUT_FOLDER = resolve(import.meta.dirname, '../../test-results');
 // Playwright's own limit is off: a run takes as long as the repetitions need.
 const NO_TIMEOUT = 0;
@@ -222,15 +223,9 @@ async function runJob(job: Job): Promise<Result> {
 }
 
 function settings(): { decoders: number; window: readonly [number, number]; cacheMiB: number }[] {
-  const base = DECODERS.flatMap((decoders) =>
+  return DECODERS.flatMap((decoders) =>
     WINDOWS.map((window) => ({ decoders, window, cacheMiB: DEFAULT_CACHE_MIB })),
   );
-  const wide = WIDE_CACHE.map((decoders) => ({
-    decoders,
-    window: WINDOWS[WINDOWS.length - 1] as readonly [number, number],
-    cacheMiB: WIDE_CACHE_MIB,
-  }));
-  return [...base, ...wide];
 }
 
 async function measure(name: string, video: BenchVideo): Promise<Material> {
@@ -266,9 +261,9 @@ function table(material: Material): string {
     '',
     `Chrome and machine: ${machine.userAgent}; ${machine.hardwareConcurrency} logical processors; device memory ${machine.deviceMemoryGiB ?? 'not given'} GiB; GPU ${machine.gpuRenderer}; \`VideoDecoder.isConfigSupported\` hardware ${machine.decoderSupport['prefer-hardware']}, software ${machine.decoderSupport['prefer-software']}.`,
     '',
-    `Each setting: one discarded warm-up, then ${repeats} repetitions pooled. Latencies are milliseconds, median / 95th percentile. A hit is a request answered in at most 1 ms. Opened is decoders opened per repetition. A scenario that fails 3 requests (each after the source's 10 s timeout) is given up for that setting; its numbers cover the requests made.`,
+    `Each setting: one discarded warm-up, then ${repeats} repetitions pooled. Latencies are milliseconds, median / 95th percentile. A hit is a request answered in at most 1 ms. Opened is decoders opened per repetition. Held frames are the decoder outputs, cache clones, and scaled frames not yet closed, at their peak. A scenario that fails 3 requests (each after the source's 10 s timeout) is given up for that setting; its numbers cover the requests made. Failures are all failed requests, and in brackets those the source answered with decode-timeout.`,
     '',
-    '| decoders | window | cache MiB | sequential (300) | sequential fps | random seeks (50) | scrub (300) | scrub hits % | two assets (300) | opened seq / rnd / scrub / two | peak decoders / frames / MiB | failures |',
+    '| decoders | window | cache MiB | sequential (300) | sequential fps | random seeks (50) | scrub (300) | scrub hits % | two assets (300) | opened seq / rnd / scrub / two | peak decoders / cached frames / held frames / MiB | failures (decode-timeout) |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   for (const row of rows) {
@@ -280,10 +275,14 @@ function table(material: Material): string {
       ['two assets', result.interleaved],
     ] as const;
     const failed = scenarios.reduce((sum, [, scenario]) => sum + scenario.failures, 0);
+    const timedOut = scenarios.reduce((sum, [, scenario]) => sum + scenario.timeouts, 0);
     const gaveUp = scenarios.filter(([, scenario]) => scenario.gaveUp).map(([name]) => name);
-    const failures = gaveUp.length === 0 ? `${failed}` : `${failed}, gave up: ${gaveUp.join(', ')}`;
+    const failures =
+      gaveUp.length === 0
+        ? `${failed} (${timedOut})`
+        : `${failed} (${timedOut}), gave up: ${gaveUp.join(', ')}`;
     lines.push(
-      `| ${row.decoders} | (${row.framesBehind}, ${row.framesAhead}) | ${row.cacheMiB} | ${pair(result.sequential)} | ${result.sequential.framesPerSecond.toFixed(1)} | ${pair(result.random)} | ${pair(result.scrub)} | ${result.scrub.hitPercent.toFixed(0)} | ${pair(result.interleaved)} | ${[result.sequential, result.random, result.scrub, result.interleaved].map((scenario) => scenario.decodersOpened.toFixed(1)).join(' / ')} | ${result.peakDecoders} / ${result.peakCachedFrames} / ${(result.peakCachedBytes / MIB).toFixed(1)} | ${failures} |`,
+      `| ${row.decoders} | (${row.framesBehind}, ${row.framesAhead}) | ${row.cacheMiB} | ${pair(result.sequential)} | ${result.sequential.framesPerSecond.toFixed(1)} | ${pair(result.random)} | ${pair(result.scrub)} | ${result.scrub.hitPercent.toFixed(0)} | ${pair(result.interleaved)} | ${[result.sequential, result.random, result.scrub, result.interleaved].map((scenario) => scenario.decodersOpened.toFixed(1)).join(' / ')} | ${result.peakDecoders} / ${result.peakCachedFrames} / ${result.peakHeldFrames} / ${(result.peakCachedBytes / MIB).toFixed(1)} | ${failures} |`,
     );
   }
   const { play } = material;

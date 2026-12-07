@@ -9,6 +9,8 @@ export interface DecoderCounts {
 export interface DecodeInstrument {
   /** Video frames made (by constructor or `clone`) and not yet closed. */
   openFrames(): number;
+  /** Frames the decoders output, cloned, or constructed and not yet closed, and the most at once. */
+  heldFrames(): { readonly open: number; readonly peak: number };
   /** Bitmaps made by `createImageBitmap` and not yet closed. */
   openBitmaps(): number;
   decoders(): DecoderCounts;
@@ -37,6 +39,12 @@ export function instrumentDecoding(): DecodeInstrument {
   }
 
   const frames = new Set<VideoFrame>();
+  const held = new Set<VideoFrame>();
+  let heldPeak = 0;
+  const hold = (frame: VideoFrame): void => {
+    held.add(frame);
+    heldPeak = Math.max(heldPeak, held.size);
+  };
   const bitmaps = new Set<ImageBitmap>();
   const decoders = new Set<VideoDecoder>();
   let created = 0;
@@ -47,11 +55,13 @@ export function instrumentDecoding(): DecodeInstrument {
   const frameClone = nativeFrame.prototype.clone;
   nativeFrame.prototype.close = function (this: VideoFrame) {
     frames.delete(this);
+    held.delete(this);
     frameClose.call(this);
   };
   nativeFrame.prototype.clone = function (this: VideoFrame) {
     const copy = frameClone.call(this);
     frames.add(copy);
+    hold(copy);
     return copy;
   };
   const bitmapClose = ImageBitmap.prototype.close;
@@ -65,12 +75,21 @@ export function instrumentDecoding(): DecodeInstrument {
     construct(target, args, newTarget) {
       const frame = Reflect.construct(target, args, newTarget) as VideoFrame;
       frames.add(frame);
+      hold(frame);
       return frame;
     },
   });
   host.VideoDecoder = new Proxy(nativeDecoder, {
     construct(target, args, newTarget) {
-      const decoder = Reflect.construct(target, args, newTarget) as VideoDecoder;
+      const [init, ...rest] = args as [VideoDecoderInit, ...unknown[]];
+      const counted: VideoDecoderInit = {
+        ...init,
+        output: (frame) => {
+          hold(frame);
+          init.output(frame);
+        },
+      };
+      const decoder = Reflect.construct(target, [counted, ...rest], newTarget) as VideoDecoder;
       decoders.add(decoder);
       created += 1;
       peak = Math.max(peak, live());
@@ -90,6 +109,7 @@ export function instrumentDecoding(): DecodeInstrument {
 
   return {
     openFrames: () => frames.size,
+    heldFrames: () => ({ open: held.size, peak: heldPeak }),
     openBitmaps: () => bitmaps.size,
     decoders: () => ({ created, live: live(), peak }),
     track: (frame) => frames.add(frame),

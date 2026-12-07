@@ -29,6 +29,8 @@ export interface BenchScenario extends LatencySummary {
   readonly decodersOpened: number;
   /** Requests that rejected or settled with nothing. */
   readonly failures: number;
+  /** Of the failures, the requests the source answered with `decode-timeout`. */
+  readonly timeouts: number;
   /** A repetition stopped after `FAILURES_BEFORE_GIVING_UP` failures, so the setting cannot serve this scenario. */
   readonly gaveUp: boolean;
 }
@@ -41,6 +43,8 @@ export interface BenchResult {
   readonly peakDecoders: number;
   readonly peakCachedFrames: number;
   readonly peakCachedBytes: number;
+  /** Most frames held at once: decoder outputs, cache clones, and scaled frames not yet closed. */
+  readonly peakHeldFrames: number;
 }
 
 export type BenchReply = { readonly result: BenchResult } | { readonly error: string };
@@ -127,12 +131,17 @@ interface Peaks {
   decoders: number;
   cachedFrames: number;
   cachedBytes: number;
+  heldFrames: number;
 }
+
+const isDecodeTimeout = (error: unknown): boolean =>
+  error instanceof Error && (error as { code?: unknown }).code === 'decode-timeout';
 
 interface RepetitionOutcome {
   readonly latencies: number[];
   readonly decodersOpened: number;
   readonly failures: number;
+  readonly timeouts: number;
   readonly gaveUp: boolean;
   readonly seconds: number;
 }
@@ -155,6 +164,7 @@ async function runOnce(
   });
   const latencies: number[] = [];
   let failures = 0;
+  let timeouts = 0;
   const begin = performance.now();
   try {
     for (const [index, ask] of asks.entries()) {
@@ -175,6 +185,7 @@ async function runOnce(
         if (error instanceof BenchStallError) throw error;
         latencies.push(performance.now() - started);
         failures += 1;
+        if (isDecodeTimeout(error)) timeouts += 1;
       }
       const stats = source.stats();
       peaks.decoders = Math.max(peaks.decoders, stats.decoders);
@@ -186,10 +197,12 @@ async function runOnce(
       latencies,
       decodersOpened: instrument.decoders().created,
       failures,
+      timeouts,
       gaveUp: failures >= FAILURES_BEFORE_GIVING_UP,
       seconds,
     };
   } finally {
+    peaks.heldFrames = Math.max(peaks.heldFrames, instrument.heldFrames().peak);
     source.dispose();
     instrument.restore();
   }
@@ -213,6 +226,7 @@ async function scenario(
     decodersOpened:
       repetitions.reduce((sum, outcome) => sum + outcome.decodersOpened, 0) / repetitions.length,
     failures: repetitions.reduce((sum, outcome) => sum + outcome.failures, 0),
+    timeouts: repetitions.reduce((sum, outcome) => sum + outcome.timeouts, 0),
     gaveUp: repetitions.some((outcome) => outcome.gaveUp),
     framesPerSecond:
       repetitions.reduce((sum, outcome) => sum + outcome.latencies.length, 0) / totalSeconds,
@@ -221,7 +235,7 @@ async function scenario(
 
 /** One decoder and cache setting through every scenario, in this thread, after one discarded warm-up. */
 export async function runBenchJob(job: BenchJob): Promise<BenchResult> {
-  const peaks: Peaks = { decoders: 0, cachedFrames: 0, cachedBytes: 0 };
+  const peaks: Peaks = { decoders: 0, cachedFrames: 0, cachedBytes: 0, heldFrames: 0 };
   await runOnce(job, 'the warm-up', sequentialAsks(job.asset, WARM_UP_FRAMES), { ...peaks });
   const sequential = await scenario(
     job,
@@ -240,5 +254,6 @@ export async function runBenchJob(job: BenchJob): Promise<BenchResult> {
     peakDecoders: peaks.decoders,
     peakCachedFrames: peaks.cachedFrames,
     peakCachedBytes: peaks.cachedBytes,
+    peakHeldFrames: peaks.heldFrames,
   };
 }
