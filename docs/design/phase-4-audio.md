@@ -39,6 +39,11 @@ plays silence for a segment it cannot prepare yet.)
     their duration.
   - Reading any range returns the same samples as reading the whole file.
   - Video files without audio produce no job and no error.
+  - *Added 2026-12-07 (Phase 3 stage 3.2 G18, Q3.19):* AAC pads to whole frames and adds
+    priming, so a probed duration is not the duration encoded (Phase 3's fixtures are checked
+    within 100 ms). The plan of this stage decides how priming and padding are trimmed, and the
+    prepared PCM of Phase 3's AAC fixtures has the sample count of the duration each was made
+    with (its `made` record), within the bound that plan states.
 
 ### 4.2 Shared mixer
 
@@ -108,6 +113,7 @@ plays silence for a segment it cannot prepare yet.)
 | 2026-11-27 | Phase 1 Q1.3 accepted: embedded video audio at speed 1 is in scope. |
 | 2026-11-29 | Q4.4 moved to Phase 1 Q1.12 (gain curves), which stage 1.4 needs. |
 | 2026-11-30 | Q4.4 resolved with Phase 1 Q1.12 (equal-power crossfade, linear fades); Phase 1 Q1.14 answered (the plan holds embedded audio at any speed). Phase 1 Complete: stage 4.2 gains an exit criterion on `gainAt` and silence, and the scope notes Q1.14. |
+| 2026-12-07 | Phase 3 Q3.19 answered by the user as recommended: stage 4.1 gains an exit criterion from Phase 3 stage 3.2's G18 (AAC priming and padding trimmed). |
 
 ## 7. Handoff
 
