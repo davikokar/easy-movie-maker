@@ -20,7 +20,7 @@ decoding and preparation belong to Phase 4.
 |---|---|---|
 | 3.1 | Adapter interfaces and browser implementation | **Complete (2026-12-06):** code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; Q3.12 to Q3.15 answered by the user on 2026-12-06 as recommended (criterion L restated, `PlatformUsageErrorCode` approved, gaps placed, the abort wording amended); every exit criterion checked on disk (*Result*, *Closing*) |
 | 3.2 | Probe and fingerprint | **Complete (2026-12-07):** code `7caea6e` to `031f658`, review remediation `6b6e628`; the Coder's gate at `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115 unit tests; 132 browser tests, 90 golden-frame, 18 platform, 24 media, the phone case skipped); the user's phone check U passed on 2026-12-07 on a Samsung Galaxy S21 FE 5G recording (RT4); every exit criterion checked on disk (*Result*, *Closing*). Q3.19 (its known gaps) answered 2026-12-07 as recommended; each gap written into its closing stage |
-| 3.3 | Video and image decoding | **In progress (since 2026-12-07):** file-level plan (*Plan*: sessions C1 to C8, U, R, P); Q3.20 to Q3.22 answered by the user on 2026-12-07 as recommended, so every session may run in its order (C2 under way); its Complete also needs the benchmark's table recorded and the user's choice of values from it (BM4) |
+| 3.3 | Video and image decoding | **In progress (since 2026-12-07):** file-level plan (*Plan*: sessions C1 to C8, U, R, P); Q3.20 to Q3.22 answered 2026-12-07 as recommended. C1 to C8 committed (`e5b542c` to `a18140b`); the benchmark's table recorded (*Result*, BM4); **C8's gate pending** (the Coder's run, headless and headed, under way). Its Complete also needs the Reviewer's fresh clone (R), the user's answers to Q3.23 (the values and a window clamp, C9) and Q3.24 (other GPUs now or in Phase 9), and step P |
 | 3.4 | Capability profile | Not started |
 | 3.5 | Job scheduler, caches, and thumbnails | Not started |
 
@@ -1622,7 +1622,7 @@ known limit. Nothing is pushed, so CI's Linux Chrome has not run the `media` pro
     *Phase 2 G8* or without a gap tag, keeping the word `phone`.
   - *Added 2026-12-07 with the plan below:* the criteria of *O. Exit criteria added by the plan*.
 
-#### Plan (2026-12-07): accepted (Q3.20 to Q3.22, 2026-12-07); every session may run in its order
+#### Plan (2026-12-07): accepted (Q3.20 to Q3.22, 2026-12-07); C1 to C8 implemented (`e5b542c` to `a18140b`), gate pending
 
 Drafted by the Planner on 2026-12-07 from architecture §4, §8.2 (*Frame source*, *Texture
 size*), §9, §13.5; ADR-0002, ADR-0005, ADR-0006; Phase 2's handoff (*What Phase 2 gives Phases 3
@@ -1907,6 +1907,11 @@ export function createMediaFrameSource(
 - **BM1** `apps/playground/tests/media/decode-benchmark.spec.ts`, skipped with its reason unless
   `MOVIEMAKER_DECODE_BENCHMARK=1`, so not part of any gate (every ordinary run reports one more
   skipped test). It runs headed on Windows on the Intel GPU, and on the NVIDIA GPU if available.
+  *(As built, `acee967`: the spec runs only through its own configuration,
+  `apps/playground/playwright.benchmark.config.ts` (project `media-benchmark`, Google Chrome,
+  headed, one worker, the variable set by the configuration), with `pnpm benchmark:media`; the
+  `media` project ignores it, so an ordinary run reports no extra skipped test. Run on the Intel
+  GPU only (*Result*, G24).)*
 - **BM2** Material: a 1920 × 1080 H.264 video, 30/1, 10 s, a key frame every 2 s, encoded in
   memory in Chrome by `src/media-fixtures/bench-video.ts` (Mediabunny's `Output` and WebCodecs,
   never committed), and the phone video when `MOVIEMAKER_PHONE_VIDEO` is set.
@@ -1916,6 +1921,12 @@ export function createMediaFrameSource(
   95th percentile); two assets interleaved, as a transition asks (1 and 2 decoders); peak
   `decoders`, `cachedFrames`, `cachedBytes`; and Play on a plan of the 1080p video, frames per
   second. The output is one JSON annotation.
+  *(Refined in `a18140b`, the matrix run: `maxDecoders` 1 and 2; windows (0, 0), (1, 1), (2, 2),
+  (3, 3), (4, 4); a 64 MiB cache; each setting one discarded warm-up and 3 repetitions pooled; a
+  scenario given up after 3 failed requests; peak held frames (decoder outputs, cache clones, and
+  scaled frames not yet closed) counted beside the stats; Play with the source's defaults. Dropped:
+  3 decoders (an earlier run showed no difference from 2) and a 256 MiB cache row. Output:
+  `test-results/decode-benchmark.md` and `.json` and the annotation.)*
 - **BM4** The Planner records the table in *Result*; the user fixes the numbers (Q3.22), and only
   then do the constants change.
 
@@ -1976,6 +1987,8 @@ export function createMediaFrameSource(
   unchanged; a session that finds one of them must change stops and reports.
 - **LN2** The `media` project picks up `decode.spec.ts`, `playback.spec.ts`, and
   `decode-benchmark.spec.ts` by its folder; its test counts change, recorded by C8 and in P.
+  *(2026-12-07: C8 departed from LN1 and LN2 to give the benchmark its own configuration; *Result*,
+  C8.)*
 
 ##### M. Sessions
 
@@ -1984,23 +1997,25 @@ pushes. Every session runs `pnpm typecheck`, `pnpm lint`, and `pnpm format:check
 `pnpm format`). New comments carry no rule tag or question number. Sessions are kept small: a
 session that runs long commits what holds and reports.
 
-| Session | Content | Files | Checks | Needs |
-|---|---|---|---|---|
-| C1 | G6: split `platform-check-shared.ts` into modules of one suite or helper group each | `apps/playground/src/platform-check-shared.ts` (removed or reduced), new `apps/playground/src/platform-check/*.ts`, `src/platform-check.ts`, `src/platform-check.worker.ts` | `pnpm --filter @moviemaker/playground exec playwright test --project platform`: 18 tests, the same titles, counts, and skip pairs | — |
-| C2 | The seam: VD1, VD10 (G13, G19), `video-frames.ts` | `packages/media/src/{mediabunny-input,container,video-frames}.ts`, `src/mediabunny-input.test.ts`, `src/probe-asset.test.ts` (G13 case) | `pnpm exec vitest run --project media`; 1.66.5's names recorded | — |
-| C3 | Selection, cache, pool over `VideoFrames` (VD2 to VD4, VD9, PC) | `packages/media/src/{frame-select,frame-cache,decoder-pool}.ts` and tests | `--project media` | C2 |
-| C4 | Photo decode (PD) | `packages/media/src/photo-frame.ts` and test | `--project media` | C2 (Q3.20 answered 2026-12-07) |
-| C5 | `createMediaFrameSource`, RS, ST, WK, the root exports | `packages/media/src/{frame-source,index}.ts`, `src/frame-source.test.ts`, `src/index.test.ts` | `--project media` | C3, C4 |
-| C6 | Chrome decode check (T6), G16's title | `apps/playground/src/{decode-check,decode-check.worker}.ts`, `src/main.tsx` (the hook on demand), `tests/media/decode.spec.ts`, `tests/media/media.spec.ts` (the phone title only) | `pnpm exec vitest run --project playground`; `pnpm --filter @moviemaker/playground exec playwright test --project media` | C5 |
-| C7 | The playground plays (PL, T5, T7) | `apps/playground/src/{engine.worker,frame-source-router,media-plan,app}.ts(x)`, `src/frame-source-router.test.ts`, `src/frame-source-compat.test.ts`, `src/media-check.ts` (`loadMediaPlan`), `tests/media/playback.spec.ts` | as C6, plus `--project chromium` (the golden frames unchanged) | C6 |
-| C8 | Benchmark (BM) and **the full gate** | `apps/playground/src/media-fixtures/bench-video.ts`, `src/decode-check.ts` (the benchmark call), `tests/media/decode-benchmark.spec.ts` | All six gate commands (AGENTS.md *Definition of done*) with what they printed; one headed run of the three projects with `--workers=2`; one headed benchmark run with its JSON | C7 |
-| U | Optional, the user: the phone video decoded (T6's phone case) and, if wished, benchmarked | — | `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter @moviemaker/playground exec playwright test --project media -g phone` (both phone cases run) | C8 |
-| R | Reviewer: fresh clone of C8's commit | — | `pnpm install`, `playwright install chrome`, the six gate commands; at least 15 mutations, each killed (VD2's `<` and `≤`; VD4's key test negated; a cache hit handing out the kept frame, not a clone; a passed-over frame left open; PC4's budget off by one frame; LRU made MRU; a timeout not tearing down; ST2's `undefined` and rejection swapped; RS2 removed; PD3's swap for 5 to 8 removed; PD5 removed; VD10's cap off by one; `dispose` leaving a timer; `maxDecoders` + 1; VD1's `setRotation(0)` removed); 2 000 seeded requests with random `dispose` resolve without hanging; only `mediabunny-input.ts` imports `mediabunny` in `media` (searched) | C8 |
-| P | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§9: *Video decode* and *Image decode* from what landed, the *Probe* row's G13 sentence; the *I/O* row and the photo read were amended on 2026-12-07 for Q3.20; §14.2 the media level), `docs/moviemaker-glossary.md` (*Diagnostic* also covers the frame source), `.github/instructions/tests.instructions.md` (*Media tests*: decode specs, counts, the benchmark variable), `AGENTS.md` (DoD step 4 counts, *Environment*), the roadmap, this document | R; the user's choice of values (BM4, Q3.22) |
+| Session | Content | Files | Checks | Needs | Status (2026-12-07) |
+|---|---|---|---|---|---|
+| C1 | G6: split `platform-check-shared.ts` into modules of one suite or helper group each | `apps/playground/src/platform-check-shared.ts` (removed or reduced), new `apps/playground/src/platform-check/*.ts`, `src/platform-check.ts`, `src/platform-check.worker.ts` | `pnpm --filter @moviemaker/playground exec playwright test --project platform`: 18 tests, the same titles, counts, and skip pairs | — | Done, `e5b542c` |
+| C2 | The seam: VD1, VD10 (G13, G19), `video-frames.ts` | `packages/media/src/{mediabunny-input,container,video-frames}.ts`, `src/mediabunny-input.test.ts`, `src/probe-asset.test.ts` (G13 case) | `pnpm exec vitest run --project media`; 1.66.5's names recorded | — | Done, `e27736a` |
+| C3 | Selection, cache, pool over `VideoFrames` (VD2 to VD4, VD9, PC) | `packages/media/src/{frame-select,frame-cache,decoder-pool}.ts` and tests | `--project media` | C2 | Done, `b9bdda1` |
+| C4 | Photo decode (PD) | `packages/media/src/photo-frame.ts` and test | `--project media` | C2 (Q3.20 answered 2026-12-07) | Done, `96efbc5` |
+| C5 | `createMediaFrameSource`, RS, ST, WK, the root exports | `packages/media/src/{frame-source,index}.ts`, `src/frame-source.test.ts`, `src/index.test.ts` | `--project media` | C3, C4 | Done, `0ad9f19` |
+| C6 | Chrome decode check (T6), G16's title | `apps/playground/src/{decode-check,decode-check.worker}.ts`, `src/main.tsx` (the hook on demand), `tests/media/decode.spec.ts`, `tests/media/media.spec.ts` (the phone title only) | `pnpm exec vitest run --project playground`; `pnpm --filter @moviemaker/playground exec playwright test --project media` | C5 | Done, `0cce70f` |
+| C7 | The playground plays (PL, T5, T7) | `apps/playground/src/{engine.worker,frame-source-router,media-plan,app}.ts(x)`, `src/frame-source-router.test.ts`, `src/frame-source-compat.test.ts`, `src/media-check.ts` (`loadMediaPlan`), `tests/media/playback.spec.ts` | as C6, plus `--project chromium` (the golden frames unchanged) | C6 | Done, `6c27a86` |
+| C8 | Benchmark (BM) and **the full gate** | `apps/playground/src/media-fixtures/bench-video.ts`, `src/decode-check.ts` (the benchmark call), `tests/media/decode-benchmark.spec.ts` | All six gate commands (AGENTS.md *Definition of done*) with what they printed; one headed run of the three projects with `--workers=2`; one headed benchmark run with its JSON | C7 | Benchmark done (`acee967`, `4d6c0c4`, `a18140b`; table in *Result*); **gate pending** (the six commands, the headed run, and the playback spec's mutations under way) |
+| C9 | *Proposed 2026-12-07, not decided (Q3.23):* the accepted values in `frame-tuning.ts` with the "provisional" comment removed (PC6), and the window clamp (*Result*, *Proposed values*) with its unit tests; the benchmark's windows end at the cap | `packages/media/src/frame-tuning.ts`, the file that applies the window (`frame-source.ts` or `frame-select.ts`), their tests, `apps/playground/tests/media/decode-benchmark.spec.ts` | `--project media`; the six gate commands | C8's gate, Q3.23 | Not started: waits for Q3.23; R then also covers it |
+| U | Optional, the user: the phone video decoded (T6's phone case) and, if wished, benchmarked | — | `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter @moviemaker/playground exec playwright test --project media -g phone` (both phone cases run) | C8 | Not run (optional) |
+| R | Reviewer: fresh clone of C8's commit | — | `pnpm install`, `playwright install chrome`, the six gate commands; at least 15 mutations, each killed (VD2's `<` and `≤`; VD4's key test negated; a cache hit handing out the kept frame, not a clone; a passed-over frame left open; PC4's budget off by one frame; LRU made MRU; a timeout not tearing down; ST2's `undefined` and rejection swapped; RS2 removed; PD3's swap for 5 to 8 removed; PD5 removed; VD10's cap off by one; `dispose` leaving a timer; `maxDecoders` + 1; VD1's `setRotation(0)` removed); 2 000 seeded requests with random `dispose` resolve without hanging; only `mediabunny-input.ts` imports `mediabunny` in `media` (searched) | C8 | Waits for C8's gate |
+| P | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§9: *Video decode* and *Image decode* from what landed, the *Probe* row's G13 sentence; the *I/O* row and the photo read were amended on 2026-12-07 for Q3.20; §14.2 the media level), `docs/moviemaker-glossary.md` (*Diagnostic* also covers the frame source), `.github/instructions/tests.instructions.md` (*Media tests*: decode specs, counts, the benchmark variable), `AGENTS.md` (DoD step 4 counts, *Environment*), the roadmap, this document | R; the user's choice of values (BM4, Q3.22) | BM4 recorded (*Result*); the rest waits for R and Q3.23 |
 
 No session waits for an open question: Q3.20 to Q3.22 were answered on 2026-12-07. C4 needs
 C2, and C5 to C8 follow it. C8 owns the
-definition-of-done gate; the Reviewer's run is the independent check.
+definition-of-done gate; the Reviewer's run is the independent check. *(2026-12-07: the proposed
+C9 waits for Q3.23; if it runs, its gate is the final one and R checks its commit.)*
 
 ##### N. Shared files (hotspots)
 
@@ -2054,6 +2069,163 @@ The capability profile and its diagnostics (3.4); probe, fingerprint, and thumbn
 the disk caches (3.5); audio decoding (Phase 4); the preview clock (Phase 4 stage 4.4) and frame
 dropping (Phase 5 stage 5.2); passing `photoMaxSize` from the export size (Phase 5); proxies and
 intermediates (Phases 6 and 8); HEIC (Phase 8); the browser's location key (Phase 5 stage 5.1).
+
+#### Result (2026-12-07; in progress: gate pending)
+
+**What landed** in `e5b542c` (C1), `e27736a` (C2), `b9bdda1` (C3), `96efbc5` (C4), `0ad9f19`
+(C5), `0cce70f` (C6), `6c27a86` (C7), and `acee967`, `4d6c0c4`, and `a18140b` (C8), all
+2026-12-07; the plan's documents are `7e8526d` and `efa8ca1`. None is pushed. Read by the Planner
+from the commits and the code at `a18140b`. Differences from the plan and details it left open:
+
+- **C1, G6** (`e5b542c`). `platform-check-shared.ts` (772 lines) is removed; eight modules under
+  `apps/playground/src/platform-check/` (`assertions`, `http-suite`, `interception`, `run`,
+  `sandbox`, `storage-checks`, `storage-suite`, `types`) replace it, the largest `http-suite.ts`
+  at 268 lines. The platform spec's 18 tests are the gate's to confirm.
+- **C2, the seam** (`e27736a`). `mediabunny-input.ts` is still the only file of `media` importing
+  `mediabunny` (searched at `a18140b`). `openVideoFrames(reader, signal)` returns `media`'s
+  `VideoFrames` (`video-frames.ts`): `canDecode`, `keyTimeAtOrBefore` (an `EncodedPacketSink`
+  `getKeyPacket` with `metadataOnly`), `cursor` (one `VideoSampleSink` `samples` iterator, so one
+  decoder; each sample `setRotation(0)`, `setFlip(false)`, `toVideoFrame()`, then closed), and
+  `dispose`; 1.66.5's names are `VideoSampleSink`, `EncodedPacketSink`, and `InputVideoTrack`.
+  **G13:** `CustomSource.read` refuses a range longer than `CONTAINER_READ_MAX_BYTES` (64 MiB, in
+  `container.ts`) as unsupported, mapped to `unsupported-media` naming the cap, for probe and
+  decode alike. **G19:** the real `dispose` runs twice after an abort without throwing. Both are
+  pinned in `mediabunny-input.test.ts` (a crafted `moov`, the cap's boundary); the plan's G13 case
+  in `probe-asset.test.ts` went there and into `container.test.ts` instead.
+- **C3, selection, cache, and pool** (`b9bdda1`). `frame-select.ts` (`createFrameSelector`: VD2
+  to VD4 and VD9 over one video), `frame-cache.ts` (PC3, PC4), `decoder-pool.ts`
+  (`createDecoderPool`: PC1, PC2, the queue). Beyond the file list: `frame-request-error.ts`, and
+  `frame-tuning.ts`, which holds the provisional constants (PC6): `FRAME_SOURCE_TUNING`
+  (`framesBehind` 2, `framesAhead` 2, `cacheBytes` 64 MiB, `requestTimeoutMs` 10 000,
+  `photoMaxBytes` 64 MiB, `photoMaxPixels` 100 000 000), `DEFAULT_MAX_DECODERS` 2,
+  `CACHE_BYTES_PER_PIXEL` 1.5, and each slot's share of the byte budget, `cacheBytes` divided by
+  `maxDecoders`. `FrameSelector.frameAt` takes one call at a time per selector, as its interface
+  comment says (G26).
+- **C4, photos** (`96efbc5`). `photo-frame.ts`: `decodePhoto` (PD1 to PD6), `fitPhotoSize`
+  (PD3), reads of at most `PHOTO_READ_CHUNK_BYTES` (8 MiB).
+- **C5, the root API** (`0ad9f19`). `frame-source.ts`: `createMediaFrameSource(access, options)`
+  over the pool, and `createFrameSourceWith` (injected dependencies, for the tests; not in the
+  root); `frame-source-error.ts` (beyond the list: `FrameSourceError` and ST2's mapping). The root
+  adds exactly *B* (read in `index.ts`): `createMediaFrameSource`, `DEFAULT_MAX_DECODERS`,
+  `FRAME_SOURCE_TUNING`, and the types `FrameSourceDiagnostic`, `FrameSourceDiagnosticCode`,
+  `FrameSourceStats`, `FrameSourceTuning`, `MediaFrame`, `MediaFrameRequest`, `MediaFrameSource`,
+  and `MediaFrameSourceOptions`.
+- **C6, Chrome decode specs** (`0cce70f`). `tests/media/decode.spec.ts` (T6) drives the source in
+  `decode-check.worker.ts` through the hook `decode-check.ts`; beyond the list,
+  `decode-check-shared.ts` (the run page and worker share) and `decode-instrument.ts` (wraps
+  `VideoDecoder`, `VideoFrame`, and `createImageBitmap` to count live decoders and open and held
+  frames). **G16:** the phone case is titled *Phase 2 G8 on a phone video*, keeping `phone`. With
+  the playback spec, the `media` project now has 63 tests and 2 skipped on an ordinary run (the
+  two phone cases), as the Coder reports; the gate confirms the count.
+- **C7, the playground plays** (`6c27a86`). `frame-source-router.ts` (PL2; `countFrames` counts
+  frames handed out and closed), `frame-source-compat.test.ts` (FS1 both ways, at the type level),
+  `media-plan.ts` (PL3's `MEDIA_PLAN_TABLE`, the plan `media-plan`), `loadMediaPlan` in the media
+  hook, the **Play** button (`play.ts`: `PLAY_STEP_US` 33 333, `nextPlayTime`, `startPlayAt`; PL1,
+  Q3.21), and `tests/media/playback.spec.ts` (T7). Beyond the list: `engine-view.tsx`,
+  `fixtures.ts`, `media-plan-store.ts`, `media-source-report.ts`, `play.test.ts`, and
+  `media-plan.test.ts`.
+- **C8, the benchmark** (`acee967`, `4d6c0c4`, `a18140b`). It runs in its own configuration,
+  `playwright.benchmark.config.ts`, through `pnpm benchmark:media`, and is **not part of the
+  gate** (BM1, annotated): the `media` project ignores `decode-benchmark.spec.ts`. The material is
+  `src/media-fixtures/bench-video.ts`, the run `src/decode-benchmark*.ts` and its worker.
+  `4d6c0c4` adds a stall guard (a scenario given up after 3 failed requests), truthful statistics,
+  and one `frame-source.test.ts` case (a miss waiting on a prefetch pull that never settles times
+  out, and the key recovers on a new slot); `a18140b` refines the matrix (BM3, annotated) and counts
+  held frames. **Departure from LN1:** to give the benchmark its own configuration, `acee967`
+  changed files LN1 kept unchanged, where a session that must change one "stops and reports": the
+  root and playground `package.json` (the script `benchmark:media`), `playwright.config.ts` (the
+  `media` project's `testIgnore`), `tsconfig.node.json`, `eslint.config.js` (the new
+  configuration file may import `@playwright/test`), and `tools/lint/package-boundary.test.ts`
+  (its cases). No dependency, entry point, or source allowlist entry was added. This document
+  holds no record of that departure being cleared with the user.
+- **The gate: pending.** The Coder is running C8's gate (the six commands), the headed run of
+  the three projects with `--workers=2`, and mutations of the playback spec. No result is claimed
+  here.
+
+**Benchmark result (BM4), run 2026-12-07** with `pnpm benchmark:media` (23.7 min), read by the
+Planner from `apps/playground/test-results/decode-benchmark.md` (gitignored). Machine: Windows,
+Google Chrome 158, 14 logical processors, 32 GiB; GPU ANGLE Intel(R) Graphics (0x7D41),
+Direct3D11; `VideoDecoder.isConfigSupported` true for hardware and software. Material: a 1920 ×
+1080 H.264 video (`avc1.640028`), 30 fps, 10 s (300 frames, 1.9 MiB), encoded in memory. Cache
+64 MiB in every row; one discarded warm-up, then 3 repetitions pooled. Milliseconds, median / 95th
+percentile; a hit is a request answered in at most 1 ms; held frames are decoder outputs, cache
+clones, and scaled frames not yet closed, at their peak; failures are failed requests, all
+`decode-timeout` (each after the 10 s timeout).
+
+| Decoders | Window (behind, ahead) | Sequential (300) | Random seeks (50) | Scrub (300) | Scrub hits % | Two assets (300) | Peak decoders / cached / held frames / MiB | Failures |
+|---|---|---|---|---|---|---|---|---|
+| 1 | (0, 0) | 1.20 / 1.60 | 94.8 / 136.4 | 5.20 / 158.4 | 19 | 127.6 / 181.3 | 1 / 2 / 4 / 5.9 | 0 |
+| 1 | (1, 1) | 0.90 / 1.50 | 100.8 / 147.9 | 4.10 / 154.1 | 24 | 123.4 / 181.2 | 1 / 3 / 5 / 8.9 | 0 |
+| 1 | (2, 2) | 1.50 / 2.00 | 94.8 / 135.1 | 3.40 / 148.5 | 30 | 125.3 / 176.1 | 1 / 4 / 7 / 11.9 | 0 |
+| 1 | (3, 3) | 1.30 / 2.10 | 111.3 / 164.0 | 72.9 / 10 013.3 | 6 | 122.5 / 173.9 | 1 / 5 / 7 / 14.8 | 6; scrub given up |
+| 1 | (4, 4) | 1.70 / 10 015.1 | 160.0 / 10 007.9 | 57.4 / 10 017.8 | 8 | 122.0 / 178.8 | 1 / 6 / 7 / 17.8 | 9; sequential, random, scrub given up |
+| 2 | (0, 0) | 1.30 / 1.80 | 99.7 / 145.7 | 5.80 / 163.7 | 18 | 0.20 / 1.30 | 2 / 4 / 10 / 11.9 | 0 |
+| 2 | (1, 1) | 1.30 / 1.60 | 99.5 / 147.2 | 4.10 / 158.5 | 24 | 0.30 / 1.30 | 2 / 6 / 12 / 17.8 | 0 |
+| 2 | (2, 2) | 1.20 / 1.60 | 95.6 / 144.9 | 3.90 / 153.0 | 30 | 0.40 / 1.80 | 2 / 9 / 14 / 26.7 | 0 |
+| 2 | (3, 3) | 1.20 / 2.30 | 124.9 / 194.6 | 68.6 / 10 005.5 | 6 | 0.40 / 1.70 | 2 / 12 / 16 / 35.6 | 6; scrub given up |
+| 2 | (4, 4) | 1.20 / 10 013.5 | 135.5 / 10 008.9 | 92.0 / 10 014.0 | 8 | 0.40 / 10 008.6 | 2 / 12 / 13 / 35.6 | 12; sequential, random, scrub, two assets given up |
+
+Play (the engine worker drawing the video as a one-clip plan at 640 × 360 with the source's
+defaults, each render posted after the last one answered, 299 renders): **116.0 frames per
+second, render 7.30 / 15.4 ms, 0 skipped.**
+
+Findings:
+
+- **Healthy up to window (2, 2)** for 1 and 2 decoders: sequential 0.9 to 1.5 ms median (1.5 to
+  2.0 ms p95), so sequential decoding runs at hundreds of frames a second; random seeks 95 to
+  101 ms (135 to 148 ms p95), the cost of a re-seek from the key frame; scrub 3.4 to 5.8 ms
+  (149 to 164 ms p95, the misses being re-seeks), with hit rates rising from 18 to 30 % as the
+  window grows.
+- **Two assets** (as a transition asks): with 1 decoder about 125 ms per request, because the one
+  decoder is reopened on every request (300 opened per 300 requests); with 2 decoders 0.2 to
+  0.4 ms. Two decoders are needed for transitions (Q3.3's reason, confirmed).
+- **Failures:** at (3, 3) only the scrub fails (6 `decode-timeout`s; sequential, random, and two
+  assets still work); at (4, 4) sequential, random, and scrub fail for both decoder counts, and
+  two assets with 2 decoders. Every failure is a `decode-timeout`; the decoder count does not move
+  the edge.
+- **Held frames:** at the healthy edge (2, 2), 1 decoder peaked at 7 held frames and 2 decoders at
+  14, without failure, so the limit looks **per decoder** (about 7 to 8 held frames each), not a
+  total. The starving state itself probably holds more than the recorded peaks.
+- **Likely cause (a hypothesis, unproven, G25):** Chrome's hardware `VideoDecoder` stops producing
+  output while too many of its decoded `VideoFrame`s, the cache's clones among them, are still
+  held.
+- The byte budget does not bind at 1080p: a frame is estimated at 1920 × 1080 × 1.5 bytes
+  (about 3 MiB), so a slot's share of 64 MiB with 2 decoders (32 MiB) holds the five frames of
+  (2, 2) with room; at 3840 × 2160 (about 11.9 MiB a frame) the same share holds two, so the
+  budget, not the window, would limit 4K (not measured).
+- **Not measured:** the NVIDIA GPU, the phone video (1080p H.264 portrait), software decoding, 4K,
+  3 decoders in the final run (an earlier run showed no difference from 2), and a 256 MiB cache
+  (row dropped). The request timeout, the photo caps, and `CONTAINER_READ_MAX_BYTES` are not
+  exercised by the benchmark.
+
+**Proposed values (Q3.23), not decided.** Keep the provisional values: **2 decoders, 2 frames
+behind and 2 ahead, 64 MiB**, measured healthy on this machine, and the unmeasured ones as they
+are (10 s request timeout; photos up to 64 MiB and 100 million pixels; one container read up to
+64 MiB). The margin is small, since (3, 3) fails. So **add a guard**: the frame source clamps the
+effective window so that one decoder's cache never holds more than **5 frames**
+(`framesBehind + framesAhead + 1 ≤ 5`, the largest window the table shows healthy), whatever
+`tuning` asks; a larger request is reduced from its larger side first (so (3, 3) and (4, 4) become
+(2, 2), and (0, 6) becomes (0, 4)), with unit tests at the boundary, the cap kept internal to
+`media` (the root unchanged, FS4), and the benchmark's windows ending at the cap. This is a small
+code change for a follow-up Coder session **C9** (*M*), proposed and not decided: asymmetric
+windows such as (0, 4) or (1, 3) were not measured.
+
+**Known gaps** (numbered after stage 3.2's G23; *proposed* placements, Q3.23 and Q3.24):
+
+- **G24** The benchmark's results come from one GPU (Intel, Direct3D11) and one video (synthetic
+  1080p H.264). *Proposed:* fix the numbers now for Windows on Intel and run the benchmark on the
+  NVIDIA desktop and with the phone video in [Phase 9](phase-9-android-app.md) stage 9.5 (Q3.24).
+- **G25** That held frames starve Chrome's decoder is a hypothesis: the benchmark shows the edge,
+  not its cause, and the peaks it records may be below the starving count. *Proposed:* a known
+  limit; the clamp of Q3.23 guards against it whatever the cause, and a later run that moves the
+  edge (another GPU, a later Chrome) revisits it.
+- **G26** `FrameSelector.frameAt` allows one call at a time per selector (documented in its
+  interface); the pool serves one request per slot at a time (PC2), so nothing calls it
+  concurrently. *Proposed:* a known limit kept by review.
+
+**Still open for the Complete:** C8's gate result, headless and headed; the Reviewer's fresh
+clone with its mutations (R); the user's answers to Q3.23 and Q3.24, and C9 if Q3.23 is accepted;
+step P (every exit criterion on disk, and the documents).
 
 ### 3.4 Capability profile
 
@@ -2122,7 +2294,9 @@ intermediates (Phases 6 and 8); HEIC (Phase 8); the browser's location key (Phas
 | Q3.19 | Where do stage 3.2's known gaps G13 to G23 close, and is G14 (a measured 29.97 gives no frame rate) intended? *(2026-12-07. Still open when stage 3.2 closed the same day, without it.)* | **Resolved 2026-12-07, as recommended:** every placement accepted and G14 intended; each gap is written into its closing stage (stage 3.2 *Result*, *Known gaps*, annotation): G13, G16, and G19 in stage 3.3's criteria, G15 in stage 3.5's, G18 in Phase 4 stage 4.1's, G17 and G23 in §7. The recommendation as it stood: **Accept the placements stage 3.2 *Result*, *Known gaps*, proposes:** G13 (one read of a whole declared `moov`) and G19 (`dispose` twice, unpinned) in stage 3.3's plan, which extends the Mediabunny seam; G15 (the `crypto.subtle` check after the probe's reads) in stage 3.5's plan, which runs probe and fingerprint as jobs; G18 (AAC durations within 100 ms) in Phase 4 stage 4.1; G23 (CI's Linux Chrome) recorded with Phase 2's G31 after the next push; G14 intended (an absent frame rate means variable or unknown, architecture §5.2, and a real 30000/1001 track measures within the tolerance); G16 and G17 cosmetic, done by the next change to those files; G20 accepted; G21 and G22 known limits kept by review and by the regeneration rule. Alternative for G14: widen FR2's tolerance so that 29.97, 23.976, and 59.94 map to the 1001 rates, at the cost of mapping a genuine 29.97 fps file to 30000/1001. | Nothing; the plans of stages 3.3 and 3.5 and Phase 4 stage 4.1 |
 | Q3.20 | May a photo be read whole for decoding? Architecture §9's *I/O* row says media is "read with range requests through a platform-provided URL or a reader (section 13), never loaded whole into memory", and stage 3.1's criterion "`MediaAccess` reads byte ranges; no asset is loaded whole into memory (architecture §9)"; its *Image decode* row decodes with "`createImageBitmap` downscaled to the largest size needed", which takes the whole encoded file. *(2026-12-07, stage 3.3 *Plan*, PD.)* | **Resolved 2026-12-07, as recommended:** a photo may be read whole for decoding, up to 64 MiB and 100 million pixels, else `photo-too-large`; architecture §9's *I/O*, *Image decode*, and *Probe* rows say video and audio are never loaded whole and a photo is read whole for decoding within the cap; stage 3.1's criterion and MA2 are annotated, not rewritten. The recommendation as it stood: **Yes, bounded:** a photo is read whole (reads of at most 8 MiB into one buffer) only when it is at most `photoMaxBytes` (64 MiB, provisional) and its coded size at most `photoMaxPixels` (100 million), else `photo-too-large`; the buffer is dropped after `createImageBitmap`. Architecture §9's *I/O* row then says "never loaded whole, except a photo for decoding, within a cap" (step P). Any image decoder holds the encoded picture, which is smaller than the decoded one the engine uploads anyway. Alternatives: WebCodecs' `ImageDecoder` over a `ReadableStream` (it buffers the stream itself, and whether it applies EXIF orientation is unverified); or no cap, which lets one huge file exhaust the worker. | Stage 3.3 sessions C4 to C8 (not C1 to C3) |
 | Q3.21 | What does stage 3.3's criterion "the playground plays a fixture plan of photos and videos from real files" mean, before the preview clock (Phase 4 stage 4.4) and the playback controller (Phase 5 stage 5.2)? *(2026-12-07, stage 3.3 *Plan*, PL.)* | **Resolved 2026-12-07, as recommended:** a **Play** button that steps 33 333 µs per frame, posting each render after the previous one answered, with no clock and no frame dropping (PL1). The recommendation as it stood: **PL1:** the playground shows a plan of the committed fixture media stored in OPFS, drawn by the engine worker with frames from `media`: captures at fixed times show the expected pictures, the scrubber renders any time, and a **Play** button steps 33 333 µs at a time, each render posted after the previous one answered, with no clock and no dropping, so nothing that stage 4.4 or 5.2 must undo. Alternative: a timer-driven loop at the frame rate, which would invent a clock and a dropping policy before stage 4.4. | Stage 3.3's Complete (C7 follows the recommendation) |
-| Q3.22 | Which decoder and cache numbers does stage 3.3 fix? Q3.3 said two decoders and a few frames each side of the playhead, "measured in the playground before the numbers are fixed". *(2026-12-07, stage 3.3 *Plan*, BM.)* | **Resolved 2026-12-07, as recommended:** the numbers are fixed from the benchmark run headed on Windows (BM1), after the Planner records its results (BM4); the user then chooses the values from that table, which stage 3.3's Complete still needs. The recommendation as it stood: **Fix them from the benchmark (BM), run headed on Windows:** the provisional values (two decoders; two frames behind and two ahead; 64 MiB of cached frames; a 10 s request timeout; photos up to 64 MiB and 100 million pixels; a 64 MiB cap on one container read, G13) stay until the Planner records the measured table and the user accepts values from it, a change of constants only. | Stage 3.3's Complete |
+| Q3.22 | Which decoder and cache numbers does stage 3.3 fix? Q3.3 said two decoders and a few frames each side of the playhead, "measured in the playground before the numbers are fixed". *(2026-12-07, stage 3.3 *Plan*, BM.)* | **Resolved 2026-12-07, as recommended:** the numbers are fixed from the benchmark run headed on Windows (BM1), after the Planner records its results (BM4); the user then chooses the values from that table, which stage 3.3's Complete still needs. The recommendation as it stood: **Fix them from the benchmark (BM), run headed on Windows:** the provisional values (two decoders; two frames behind and two ahead; 64 MiB of cached frames; a 10 s request timeout; photos up to 64 MiB and 100 million pixels; a 64 MiB cap on one container read, G13) stay until the Planner records the measured table and the user accepts values from it, a change of constants only. *(2026-12-07: the table is recorded in stage 3.3 *Result*, *Benchmark result (BM4)*; the choice is Q3.23.)* | Stage 3.3's Complete |
+| Q3.23 | Which decoder and cache values does stage 3.3 fix from the benchmark (Q3.22), and may the frame source clamp the window so that no decoder holds too many frames? On the Intel GPU, windows up to (2, 2) were healthy with 1 and 2 decoders, (3, 3) starved the scrub, and (4, 4) starved nearly everything, with `decode-timeout`s, whatever the decoder count (stage 3.3 *Result*). *(2026-12-07.)* | **Keep the provisional values and add a clamp:** 2 decoders (two assets need them: about 125 ms a request with 1, under 0.5 ms with 2), 2 frames behind and 2 ahead (the largest healthy window; scrub hits 30 %), a 64 MiB cache (it does not bind at 1080p), and the unmeasured ones as they are (10 s request timeout; photos up to 64 MiB and 100 million pixels; one container read up to 64 MiB); the "provisional" comment goes (PC6). Because the margin is one step ((3, 3) fails), a follow-up session **C9** makes the frame source clamp the effective window to `framesBehind + framesAhead + 1 ≤ 5` cached frames per decoder, whatever `tuning` asks, reducing the larger side first, with unit tests at the boundary; the cap stays inside `media` (the root unchanged) and the benchmark's windows end at it. Alternatives: fix the values without a clamp (a later tuning change could starve the decoder again); a smaller window such as (1, 1) for more margin (scrub hits 24 % instead of 30 %); or a clamp on held frames counted at run time instead of on the window (more code, and the count that starves is not known, G25). | Stage 3.3's Complete; C9 |
+| Q3.24 | Is the benchmark repeated on the NVIDIA desktop and with the phone video before the numbers are fixed? It ran on the Intel GPU only, with a synthetic 1080p H.264 video (G24). *(2026-12-07.)* | **No: fix the numbers now for Windows on Intel (Q3.23)**, and run `pnpm benchmark:media` on the NVIDIA desktop and with `MOVIEMAKER_PHONE_VIDEO` set as an item of [Phase 9](phase-9-android-app.md) stage 9.5 (device testing), where a different edge changes the constants or the clamp as a new question. Stage 3.4's capability profile, which sets the pool size per device, may also cite the result. Alternative: repeat it now on the NVIDIA desktop (about 25 minutes headed, the user's machine) and with the phone video before Q3.23 is answered, which delays stage 3.3's Complete. | Stage 3.3's Complete (only if the user wants the runs first) |
 
 ## 6. Stage log
 
@@ -2148,6 +2322,7 @@ intermediates (Phases 6 and 8); HEIC (Phase 8); the browser's location key (Phas
 | 2026-12-07 | The user answered Q3.19 as recommended: every placement of stage 3.2's gaps accepted and G14 intended. Written into their closing stages and checked there: G13, G16, and G19 in stage 3.3's criteria; G15 in stage 3.5's; G18 in Phase 4 stage 4.1's; G17 and G23 in §7. **Commits pushed on 2026-12-07** (HEAD `d433620`, by the Orchestrator): the first CI run of that HEAD is the first of the `media` project on CI's Linux Chrome (G23) and of the golden frames on its Linux SwiftShader (Phase 2 G31). Its result is not known to this document: the user opens the repository's *Actions* page for the run of `d433620` and reports its outcome and any failure; a failure stops for the user, and no tolerance is widened. |
 | 2026-12-07 | **Stage 3.3 In progress** with its file-level plan (*Plan*: the frame source's public interface, resolving, photo and video decoding, the pool and cache, settling, the worker, what "plays" means, a benchmark, tests, sessions C1 to C8, U, R, and P). Checked against Mediabunny's guide (*Media sinks*, *Packets and samples*) and MDN's `createImageBitmap`. Q3.20 (a photo read whole, bounded; architecture §9's *I/O* row and stage 3.1's criterion quoted), Q3.21 (what "plays" means before the preview clock), and Q3.22 (the numbers fixed from the benchmark) opened; C1 to C3 need none, C4 to C8 wait for Q3.20, and Q3.21 and Q3.22 block only the Complete. No dependency, entry point, platform interface, schema, or lint change. |
 | 2026-12-07 | The user accepted Q3.20 to Q3.22 as recommended: a photo may be read whole for decoding, up to 64 MiB and 100 million pixels, else `photo-too-large` (Q3.20); "plays" is PL1's **Play** button, stepping 33 333 µs per frame and posting each render after the previous one answered, with no clock and no frame dropping (Q3.21); the decoder and cache numbers are fixed from the benchmark run headed on Windows, after the Planner records its results (Q3.22). Architecture §9's *I/O*, *Image decode*, and *Probe* rows amended (video and audio never loaded whole; a photo read whole for decoding within the cap); stage 3.1's criterion and MA2 annotated, their history kept. Stage 3.3's C4 to C8 unblocked (C2 under way); its Complete also needs the benchmark's table and the user's choice of values (BM4). |
+| 2026-12-07 | **Stage 3.3's sessions C1 to C8 committed** (`e5b542c`, `e27736a`, `b9bdda1`, `96efbc5`, `0ad9f19`, `0cce70f`, `6c27a86`, and `acee967`, `4d6c0c4`, `a18140b`): G6's split, the Mediabunny seam with G13's 64 MiB read cap and G19, `openVideoFrames`, frame selection, cache, and pool with the provisional constants in `frame-tuning.ts`, `decodePhoto`, `createMediaFrameSource` in `media`'s root, the Chrome decode specs, the router, FS1's type-level proof, the media plan, the **Play** button, and the playback spec; the `media` project has 63 tests and 2 skipped phone cases (the Coder's count). The benchmark runs in its own configuration with `pnpm benchmark:media`, not in the gate; C8 changed files LN1 kept unchanged to do so (*Result*). **Benchmark result (BM4) recorded:** on Chrome 158 and an Intel GPU, healthy up to window (2, 2) with 1 and 2 decoders; (3, 3) starves the scrub and (4, 4) nearly everything (`decode-timeout`), whatever the decoder count; Play 116 fps. Known gaps G24 to G26, Q3.23 (keep 2 decoders, (2, 2), 64 MiB, and clamp the window to 5 frames per decoder in a session C9) and Q3.24 (NVIDIA and the phone video in Phase 9 stage 9.5) opened. **C8's gate pending.** Stage 3.3 stays In progress. |
 
 ## 7. Handoff
 
@@ -2167,7 +2342,9 @@ intermediates (Phases 6 and 8); HEIC (Phase 8); the browser's location key (Phas
     public shape. Q3.19 (where its gaps G13 to G23 close) was answered on 2026-12-07 as
     recommended; each gap is written into its closing stage.
   - **3.3 (video and image decoding: the frame source and the decoder pool) is In progress
-    (since 2026-12-07)** with its *Plan*. Sessions C1 (G6), C2 (the seam, G13, G19), and C3 (the
+    (since 2026-12-07)** with its *Plan* and *Result*. *(2026-12-07: C1 to C8 are committed,
+    `e5b542c` to `a18140b`; the benchmark's table is recorded (*Result*, BM4); C8's gate is
+    pending; Q3.23 and Q3.24 are open; C9 is proposed. The original plan notes follow.)* Sessions C1 (G6), C2 (the seam, G13, G19), and C3 (the
     pool and cache) may start, C4 (photos) after C2, and C5 to C8 follow it; Q3.20 to Q3.22 were
     answered on 2026-12-07 as recommended, and its Complete also needs the benchmark's table and
     the user's choice of values from it (BM4). It extends the Mediabunny seam
@@ -2185,9 +2362,13 @@ intermediates (Phases 6 and 8); HEIC (Phase 8); the browser's location key (Phas
   - 3.5 needs `AppPaths` from 3.1 and `probeAsset` from 3.2, so it may be planned and built
     beside 3.3. It takes G1, G4, G11 (Q3.14), and G15 (Q3.19), all in its criteria.
     Phase 4 starts after 3.2 (Complete) and 3.5.
-- **Do next:** the Coder continues stage 3.3's sessions in order (C2 under way on 2026-12-07; C4
-  may follow C2). After C8's headed benchmark on Windows the Planner records its table (BM4) and
-  the user chooses the values from it (Q3.22). The user reports the first CI run of the pushed HEAD `d433620`
+- **Do next:** the Coder finishes C8's gate (the six commands, the headed run of the three
+  projects with `--workers=2`, the playback spec's mutations) and reports what each printed; the
+  Reviewer then checks a fresh clone (R). The user answers Q3.23 (the values and the window
+  clamp; recommended: keep 2 decoders, (2, 2), 64 MiB, and clamp to 5 frames per decoder in C9)
+  and Q3.24 (recommended: the NVIDIA and phone runs in Phase 9 stage 9.5), and says whether C8's
+  changes to files LN1 kept unchanged (*Result*, C8) stand. Then C9 if accepted, and step P. The
+  user reports the first CI run of the pushed HEAD `d433620`
   (G23, Phase 2 G31; *Carried from Phase 2*, below). The Planner may plan stage 3.5 beside 3.3.
   A change to an approved signature (stage 3.1 *B*, stage 3.2 *B*) stops for the user as a new
   question.

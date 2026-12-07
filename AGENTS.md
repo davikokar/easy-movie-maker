@@ -34,9 +34,11 @@ since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is C
 answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7caea6e` to
 `031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
 (where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
-frame source and the decoder pool) is in progress since 2026-12-07 with its file-level plan
-(sessions in order, C2 under way; Q3.20 to Q3.22 answered on 2026-12-07 as recommended; its
-Complete also needs the benchmark's table and the user's choice of values),
+frame source and the decoder pool) is in progress since 2026-12-07 with its file-level plan:
+sessions C1 to C8 are committed (`e5b542c` to `a18140b`), the benchmark's table is recorded
+(healthy up to window (2, 2) on the Intel GPU), and C8's gate is pending; its Complete also needs
+the Reviewer's fresh clone, the user's answers to Q3.23 (the values and a window clamp, session
+C9) and Q3.24 (other GPUs), and step P,
 and stage 3.5 may run beside it. Q3.2 to Q3.4
 and Q3.7 to Q3.22 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
 of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
@@ -196,7 +198,12 @@ Phase 7, architecture §15).
   the user answered Q3.20 to Q3.22 on 2026-12-07 as recommended: a photo may be read whole for
   decoding, up to 64 MiB and 100 million pixels (architecture §9 amended); Play steps 33 333 µs
   per frame with no clock and no dropping; the decoder and cache numbers are fixed from a headed
-  benchmark on Windows once the Planner has recorded it.
+  benchmark on Windows once the Planner has recorded it. *(2026-12-07: C1 to C8 committed,
+  `e5b542c` to `a18140b`: the Mediabunny seam with G13's read cap, the frame selection, cache,
+  and decoder pool, photo decoding, `createMediaFrameSource` in `media`'s root, the Chrome decode
+  and playback specs, and the playground's Play button; the benchmark runs in its own
+  configuration, `pnpm benchmark:media`, not in the gate. Its table is recorded in the Phase 3
+  document (BM4); C8's gate is pending; Q3.23 and Q3.24 are open.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
