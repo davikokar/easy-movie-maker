@@ -24,18 +24,17 @@ import { createBrowserPlatform } from './platform';
 import type { BrowserPlatform } from './platform';
 import {
   assert,
-  createSandbox,
   expectFailure,
   expectOk,
   patternBytes,
-  prefixed,
-  refusableRoot,
-  runStorageChecks,
-  runSuite,
   sameBytes,
-  writeRawFile,
-} from './platform-check-shared';
-import type { CheckReply, CheckRequest, CheckResult, Sandbox } from './platform-check-shared';
+} from './platform-check/assertions';
+import { refusableRoot } from './platform-check/interception';
+import { prefixed, runSuite } from './platform-check/run';
+import { createSandbox, writeRawFile } from './platform-check/sandbox';
+import type { Sandbox } from './platform-check/sandbox';
+import { runStorageChecks } from './platform-check/storage-checks';
+import type { CheckReply, CheckRequest, CheckResult } from './platform-check/types';
 
 // Emitted by the plugin in vite.config.ts.
 const RANGE_FIXTURE_PATH = '/range-fixture.bin';
