@@ -17,6 +17,17 @@ export class ContainerReadError extends Error {
   }
 }
 
+/** The largest single read the container library may ask of a `MediaReader`. */
+export const CONTAINER_READ_MAX_BYTES = 64 * 1_048_576;
+
+/** The container cannot be used as asked; it travels through the container library unchanged. */
+export class ContainerUnsupportedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ContainerUnsupportedError';
+  }
+}
+
 /** The metadata calls of one video track; none decodes. */
 export interface ContainerVideoTrack {
   getCodedWidth(): Promise<number>;
@@ -192,20 +203,29 @@ async function describeContainer(container: OpenContainer): Promise<MediaResult<
   return mediaFailed('unsupported-media', 'The file has no video or audio track');
 }
 
-function readErrorIn(error: unknown): ContainerReadError | undefined {
+function carriedErrorIn(
+  error: unknown,
+): ContainerReadError | ContainerUnsupportedError | undefined {
   for (let current = error, depth = 0; depth < 8; depth += 1) {
-    if (current instanceof ContainerReadError) return current;
+    if (current instanceof ContainerReadError || current instanceof ContainerUnsupportedError) {
+      return current;
+    }
     if (!(current instanceof Error) || current.cause === undefined) return undefined;
     current = current.cause;
   }
   return undefined;
 }
 
-function mapError(error: unknown, signal: AbortSignal | undefined): MediaResult<never> {
+/** The failure a container call's thrown error stands for; a `PlatformUsageError` is rethrown. */
+export function mapContainerError(
+  error: unknown,
+  signal: AbortSignal | undefined,
+): MediaResult<never> {
   if (error instanceof PlatformUsageError) throw error;
-  if (signal?.aborted) return mediaFailed('aborted', 'Aborted while probing');
-  const readError = readErrorIn(error);
-  if (readError) return fromPlatformFailure(readError.failure);
+  if (signal?.aborted) return mediaFailed('aborted', 'Aborted while reading the container');
+  const carried = carriedErrorIn(error);
+  if (carried instanceof ContainerReadError) return fromPlatformFailure(carried.failure);
+  if (carried) return mediaFailed('unsupported-media', carried.message);
   if (error instanceof Error)
     return mediaFailed('invalid-media', `${error.name}: ${error.message}`);
   return mediaFailed('invalid-media', `A non-Error was thrown: ${String(error)}`);
@@ -221,7 +241,7 @@ export async function probeContainer(
   try {
     return await describeContainer(container);
   } catch (error) {
-    return mapError(error, options?.signal);
+    return mapContainerError(error, options?.signal);
   } finally {
     container.dispose();
   }

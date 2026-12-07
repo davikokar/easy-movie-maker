@@ -2,7 +2,7 @@ import { PlatformUsageError } from '@moviemaker/platform';
 import type { MediaReader } from '@moviemaker/platform';
 import { describe, expect, it } from 'vitest';
 
-import { ContainerReadError, probeContainer } from './container';
+import { ContainerReadError, ContainerUnsupportedError, probeContainer } from './container';
 import type {
   ContainerAudioTrack,
   ContainerVideoTrack,
@@ -388,6 +388,21 @@ describe('probeContainer: errors', () => {
     expect(failureOf(result)).toMatchObject({ code: 'read-failed', readFailure });
   });
 
+  it.each([
+    ['thrown by the library', new ContainerUnsupportedError('too big')],
+    [
+      'a cause of the library error',
+      new Error('the input failed', { cause: new ContainerUnsupportedError('too big') }),
+    ],
+  ])(
+    'is unsupported-media with the message for an unsupported error %s',
+    async (_label, thrown) => {
+      const { result } = await probe({ canReadThrows: thrown });
+
+      expect(failureOf(result)).toEqual({ code: 'unsupported-media', message: 'too big' });
+    },
+  );
+
   it('is aborted when a read failure is an abort', async () => {
     const { result } = await probe({
       canReadThrows: new ContainerReadError({ code: 'aborted', message: 'Aborted while reading' }),
@@ -416,7 +431,10 @@ describe('probeContainer: errors', () => {
       const container = fakeContainer({ canReadThrows });
       const result = await probeContainer(() => container, reader, { signal: controller.signal });
 
-      expect(failureOf(result)).toEqual({ code: 'aborted', message: 'Aborted while probing' });
+      expect(failureOf(result)).toEqual({
+        code: 'aborted',
+        message: 'Aborted while reading the container',
+      });
       expect(container.disposals).toBe(1);
     }
   });
