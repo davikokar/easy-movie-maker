@@ -16,7 +16,7 @@ import type { Rotation } from 'mediabunny';
 
 import { PHOTO_RING, cssColor, patternRects, videoRingColor } from '../fixture-patterns';
 import type { PatternRect } from '../fixture-patterns';
-import { withOrientation } from './exif';
+import { withOrientation, withoutIccProfile } from './exif';
 import type { ByteOrder } from './exif';
 
 export type MadeValue = string | number | boolean;
@@ -288,7 +288,8 @@ async function encodeImage(
   const { canvas, context } = createCanvas(width, height);
   paintRects(context, patternRects(width, height, PHOTO_RING));
   const blob = await canvas.convertToBlob({ type, quality: JPEG_QUALITY });
-  return new Uint8Array(await blob.arrayBuffer());
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return type === 'image/jpeg' ? withoutIccProfile(bytes) : bytes;
 }
 
 async function makePhotoFixtures(): Promise<GeneratedFixture[]> {

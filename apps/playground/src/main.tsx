@@ -3,14 +3,13 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './app';
 import { PLAYGROUND_TITLE } from './app-info';
-import { installMediaHook } from './media-check';
 import { installPlatformHook } from './platform-check';
 
 document.title = PLAYGROUND_TITLE;
 installPlatformHook();
-installMediaHook();
 
-// The fixture generator is large and only `pnpm fixtures:media` needs it, so it loads on demand.
+// Mediabunny and the fixture generator are large and only the Chrome specs need them, so they load on demand.
+void import('./media-check').then((module) => module.installMediaHook());
 const host = globalThis as { moviemakerPlayground?: object };
 host.moviemakerPlayground = {
   ...host.moviemakerPlayground,

@@ -30,6 +30,10 @@ export async function fingerprintReader(
   reader: MediaReader,
   options?: AbortOptions,
 ): Promise<MediaResult<Fingerprint>> {
+  // An insecure context has no `crypto.subtle`; that is a fault of the environment, not a result.
+  if (globalThis.crypto?.subtle === undefined) {
+    throw new Error('Fingerprints need crypto.subtle, which only a secure context has');
+  }
   if (options?.signal?.aborted) return mediaFailed('aborted', 'Aborted before fingerprinting');
 
   const ranges = sampledRanges(reader.size);

@@ -95,7 +95,11 @@ const apps = {
       platform: ['@playwright/test'],
       media: ['@playwright/test', 'node:fs', 'node:path'],
     },
-    configs: { 'vite.config': ['vite'], 'playwright.config': ['@playwright/test'] },
+    configs: {
+      'vite.config': ['vite'],
+      'playwright.config': ['@playwright/test'],
+      'playwright.fixtures.config': ['@playwright/test'],
+    },
   },
 };
 

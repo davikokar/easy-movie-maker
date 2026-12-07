@@ -39,7 +39,7 @@ export interface ContainerAudioTrack {
   computeDuration(): Promise<number>;
 }
 
-/** An opened container file; `dispose` cancels its reads and is called once. */
+/** An opened container file; `dispose` cancels its reads and may run twice after an abort, so it must be idempotent. */
 export interface OpenContainer {
   canRead(): Promise<boolean>;
   getMimeType(): Promise<string>;
@@ -203,9 +203,9 @@ function readErrorIn(error: unknown): ContainerReadError | undefined {
 
 function mapError(error: unknown, signal: AbortSignal | undefined): MediaResult<never> {
   if (error instanceof PlatformUsageError) throw error;
+  if (signal?.aborted) return mediaFailed('aborted', 'Aborted while probing');
   const readError = readErrorIn(error);
   if (readError) return fromPlatformFailure(readError.failure);
-  if (signal?.aborted) return mediaFailed('aborted', 'Aborted while probing');
   if (error instanceof Error)
     return mediaFailed('invalid-media', `${error.name}: ${error.message}`);
   return mediaFailed('invalid-media', `A non-Error was thrown: ${String(error)}`);

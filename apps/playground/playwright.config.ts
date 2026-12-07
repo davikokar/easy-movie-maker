@@ -18,13 +18,6 @@ export default defineConfig({
       testIgnore: 'generate.spec.ts',
       use: { channel: 'chrome' },
     },
-    // Writes the committed fixture media; Chrome only, and never part of test:golden.
-    {
-      name: 'media-generate',
-      testDir: './tests/media',
-      testMatch: 'generate.spec.ts',
-      use: { channel: 'chrome' },
-    },
   ],
   webServer: {
     command: `pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,

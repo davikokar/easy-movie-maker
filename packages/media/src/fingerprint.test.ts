@@ -8,7 +8,7 @@ import type {
   PlatformResult,
 } from '@moviemaker/platform';
 import { mediaAccessContract, runContractSuite } from '@moviemaker/platform/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { FINGERPRINT_SAMPLE_BYTES, fingerprintReader, sampledRanges } from './fingerprint';
 import type { MediaFailure, MediaResult } from './index';
@@ -380,6 +380,17 @@ describe('fingerprintReader value', () => {
 });
 
 describe('fingerprintReader failures', () => {
+  it('throws, reading nothing, when there is no crypto.subtle', async () => {
+    const virtual = createVirtualAccess();
+    const reader = await openReader(virtual, patternFile(4 * C));
+    vi.stubGlobal('crypto', {});
+    try {
+      await expect(fingerprintReader(reader)).rejects.toThrow('crypto.subtle');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(virtual.reads).toEqual([]);
+  });
   it('resolves aborted, reading nothing, for a signal that has already fired', async () => {
     const virtual = createVirtualAccess();
     const reader = await openReader(virtual, patternFile(4 * C));

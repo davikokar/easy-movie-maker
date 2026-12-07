@@ -85,6 +85,16 @@ describe('fixture media registry', () => {
     }
   });
 
+  it('holds no embedded ICC profile, which would be third-party material', () => {
+    const contains = (bytes: Uint8Array, text: string): boolean =>
+      new TextDecoder('latin1').decode(bytes).includes(text);
+    for (const fixture of FIXTURE_MEDIA) {
+      const bytes = fixtureBytes(fixture);
+      expect(contains(bytes, 'ICC_PROFILE\0'), fixture.name).toBe(false);
+      expect(contains(bytes, 'iCCP'), fixture.name).toBe(false);
+    }
+  });
+
   it('gives the photo without Orientation no APP1 segment', () => {
     const fixture = FIXTURE_MEDIA.find((candidate) => candidate.name === 'photo-no-exif');
     expect(fixture).toBeDefined();

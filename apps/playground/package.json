@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:golden": "playwright test --project chromium --project platform --project media",
-    "fixtures:media": "playwright test --project media-generate",
+    "fixtures:media": "playwright test -c playwright.fixtures.config.ts",
     "test:golden:update": "playwright test golden.spec.ts --update-snapshots=missing"
   },
   "devDependencies": {

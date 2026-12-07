@@ -406,6 +406,21 @@ describe('probeContainer: errors', () => {
     expect(container.disposals).toBe(1);
   });
 
+  it('is aborted when the signal fired and the read failed for another reason', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const readFailure = { code: 'io-error', message: 'the disk went away' } as const;
+    const wrapped = new Error('the input failed', { cause: new ContainerReadError(readFailure) });
+
+    for (const canReadThrows of [new ContainerReadError(readFailure), wrapped]) {
+      const container = fakeContainer({ canReadThrows });
+      const result = await probeContainer(() => container, reader, { signal: controller.signal });
+
+      expect(failureOf(result)).toEqual({ code: 'aborted', message: 'Aborted while probing' });
+      expect(container.disposals).toBe(1);
+    }
+  });
+
   it('hands the signal to the opener', async () => {
     const controller = new AbortController();
     const seen: (AbortSignal | undefined)[] = [];

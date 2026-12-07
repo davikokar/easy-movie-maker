@@ -45,3 +45,33 @@ export function withOrientation(
   result.set(jpeg.subarray(SOI_LENGTH), SOI_LENGTH + segment.length);
   return result;
 }
+
+const APP2_MARKER = 0xe2;
+const SOS_MARKER = 0xda;
+const ICC_IDENTIFIER = [...'ICC_PROFILE'].map((character) => character.charCodeAt(0)).concat(0);
+
+/** The JPEG without its APP2 ICC_PROFILE segments; the encoder embeds a third-party sRGB profile. */
+export function withoutIccProfile(jpeg: Uint8Array): Uint8Array {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('not a JPEG: no SOI marker');
+  const kept: Uint8Array[] = [jpeg.subarray(0, SOI_LENGTH)];
+  let at = SOI_LENGTH;
+  while (at < jpeg.length) {
+    const marker = jpeg[at + 1];
+    if (jpeg[at] !== 0xff || marker === undefined) throw new Error('not a JPEG: bad marker');
+    if (marker === SOS_MARKER) break;
+    const end = at + 2 + (((jpeg[at + 2] ?? 0) << 8) | (jpeg[at + 3] ?? 0));
+    if (end > jpeg.length) throw new Error('not a JPEG: a segment runs past the end');
+    const isIcc =
+      marker === APP2_MARKER && ICC_IDENTIFIER.every((value, i) => jpeg[at + 4 + i] === value);
+    if (!isIcc) kept.push(jpeg.subarray(at, end));
+    at = end;
+  }
+  kept.push(jpeg.subarray(at));
+  const result = new Uint8Array(kept.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of kept) {
+    result.set(part, offset);
+    offset += part.length;
+  }
+  return result;
+}
