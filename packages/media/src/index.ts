@@ -10,3 +10,15 @@ export type {
   ProbedAsset,
   ProbedMedia,
 } from './result';
+export { createMediaFrameSource } from './frame-source';
+export type {
+  FrameSourceDiagnostic,
+  FrameSourceDiagnosticCode,
+  FrameSourceStats,
+  MediaFrame,
+  MediaFrameRequest,
+  MediaFrameSource,
+  MediaFrameSourceOptions,
+} from './frame-source';
+export { DEFAULT_MAX_DECODERS, FRAME_SOURCE_TUNING } from './frame-tuning';
+export type { FrameSourceTuning } from './frame-tuning';

@@ -9,7 +9,19 @@ describe('media entry point', () => {
     expect(name).toBe('@moviemaker/media');
   });
 
-  it('exports only probeAsset besides its package name: the result model is types only', () => {
-    expect(Object.keys(media)).toEqual(['PACKAGE_NAME', 'probeAsset']);
+  it('exports the probe, the frame source and its tuning, besides its package name: the rest is types only', () => {
+    expect(Object.keys(media).sort()).toEqual([
+      'DEFAULT_MAX_DECODERS',
+      'FRAME_SOURCE_TUNING',
+      'PACKAGE_NAME',
+      'createMediaFrameSource',
+      'probeAsset',
+    ]);
+  });
+
+  it('keeps the frame source defaults: 2 decoders and a 10 s request timeout', () => {
+    expect([media.DEFAULT_MAX_DECODERS, media.FRAME_SOURCE_TUNING.requestTimeoutMs]).toEqual([
+      2, 10_000,
+    ]);
   });
 });
