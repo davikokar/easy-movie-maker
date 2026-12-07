@@ -4,7 +4,7 @@ import type { MediaFrameRequest, MediaFrameSource } from '@moviemaker/media';
 import { createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
 import { instrumentDecoding } from './decode-instrument';
-import { summarizeLatencies } from './decode-benchmark-stats';
+import { BenchStallError, settleWithin, summarizeLatencies } from './decode-benchmark-stats';
 import type { LatencySummary } from './decode-benchmark-stats';
 
 /** A stored video; the interleaved scenario asks for it under two asset ids, as the two clips of a transition would. */
@@ -27,8 +27,10 @@ export interface BenchJob {
 export interface BenchScenario extends LatencySummary {
   /** Decoders opened per repetition, on average: every seek that left the cache opens one. */
   readonly decodersOpened: number;
-  /** Requests that rejected, settled with nothing, or took longer than the guard. */
+  /** Requests that rejected or settled with nothing. */
   readonly failures: number;
+  /** A repetition stopped after `FAILURES_BEFORE_GIVING_UP` failures, so the setting cannot serve this scenario. */
+  readonly gaveUp: boolean;
 }
 
 export interface BenchResult {
@@ -50,6 +52,11 @@ const INTERLEAVED_PAIRS = 150;
 const WARM_UP_FRAMES = 60;
 const MAX_SIZE = 16_384;
 const SEED = 20261207;
+// Longer than the source's own timeout (10 s): a request still pending then is a defect in the source.
+const STALL_GUARD_MS = 30_000;
+// A decoder that is starved of output frames (Chrome stops decoding while too many frames are held) fails
+// every request after its 10 s timeout; going on would take 10 s a request.
+const FAILURES_BEFORE_GIVING_UP = 3;
 
 // A mulberry32, so every run asks for the same frames.
 function seeded(seed: number): () => number {
@@ -126,12 +133,14 @@ interface RepetitionOutcome {
   readonly latencies: number[];
   readonly decodersOpened: number;
   readonly failures: number;
+  readonly gaveUp: boolean;
   readonly seconds: number;
 }
 
 /** Runs one scenario on a source of its own, answering each request before asking the next. */
 async function runOnce(
   job: BenchJob,
+  name: string,
   asks: readonly Ask[],
   peaks: Peaks,
 ): Promise<RepetitionOutcome> {
@@ -148,14 +157,22 @@ async function runOnce(
   let failures = 0;
   const begin = performance.now();
   try {
-    for (const ask of asks) {
+    for (const [index, ask] of asks.entries()) {
+      if (failures >= FAILURES_BEFORE_GIVING_UP) break;
       const started = performance.now();
+      const describeStall = (): string =>
+        `the media source left request ${index} of ${name} (${JSON.stringify(ask)}) pending for ${STALL_GUARD_MS} ms with ${job.maxDecoders} decoders, window (${job.framesBehind}, ${job.framesAhead}), cache ${job.cacheBytes} bytes; stats ${JSON.stringify(source.stats())}`;
       try {
-        const frame = await source.frame(requestOf(job.asset, ask));
+        const frame = await settleWithin(
+          source.frame(requestOf(job.asset, ask)),
+          STALL_GUARD_MS,
+          describeStall,
+        );
         latencies.push(performance.now() - started);
         if (frame === undefined) failures += 1;
         else frame.close();
-      } catch {
+      } catch (error) {
+        if (error instanceof BenchStallError) throw error;
         latencies.push(performance.now() - started);
         failures += 1;
       }
@@ -165,7 +182,13 @@ async function runOnce(
       peaks.cachedBytes = Math.max(peaks.cachedBytes, stats.cachedBytes);
     }
     const seconds = (performance.now() - begin) / 1000;
-    return { latencies, decodersOpened: instrument.decoders().created, failures, seconds };
+    return {
+      latencies,
+      decodersOpened: instrument.decoders().created,
+      failures,
+      gaveUp: failures >= FAILURES_BEFORE_GIVING_UP,
+      seconds,
+    };
   } finally {
     source.dispose();
     instrument.restore();
@@ -174,31 +197,41 @@ async function runOnce(
 
 async function scenario(
   job: BenchJob,
+  name: string,
   asks: readonly Ask[],
   peaks: Peaks,
 ): Promise<BenchScenario & { readonly framesPerSecond: number }> {
   const repetitions: RepetitionOutcome[] = [];
   for (let repeat = 0; repeat < job.repeats; repeat += 1) {
-    repetitions.push(await runOnce(job, asks, peaks));
+    const outcome = await runOnce(job, name, asks, peaks);
+    repetitions.push(outcome);
+    if (outcome.gaveUp) break;
   }
   const totalSeconds = repetitions.reduce((sum, outcome) => sum + outcome.seconds, 0);
   return {
     ...summarizeLatencies(repetitions.map((outcome) => outcome.latencies)),
     decodersOpened:
-      repetitions.reduce((sum, outcome) => sum + outcome.decodersOpened, 0) / job.repeats,
+      repetitions.reduce((sum, outcome) => sum + outcome.decodersOpened, 0) / repetitions.length,
     failures: repetitions.reduce((sum, outcome) => sum + outcome.failures, 0),
-    framesPerSecond: (asks.length * job.repeats) / totalSeconds,
+    gaveUp: repetitions.some((outcome) => outcome.gaveUp),
+    framesPerSecond:
+      repetitions.reduce((sum, outcome) => sum + outcome.latencies.length, 0) / totalSeconds,
   };
 }
 
 /** One decoder and cache setting through every scenario, in this thread, after one discarded warm-up. */
 export async function runBenchJob(job: BenchJob): Promise<BenchResult> {
   const peaks: Peaks = { decoders: 0, cachedFrames: 0, cachedBytes: 0 };
-  await runOnce(job, sequentialAsks(job.asset, WARM_UP_FRAMES), { ...peaks });
-  const sequential = await scenario(job, sequentialAsks(job.asset, SEQUENTIAL_FRAMES), peaks);
-  const random = await scenario(job, randomAsks(job.asset), peaks);
-  const scrub = await scenario(job, scrubAsks(job.asset), peaks);
-  const interleaved = await scenario(job, interleavedAsks(job.asset), peaks);
+  await runOnce(job, 'the warm-up', sequentialAsks(job.asset, WARM_UP_FRAMES), { ...peaks });
+  const sequential = await scenario(
+    job,
+    'sequential',
+    sequentialAsks(job.asset, SEQUENTIAL_FRAMES),
+    peaks,
+  );
+  const random = await scenario(job, 'random', randomAsks(job.asset), peaks);
+  const scrub = await scenario(job, 'scrub', scrubAsks(job.asset), peaks);
+  const interleaved = await scenario(job, 'interleaved', interleavedAsks(job.asset), peaks);
   return {
     sequential,
     random,

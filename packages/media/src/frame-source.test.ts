@@ -118,6 +118,8 @@ interface Behaviour {
   pullError: Error | undefined;
   /** Every cursor pull waits for it. */
   pullGate: Deferred | undefined;
+  /** Each cursor answers this many pulls, then never settles another. */
+  hangAfterPulls: number | undefined;
   imageGate: Deferred | undefined;
   /** The size a decoded photo has when no resize is asked for. */
   natural: { width: number; height: number };
@@ -150,6 +152,7 @@ function setup(
     canDecodeError: undefined,
     pullError: undefined,
     pullGate: undefined,
+    hangAfterPulls: undefined,
     imageGate: undefined,
     natural: PHOTO_SIZE,
     videoDecoderAvailable: true,
@@ -208,9 +211,14 @@ function setup(
           video.cursorsOpen += 1;
           let index = Math.min(FRAME_COUNT - 1, Math.floor(time / FRAME_STEP));
           let closed = false;
+          let pulls = 0;
           return {
             async next() {
               await behaviour.pullGate?.promise;
+              pulls += 1;
+              if (pulls > (behaviour.hangAfterPulls ?? Infinity)) {
+                await new Promise<never>(() => undefined);
+              }
               if (behaviour.pullError) throw behaviour.pullError;
               if (closed || index >= FRAME_COUNT) return undefined;
               const timestamp = index * FRAME_STEP;
@@ -720,6 +728,24 @@ describe('media frame source: timeouts', () => {
     expect(run.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(['decode-timeout']);
     expect(run.source.stats()).toMatchObject({ pending: 0, openReaders: 0, decoders: 0 });
     expect(run.videosOpened.map((video) => video.disposed)).toEqual([1]);
+  });
+
+  it('times out a miss that waits for a prefetch pull that never settles, and recovers on a new slot', async () => {
+    const run = setup();
+    run.behaviour.hangAfterPulls = 2;
+
+    expect(await outcomeOf(run.source.frame(run.video('video-a')))).toBe('frame');
+    await flush();
+    expect(run.source.stats()).toMatchObject({ decoders: 1, pending: 0 });
+
+    const miss = outcomeOf(run.source.frame(run.video('video-a', 20 * FRAME_STEP)));
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+    expect(await miss).toBe('decode-timeout');
+    expect(run.source.stats()).toMatchObject({ pending: 0, openReaders: 0, decoders: 0 });
+    expect(run.videosOpened.map((video) => video.cursorsOpen)).toEqual([0]);
+
+    run.behaviour.hangAfterPulls = undefined;
+    expect(await outcomeOf(run.source.frame(run.video('video-a', 20 * FRAME_STEP)))).toBe('frame');
   });
 
   it('counts queue time: a request waiting for a busy decoder times out too', async () => {

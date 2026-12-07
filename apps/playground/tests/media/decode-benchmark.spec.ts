@@ -34,6 +34,7 @@ interface Latency {
   hitPercent: number;
   decodersOpened: number;
   failures: number;
+  gaveUp: boolean;
 }
 
 interface Result {
@@ -46,7 +47,7 @@ interface Result {
   peakCachedBytes: number;
 }
 
-interface PlayRow extends Omit<Latency, 'decodersOpened' | 'failures'> {
+interface PlayRow extends Omit<Latency, 'decodersOpened' | 'failures' | 'gaveUp'> {
   frames: number;
   framesPerSecond: number;
   skipped: number;
@@ -265,18 +266,22 @@ function table(material: Material): string {
     '',
     `Chrome and machine: ${machine.userAgent}; ${machine.hardwareConcurrency} logical processors; device memory ${machine.deviceMemoryGiB ?? 'not given'} GiB; GPU ${machine.gpuRenderer}; \`VideoDecoder.isConfigSupported\` hardware ${machine.decoderSupport['prefer-hardware']}, software ${machine.decoderSupport['prefer-software']}.`,
     '',
-    `Each setting: one discarded warm-up, then ${repeats} repetitions pooled. Latencies are milliseconds, median / 95th percentile. A hit is a request answered in at most 1 ms. Opened is decoders opened per repetition.`,
+    `Each setting: one discarded warm-up, then ${repeats} repetitions pooled. Latencies are milliseconds, median / 95th percentile. A hit is a request answered in at most 1 ms. Opened is decoders opened per repetition. A scenario that fails 3 requests (each after the source's 10 s timeout) is given up for that setting; its numbers cover the requests made.`,
     '',
     '| decoders | window | cache MiB | sequential (300) | sequential fps | random seeks (50) | scrub (300) | scrub hits % | two assets (300) | opened seq / rnd / scrub / two | peak decoders / frames / MiB | failures |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
   for (const row of rows) {
     const { result } = row;
-    const failures =
-      result.sequential.failures +
-      result.random.failures +
-      result.scrub.failures +
-      result.interleaved.failures;
+    const scenarios = [
+      ['sequential', result.sequential],
+      ['random', result.random],
+      ['scrub', result.scrub],
+      ['two assets', result.interleaved],
+    ] as const;
+    const failed = scenarios.reduce((sum, [, scenario]) => sum + scenario.failures, 0);
+    const gaveUp = scenarios.filter(([, scenario]) => scenario.gaveUp).map(([name]) => name);
+    const failures = gaveUp.length === 0 ? `${failed}` : `${failed}, gave up: ${gaveUp.join(', ')}`;
     lines.push(
       `| ${row.decoders} | (${row.framesBehind}, ${row.framesAhead}) | ${row.cacheMiB} | ${pair(result.sequential)} | ${result.sequential.framesPerSecond.toFixed(1)} | ${pair(result.random)} | ${pair(result.scrub)} | ${result.scrub.hitPercent.toFixed(0)} | ${pair(result.interleaved)} | ${[result.sequential, result.random, result.scrub, result.interleaved].map((scenario) => scenario.decodersOpened.toFixed(1)).join(' / ')} | ${result.peakDecoders} / ${result.peakCachedFrames} / ${(result.peakCachedBytes / MIB).toFixed(1)} | ${failures} |`,
     );

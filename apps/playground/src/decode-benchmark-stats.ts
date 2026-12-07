@@ -35,3 +35,28 @@ export function summarizeLatencies(repetitions: readonly (readonly number[])[]):
     hitPercent: all.length === 0 ? Number.NaN : (100 * hits) / all.length,
   };
 }
+
+/** A request that outlived the guard, which is longer than the source's own timeout: the source did not settle it. */
+export class BenchStallError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BenchStallError';
+  }
+}
+
+/** `promise`'s outcome, or a `BenchStallError` with `describe()`'s text when it has not settled within `ms`. */
+export async function settleWithin<T>(
+  promise: Promise<T>,
+  ms: number,
+  describe: () => string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new BenchStallError(describe())), ms);
+  });
+  try {
+    return await Promise.race([promise, stalled]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

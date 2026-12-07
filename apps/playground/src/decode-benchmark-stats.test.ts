@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CACHE_HIT_MS, percentile, summarizeLatencies } from './decode-benchmark-stats';
+import {
+  BenchStallError,
+  CACHE_HIT_MS,
+  percentile,
+  settleWithin,
+  summarizeLatencies,
+} from './decode-benchmark-stats';
 
 describe('decode benchmark statistics', () => {
   it('takes the nearest rank for a percentile', () => {
@@ -34,5 +40,29 @@ describe('decode benchmark statistics', () => {
     expect(summary.samples).toBe(0);
     expect(summary.hitPercent).toBeNaN();
     expect(summary.meanMs).toBeNaN();
+  });
+});
+
+describe('the stall guard', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('passes on the outcome of a promise that settles in time, and clears its timer', async () => {
+    vi.useFakeTimers();
+    await expect(settleWithin(Promise.resolve(7), 100, () => 'late')).resolves.toBe(7);
+    await expect(settleWithin(Promise.reject(new Error('no')), 100, () => 'late')).rejects.toThrow(
+      'no',
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('rejects with the description when the promise never settles', async () => {
+    vi.useFakeTimers();
+    const guarded = settleWithin(new Promise<number>(() => undefined), 100, () => 'request 4');
+    const outcome = expect(guarded).rejects.toThrow(BenchStallError);
+    await vi.advanceTimersByTimeAsync(100);
+    await outcome;
+    await expect(guarded).rejects.toThrow('request 4');
   });
 });
