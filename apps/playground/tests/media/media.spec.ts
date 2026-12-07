@@ -406,7 +406,7 @@ test('Chrome draws video-rotated-90 turned clockwise by the 90 the probe reports
   });
 });
 
-test('G8 on a phone video: Chrome draws it turned as the probe says', async () => {
+test('Phase 2 G8 on a phone video: Chrome draws it turned as the probe says', async () => {
   const path = process.env['MOVIEMAKER_PHONE_VIDEO'];
   test.skip(
     path === undefined || path === '',

@@ -10,6 +10,7 @@ installPlatformHook();
 
 // Mediabunny and the fixture generator are large and only the Chrome specs need them, so they load on demand.
 void import('./media-check').then((module) => module.installMediaHook());
+void import('./decode-check').then((module) => module.installDecodeHook());
 const host = globalThis as { moviemakerPlayground?: object };
 host.moviemakerPlayground = {
   ...host.moviemakerPlayground,
