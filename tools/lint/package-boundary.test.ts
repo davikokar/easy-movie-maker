@@ -750,6 +750,11 @@ describe('legitimate imports are accepted', () => {
       code: `import '@playwright/test';`,
     },
     {
+      name: 'playground playwright.benchmark.config.ts imports @playwright/test',
+      file: 'apps/playground/playwright.benchmark.config.ts',
+      code: `import '@playwright/test';`,
+    },
+    {
       name: 'core: a file with no imports',
       file: 'packages/core/src/x.ts',
       code: `export const x = 1;`,
@@ -1510,6 +1515,7 @@ describe('Phase 3 stage 3.2: only media and the playground source import mediabu
     'apps/playground/vite.config.ts',
     'apps/playground/playwright.config.ts',
     'apps/playground/playwright.fixtures.config.ts',
+    'apps/playground/playwright.benchmark.config.ts',
   ];
   const refused = refusedFiles.flatMap((file) =>
     importForms('mediabunny').map((c) => ({ ...c, file, name: `${file}: ${c.name}` })),
@@ -1682,6 +1688,11 @@ describe('Phase 2 stage 2.1 L1 and L3: only the playground source imports react 
         file: 'apps/playground/playwright.fixtures.config.ts',
         code: importForm(specifier),
       },
+      {
+        name: `playground playwright.benchmark.config.ts imports '${specifier}'`,
+        file: 'apps/playground/playwright.benchmark.config.ts',
+        code: importForm(specifier),
+      },
     ]),
     ...packageNames.flatMap((name) =>
       ['x.ts', 'x.tsx', 'x.test.ts', 'nested/x.ts'].map((file) => ({
@@ -1804,6 +1815,7 @@ describe('Phase 2 stage 2.5 (Q2.25): only the playground golden group imports no
       'apps/playground/vite.config.ts',
       'apps/playground/playwright.config.ts',
       'apps/playground/playwright.fixtures.config.ts',
+      'apps/playground/playwright.benchmark.config.ts',
       ...packageNames.flatMap((name) => [
         `packages/${name}/src/x.ts`,
         `packages/${name}/src/x.test.ts`,

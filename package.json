@@ -17,6 +17,7 @@
     "test:golden": "pnpm --filter @moviemaker/playground test:golden",
     "test:golden:update": "pnpm --filter @moviemaker/playground test:golden:update",
     "fixtures:media": "pnpm --filter @moviemaker/playground fixtures:media",
+    "benchmark:media": "pnpm --filter @moviemaker/playground benchmark:media",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

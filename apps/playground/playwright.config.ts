@@ -15,7 +15,7 @@ export default defineConfig({
     {
       name: 'media',
       testDir: './tests/media',
-      testIgnore: 'generate.spec.ts',
+      testIgnore: ['generate.spec.ts', 'decode-benchmark.spec.ts'],
       use: { channel: 'chrome' },
     },
   ],

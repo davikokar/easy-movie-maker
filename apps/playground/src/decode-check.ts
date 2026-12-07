@@ -1,5 +1,6 @@
 import { runDecodeJob } from './decode-check-shared';
 import type { DecodeJob, DecodeReply, DecodeReport } from './decode-check-shared';
+import type { BenchHook } from './decode-benchmark';
 
 export type DecodeWhere = 'page' | 'worker';
 
@@ -32,5 +33,14 @@ export function installDecodeHook(): void {
   const decode: DecodeHook = {
     run: (job, where) => (where === 'page' ? runDecodeJob(job) : runInWorker(job)),
   };
-  host.moviemakerPlayground = { ...host.moviemakerPlayground, decode };
+  // Mediabunny's encoder and the benchmark video are only for the benchmark spec, so they load when it first calls.
+  const bench: BenchHook = {
+    makeVideo: async () => (await import('./decode-benchmark')).benchHook.makeVideo(),
+    machine: async (codec, width, height) =>
+      (await import('./decode-benchmark')).benchHook.machine(codec, width, height),
+    run: async (job) => (await import('./decode-benchmark')).benchHook.run(job),
+    play: async (location, repeats) =>
+      (await import('./decode-benchmark')).benchHook.play(location, repeats),
+  };
+  host.moviemakerPlayground = { ...host.moviemakerPlayground, decode, bench };
 }

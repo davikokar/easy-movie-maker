@@ -99,6 +99,7 @@ const apps = {
       'vite.config': ['vite'],
       'playwright.config': ['@playwright/test'],
       'playwright.fixtures.config': ['@playwright/test'],
+      'playwright.benchmark.config': ['@playwright/test'],
     },
   },
 };
