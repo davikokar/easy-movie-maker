@@ -15,5 +15,7 @@ export type {
 export { createBrowserProjectFiles } from './project-files';
 export { createBrowserMediaAccess } from './media-access';
 export type { BrowserMediaAccessOptions } from './media-access';
+export { browserSupport } from './support';
+export type { BrowserSupport } from './support';
 export type { FetchFunction } from './http';
 export type { BrowserStorageOptions, OpfsRootProvider } from './opfs';
