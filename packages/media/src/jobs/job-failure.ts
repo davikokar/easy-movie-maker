@@ -9,7 +9,13 @@ export type JobFailureCode =
   /** The frame source gave no picture; its code is in the message. */
   | 'source-unavailable'
   /** Any other throw, such as a cache or an encoding failure; the message is for logs. */
-  | 'failed';
+  | 'failed'
+  /** The host has too many live jobs; resubmit later. */
+  | 'busy'
+  /** Set by the client alone: the worker died or its port broke, and every pending job fails with it. */
+  | 'worker-failed'
+  /** Set by the client alone: the worker sent a message for this job that is not of the protocol. */
+  | 'invalid-message';
 
 export function jobFailure(
   code: Exclude<JobFailureCode, 'job-timeout'>,

@@ -322,7 +322,7 @@ function createRig(concurrency = 2): Rig {
       channel.port1.postMessage(message);
     },
     addEventListener: (type, listener) => {
-      channel.port1.addEventListener(type, listener);
+      channel.port1.addEventListener(type, listener as EventListener);
     },
   };
   const client = createMediaJobClient(page);
@@ -660,10 +660,11 @@ describe('the client and the host over a MessageChannel', () => {
 interface FakePort extends JobPort {
   readonly posted: unknown[];
   deliver(data: unknown): void;
+  emit(type: 'error' | 'messageerror'): void;
 }
 
 function createFakePort(throwOn?: (message: unknown) => boolean): FakePort {
-  const listeners: ((event: { data: unknown }) => void)[] = [];
+  const listeners: Record<string, ((event: { data?: unknown }) => void)[]> = {};
   const posted: unknown[] = [];
   return {
     posted,
@@ -671,11 +672,14 @@ function createFakePort(throwOn?: (message: unknown) => boolean): FakePort {
       if (throwOn?.(message)) throw new DOMException('not cloneable', 'DataCloneError');
       posted.push(message);
     },
-    addEventListener(_type, listener) {
-      listeners.push(listener);
+    addEventListener(type, listener) {
+      (listeners[type] ??= []).push(listener);
     },
     deliver(data) {
-      for (const listener of listeners) listener({ data });
+      for (const listener of listeners['message'] ?? []) listener({ data });
+    },
+    emit(type) {
+      for (const listener of listeners[type] ?? []) listener({});
     },
   };
 }
@@ -742,6 +746,161 @@ describe('the client against a worker that misbehaves', () => {
       { type: 'submit', id: 0, kind: 'probe', input: { location: 'a' }, priority: 'normal' },
       { type: 'dispose' },
     ]);
+  });
+});
+
+describe('the client when the worker dies or breaks', () => {
+  const dead = { status: 'failed', code: 'worker-failed' };
+
+  it.each(['error', 'messageerror'] as const)(
+    'settles every pending job once as worker-failed on %s, then fails later submits',
+    async (type) => {
+      const port = createFakePort();
+      const client = createMediaJobClient(port);
+      const handles = [0, 1, 2].map((n) => client.submit('probe', { location: `a${n}` }));
+      const outcomes = handles.map((handle) => {
+        const seen: unknown[] = [];
+        void handle.outcome.then((outcome) => seen.push(outcome));
+        return seen;
+      });
+
+      port.emit(type);
+      port.emit(type);
+      // A valid answer that arrives late is not a second outcome.
+      port.deliver({ type: 'done', id: 0, output: probeOutput });
+      await Promise.resolve();
+
+      for (const handle of handles) expect(await handle.outcome).toMatchObject(dead);
+      expect(outcomes.map((seen) => seen.length)).toEqual([1, 1, 1]);
+
+      const posted = port.posted.length;
+      const later = client.submit('probe', { location: 'b' });
+      expect(await later.outcome).toMatchObject(dead);
+      later.cancel();
+      later.setPriority('user');
+      expect(port.posted).toHaveLength(posted);
+    },
+  );
+
+  it('fails the one job whose final message is malformed, with invalid-message, and keeps the others', async () => {
+    const port = createFakePort();
+    const client = createMediaJobClient(port);
+    const bad = client.submit('probe', { location: 'a' });
+    const badFailed = client.submit('probe', { location: 'b' });
+    const good = client.submit('probe', { location: 'c' });
+
+    port.deliver({ type: 'progress', id: 0, fraction: 7 });
+    port.deliver({ type: 'done', id: 0, output: 'not an output' });
+    port.deliver({ type: 'failed', id: 1, code: 'no-such-code', message: 'x' });
+    port.deliver({ type: 'done', id: 2, output: probeOutput });
+
+    expect(await bad.outcome).toMatchObject({ status: 'failed', code: 'invalid-message' });
+    expect(await badFailed.outcome).toMatchObject({ status: 'failed', code: 'invalid-message' });
+    expect(await good.outcome).toEqual({ status: 'done', output: probeOutput });
+  });
+
+  it('keeps a job pending when only a progress report is malformed', async () => {
+    const port = createFakePort();
+    const client = createMediaJobClient(port);
+    const handle = client.submit('probe', { location: 'a' });
+
+    port.deliver({ type: 'progress', id: 0, fraction: 7 });
+    port.deliver({ type: 'done', id: 0, output: probeOutput });
+
+    expect((await handle.outcome).status).toBe('done');
+  });
+
+  it('keeps the answer of a job that was already settled when the worker dies', async () => {
+    const port = createFakePort();
+    const client = createMediaJobClient(port);
+    const first = client.submit('probe', { location: 'a' });
+    const second = client.submit('probe', { location: 'b' });
+
+    port.deliver({ type: 'done', id: 0, output: probeOutput });
+    port.emit('error');
+
+    expect((await first.outcome).status).toBe('done');
+    expect(await second.outcome).toMatchObject(dead);
+  });
+
+  it('stays cancelled when the worker breaks after dispose', async () => {
+    const port = createFakePort();
+    const client = createMediaJobClient(port);
+    const handle = client.submit('probe', { location: 'a' });
+
+    client.dispose();
+    port.emit('error');
+
+    expect(await handle.outcome).toEqual({ status: 'cancelled' });
+    expect(await client.submit('probe', { location: 'b' }).outcome).toEqual({
+      status: 'cancelled',
+    });
+  });
+});
+
+describe('the host job limit and dispose', () => {
+  function limited(maxLiveJobs: number) {
+    const port = createFakePort();
+    const scheduler = createJobScheduler({ concurrency: 1 });
+    closers.push(() => {
+      scheduler.dispose();
+    });
+    let built = 0;
+    runJobHost(port, {
+      scheduler,
+      maxLiveJobs,
+      build: () => {
+        built += 1;
+        return {
+          run: (signal) =>
+            new Promise<unknown>((_resolve, reject) => {
+              signal.addEventListener('abort', () => {
+                reject(new Error('aborted'));
+              });
+            }),
+        };
+      },
+    });
+    const submit = (id: number) =>
+      port.deliver({
+        type: 'submit',
+        id,
+        kind: 'probe',
+        input: { location: `a${id}` },
+        priority: 'normal',
+      });
+    return { port, submit, built: () => built };
+  }
+
+  it('answers busy beyond the limit and accepts again once a job has been answered', async () => {
+    const { port, submit, built } = limited(2);
+
+    submit(0);
+    submit(1);
+    submit(2);
+    expect(port.posted).toEqual([expect.objectContaining({ type: 'failed', id: 2, code: 'busy' })]);
+    expect(built()).toBe(2);
+
+    port.deliver({ type: 'cancel', id: 0 });
+    await vi.waitFor(() => {
+      expect(port.posted).toContainEqual({ type: 'cancelled', id: 0 });
+    });
+    submit(3);
+    expect(built()).toBe(3);
+  });
+
+  it('answers cancelled once to a submit after dispose and builds nothing', async () => {
+    const { port, submit, built } = limited(10);
+
+    port.deliver({ type: 'dispose' });
+    submit(5);
+    port.deliver({ type: 'submit', id: 6, kind: 'nope', input: {}, priority: 'normal' });
+
+    expect(port.posted).toEqual([
+      { type: 'cancelled', id: 5 },
+      { type: 'cancelled', id: 6 },
+    ]);
+    expect(built()).toBe(0);
   });
 });
 

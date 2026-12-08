@@ -25,12 +25,13 @@ describe('media entry point', () => {
     ]);
   });
 
-  it('keeps the job defaults: 2 jobs at once, a 512 MiB cache, and 30 s and 15 s timeouts', () => {
+  it('keeps the job defaults: 2 jobs at once, a 512 MiB cache, 30 s and 15 s timeouts, and 10 000 live jobs', () => {
     expect(media.MEDIA_JOB_DEFAULTS).toEqual({
       concurrency: 2,
       cacheBudgetBytes: 512 * 1024 * 1024,
       probeTimeoutMs: 30_000,
       thumbnailTimeoutMs: 15_000,
+      maxLiveJobs: 10_000,
     });
   });
 

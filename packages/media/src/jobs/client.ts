@@ -1,4 +1,4 @@
-import { isJobOutput, parseJobWorkerMessage } from './protocol';
+import { finalJobIdOf, isJobOutput, parseJobWorkerMessage } from './protocol';
 import type {
   JobHostMessage,
   JobKind,
@@ -45,6 +45,7 @@ export function createMediaJobClient(port: JobPort): MediaJobClient {
   const pending = new Map<number, Pending>();
   let nextId = 0;
   let disposed = false;
+  let died: JobOutcome<JobKind> | undefined;
 
   function post(message: JobHostMessage): boolean {
     try {
@@ -62,10 +63,36 @@ export function createMediaJobClient(port: JobPort): MediaJobClient {
     job.resolve(outcome);
   }
 
+  // Once the worker is gone nothing can answer, so every pending job fails and later submits fail the same.
+  function die(message: string): void {
+    if (died !== undefined || disposed) return;
+    died = { status: 'failed', code: 'worker-failed', message };
+    for (const id of [...pending.keys()]) settle(id, died);
+  }
+
+  port.addEventListener('error', () => {
+    die('The job worker failed');
+  });
+  port.addEventListener('messageerror', () => {
+    die('The job worker sent a message that could not be read');
+  });
+
   port.addEventListener('message', (event) => {
-    if (disposed) return;
+    if (disposed || died !== undefined) return;
     const message = parseJobWorkerMessage(event.data);
-    if (message === undefined || message.type === 'invalid-message') return;
+    if (message === undefined) {
+      // A lost progress report costs nothing; a lost final answer would leave the job pending for ever.
+      const id = finalJobIdOf(event.data);
+      if (id !== undefined) {
+        settle(id, {
+          status: 'failed',
+          code: 'invalid-message',
+          message: 'The worker sent a malformed message for this job',
+        });
+      }
+      return;
+    }
+    if (message.type === 'invalid-message') return;
     const job = pending.get(message.id);
     if (job === undefined) return;
     switch (message.type) {
@@ -106,6 +133,13 @@ export function createMediaJobClient(port: JobPort): MediaJobClient {
     if (disposed) {
       return {
         outcome: Promise.resolve<JobOutcome<K>>(CANCELLED),
+        setPriority: () => undefined,
+        cancel: () => undefined,
+      };
+    }
+    if (died !== undefined) {
+      return {
+        outcome: Promise.resolve(died as JobOutcome<K>),
         setPriority: () => undefined,
         cancel: () => undefined,
       };

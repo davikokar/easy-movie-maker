@@ -23,6 +23,8 @@ export const MEDIA_JOB_DEFAULTS = {
   cacheBudgetBytes: THUMBNAIL_CACHE_BUDGET_BYTES,
   probeTimeoutMs: PROBE_JOB_TIMEOUT_MS,
   thumbnailTimeoutMs: THUMBNAIL_JOB_TIMEOUT_MS,
+  /** Jobs submitted and not yet answered; a `submit` beyond it fails `busy`. */
+  maxLiveJobs: 10_000,
 } as const;
 
 export interface MediaJobWorkerOptions {
@@ -42,6 +44,8 @@ export type JobBuilder = (
 export interface JobHostDeps {
   readonly scheduler: JobScheduler;
   readonly build: JobBuilder;
+  /** A positive integer; default `MEDIA_JOB_DEFAULTS.maxLiveJobs`. */
+  readonly maxLiveJobs?: number;
 }
 
 interface LiveJob {
@@ -56,6 +60,8 @@ function truncated(message: string): string {
 /** Answers the page's messages over `port`; one outcome per submitted id, and no progress after it. */
 export function runJobHost(port: JobPort, deps: JobHostDeps): void {
   const live = new Map<number, LiveJob>();
+  const maxLiveJobs = deps.maxLiveJobs ?? MEDIA_JOB_DEFAULTS.maxLiveJobs;
+  let disposed = false;
 
   function send(message: JobWorkerMessage): boolean {
     try {
@@ -85,6 +91,10 @@ export function runJobHost(port: JobPort, deps: JobHostDeps): void {
     const { id } = message;
     if (live.has(id)) {
       send({ type: 'invalid-message', received: 'submit' });
+      return;
+    }
+    if (live.size >= maxLiveJobs) {
+      sendFailed(id, 'busy', `The host already has ${maxLiveJobs} live jobs`);
       return;
     }
     const entry: LiveJob = { job: undefined, settled: false };
@@ -121,12 +131,15 @@ export function runJobHost(port: JobPort, deps: JobHostDeps): void {
     }
     if (parsed === undefined) {
       send({ type: 'invalid-message', received });
+    } else if (disposed && (parsed.type === 'submit' || parsed.type === 'invalid-submit')) {
+      send({ type: 'cancelled', id: parsed.id });
     } else if (parsed.type === 'invalid-submit') {
       if (live.has(parsed.id)) send({ type: 'invalid-message', received: 'submit' });
       else sendFailed(parsed.id, 'invalid-input', parsed.reason);
     } else if (parsed.type === 'submit') {
       submit(parsed);
     } else if (parsed.type === 'dispose') {
+      disposed = true;
       for (const entry of [...live.values()]) entry.job?.cancel();
     } else if (parsed.type === 'cancel') {
       live.get(parsed.id)?.job?.cancel();

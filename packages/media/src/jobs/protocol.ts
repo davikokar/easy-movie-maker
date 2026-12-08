@@ -24,10 +24,14 @@ export type JobOutcome<K extends JobKind> =
   | { readonly status: 'failed'; readonly code: JobFailureCode; readonly message: string }
   | { readonly status: 'cancelled' };
 
-/** Structural, as the engine's: a worker global scope or a `MessagePort` fits. */
+/** Structural, as the engine's: a worker, a worker global scope, or a `MessagePort` fits. */
 export interface JobPort {
   postMessage(message: unknown, options?: StructuredSerializeOptions): void;
-  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+  /** The client also listens for `error` and `messageerror`, which carry no data it reads. */
+  addEventListener(
+    type: 'message' | 'error' | 'messageerror',
+    listener: (event: { data?: unknown }) => void,
+  ): void;
 }
 
 export type SubmitMessage = {
@@ -78,6 +82,9 @@ export const JOB_FAILURE_CODES: readonly JobFailureCode[] = [
   'job-timeout',
   'source-unavailable',
   'failed',
+  'busy',
+  'worker-failed',
+  'invalid-message',
 ];
 
 /** Locations and fingerprints are short; anything longer is not one. */
@@ -234,6 +241,13 @@ export function parseJobWorkerMessage(data: unknown): JobWorkerMessage | undefin
     default:
       return undefined;
   }
+}
+
+/** The job id of a message that has one and is not a progress report, even when the rest of it is not of the protocol. */
+export function finalJobIdOf(data: unknown): number | undefined {
+  if (!isPlain(data) || own(data, 'type') === 'progress') return undefined;
+  const id = own(data, 'id');
+  return isId(id) ? id : undefined;
 }
 
 /** What an `invalid-message` reports: the message's `type` when it is a string, else its `typeof`. */
