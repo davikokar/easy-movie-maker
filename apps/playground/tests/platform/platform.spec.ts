@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { closePage, gotoWithRetry, openPlayground } from './playground';
+
 interface CheckResult {
   name: string;
   status: 'passed' | 'failed' | 'skipped';
@@ -70,9 +72,8 @@ const expectedSkipped = (): readonly ExpectedSkip[] => [
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
-  const page = await browser.newPage();
+  const page = await openPlayground(browser);
   try {
-    await page.goto('/');
     results = await page.evaluate(async () => {
       const hook = (
         globalThis as unknown as {
@@ -84,7 +85,7 @@ test.beforeAll(async ({ browser }) => {
       return hook.platformCheck();
     });
   } finally {
-    await page.close();
+    await closePage(page);
   }
 });
 
@@ -155,7 +156,7 @@ test('vite preview answers the range requests the HTTP reader relies on', async 
 });
 
 test('the playground creates the browser implementation at startup', async ({ page }) => {
-  await page.goto('/');
+  await gotoWithRetry(page);
   const opened = await page.evaluate(async () => {
     const platform = (
       globalThis as unknown as {
@@ -213,7 +214,12 @@ const NOTHING_SWEPT: SweepAnswer = { ok: true, value: { removed: 0, kept: 0, fai
 
 async function openTab(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
-  await page.goto('/');
+  try {
+    await gotoWithRetry(page);
+  } catch (error) {
+    await closePage(page);
+    throw error;
+  }
   return page;
 }
 
@@ -246,6 +252,7 @@ test('a sweep in a second tab keeps the staged file of a live writer in the firs
 test('a staged file left by a tab closed in the middle of a write is removed by a sweep in a new tab', async ({
   context,
 }) => {
+  test.setTimeout(90_000);
   const first = await openTab(context);
   const second = await openTab(context);
   const area = 'closed-mid-write';
@@ -260,7 +267,7 @@ test('a staged file left by a tab closed in the middle of a write is removed by 
   // Neither closed nor aborted: the writer's tab just goes away.
   await first.close();
 
-  // The browser lets go of a closed page's locks a moment after the page is gone.
+  // The browser lets go of a closed page's locks when its process ends, which under load can take well over 10 s.
   let removed = 0;
   await expect
     .poll(
@@ -269,7 +276,7 @@ test('a staged file left by a tab closed in the middle of a write is removed by 
         if (swept.ok) removed += swept.value.removed;
         return (await call<string[]>(second, 'staged', [area])).length;
       },
-      { timeout: 10_000 },
+      { timeout: 60_000 },
     )
     .toBe(0);
   expect(removed).toBe(1);

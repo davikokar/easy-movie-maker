@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { closePage, openPlayground } from './playground';
+
 type Where = 'page' | 'worker';
 type Rgb = readonly [number, number, number];
 
@@ -368,8 +370,7 @@ function boundaryRequests(video: VideoFixture, times: number[]) {
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
-  page = await browser.newPage();
-  await page.goto('/');
+  page = await openPlayground(browser);
   await page.waitForFunction(() => {
     const hooks = (globalThis as Host).moviemakerPlayground;
     return hooks?.media !== undefined && hooks.decode !== undefined;
@@ -379,7 +380,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await closePage(page as Page | undefined);
 });
 
 test('environment: Chrome, and the numbers the colour tolerances rest on', async ({

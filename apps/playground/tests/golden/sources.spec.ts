@@ -9,6 +9,7 @@ import {
   checkView,
   engineDiagnostics,
   fillEdgeCheck,
+  gotoWithRetry,
   marginFor,
   openFixture,
   pixelMismatch,
@@ -111,7 +112,7 @@ const describeClip = (clip: ClipCase) =>
   `${clip.source} turned ${(clip.rotation + clip.sourceRotation) % 360}° with ${clip.fit}`;
 
 test('a VideoFrame made from an OffscreenCanvas has an RGB format', async ({ page }) => {
-  await page.goto('/');
+  await gotoWithRetry(page);
   const format = await page.evaluate(() => {
     const canvas = new OffscreenCanvas(8, 8);
     canvas.getContext('2d')?.fillRect(0, 0, 8, 8);

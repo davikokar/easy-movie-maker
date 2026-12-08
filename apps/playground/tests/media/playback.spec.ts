@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { closePage, gotoWithRetry, openPlayground } from './playground';
+
 type Rgb = readonly [number, number, number];
 
 interface Captured {
@@ -90,8 +92,7 @@ let page: Page;
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(120_000);
-  page = await browser.newPage();
-  await page.goto('/');
+  page = await openPlayground(browser);
   await page.waitForFunction(
     () =>
       (globalThis as { moviemakerPlayground?: Hooks }).moviemakerPlayground?.media !== undefined,
@@ -108,12 +109,12 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await closePage(page as Page | undefined);
 });
 
 // A new page load, so each test has a new engine worker and a new media source.
 async function openPlan(fixture: 'media-plan' | 'fit-16x9') {
-  await page.goto('/');
+  await gotoWithRetry(page);
   await page.waitForFunction(() => {
     const hooks = (globalThis as { moviemakerPlayground?: Hooks }).moviemakerPlayground;
     return (

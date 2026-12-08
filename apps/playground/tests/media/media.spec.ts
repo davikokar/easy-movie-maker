@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { closePage, openPlayground } from './playground';
+
 type Where = 'page' | 'worker';
 type AbortMode = 'none' | 'before' | 'during';
 
@@ -211,8 +213,7 @@ const probed = new Map<string, Record<Where, ProbeOutcome>>();
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
-  page = await browser.newPage();
-  await page.goto('/');
+  page = await openPlayground(browser);
   await page.waitForFunction(() => (globalThis as Host).moviemakerPlayground?.media !== undefined);
   for (const name of FIXTURE_NAMES) {
     const location = await storeMedia(`${name}.bin`, fixtureBytes(name));
@@ -224,7 +225,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await closePage(page as Page | undefined);
 });
 
 test('the fixture folder holds exactly the 15 expected modules, and each was probed on the page and in a worker', () => {

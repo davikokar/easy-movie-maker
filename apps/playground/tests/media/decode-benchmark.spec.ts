@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+import { closePage, openPlayground } from './playground';
+
 interface BenchAsset {
   location: string;
   size: number;
@@ -140,8 +142,7 @@ test.skip(
 );
 
 test.beforeAll(async ({ browser }) => {
-  page = await browser.newPage();
-  await page.goto('/');
+  page = await openPlayground(browser);
   await page.waitForFunction(() => {
     const hooks = (globalThis as Host).moviemakerPlayground;
     return hooks?.media !== undefined && hooks.bench !== undefined;
@@ -149,7 +150,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await closePage(page as Page | undefined);
 });
 
 async function machineOf(video: BenchVideo): Promise<Machine> {

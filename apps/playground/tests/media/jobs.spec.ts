@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 
+import { closePage, openPlayground } from './playground';
+
 type Rgb = readonly [number, number, number];
 
 type Outcome<Output = unknown> =
@@ -405,21 +407,29 @@ async function openLab(
   fixtures: readonly string[],
   extra: Readonly<Record<string, Uint8Array>> = {},
 ): Promise<Lab> {
-  const page = await browser.newPage();
-  page.on('console', (message) => {
-    if (message.location().url.endsWith('/favicon.ico')) return;
-    if (message.type() === 'error' || message.type() === 'warning') {
-      pageProblems.push(`console ${message.type()}: ${message.text()}`);
-    }
+  const page = await openPlayground(browser, (opened) => {
+    opened.on('console', (message) => {
+      if (message.location().url.endsWith('/favicon.ico')) return;
+      if (message.type() === 'error' || message.type() === 'warning') {
+        pageProblems.push(`console ${message.type()}: ${message.text()}`);
+      }
+    });
+    opened.on('pageerror', (error) => pageProblems.push(`pageerror: ${error.message}`));
   });
-  page.on('pageerror', (error) => pageProblems.push(`pageerror: ${error.message}`));
-  await page.goto('/');
-  await waitForHooks(page);
-  const lab: Lab = { page, locations: new Map(), fingerprints: new Map() };
-  for (const name of fixtures) await store(lab, name, fixtureBytes(name));
-  for (const [name, bytes] of Object.entries(extra)) await store(lab, name, bytes);
-  return lab;
+  try {
+    await waitForHooks(page);
+    const lab: Lab = { page, locations: new Map(), fingerprints: new Map() };
+    for (const name of fixtures) await store(lab, name, fixtureBytes(name));
+    for (const [name, bytes] of Object.entries(extra)) await store(lab, name, bytes);
+    return lab;
+  } catch (error) {
+    await closePage(page);
+    throw error;
+  }
 }
+
+// A group's lab is unset when its page never opened.
+const closeLab = (lab: Lab | undefined) => closePage(lab?.page);
 
 const loc = (lab: Lab, name: string): string => {
   const location = lab.locations.get(name);
@@ -582,7 +592,7 @@ test.describe('probe jobs', () => {
   });
 
   test.afterAll(async () => {
-    await lab.page.close();
+    await closeLab(lab);
   });
 
   for (const name of FIXTURE_NAMES) {
@@ -707,7 +717,7 @@ test.describe('photo thumbnails', () => {
   });
 
   test.afterAll(async () => {
-    await lab.page.close();
+    await closeLab(lab);
   });
 
   for (const orientation of ORIENTATIONS) {
@@ -780,7 +790,7 @@ test.describe('video thumbnails', () => {
   });
 
   test.afterAll(async () => {
-    await lab.page.close();
+    await closeLab(lab);
   });
 
   for (const fixture of [VIDEO_AAC, VIDEO_PLAIN]) {
@@ -923,7 +933,7 @@ test.describe('the cache', () => {
   });
 
   test.afterEach(async () => {
-    await lab.page.close();
+    await closeLab(lab);
   });
 
   test('a second identical request is a hit: the same entry, and neither the original nor a decoder is touched', async () => {
@@ -1136,7 +1146,7 @@ test.describe('scheduling', () => {
   });
 
   test.afterAll(async () => {
-    await lab.page.close();
+    await closeLab(lab);
   });
 
   // Submits every job in one go, so that none is queued behind a job that has already finished.

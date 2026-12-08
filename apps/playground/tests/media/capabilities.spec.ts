@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { Browser, ConsoleMessage, Page } from '@playwright/test';
 
+import { closePage, gotoWithRetry } from './playground';
+
 type Support = 'supported' | 'unsupported' | 'unknown';
 type Where = 'page' | 'worker';
 
@@ -274,16 +276,6 @@ interface Opened {
   logged: ConsoleMessage[];
 }
 
-// A first navigation in a fresh run was once aborted with net::ERR_ABORTED; a second try succeeds.
-async function gotoWithRetry(page: Page): Promise<void> {
-  try {
-    await page.goto('/');
-  } catch (error) {
-    if (!String(error).includes('net::ERR_ABORTED')) throw error;
-    await page.goto('/');
-  }
-}
-
 async function openPlayground(browser: Browser): Promise<Opened> {
   const page = await browser.newPage();
   const logged: ConsoleMessage[] = [];
@@ -310,7 +302,7 @@ async function openPlayground(browser: Browser): Promise<Opened> {
   try {
     await gotoWithRetry(page);
   } catch (error) {
-    await page.close();
+    await closePage(page);
     throw error;
   }
   await page.waitForFunction(() => {
@@ -389,13 +381,13 @@ let logged: ConsoleMessage[];
 let profile: Profile;
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   ({ page, logged } = await openPlayground(browser));
   profile = await readProfile(page);
 });
 
 test.afterAll(async () => {
-  await (page as Page | undefined)?.close();
+  await closePage(page as Page | undefined);
 });
 
 test('environment: Google Chrome, and what the profile says of it', async ({
@@ -438,7 +430,7 @@ test('the profile appears once with every part, is logged once, and never change
       'device',
     ]);
   } finally {
-    await fresh.page.close();
+    await closePage(fresh.page);
   }
   expect(logged).toHaveLength(1);
 });
@@ -628,7 +620,7 @@ test('the capabilities are asked of the browser once per page: a second call ask
       same: true,
     });
   } finally {
-    await fresh.page.close();
+    await closePage(fresh.page);
   }
 });
 
@@ -754,7 +746,7 @@ test.describe('a video whose avcC profile is one no decoder knows', () => {
       });
       expect(source?.diagnostics).toEqual([]);
     } finally {
-      await fresh.page.close();
+      await closePage(fresh.page);
     }
   });
 

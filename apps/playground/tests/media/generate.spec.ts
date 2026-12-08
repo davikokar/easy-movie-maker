@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { gotoWithRetry } from './playground';
+
 interface GeneratedFixture {
   name: string;
   made: Record<string, string | number | boolean>;
@@ -55,7 +57,7 @@ const registryText = (names: readonly string[]): string =>
 
 test('generate the fixture media into packages/media/src/fixtures', async ({ page, browser }) => {
   test.setTimeout(300_000);
-  await page.goto('/');
+  await gotoWithRetry(page);
   await page.waitForFunction(() => {
     const host = globalThis as { moviemakerPlayground?: { generateFixtureMedia?: unknown } };
     return typeof host.moviemakerPlayground?.generateFixtureMedia === 'function';
