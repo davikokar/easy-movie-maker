@@ -117,13 +117,11 @@ interface Material {
 
 const MIB = 1_048_576;
 const DECODERS = [1, 2] as const;
-// Up to the window where Chrome's decoder stops producing output while too many frames are held.
+// Up to the cap of five frames per decoder; the source clamps larger windows.
 const WINDOWS = [
   [0, 0],
   [1, 1],
   [2, 2],
-  [3, 3],
-  [4, 4],
 ] as const;
 const DEFAULT_CACHE_MIB = 64;
 const OUTPUT_FOLDER = resolve(import.meta.dirname, '../../test-results');

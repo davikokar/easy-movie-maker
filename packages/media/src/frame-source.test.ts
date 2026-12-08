@@ -881,6 +881,37 @@ describe('media frame source: the decoder pool', () => {
     expect(stats.cachedFrames).toBeGreaterThan(2);
     expect(stats.cachedBytes).toBe(stats.cachedFrames * 320 * 180 * 1.5);
   });
+
+  it('holds at most five frames per decoder whatever window tuning asks for', async () => {
+    const run = setup({
+      tuning: { framesBehind: 9, framesAhead: 9, cacheBytes: Number.MAX_SAFE_INTEGER },
+    });
+    let peak = 0;
+
+    for (const name of ['video-a', 'video-b']) {
+      for (let index = 10; index < 22; index += 1) {
+        closeHandedOut(await run.source.frame(run.video(name, index * FRAME_STEP)));
+        peak = Math.max(peak, run.source.stats().cachedFrames);
+        await flush();
+        peak = Math.max(peak, run.source.stats().cachedFrames);
+      }
+    }
+
+    expect(peak).toBeGreaterThan(5);
+    expect(peak).toBeLessThanOrEqual(2 * 5);
+    expect(run.source.stats().cachedFrames).toBe(2 * 5);
+  });
+
+  it('keeps a window within the cap as asked', async () => {
+    const run = setup({ tuning: { framesBehind: 1, framesAhead: 3 } });
+
+    for (let index = 10; index < 20; index += 1) {
+      closeHandedOut(await run.source.frame(run.video('video-a', index * FRAME_STEP)));
+    }
+    await flush();
+
+    expect(run.source.stats().cachedFrames).toBe(5);
+  });
 });
 
 describe('media frame source: every request settles', () => {

@@ -334,6 +334,41 @@ describe('frame selection: seeking and reuse', () => {
     await expectNoLeaks(video.log, video.counts);
   });
 
+  it.each([
+    [9, 9],
+    [4, 4],
+    [0, 9],
+    [9, 1],
+  ])(
+    'never holds more than five frames of a decoder for a requested window (%i, %i)',
+    async (framesBehind, framesAhead) => {
+      const video = fakeVideo(all, { keyEvery: 30 });
+      const selector = selectorFor(video, { framesBehind, framesAhead });
+      const opened = (): number =>
+        video.log.filter((frame) => !frame.isClone && frame.closeCount === 0).length;
+      let peak = 0;
+      for (const index of [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+        await answerAt(selector, all[index] as number);
+        await flush();
+        peak = Math.max(peak, opened(), selector.stats().cachedFrames);
+      }
+      expect(peak).toBeLessThanOrEqual(5);
+      expect(selector.stats().cachedFrames).toBeGreaterThan(0);
+      selector.dispose();
+      await expectNoLeaks(video.log, video.counts);
+    },
+  );
+
+  it('fills the clamped window when a larger one is asked for', async () => {
+    const video = fakeVideo(all, { keyEvery: 30 });
+    const selector = selectorFor(video, { framesBehind: 4, framesAhead: 4 });
+    for (const index of [4, 5, 6, 7]) await answerAt(selector, all[index] as number);
+    await flush();
+    expect(selector.stats().cachedFrames).toBe(5);
+    selector.dispose();
+    await expectNoLeaks(video.log, video.counts);
+  });
+
   it('does not decode ahead of what the windows ask when framesAhead is 0', async () => {
     const video = fakeVideo(all, { keyEvery: 30 });
     const selector = selectorFor(video, { framesBehind: 0, framesAhead: 0 });
@@ -518,7 +553,7 @@ describe('frame selection: abort, dispose, and failure', () => {
 
   it('drops the cursor when a prefetch fails, without surfacing it, and re-seeks later', async () => {
     const video = fakeVideo(all);
-    const selector = selectorFor(video, { framesAhead: 4 });
+    const selector = selectorFor(video, { framesBehind: 0, framesAhead: 4 });
     await answerAt(selector, all[0] as number);
     video.hooks.failNext = true;
     await flush();

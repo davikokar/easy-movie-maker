@@ -1,4 +1,3 @@
-/** Every number here is provisional until the decode benchmark's values are accepted. */
 export interface FrameSourceTuning {
   readonly framesBehind: number;
   readonly framesAhead: number;
@@ -19,6 +18,34 @@ export const FRAME_SOURCE_TUNING: FrameSourceTuning = {
 };
 
 export const DEFAULT_MAX_DECODERS = 2;
+
+/** Chrome's hardware decoder starves when one decoder's frames held reach more than this. */
+export const MAX_CACHED_FRAMES_PER_DECODER = 5;
+
+export interface FrameWindow {
+  readonly framesBehind: number;
+  readonly framesAhead: number;
+}
+
+function wholeCount(value: number): number {
+  return Number.isNaN(value) ? 0 : Math.max(0, Math.floor(value));
+}
+
+/** Whole non-negative sides with `framesBehind + framesAhead + 1 <= maxCached`, cutting the larger side first and `framesAhead` on a tie. */
+export function clampWindow(
+  framesBehind: number,
+  framesAhead: number,
+  maxCached: number = MAX_CACHED_FRAMES_PER_DECODER,
+): FrameWindow {
+  const cap = Math.max(1, wholeCount(maxCached));
+  let behind = Math.min(wholeCount(framesBehind), cap - 1);
+  let ahead = Math.min(wholeCount(framesAhead), cap - 1);
+  while (behind + ahead + 1 > cap) {
+    if (ahead >= behind) ahead -= 1;
+    else behind -= 1;
+  }
+  return { framesBehind: behind, framesAhead: ahead };
+}
 
 /** A decoded frame's estimated size is its display area times this. */
 export const CACHE_BYTES_PER_PIXEL = 1.5;

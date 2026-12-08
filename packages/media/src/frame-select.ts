@@ -3,6 +3,7 @@ import type { Micros } from '@moviemaker/core';
 import { createFrameCache } from './frame-cache';
 import type { CacheEntry, FrameCacheLimits } from './frame-cache';
 import { FrameRequestError, throwIfAborted } from './frame-request-error';
+import { clampWindow } from './frame-tuning';
 import type { DecodedFrame, FrameCursor, VideoFrames } from './video-frames';
 
 export interface FrameSelectorStats {
@@ -25,7 +26,14 @@ export interface FrameSelector {
 
 type Pulled = CacheEntry | 'end' | 'stale';
 
-export function createFrameSelector(videos: VideoFrames, limits: FrameCacheLimits): FrameSelector {
+export function createFrameSelector(
+  videos: VideoFrames,
+  requested: FrameCacheLimits,
+): FrameSelector {
+  const limits: FrameCacheLimits = {
+    ...requested,
+    ...clampWindow(requested.framesBehind, requested.framesAhead),
+  };
   const cache = createFrameCache(limits);
   let cursor: FrameCursor | undefined;
   // Counts cursors dropped, so a frame that lands from one is closed, not cached.
