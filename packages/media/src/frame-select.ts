@@ -124,6 +124,8 @@ export function createFrameSelector(
   async function runPrefetch(): Promise<void> {
     while (cursor && current && !interrupted && !disposed) {
       if (cache.aheadOf(current) >= limits.framesAhead) return;
+      // A frame that would only be evicted again would break the run at the next request.
+      if (!cache.hasRoomAhead(current)) return;
       const pulled = await pullNext(cursor);
       if (pulled === 'stale' || pulled === 'end') return;
       if (current && cache.trim(current)) dropCursor();

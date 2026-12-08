@@ -127,21 +127,44 @@ describe('frame cache: windows and budget', () => {
     expect(cache.count).toBe(4);
   });
 
-  it('evicts the farthest ahead first, then the oldest behind, and never the current frame', () => {
+  it('over the byte limit evicts the frames behind first, oldest first, then those ahead beyond the first, farthest first', () => {
+    const { cache, frames, push } = setup({ framesBehind: 4, byteLimit: 3 * 96 });
+    const entries = pushRun(push, 6);
+    expect(cache.trim(entries[2] as CacheEntry)).toBe(true);
+    expect(frames.map((frame) => frame.closeCount)).toEqual([1, 1, 0, 0, 0, 1]);
+    expect(cache.bytes).toBe(3 * 96);
+  });
+
+  it('evicts every frame behind before any ahead, so a lone frame ahead of the first survives', () => {
     const { cache, frames, push } = setup({ framesBehind: 4, byteLimit: 2 * 96 });
     const entries = pushRun(push, 6);
     expect(cache.trim(entries[2] as CacheEntry)).toBe(true);
-    expect(frames.map((frame) => frame.closeCount)).toEqual([1, 0, 0, 1, 1, 1]);
-    expect(cache.bytes).toBe(2 * 96);
+    expect(frames.map((frame) => frame.closeCount)).toEqual([1, 1, 0, 0, 1, 1]);
     expect(cache.count).toBe(2);
   });
 
-  it('keeps the current frame even when it alone is over the limit', () => {
+  it('keeps the current frame and the one after it even when both are over the limit', () => {
     const { cache, frames, push } = setup({ byteLimit: 1 });
     const entries = pushRun(push, 3);
-    cache.trim(entries[1] as CacheEntry);
-    expect(frames.map((frame) => frame.closeCount)).toEqual([1, 0, 1]);
-    expect(cache.count).toBe(1);
+    expect(cache.trim(entries[1] as CacheEntry)).toBe(false);
+    expect(frames.map((frame) => frame.closeCount)).toEqual([1, 0, 0]);
+    expect(cache.count).toBe(2);
+  });
+
+  it('never evicts the current frame or the one after it, whatever the limit and position', () => {
+    for (let limit = 0; limit <= 8; limit += 1) {
+      for (let position = 0; position < 6; position += 1) {
+        const { cache, frames, push } = setup({ framesBehind: 5, byteLimit: limit * 96 });
+        const entries = pushRun(push, 6);
+        cache.trim(entries[position] as CacheEntry);
+        const kept = [position, Math.min(position + 1, 5)];
+        const label = `limit ${limit}, position ${position}`;
+        expect([label, kept.map((index) => (frames[index] as FakeFrame).closeCount)]).toEqual([
+          label,
+          [0, 0],
+        ]);
+      }
+    }
   });
 
   it('stays within the byte limit when the frames fit', () => {
@@ -156,6 +179,32 @@ describe('frame cache: windows and budget', () => {
     const entries = pushRun(push, 2);
     expect(cache.trim(entries[1] as CacheEntry)).toBe(false);
     expect(cache.count).toBe(1);
+  });
+
+  it('holds the floor of two frames for 4K and 8K frames over the slot share', () => {
+    const slot = 32 * 1_048_576;
+    for (const [width, height] of [
+      [3840, 2160],
+      [7680, 4320],
+    ] as const) {
+      const { cache, push } = setup({ framesBehind: 2, byteLimit: slot });
+      const entries: CacheEntry[] = [];
+      for (let index = 0; index < 5; index += 1) entries.push(push(index * 10, width, height));
+      cache.trim(entries[2] as CacheEntry);
+      const perFrame = frameBytes({ displayWidth: width, displayHeight: height } as VideoFrame);
+      expect(cache.bytes).toBe(2 * perFrame);
+      expect(cache.count).toBe(2);
+    }
+  });
+
+  it('has room ahead when the frames from the current one plus another of the tail size fit', () => {
+    const { cache, push } = setup({ byteLimit: 3 * 96 });
+    const entries = pushRun(push, 3);
+    expect(cache.hasRoomAhead(entries[1] as CacheEntry)).toBe(true);
+    expect(cache.hasRoomAhead(entries[0] as CacheEntry)).toBe(false);
+    expect(cache.hasRoomAhead(entries[2] as CacheEntry)).toBe(true);
+    cache.clear();
+    expect(cache.hasRoomAhead(entries[1] as CacheEntry)).toBe(false);
   });
 });
 

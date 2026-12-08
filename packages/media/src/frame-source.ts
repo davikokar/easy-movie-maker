@@ -259,11 +259,12 @@ export function createFrameSourceWith(
     signal: AbortSignal,
   ): Promise<{ readonly reader: MediaReader; readonly selector: FrameSelector }> {
     const reader = await openReader(request, signal);
-    const videos = deps.openVideoFrames(reader, signal);
-    const selector = createFrameSelector(videos, cacheLimits);
+    let selector: FrameSelector | undefined;
     try {
       let decodable: boolean;
       try {
+        const videos = deps.openVideoFrames(reader, signal);
+        selector = createFrameSelector(videos, cacheLimits);
         decodable = await videos.canDecode();
       } catch (error) {
         throw failureOf(error, signal, 'invalid-media');
@@ -279,7 +280,7 @@ export function createFrameSourceWith(
       }
       return { reader, selector };
     } catch (error) {
-      selector.dispose();
+      selector?.dispose();
       reader.close();
       throw error;
     }

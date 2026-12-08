@@ -114,6 +114,8 @@ interface Behaviour {
   /** What every fake video answers to `canDecode`. */
   canDecode: boolean;
   canDecodeError: Error | undefined;
+  /** `openVideoFrames` throws this synchronously. */
+  openError: Error | undefined;
   /** Every cursor pull throws this. */
   pullError: Error | undefined;
   /** Every cursor pull waits for it. */
@@ -150,6 +152,7 @@ function setup(
   const behaviour: Behaviour = {
     canDecode: true,
     canDecodeError: undefined,
+    openError: undefined,
     pullError: undefined,
     pullGate: undefined,
     hangAfterPulls: undefined,
@@ -258,6 +261,7 @@ function setup(
 
   const deps: FrameSourceDeps = {
     openVideoFrames() {
+      if (behaviour.openError) throw behaviour.openError;
       const video = fakeVideoFrames();
       videosOpened.push(video);
       return video.videos;
@@ -615,6 +619,17 @@ describe('media frame source: failures', () => {
     const outcome = await outcomeOf(run.source.frame(run.video('video-a')));
 
     expect(outcome).toBe('invalid-media');
+    expect(run.source.stats()).toMatchObject({ openReaders: 0, decoders: 0 });
+  });
+
+  it('closes the reader and rejects as invalid-media when opening the video throws', async () => {
+    const run = setup();
+    run.behaviour.openError = new Error('the container cannot be opened');
+
+    const outcome = await outcomeOf(run.source.frame(run.video('video-a')));
+
+    expect(outcome).toBe('invalid-media');
+    expect(run.readers.map((reader) => reader.closeCount)).toEqual([1]);
     expect(run.source.stats()).toMatchObject({ openReaders: 0, decoders: 0 });
   });
 

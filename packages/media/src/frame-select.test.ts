@@ -3,17 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { FrameRequestError } from './frame-request-error';
 import { createFrameSelector } from './frame-select';
 import type { FrameSelector } from './frame-select';
+import {
+  CACHE_BYTES_PER_PIXEL,
+  DEFAULT_MAX_DECODERS,
+  FRAME_SOURCE_TUNING,
+  slotCacheBytes,
+} from './frame-tuning';
 import type { FrameCursor, VideoFrames } from './video-frames';
 
 class FakeFrame {
-  readonly displayWidth = 16;
-  readonly displayHeight = 9;
+  readonly displayWidth: number;
+  readonly displayHeight: number;
   readonly timestamp: number;
   readonly isClone: boolean;
   closeCount = 0;
   private readonly log: FakeFrame[];
 
-  constructor(timestamp: number, isClone: boolean, log: FakeFrame[]) {
+  constructor(timestamp: number, isClone: boolean, log: FakeFrame[], width = 16, height = 9) {
+    this.displayWidth = width;
+    this.displayHeight = height;
     this.timestamp = timestamp;
     this.isClone = isClone;
     this.log = log;
@@ -22,7 +30,7 @@ class FakeFrame {
 
   clone(): FakeFrame {
     if (this.closeCount > 0) throw new Error('InvalidStateError: the frame is closed');
-    return new FakeFrame(this.timestamp, true, this.log);
+    return new FakeFrame(this.timestamp, true, this.log, this.displayWidth, this.displayHeight);
   }
 
   close(): void {
@@ -36,6 +44,8 @@ interface FakeVideoOptions {
   readonly keyEvery?: number;
   readonly startEarly?: boolean;
   readonly deliverAfterClose?: boolean;
+  readonly width?: number;
+  readonly height?: number;
 }
 
 function gate() {
@@ -49,6 +59,7 @@ function gate() {
 /** A video whose frames sit at `timestamps`, every `keyEvery`-th a key frame; it counts what it is asked. */
 function fakeVideo(timestamps: readonly number[], options: FakeVideoOptions = {}) {
   const { keyEvery = 30, startEarly = false, deliverAfterClose = false } = options;
+  const { width = 16, height = 9 } = options;
   const log: FakeFrame[] = [];
   const counts = {
     cursors: 0,
@@ -99,7 +110,7 @@ function fakeVideo(timestamps: readonly number[], options: FakeVideoOptions = {}
           const timestamp = timestamps[index];
           if ((closed && !deliverAfterClose) || timestamp === undefined) return undefined;
           index += 1;
-          const frame = new FakeFrame(timestamp, false, log);
+          const frame = new FakeFrame(timestamp, false, log, width, height);
           const held = log.filter((each) => !each.isClone && each.closeCount === 0).length;
           counts.maxHeld = Math.max(counts.maxHeld, held);
           return { frame: frame as unknown as VideoFrame, timestamp };
@@ -426,16 +437,109 @@ describe('frame selection: byte budget', () => {
     await expectNoLeaks(video.log, video.counts);
   });
 
-  it('keeps one frame when even one is over the limit', async () => {
+  it('keeps the current frame and the one after it when even one is over the limit', async () => {
     const all = ntsc(20);
     const video = fakeVideo(all);
     const selector = selectorFor(video, { byteLimit: 1 });
     for (const index of [0, 1, 2, 3])
       expect(await answerAt(selector, all[index] as number)).toBe(all[index]);
     await flush();
-    expect(selector.stats().cachedFrames).toBe(1);
+    expect(selector.stats().cachedFrames).toBe(2);
+    expect(video.counts.cursors).toBe(1);
     selector.dispose();
     await expectNoLeaks(video.log, video.counts);
+  });
+});
+
+describe('frame selection: frames larger than the slot share', () => {
+  const slotBytes = slotCacheBytes(FRAME_SOURCE_TUNING.cacheBytes, DEFAULT_MAX_DECODERS);
+  const sizes = [
+    { name: '1080p', width: 1920, height: 1080 },
+    { name: '4K', width: 3840, height: 2160 },
+    { name: '8K', width: 7680, height: 4320 },
+  ];
+  const all = ntsc(150);
+
+  function bytesOf(size: { width: number; height: number }): number {
+    return Math.ceil(size.width * size.height * CACHE_BYTES_PER_PIXEL);
+  }
+
+  it.each(sizes)(
+    'plays 60 sequential frames of $name on one cursor, decoding each once',
+    async (size) => {
+      for (const window of [
+        { framesBehind: 2, framesAhead: 2 },
+        { framesBehind: 0, framesAhead: 4 },
+        { framesBehind: 4, framesAhead: 0 },
+      ]) {
+        const video = fakeVideo(all, { keyEvery: 30, width: size.width, height: size.height });
+        const selector = selectorFor(video, { ...window, byteLimit: slotBytes });
+        for (let index = 0; index < 60; index += 1) {
+          expect(await answerAt(selector, all[index] as number)).toBe(all[index]);
+          await flush();
+          expect(selector.stats().cachedFrames).toBeGreaterThanOrEqual(2);
+        }
+        expect([size.name, video.counts.cursors]).toEqual([size.name, 1]);
+        expect(video.log.filter((frame) => !frame.isClone).length).toBeLessThanOrEqual(65);
+        selector.dispose();
+        await expectNoLeaks(video.log, video.counts);
+      }
+    },
+  );
+
+  it.each(sizes)('plays at half the frame rate of $name on one cursor', async (size) => {
+    const video = fakeVideo(all, { keyEvery: 200, width: size.width, height: size.height });
+    const selector = selectorFor(video, { byteLimit: slotBytes });
+    for (let index = 0; index < 120; index += 2) {
+      expect(await answerAt(selector, (all[index] as number) + 5)).toBe(all[index]);
+      await flush();
+    }
+    expect(video.counts.cursors).toBe(1);
+    selector.dispose();
+    await expectNoLeaks(video.log, video.counts);
+  });
+
+  it.each(sizes)(
+    'stays within the budget of $name frames as far as the two-frame floor allows',
+    async (size) => {
+      const video = fakeVideo(all, { keyEvery: 20, width: size.width, height: size.height });
+      const selector = selectorFor(video, { byteLimit: slotBytes });
+      const random = mulberry32(11);
+      const bound = Math.max(slotBytes, 2 * bytesOf(size));
+      for (let step = 0; step < 120; step += 1) {
+        const index = random() < 0.5 ? step % 140 : Math.floor(random() * 140);
+        expect(await answerAt(selector, all[index] as number)).toBe(all[index]);
+        await flush();
+        expect(selector.stats().cachedBytes).toBeLessThanOrEqual(bound);
+        expect(selector.stats().cachedFrames).toBeGreaterThanOrEqual(1);
+      }
+      selector.dispose();
+      await expectNoLeaks(video.log, video.counts);
+    },
+  );
+
+  it('never holds more than five frames of 4K for any window from (0, 0) to (9, 9)', async () => {
+    const indexes = [
+      10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 29, 30, 32, 35, 5, 6, 7, 6, 5, 50, 51,
+      52, 53, 90,
+    ];
+    for (let framesBehind = 0; framesBehind <= 9; framesBehind += 1) {
+      for (let framesAhead = 0; framesAhead <= 9; framesAhead += 1) {
+        const video = fakeVideo(all, { keyEvery: 30, width: 3840, height: 2160 });
+        const selector = selectorFor(video, { framesBehind, framesAhead, byteLimit: slotBytes });
+        let peak = 0;
+        for (const index of indexes) {
+          await answerAt(selector, all[index] as number);
+          peak = Math.max(peak, selector.stats().cachedFrames);
+          await flush();
+          peak = Math.max(peak, selector.stats().cachedFrames);
+        }
+        const window = `(${framesBehind}, ${framesAhead})`;
+        expect([window, Math.max(peak, video.counts.maxHeld) <= 5]).toEqual([window, true]);
+        selector.dispose();
+        await expectNoLeaks(video.log, video.counts);
+      }
+    }
   });
 });
 

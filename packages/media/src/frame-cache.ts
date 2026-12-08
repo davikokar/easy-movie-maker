@@ -14,6 +14,7 @@ export interface CacheEntry {
 export interface FrameCacheLimits {
   readonly framesBehind: number;
   readonly framesAhead: number;
+  /** A soft cap: the current frame and the one after it stay whatever they weigh. */
   readonly byteLimit: number;
 }
 
@@ -34,8 +35,14 @@ export interface FrameCache {
   markStart(): void;
   /** Closes the oldest entries that lie wholly before `time` beyond `framesBehind`. */
   trimPassed(time: Micros): void;
-  /** Applies the windows around `current` and the byte limit; true when the tail was evicted. */
+  /**
+   * Applies the windows around `current` and the byte limit, which is a soft cap: it evicts the
+   * frames behind first, oldest first, then those ahead beyond the first, farthest first, and never
+   * `current` or the frame after it. True when a frame ahead was evicted, which breaks the run.
+   */
   trim(current: CacheEntry): boolean;
+  /** Whether one more frame of the tail's size fits the byte limit once the frames behind `current` are evicted. */
+  hasRoomAhead(current: CacheEntry): boolean;
   clear(): void;
 }
 
@@ -104,19 +111,25 @@ export function createFrameCache(limits: FrameCacheLimits): FrameCache {
       let index = entries.indexOf(current);
       if (index < 0) return false;
       for (; index > limits.framesBehind; index -= 1) evictAt(0);
+      while (bytes > limits.byteLimit && index > 0) {
+        evictAt(0);
+        index -= 1;
+      }
       let tailEvicted = false;
-      while (bytes > limits.byteLimit) {
-        if (index < entries.length - 1) {
-          evictAt(entries.length - 1);
-          tailEvicted = true;
-        } else if (index > 0) {
-          evictAt(0);
-          index -= 1;
-        } else {
-          break;
-        }
+      while (bytes > limits.byteLimit && entries.length > index + 2) {
+        evictAt(entries.length - 1);
+        tailEvicted = true;
       }
       return tailEvicted;
+    },
+    hasRoomAhead(current) {
+      const index = entries.indexOf(current);
+      const tail = entries[entries.length - 1];
+      if (index < 0 || !tail) return false;
+      if (index === entries.length - 1) return true;
+      let held = 0;
+      for (let each = index; each < entries.length; each += 1) held += entries[each]?.bytes ?? 0;
+      return held + tail.bytes <= limits.byteLimit;
     },
     clear() {
       while (entries.length > 0) evictAt(entries.length - 1);
