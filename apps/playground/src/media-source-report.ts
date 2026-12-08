@@ -1,4 +1,4 @@
-import type { FrameSourceStats } from '@moviemaker/media';
+import type { FrameSourceStats, MediaCapabilities } from '@moviemaker/media';
 
 /** The channel between the page and the engine worker; the engine's own protocol has no room for it. */
 export const MEDIA_STATS_CHANNEL = 'moviemaker-media-source';
@@ -26,6 +26,37 @@ export function answerMediaSourceCommands(
   channel.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (event.data === 'dispose') dispose();
     if (event.data === 'stats' || event.data === 'dispose') channel.postMessage(read());
+  });
+}
+
+/** In the engine worker: tells the page its media capabilities once probed, and again to each `capabilities` command. */
+export function announceMediaCapabilities(probed: Promise<MediaCapabilities>): void {
+  const channel = new BroadcastChannel(MEDIA_STATS_CHANNEL);
+  const send = () => void probed.then((capabilities) => channel.postMessage({ capabilities }));
+  channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (event.data === 'capabilities') send();
+  });
+  send();
+}
+
+const isCapabilities = (data: unknown): data is { readonly capabilities: MediaCapabilities } =>
+  typeof data === 'object' && data !== null && 'capabilities' in data;
+
+/** On the page: the engine worker's media capabilities, from its announcement or its answer, whichever comes first. */
+export function askMediaCapabilities(timeoutMs = 15_000): Promise<MediaCapabilities> {
+  return new Promise((resolve, reject) => {
+    const channel = new BroadcastChannel(MEDIA_STATS_CHANNEL);
+    const timer = setTimeout(() => {
+      channel.close();
+      reject(new Error('the engine worker did not report its media capabilities'));
+    }, timeoutMs);
+    channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+      if (!isCapabilities(event.data)) return;
+      clearTimeout(timer);
+      channel.close();
+      resolve(event.data.capabilities);
+    });
+    channel.postMessage('capabilities');
   });
 }
 

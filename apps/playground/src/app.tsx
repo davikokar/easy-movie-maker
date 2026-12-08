@@ -1,11 +1,22 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkerMessage } from '@moviemaker/engine';
+import type { MediaCapabilities } from '@moviemaker/media';
+import { browserSupport } from '@moviemaker/platform/browser';
 
+import {
+  composeCapabilityProfile,
+  publishCapabilityProfile,
+  readDevice,
+  rendererFromMessage,
+  summarizeCapabilityProfile,
+} from './capability-profile';
+import type { CapabilityProfile, RendererCapabilities } from './capability-profile';
 import { EngineView } from './engine-view';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
-import { useMediaPlan } from './media-plan-store';
+import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
+import { askMediaCapabilities } from './media-source-report';
 import { nextPlayTime, startPlayAt } from './play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
@@ -20,7 +31,34 @@ export function App() {
   const [renderer, setRenderer] = useState<string | undefined>(undefined);
   const [engineCodes, setEngineCodes] = useState<string[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [rendererPart, setRendererPart] = useState<RendererCapabilities | undefined>(undefined);
+  const [mediaPart, setMediaPart] = useState<MediaCapabilities | undefined>(undefined);
+  const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
   const mediaPlan = useMediaPlan();
+  const mediaDiagnostics = useMediaPlanDiagnostics();
+
+  useEffect(() => {
+    let live = true;
+    askMediaCapabilities().then(
+      (capabilities) => live && setMediaPart(capabilities),
+      (error: unknown) => console.warn('capability profile', error),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (profile !== undefined || rendererPart === undefined || mediaPart === undefined) return;
+    const composed = composeCapabilityProfile({
+      renderer: rendererPart,
+      media: mediaPart,
+      platform: browserSupport(),
+      device: readDevice(),
+    });
+    publishCapabilityProfile(composed);
+    setProfile(composed);
+  }, [profile, rendererPart, mediaPart]);
 
   const compiled = useMemo(
     () => compileFixture(fixture === MEDIA_PLAN_NAME ? DEFAULT_FIXTURE : fixture),
@@ -55,6 +93,8 @@ export function App() {
 
   const onMessage = useCallback(
     (message: WorkerMessage) => {
+      const reported = rendererFromMessage(message);
+      if (reported !== undefined) setRendererPart((part) => part ?? reported);
       if (message.type === 'ready') setRenderer(message.renderer);
       else if (message.type === 'frame-ready') {
         answeredT.current = message.t;
@@ -152,11 +192,14 @@ export function App() {
       />
       <p role="status">Last frame: t {lastFrameT ?? 'none'}</p>
       <p>Renderer: {renderer ?? 'none'}</p>
+      <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>
       <p>Plan diagnostics:</p>
       <ul aria-label="Plan diagnostics">
         {plan.diagnostics.map((diagnostic, index) => (
           <li key={index}>{diagnostic.code}</li>
         ))}
+        {plan === mediaPlan &&
+          mediaDiagnostics.map((diagnostic) => <li key={diagnostic}>{diagnostic}</li>)}
       </ul>
       <p>Engine diagnostics:</p>
       <ul aria-label="Engine diagnostics">

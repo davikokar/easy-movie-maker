@@ -1,0 +1,107 @@
+import type { EditPlan, VideoMetadata } from '@moviemaker/core';
+import type { WorkerMessage } from '@moviemaker/engine';
+import type { CodecSupport, MediaCapabilities } from '@moviemaker/media';
+import type { BrowserSupport } from '@moviemaker/platform/browser';
+
+import type { StoredMedia } from './media-plan';
+
+export interface RendererCapabilities {
+  readonly webgl2: boolean;
+  readonly maxTextureSize: number;
+  readonly renderer: string;
+}
+
+export interface DeviceCapabilities {
+  readonly hardwareConcurrency: number;
+  readonly deviceMemoryGiB: number | null;
+  readonly crossOriginIsolated: boolean;
+}
+
+/** Plain data: each part is gathered by the package that owns it, and only the app sees all of them. */
+export interface CapabilityProfile {
+  readonly renderer: RendererCapabilities;
+  readonly media: MediaCapabilities;
+  readonly platform: BrowserSupport;
+  readonly device: DeviceCapabilities;
+}
+
+export const VIDEO_CODEC_UNSUPPORTED = 'video-codec-unsupported';
+
+/** The engine's own limit, from its `ready` message; a missing WebGL 2 context gives no limit at all. */
+export function rendererFromMessage(message: WorkerMessage): RendererCapabilities | undefined {
+  if (message.type === 'ready') {
+    return { webgl2: true, maxTextureSize: message.maxTextureSize, renderer: message.renderer };
+  }
+  if (message.type === 'diagnostic' && message.diagnostic.code === 'webgl2-unavailable') {
+    return { webgl2: false, maxTextureSize: 0, renderer: '' };
+  }
+  return undefined;
+}
+
+/** `scope` is the global object, replaceable in tests. */
+export function readDevice(scope: object = globalThis): DeviceCapabilities {
+  const { navigator, crossOriginIsolated } = scope as {
+    navigator?: { hardwareConcurrency?: unknown; deviceMemory?: unknown };
+    crossOriginIsolated?: unknown;
+  };
+  const cores = navigator?.hardwareConcurrency;
+  const memory = navigator?.deviceMemory;
+  return {
+    hardwareConcurrency: typeof cores === 'number' ? cores : 0,
+    deviceMemoryGiB: typeof memory === 'number' ? memory : null,
+    crossOriginIsolated: crossOriginIsolated === true,
+  };
+}
+
+/** Copies the parts into one structured-cloneable value, so a later change to a part cannot alter it. */
+export function composeCapabilityProfile(parts: CapabilityProfile): CapabilityProfile {
+  return structuredClone({
+    renderer: parts.renderer,
+    media: parts.media,
+    platform: parts.platform,
+    device: parts.device,
+  });
+}
+
+export function summarizeCapabilityProfile(profile: CapabilityProfile): string {
+  const { renderer, media, platform } = profile;
+  const missing = platform.missing.length === 0 ? 'none' : platform.missing.join(', ');
+  return `WebGL 2 ${renderer.webgl2 ? 'yes' : 'no'}, texture ${renderer.maxTextureSize} px, ${media.maxDecoders} decoders, browser APIs missing: ${missing}`;
+}
+
+type ProfileHost = { __moviemakerCapabilityProfile?: CapabilityProfile };
+
+/** Logs and exposes the profile once; a second call changes nothing and answers false. */
+export function publishCapabilityProfile(
+  profile: CapabilityProfile,
+  host: ProfileHost = globalThis as ProfileHost,
+  log: (message: string, profile: CapabilityProfile) => void = console.info,
+): boolean {
+  if (host.__moviemakerCapabilityProfile !== undefined) return false;
+  host.__moviemakerCapabilityProfile = profile;
+  log('capability profile', profile);
+  return true;
+}
+
+/** `video-codec-unsupported <assetId>` for each probed video the browser says it cannot decode; `unknown` is not a refusal. */
+export async function refusedVideoDiagnostics(
+  stored: readonly StoredMedia[],
+  plan: EditPlan,
+  check: (video: VideoMetadata) => Promise<CodecSupport>,
+): Promise<string[]> {
+  const assetBySource = new Map<string, string>();
+  for (const segment of plan.visual) {
+    for (const layer of [segment.layer, segment.transition?.outgoing]) {
+      if (layer?.kind === 'video') assetBySource.set(layer.media.source, layer.assetId);
+    }
+  }
+
+  const answers = await Promise.all(
+    stored.map(async ({ name, location, probed }) =>
+      probed.media.kind === 'video' && (await check(probed.media.metadata)) === 'unsupported'
+        ? `${VIDEO_CODEC_UNSUPPORTED} ${assetBySource.get(location) ?? name}`
+        : undefined,
+    ),
+  );
+  return answers.filter((answer) => answer !== undefined);
+}

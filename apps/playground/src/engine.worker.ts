@@ -1,23 +1,49 @@
 import { startEngineWorker } from '@moviemaker/engine';
-import { createMediaFrameSource } from '@moviemaker/media';
+import { createMediaFrameSource, probeMediaCapabilities } from '@moviemaker/media';
+import type { FrameSourceStats, MediaFrameSource } from '@moviemaker/media';
 import { createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
 import { createFixtureFrameSource } from './fixture-source';
 import { countFrames, createFrameSourceRouter } from './frame-source-router';
-import { answerMediaSourceCommands } from './media-source-report';
+import { announceMediaCapabilities, answerMediaSourceCommands } from './media-source-report';
+
+const NO_STATS: FrameSourceStats = {
+  decoders: 0,
+  openReaders: 0,
+  cachedFrames: 0,
+  cachedBytes: 0,
+  pending: 0,
+  handedOut: 0,
+};
 
 const diagnostics: string[] = [];
-const mediaSource = createMediaFrameSource(createBrowserMediaAccess(), {
-  onDiagnostic(diagnostic) {
-    diagnostics.push(`${diagnostic.code} ${diagnostic.assetId}`);
-    console.warn('media frame source', diagnostic);
-  },
+
+// The media source needs the probe's decoder count; fixture frames never wait for it.
+const capabilities = probeMediaCapabilities();
+announceMediaCapabilities(capabilities);
+
+let mediaSource: MediaFrameSource | undefined;
+const mediaSourceReady = capabilities.then(({ maxDecoders }) => {
+  mediaSource = createMediaFrameSource(createBrowserMediaAccess(), {
+    maxDecoders,
+    onDiagnostic(diagnostic) {
+      diagnostics.push(`${diagnostic.code} ${diagnostic.assetId}`);
+      console.warn('media frame source', diagnostic);
+    },
+  });
+  return mediaSource;
 });
-const counted = countFrames(mediaSource);
+const counted = countFrames({
+  frame: async (request) => (await mediaSourceReady).frame(request),
+});
 
 answerMediaSourceCommands(
-  () => ({ stats: mediaSource.stats(), ...counted.counts(), diagnostics: [...diagnostics] }),
-  () => mediaSource.dispose(),
+  () => ({
+    stats: mediaSource?.stats() ?? NO_STATS,
+    ...counted.counts(),
+    diagnostics: [...diagnostics],
+  }),
+  () => mediaSource?.dispose(),
 );
 
 // The playground is a development tool, so the capture and loss hooks are on.

@@ -1,5 +1,9 @@
+import type { VideoMetadata } from '@moviemaker/core';
+import { checkVideoDecode, probeMediaCapabilities } from '@moviemaker/media';
+import type { CodecSupport, MediaCapabilities } from '@moviemaker/media';
 import { createBrowserAppPaths } from '@moviemaker/platform/browser';
 
+import { refusedVideoDiagnostics } from './capability-profile';
 import { runProbe } from './media-check-shared';
 import type { ProbeOutcome, ProbeReply, ProbeRequest } from './media-check-shared';
 import { MEDIA_PLAN_TABLE, buildMediaPlan } from './media-plan';
@@ -18,6 +22,12 @@ export interface MediaHook {
   checkVideoTurn(base64: string, rotation: number): Promise<TurnReport>;
   /** Whether Chrome says it can decode `codec` at this size. */
   canDecode(codec: string, width: number, height: number): Promise<boolean>;
+  /** The media capabilities gathered on the page, to compare with the engine worker's. */
+  probeCapabilities(): Promise<MediaCapabilities>;
+  /** What `media` says of one video's own codec and size. */
+  checkVideoDecode(
+    video: Pick<VideoMetadata, 'videoCodec' | 'width' | 'height'>,
+  ): Promise<CodecSupport>;
   /** Probes the stored fixture media (name to location), makes the plan, and offers it as the fixture `media-plan`. */
   loadMediaPlan(locations: Readonly<Record<string, string>>): Promise<MediaPlanSummary>;
 }
@@ -93,11 +103,12 @@ async function loadMediaPlan(
     stored.push({ name: asset, location, probed: result.value });
   }
   const plan = buildMediaPlan(stored);
-  setMediaPlan(plan);
+  const refused = await refusedVideoDiagnostics(stored, plan, checkVideoDecode);
+  setMediaPlan(plan, refused);
   return {
     duration: plan.duration,
     segments: plan.visual.length,
-    diagnostics: plan.diagnostics.map((diagnostic) => diagnostic.code),
+    diagnostics: [...plan.diagnostics.map((diagnostic) => diagnostic.code), ...refused],
   };
 }
 
@@ -108,6 +119,8 @@ export function installMediaHook(): void {
     probeMedia: (request, where) => (where === 'page' ? runProbe(request) : probeInWorker(request)),
     checkVideoTurn: (base64, rotation) => checkVideoTurn(fromBase64(base64), rotation),
     canDecode,
+    probeCapabilities: () => probeMediaCapabilities(),
+    checkVideoDecode: (video) => checkVideoDecode(video),
     loadMediaPlan,
   };
   host.moviemakerPlayground = { ...host.moviemakerPlayground, media };
