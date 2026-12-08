@@ -9,17 +9,29 @@ describe('media entry point', () => {
     expect(name).toBe('@moviemaker/media');
   });
 
-  it('exports the probe, the frame source and its tuning, and the capability checks, besides its package name: the rest is types only', () => {
+  it('exports the probe, the frame source and its tuning, the capability checks, and the job client and worker, besides its package name: the rest is types only', () => {
     expect(Object.keys(media).sort()).toEqual([
       'CAPABILITY_CHECKS',
       'DEFAULT_MAX_DECODERS',
       'FRAME_SOURCE_TUNING',
+      'MEDIA_JOB_DEFAULTS',
       'PACKAGE_NAME',
       'checkVideoDecode',
       'createMediaFrameSource',
+      'createMediaJobClient',
       'probeAsset',
       'probeMediaCapabilities',
+      'startMediaJobWorker',
     ]);
+  });
+
+  it('keeps the job defaults: 2 jobs at once, a 512 MiB cache, and 30 s and 15 s timeouts', () => {
+    expect(media.MEDIA_JOB_DEFAULTS).toEqual({
+      concurrency: 2,
+      cacheBudgetBytes: 512 * 1024 * 1024,
+      probeTimeoutMs: 30_000,
+      thumbnailTimeoutMs: 15_000,
+    });
   });
 
   it('keeps the frame source defaults: 2 decoders and a 10 s request timeout', () => {

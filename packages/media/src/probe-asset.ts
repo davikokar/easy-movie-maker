@@ -35,6 +35,10 @@ export async function probeAsset(
   location: string,
   options?: AbortOptions,
 ): Promise<MediaResult<ProbedAsset>> {
+  // The fingerprint needs it, so an insecure context fails before the location is opened.
+  if (globalThis.crypto?.subtle === undefined) {
+    throw new Error('Fingerprints need crypto.subtle, which only a secure context has');
+  }
   if (options?.signal?.aborted) return mediaFailed('aborted', 'Aborted before opening');
 
   const opened = await access.open(location, options);

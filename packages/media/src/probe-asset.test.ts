@@ -8,7 +8,7 @@ import type {
   PlatformResult,
 } from '@moviemaker/platform';
 import { createFakeMediaAccess, createMemoryFiles } from '@moviemaker/platform/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_MEDIA, fixtureBytes } from './fixtures/index';
 import type { FixtureMedia } from './fixtures/index';
@@ -602,6 +602,23 @@ describe('probeAsset: opening, closing, and failures of the access', () => {
 
     expect(failureOf(result).code).toBe('unsupported-media');
     expect(spy.closes).toBe(1);
+  });
+});
+
+describe('probeAsset: without crypto.subtle', () => {
+  it('throws before opening or reading anything', async () => {
+    const { access, spy } = createVirtualAccess({
+      'virtual:file': memoryFile(bytesOf('video-h264')),
+    });
+    vi.stubGlobal('crypto', {});
+    try {
+      await expect(probeAsset(access, 'virtual:file')).rejects.toThrow('crypto.subtle');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(spy.opens).toBe(0);
+    expect(spy.reads).toEqual([]);
   });
 });
 
