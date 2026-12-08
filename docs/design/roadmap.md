@@ -204,6 +204,7 @@ blocking open question.
 | 2026-12-07 | Phase 3 Q3.19 answered by the user as recommended: stage 3.2's known gaps are written into the stages that close them (Phase 3 stages 3.3 and 3.5, Phase 4 stage 4.1, the Phase 3 handoff). The commits were pushed (`b756195` to `d433620`): CI's run of `d433620` is the first of the `media` project on Linux Chrome (Phase 3 G23) and of the golden frames on Linux SwiftShader (Phase 2 G31); its result awaits the user's report. **Phase 3 stage 3.3 (video and image decoding) In progress** with a file-level plan in eight Coder sessions; C1 to C3 may start, C4 on waits for Phase 3 Q3.20 (a photo read whole, bounded, against architecture §9's *I/O* row), and Q3.21 (what "plays" means) and Q3.22 (the decoder and cache numbers, from a benchmark) block only its Complete. No milestone reached. |
 | 2026-12-07 | Phase 3 Q3.20 to Q3.22 answered by the user as recommended: a photo may be read whole for decoding, up to 64 MiB and 100 million pixels, else `photo-too-large`; "plays" is a **Play** button stepping 33 333 µs per frame, each render posted after the previous one answered, with no clock and no frame dropping; the decoder and cache numbers are fixed from a benchmark run headed on Windows, after the Planner records its results. Architecture §9's *I/O*, *Image decode*, and *Probe* rows amended (video and audio never loaded whole; a photo read whole within the cap). Stage 3.3's sessions C4 to C8 unblocked (C2 under way); its Complete also needs the benchmark's table and the user's choice of values. No milestone reached. |
 | 2026-12-07 | Phase 3 stage 3.3's sessions C1 to C8 committed (`e5b542c` to `a18140b`): the Mediabunny seam with a 64 MiB cap on one container read, video frame selection, cache, and decoder pool, photo decoding, `createMediaFrameSource` in `media`'s root, the Chrome decode and playback specs, and the playground's **Play** button; a decode benchmark in its own configuration (`pnpm benchmark:media`), not part of the gate. Its result is recorded (Phase 3 stage 3.3 *Result*): on Chrome 158 and an Intel GPU, healthy up to 2 frames cached behind and 2 ahead with 1 or 2 decoders, decoders starving (`decode-timeout`) from 3 and 3. Phase 3 Q3.23 (keep the provisional values and clamp the window, in a session C9) and Q3.24 (repeat on NVIDIA and the phone video in Phase 9 stage 9.5) opened. **C8's gate pending.** Stage 3.3 stays In progress. No milestone reached. |
+| 2026-12-08 | Phase 3 Q3.23 and Q3.24 answered by the user as recommended: the decoder and cache values are final for Windows on Intel (2 decoders, 2 frames cached behind and 2 ahead, 64 MiB; the request timeout and the photo and container read caps as they are), and the frame source clamps the window so that one decoder never caches more than 5 frames, in session C9 (under way); the benchmark repeats on the NVIDIA desktop and with the phone video in Phase 9 stage 9.5 (written into its criteria). C8's changes to files its plan kept unchanged, which give the benchmark its own Playwright configuration, ratified. C8's gate still pending; Phase 3 stage 3.3 stays In progress. No milestone reached. |
 
 ## 9. Handoff
 
@@ -215,10 +216,10 @@ blocking open question.
   and stage 3.2 (probe and fingerprint) is Complete (2026-12-07), the user's check on a real
   phone video having passed; Phase 3 Q3.19 is answered. Stage 3.3 (the frame source and the
   decoder pool) is In progress with its plan: sessions C1 to C8 are committed (to `a18140b`)
-  and the benchmark's table is recorded; C8's gate is pending (the Coder), then the Reviewer's
-  fresh clone, the user's answers to Phase 3 Q3.23 (the decoder and cache values and a window
-  clamp) and Q3.24 (other GPUs now or in Phase 9), a session C9 if Q3.23 is accepted, and the
-  Planner's step P. The user also
+  and the benchmark's table is recorded; Phase 3 Q3.23 and Q3.24 were answered on 2026-12-08
+  (the values fixed for Windows on Intel, a window clamp of 5 frames per decoder, the NVIDIA and
+  phone runs in Phase 9 stage 9.5). C8's gate is pending (the Coder) and session C9 (the clamp)
+  is under way; then the Reviewer's fresh clone of C9's commit and the Planner's step P. The user also
   reports CI's run of the pushed `d433620` (Phase 3 G23, Phase 2 G31). Stage 3.5's scheduler,
   caches, and jobs may be planned beside 3.3 (Phase 3 handoff). Stage 3.3 implements
   the frame source contract of architecture §8.2, including the size limit and that photos arrive

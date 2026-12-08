@@ -103,6 +103,13 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   playground's fixtures has done it, the `oversize` fixture's strip gains vertical edges (stripes
   across it) so that a sideways one-pixel shift fails, with its new reference made on
   SwiftShader by the update command and the harness spec's sideways shifts switched on for it.
+  *(Added 2026-12-08, Phase 3 Q3.24, its gap G24:)* Phase 3 stage 3.3's decode benchmark
+  (`pnpm benchmark:media`, headed) runs again on the NVIDIA desktop GPU and with the phone video
+  (`MOVIEMAKER_PHONE_VIDEO` set), and each result is recorded with its renderer string beside the
+  Intel table (Phase 3 stage 3.3 *Result*, BM4). The decoder and cache values and the window clamp
+  (at most 5 cached frames per decoder) were fixed for Windows on Intel on 2026-12-08 (Phase 3
+  Q3.23); a run whose healthy edge differs from the Intel one changes the constants or the clamp
+  only as a new question for the user.
 
 ## 4. Decisions already taken
 
@@ -129,6 +136,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-03 | Stage 9.5 gains an exit criterion from Phase 2 Q2.30 (G23): `oversize`'s strip gets stripes and a new reference so that a sideways shift fails, unless an earlier change to the playground's fixtures did it. |
 | 2026-12-03 | Stage 9.2 notes, from Phase 3 stage 3.1, that a picked file is copied before its fingerprint is known and renamed afterwards. |
 | 2026-12-06 | Stage 9.1 gains an exit criterion from Phase 3 Q3.14 (G9): the mobile app's source does not import the platform test fakes, checked by review. |
+| 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.24 (G24): the decode benchmark runs on the NVIDIA desktop and with the phone video, its numbers having been fixed for Windows on Intel. |
 
 ## 7. Handoff
 

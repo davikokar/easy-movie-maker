@@ -36,11 +36,14 @@ answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7cae
 (where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
 frame source and the decoder pool) is in progress since 2026-12-07 with its file-level plan:
 sessions C1 to C8 are committed (`e5b542c` to `a18140b`), the benchmark's table is recorded
-(healthy up to window (2, 2) on the Intel GPU), and C8's gate is pending; its Complete also needs
-the Reviewer's fresh clone, the user's answers to Q3.23 (the values and a window clamp, session
-C9) and Q3.24 (other GPUs), and step P,
+(healthy up to window (2, 2) on the Intel GPU), and C8's gate is pending; the user answered
+Q3.23 and Q3.24 on 2026-12-08 as recommended (the values fixed for Windows on Intel, a window
+clamp of 5 cached frames per decoder in session C9, now under way, and the NVIDIA and phone
+benchmark runs in Phase 9 stage 9.5) and ratified C8's changes for the benchmark's own
+configuration; its Complete also needs C9's commit and gate, the Reviewer's fresh clone, and
+step P,
 and stage 3.5 may run beside it. Q3.2 to Q3.4
-and Q3.7 to Q3.22 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
+and Q3.7 to Q3.24 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
 of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
 SwiftShader) awaits the user's report. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
@@ -203,7 +206,10 @@ Phase 7, architecture §15).
   and decoder pool, photo decoding, `createMediaFrameSource` in `media`'s root, the Chrome decode
   and playback specs, and the playground's Play button; the benchmark runs in its own
   configuration, `pnpm benchmark:media`, not in the gate. Its table is recorded in the Phase 3
-  document (BM4); C8's gate is pending; Q3.23 and Q3.24 are open.)*
+document (BM4); C8's gate is pending. 2026-12-08: Q3.23 and Q3.24 answered as recommended: 2
+decoders, window (2, 2), and 64 MiB are final for Windows on Intel, and C9, under way, clamps
+the window to 5 cached frames per decoder; the NVIDIA and phone-video runs go to Phase 9 stage
+9.5; C8's changes for the benchmark's configuration ratified.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
