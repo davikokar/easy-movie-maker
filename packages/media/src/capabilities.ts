@@ -234,8 +234,17 @@ async function gather(
   checks: readonly CodecCheck[],
   apis: CodecApis,
   timeoutMs: number,
+  known: WeakMap<CodecCheck, CodecSupport>,
 ): Promise<MediaCapabilities> {
-  const supports = await Promise.all(checks.map((check) => runCheck(check, apis, timeoutMs)));
+  const supports = await Promise.all(
+    checks.map(async (check) => {
+      const remembered = known.get(check);
+      if (remembered !== undefined) return remembered;
+      const support = await runCheck(check, apis, timeoutMs);
+      if (support !== 'unknown') known.set(check, support);
+      return support;
+    }),
+  );
   return {
     webCodecs: {
       videoDecoder: apis.VideoDecoder !== undefined,
@@ -254,8 +263,10 @@ async function gather(
 // Per classes object, then per checks array; the globals share one key.
 const globalApisKey = {};
 const gathered = new WeakMap<object, WeakMap<readonly CodecCheck[], Promise<MediaCapabilities>>>();
+// Definitive answers only: a timeout or a throw is a moment's failure, so the next call asks again.
+const definitive = new WeakMap<object, WeakMap<CodecCheck, CodecSupport>>();
 
-/** Asks every check once and keeps the answer in memory for the life of the thread; never rejects. */
+/** Asks every check until it gives a definitive answer and keeps that in memory for the life of the thread; never rejects. */
 export function probeMediaCapabilities(
   options: CapabilityOptions = {},
 ): Promise<MediaCapabilities> {
@@ -266,14 +277,26 @@ export function probeMediaCapabilities(
     byChecks = new WeakMap();
     gathered.set(apisKey, byChecks);
   }
+  let known = definitive.get(apisKey);
+  if (known === undefined) {
+    known = new WeakMap();
+    definitive.set(apisKey, known);
+  }
   let capabilities = byChecks.get(checks);
   if (capabilities === undefined) {
-    capabilities = gather(
+    const pending = gather(
       checks,
       options.codecs ?? browserCodecApis(),
       options.timeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS,
+      known,
     );
-    byChecks.set(checks, capabilities);
+    capabilities = pending;
+    byChecks.set(checks, pending);
+    const forget = byChecks;
+    void pending.then((result) => {
+      const settled = result.checks.every(({ support }) => support !== 'unknown');
+      if (!settled && forget.get(checks) === pending) forget.delete(checks);
+    });
   }
   return capabilities;
 }

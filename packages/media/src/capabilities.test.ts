@@ -400,9 +400,77 @@ describe('probeMediaCapabilities', () => {
       expect(apis.VideoDecoder.configs).toHaveLength(6);
     });
 
+    it('asks again after a check timed out, and keeps the answer it then gives', async () => {
+      vi.useFakeTimers();
+      let calls = 0;
+      const videoDecoder = fakeClass(() => {
+        calls += 1;
+        return calls === 1 ? new Promise(() => undefined) : Promise.resolve({ supported: true });
+      });
+      const options = {
+        codecs: { VideoDecoder: videoDecoder },
+        checks: [checkById('decode-h264-1080p')],
+        timeoutMs: 100,
+      };
+
+      const first = probeMediaCapabilities(options);
+      await vi.advanceTimersByTimeAsync(100);
+      const second = await probeMediaCapabilities(options);
+      const third = await probeMediaCapabilities(options);
+
+      expect((await first).checks[0]?.support).toBe('unknown');
+      expect(second.checks[0]?.support).toBe('supported');
+      expect(third).toBe(second);
+      expect(videoDecoder.configs).toHaveLength(2);
+    });
+
+    it('asks again after a throw, and asks only the unknown checks again', async () => {
+      let throwOnce = true;
+      const videoDecoder = fakeClass(() => {
+        if (!throwOnce) return Promise.resolve({ supported: true });
+        throwOnce = false;
+        return Promise.reject(new Error('busy'));
+      });
+      const audioDecoder = fakeClass(() => Promise.resolve({ supported: false }));
+      const options = {
+        codecs: { VideoDecoder: videoDecoder, AudioDecoder: audioDecoder },
+        checks: [checkById('decode-h264-1080p'), checkById('decode-opus')],
+      };
+
+      const first = await probeMediaCapabilities(options);
+      const second = await probeMediaCapabilities(options);
+
+      expect(first.checks.map(({ support }) => support)).toEqual(['unknown', 'unsupported']);
+      expect(second.checks.map(({ support }) => support)).toEqual(['supported', 'unsupported']);
+      expect(videoDecoder.configs).toHaveLength(2);
+      expect(audioDecoder.configs).toHaveLength(1);
+    });
+
+    it('does not ask a definitive check again when another list shares it', async () => {
+      const apis = fakeApis();
+      const shared = checkById('decode-opus');
+
+      await probeMediaCapabilities({ codecs: apis, checks: [shared] });
+      await probeMediaCapabilities({ codecs: apis, checks: [shared, checkById('decode-aac')] });
+
+      expect(apis.AudioDecoder.configs).toHaveLength(2);
+    });
+
     it('keeps the answers of the global classes for the life of the module', async () => {
       const videoDecoder = Object.assign(function VideoDecoder() {}, fakeClass());
       vi.stubGlobal('VideoDecoder', videoDecoder);
+      vi.stubGlobal(
+        'VideoEncoder',
+        Object.assign(function VideoEncoder() {}, fakeClass()),
+      );
+      vi.stubGlobal(
+        'AudioDecoder',
+        Object.assign(function AudioDecoder() {}, fakeClass()),
+      );
+      vi.stubGlobal(
+        'AudioEncoder',
+        Object.assign(function AudioEncoder() {}, fakeClass()),
+      );
       vi.resetModules();
       const fresh = await import('./index');
 
