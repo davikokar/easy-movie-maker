@@ -22,3 +22,12 @@ export type {
 } from './frame-source';
 export { DEFAULT_MAX_DECODERS, FRAME_SOURCE_TUNING } from './frame-tuning';
 export type { FrameSourceTuning } from './frame-tuning';
+export { CAPABILITY_CHECKS, checkVideoDecode, probeMediaCapabilities } from './capabilities';
+export type {
+  CapabilityOptions,
+  CodecApis,
+  CodecCheck,
+  CodecCheckKind,
+  CodecSupport,
+  MediaCapabilities,
+} from './capabilities';
