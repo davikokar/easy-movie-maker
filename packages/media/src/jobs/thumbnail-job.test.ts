@@ -27,10 +27,10 @@ function be16(value: number): number[] {
   return [(value >> 8) & 0xff, value & 0xff];
 }
 
-/** A JPEG header (SOI, SOF0) that the header reader and the cache accept. */
+/** A JPEG (SOI, SOF0, EOI) that the header reader and the cache accept. */
 function jpeg(width: number, height: number): Uint8Array<ArrayBuffer> {
   const sof = [0xff, 0xc0, ...be16(11), 8, ...be16(height), ...be16(width), 1, 1, 0x11, 0];
-  return new Uint8Array([0xff, 0xd8, ...sof, 0, 0, 0, 0]);
+  return new Uint8Array([0xff, 0xd8, ...sof, 0, 0, 0, 0, 0xff, 0xd9]);
 }
 
 class FakeFrame {
@@ -328,7 +328,7 @@ describe('a thumbnail job that hits the cache', () => {
     const first = doneOf(await outcomeOf(deps, photo()));
     const stored = platform.memory.files.get(first.location);
     if (!stored) throw new Error('no entry');
-    stored.bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+    stored.bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0xff, 0xd9]);
 
     expect(doneOf(await outcomeOf(deps, photo())).cached).toBe(false);
     expect(frames.requests).toHaveLength(2);

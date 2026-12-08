@@ -35,10 +35,11 @@ function nameOf(value: ThumbnailKey): string {
   return named.value;
 }
 
-/** A JPEG-looking file of `size` bytes whose body is `fill`. */
+/** A JPEG-looking file of `size` bytes (at least 8) whose body is `fill`, from SOI to EOI. */
 function jpeg(size: number, fill = 7): Uint8Array {
   const bytes = new Uint8Array(size).fill(fill);
-  bytes.set([0xff, 0xd8, 0xff].slice(0, size));
+  bytes.set([0xff, 0xd8, 0xff]);
+  bytes.set([0xff, 0xd9], size - 2);
   return bytes;
 }
 
@@ -463,6 +464,12 @@ describe('a thumbnail cache: corrupt entries', () => {
     ['two bytes', new Uint8Array([0xff, 0xd8])],
     ['not a JPEG', new Uint8Array(100).fill(3)],
     ['a PNG', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])],
+    ['a JPEG cut after its start-of-frame header', jpeg(100).subarray(0, 20)],
+    ['a JPEG cut in the middle of its scan', jpeg(100).subarray(0, 61)],
+    [
+      'a JPEG with a start and an end but fewer than 8 bytes',
+      new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+    ],
   ])('treats a stored file that is %s as a miss and deletes it', async (_label, bytes) => {
     const { platform, open } = setup();
     const cache = await open();
@@ -472,6 +479,44 @@ describe('a thumbnail cache: corrupt entries', () => {
     expect(entryNames(platform)).toEqual([]);
     await putOk(cache, key(1), jpeg(10));
     expect(await cache.get(key(1))).toMatchObject({ ok: true, value: { size: 10 } });
+  });
+
+  it('keeps a whole JPEG and reads only its head and its last two bytes', async () => {
+    const { platform, open } = setup();
+    const cache = await open();
+    seed(platform, nameOf(key(1)), jpeg(100), 5);
+    expect(await cache.get(key(1))).toMatchObject({ ok: true, value: { size: 100 } });
+    expect(entryNames(platform)).toEqual([nameOf(key(1))]);
+  });
+
+  it('refuses to put bytes that do not end with the end marker or are too short', async () => {
+    const { platform, open } = setup();
+    const cache = await open();
+    for (const bytes of [jpeg(100).subarray(0, 50), jpeg(7)]) {
+      expect(await cache.put(key(1), bytes)).toMatchObject({
+        ok: false,
+        failure: { code: 'invalid-entry' },
+      });
+    }
+    expect(entryNames(platform)).toEqual([]);
+  });
+
+  it('deletes cut and short entries when it opens, and keeps whole ones and files it did not write', async () => {
+    const { platform, open } = setup();
+    seed(platform, nameOf(key(1)), jpeg(100).subarray(0, 20), 5);
+    seed(platform, nameOf(key(2)), jpeg(100), 5);
+    seed(platform, nameOf(key(3)), jpeg(100).subarray(0, 61), 5);
+    seed(platform, `thumb0-${fp(9)}-s96.jpg`, new Uint8Array(30).fill(3), 5);
+    await open();
+    expect(entryNames(platform)).toEqual([`thumb0-${fp(9)}-s96.jpg`, nameOf(key(2))].sort());
+  });
+
+  it('does not count a cut entry in the recency or the budget after it opens', async () => {
+    const { platform, open } = setup();
+    seed(platform, nameOf(key(1)), jpeg(100).subarray(0, 60), 5);
+    const cache = await open({ budgetBytes: 100 });
+    const stored = await putOk(cache, key(2), jpeg(90));
+    expect(stored).toMatchObject({ evicted: 0, overBudget: false });
   });
 
   it('deletes empty files when it opens', async () => {

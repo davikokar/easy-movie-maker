@@ -28,6 +28,9 @@ const ENTRY_PREFIX = 'thumb1-';
 const FINGERPRINT_PATTERN = /^fp1-(0|[1-9][0-9]*)-[0-9a-f]{64}$/;
 const FINGERPRINT_SIZE_PATTERN = /^fp1-([0-9]+)-/;
 const JPEG_START = [0xff, 0xd8, 0xff] as const;
+const JPEG_END = [0xff, 0xd9] as const;
+/** The smallest well-formed JPEG: SOI, one segment with its length, and EOI. */
+export const CACHE_ENTRY_MIN_BYTES = 8;
 const INDEX_MAX_BYTES = 8 * 1024 * 1024;
 
 export type CacheFailureCode = PlatformFailureCode | 'invalid-key' | 'invalid-entry' | 'disposed';
@@ -121,6 +124,45 @@ function startsLikeJpeg(bytes: Uint8Array): boolean {
   return JPEG_START.every((value, index) => bytes[index] === value);
 }
 
+function endsLikeJpeg(bytes: Uint8Array): boolean {
+  return JPEG_END.every((value, index) => bytes[bytes.length - JPEG_END.length + index] === value);
+}
+
+type EntryState = { kind: 'whole'; size: number } | { kind: 'missing' } | { kind: 'corrupt' };
+
+function readFailure(read: { readonly failure: CacheFailure }): CacheResult<EntryState> {
+  const gone = read.failure.code === 'not-found' || read.failure.code === 'changed';
+  return gone ? { ok: true, value: { kind: 'missing' } } : passThrough(read);
+}
+
+/** Reads the head and the tail of a stored entry: a cut file does not end with the JPEG end marker. */
+async function inspectEntry(
+  access: MediaAccess,
+  location: string,
+  signal?: AbortSignal,
+): Promise<CacheResult<EntryState>> {
+  const opened = await access.open(location, { signal });
+  if (!opened.ok) {
+    if (opened.failure.code === 'not-found') return { ok: true, value: { kind: 'missing' } };
+    return passThrough(opened);
+  }
+  const reader = opened.value;
+  try {
+    const { size } = reader;
+    if (size < CACHE_ENTRY_MIN_BYTES) return { ok: true, value: { kind: 'corrupt' } };
+    const head = await reader.read(0, JPEG_START.length, { signal });
+    if (!head.ok) return readFailure(head);
+    const tail = await reader.read(size - JPEG_END.length, size, { signal });
+    if (!tail.ok) return readFailure(tail);
+    if (!startsLikeJpeg(head.value) || !endsLikeJpeg(tail.value)) {
+      return { ok: true, value: { kind: 'corrupt' } };
+    }
+    return { ok: true, value: { kind: 'whole', size } };
+  } finally {
+    reader.close();
+  }
+}
+
 function parseIndex(text: string, now: number): Map<string, number> {
   const used = new Map<string, number>();
   try {
@@ -181,6 +223,15 @@ export async function openThumbnailCache(
     if (file.size === 0) {
       await store.delete(file.name);
       continue;
+    }
+    if (file.name.startsWith(ENTRY_PREFIX)) {
+      const found = await inspectEntry(options.access, store.location(file.name));
+      // An entry that cannot be checked now is left for `get` to judge.
+      if (found.ok && found.value.kind === 'missing') continue;
+      if (found.ok && found.value.kind === 'corrupt') {
+        await store.delete(file.name);
+        continue;
+      }
     }
     const at = indexed.get(file.name);
     if (at !== undefined) lastUsed.set(file.name, at);
@@ -331,32 +382,6 @@ function createCache(state: CacheState): ThumbnailCache {
     return pass;
   }
 
-  async function inspect(
-    location: string,
-    signal?: AbortSignal,
-  ): Promise<
-    CacheResult<{ kind: 'whole'; size: number } | { kind: 'missing' } | { kind: 'corrupt' }>
-  > {
-    const opened = await access.open(location, { signal });
-    if (!opened.ok) {
-      if (opened.failure.code === 'not-found') return { ok: true, value: { kind: 'missing' } };
-      return passThrough(opened);
-    }
-    const reader = opened.value;
-    try {
-      if (reader.size < JPEG_START.length) return { ok: true, value: { kind: 'corrupt' } };
-      const head = await reader.read(0, JPEG_START.length, { signal });
-      if (!head.ok) {
-        const gone = head.failure.code === 'not-found' || head.failure.code === 'changed';
-        return gone ? { ok: true, value: { kind: 'missing' } } : passThrough(head);
-      }
-      if (!startsLikeJpeg(head.value)) return { ok: true, value: { kind: 'corrupt' } };
-      return { ok: true, value: { kind: 'whole', size: reader.size } };
-    } finally {
-      reader.close();
-    }
-  }
-
   return {
     async get(key, options) {
       if (disposing) return failure('disposed', 'The cache is disposed');
@@ -365,7 +390,7 @@ function createCache(state: CacheState): ThumbnailCache {
       if (options?.signal?.aborted) return failure('aborted', 'Aborted before the lookup');
       const name = named.value;
       const location = store.location(name);
-      const found = await inspect(location, options?.signal);
+      const found = await inspectEntry(access, location, options?.signal);
       if (!found.ok) return passThrough(found);
       if (found.value.kind === 'missing') {
         lastUsed.delete(name);
@@ -385,7 +410,9 @@ function createCache(state: CacheState): ThumbnailCache {
       if (disposing) return failure('disposed', 'The cache is disposed');
       const named = thumbnailEntryName(key);
       if (!named.ok) return passThrough(named);
-      if (!startsLikeJpeg(bytes)) return failure('invalid-entry', 'The bytes are not a JPEG');
+      if (bytes.length < CACHE_ENTRY_MIN_BYTES || !startsLikeJpeg(bytes) || !endsLikeJpeg(bytes)) {
+        return failure('invalid-entry', 'The bytes are not a whole JPEG');
+      }
       const name = named.value;
       const { signal } = options ?? {};
       writing.set(name, (writing.get(name) ?? 0) + 1);
