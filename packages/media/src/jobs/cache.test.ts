@@ -822,6 +822,58 @@ describe('a thumbnail cache: store failures', () => {
     });
     expect(entryNames(platform)).toHaveLength(1);
   });
+
+  describe.each(['head', 'tail'] as const)('a failed read of the %s of an entry', (part) => {
+    const failing = (
+      platform: FakePlatform,
+      code: PlatformFailureCode,
+    ): typeof platform.mediaAccess => ({
+      ...platform.mediaAccess,
+      async open(location, options) {
+        const opened = await platform.mediaAccess.open(location, options);
+        if (!opened.ok) return opened;
+        const reader = opened.value;
+        let reads = 0;
+        return {
+          ok: true,
+          value: {
+            size: reader.size,
+            close: () => reader.close(),
+            read: async (start, end, readOptions) => {
+              reads += 1;
+              if (reads === (part === 'head' ? 1 : 2)) {
+                return { ok: false, failure: failureOf(code) };
+              }
+              return reader.read(start, end, readOptions);
+            },
+          },
+        };
+      },
+    });
+
+    it.each(['io-error', 'aborted', 'permission-denied'] as const)(
+      'gives the %s failure back from get and keeps the entry',
+      async (code) => {
+        const { platform, open } = setup();
+        const cache = await open();
+        await putOk(cache, key(1), jpeg(10));
+        const other = await open({ access: failing(platform, code) });
+        expect(await other.get(key(1))).toMatchObject({ ok: false, failure: { code } });
+        expect(entryNames(platform)).toEqual([nameOf(key(1))]);
+      },
+    );
+
+    it.each(['io-error', 'aborted', 'permission-denied'] as const)(
+      'does not make the cache delete the entry when it opens (%s)',
+      async (code) => {
+        const { platform, open } = setup();
+        const cache = await open();
+        await putOk(cache, key(1), jpeg(10));
+        await open({ access: failing(platform, code) });
+        expect(entryNames(platform)).toEqual([nameOf(key(1))]);
+      },
+    );
+  });
 });
 
 /** Records the calls on a writer and passes them on. */
