@@ -37,11 +37,10 @@ answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7cae
 frame source and the decoder pool) is Complete (2026-12-08; code `e5b542c` to `374e6d8`,
 remediation `349ec81`; the gate, the Reviewer's fresh clones, and a headed run at `349ec81`
 passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) and Q3.26 (the
-100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stage 3.4
-(the capability profile) is planned and waits for Q3.27; stage 3.5 (jobs, caches, thumbnails) is
-In progress since 2026-12-08, its sessions C1 to C3 free and C4 to C8 waiting for Q3.28; Q3.29
-blocks only stage 3.4's Complete.
-Q3.2 to Q3.4 and Q3.7 to Q3.26 are answered. The commits up to `5f07b41` are pushed (the last
+100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stages 3.4
+(the capability profile) and 3.5 (jobs, caches, thumbnails) are In progress since 2026-12-08,
+every session of both free in its plan's order; stage 3.4's C1 is under way.
+Q3.2 to Q3.4 and Q3.7 to Q3.29 are answered. The commits up to `5f07b41` are pushed (the last
 20, `d433620..5f07b41`, on 2026-12-08), and the user reports every CI run green, the first of
 the `media` project on Linux Chrome and of the golden frames on Linux SwiftShader: Phase 3 G23
 and Phase 2 G31 are closed. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
@@ -223,7 +222,11 @@ pushed, `d433620..5f07b41`, and every CI run green, closing G23 and Phase 2 G31.
 3.5 planned: 3.4 waits for Q3.27 (where the capability profile's parts and composite live) and
 Q3.29 (its Complete); 3.5 is In progress, its platform half (G4, G1 with a Web Lock per staged
 file, G11) free and its media half (scheduler, cache, probe and thumbnail jobs, G15) waiting
-for Q3.28.)*
+for Q3.28.)* *(2026-12-08, later: Q3.27 to Q3.29 answered as recommended: each package gathers
+its own part of the capability profile and the playground composes them, with no shared type
+below the app and no ADR; stage 3.5's media half approved as planned (architecture §12); the
+decoder count goes to the frame source and the engine keeps its own texture limit. Stage 3.4 is
+In progress, its C1 under way; stage 3.5's C4 to C8 are unblocked.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
