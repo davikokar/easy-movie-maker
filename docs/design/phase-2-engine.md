@@ -2560,6 +2560,9 @@ every case 0 % of pixels differ by more than 2. GF6's provisional 2 and 0.1 % he
 this GPU. CAL2's rule on these numbers alone would give a threshold of 2 and its floor share of
 0.05 %; CAL2 needs the second GPU, and under Q2.27's fallback GF6's numbers stand. **Not run
 yet:** CI's Linux SwiftShader, which meets the Windows references only after a push (G31).
+*(2026-12-08, after archiving, at the user's request: CI's Linux SwiftShader has run green on
+every push since 2026-12-07, the user reports; G31 closed, no tolerance changed. Recorded in
+[Phase 3](phase-3-media-and-platform.md) §6.)*
 
 **The second GPU (U, 2026-12-03),** as the user and a Coder's analysis of its statistics report.
 The user ran `pnpm --filter @moviemaker/playground exec playwright test --headed` on a second
@@ -2722,7 +2725,8 @@ user decides (Q2.28 to Q2.30). Numbering continues stage 2.4's.
 - **G31 CI on Linux SwiftShader is untested** against references made on Windows SwiftShader; they
   meet only after a push, which is the user's. *Proposal:* the Planner records the first CI run's
   golden result as calibration data (CAL1); a failure there stops for the user, and the tolerance
-  is not widened to pass it.
+  is not widened to pass it. *(2026-12-08: closed; every CI run of the pushes up to `5f07b41`
+  green, the user reports; Phase 3 §6.)*
 
 *(2026-12-03:)* **The user accepted every proposal (Q2.30) and Q2.28.** G23: stripes across
 `oversize`'s strip in the next change to the playground's fixtures, by Phase 9 stage 9.5 at the
@@ -2906,7 +2910,7 @@ each carried gap closes, and the document is archived.
     U4; recorded in the Phase 1 handoff), G31 (CI's Linux SwiftShader has never met the Windows
     references; the first CI run after the user's push is recorded as calibration data, and a
     failure stops for the user rather than widening the tolerance; recorded in the Phase 3
-    handoff). Also: G16's run of `presets.spec.ts` and `transitions.spec.ts` on the phone (Phase 9
+    handoff; *closed 2026-12-08*, every CI run green, the user reports). Also: G16's run of `presets.spec.ts` and `transitions.spec.ts` on the phone (Phase 9
     stage 9.5); G10 (Phase 6 stage 6.1, Phase 9 stage 9.4); G8's rotation check (Phase 3 stage
     3.2); G15 (Phase 8 stage 8.6); G22's browser half, never confirmed (*Result*, criterion 10),
     run once in the next change that touches `engine-unknown-presets` (the user accepted this

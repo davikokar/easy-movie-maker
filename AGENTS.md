@@ -37,12 +37,14 @@ answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7cae
 frame source and the decoder pool) is Complete (2026-12-08; code `e5b542c` to `374e6d8`,
 remediation `349ec81`; the gate, the Reviewer's fresh clones, and a headed run at `349ec81`
 passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) and Q3.26 (the
-100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Next, stage
-3.4 (the capability profile) and stage 3.5 (jobs, caches, thumbnails), side by side.
-Q3.2 to Q3.4 and Q3.7 to Q3.26 are answered. The commits up to `d433620` were pushed on
-2026-12-07; CI's run
-of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
-SwiftShader) awaits the user's report. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
+100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stage 3.4
+(the capability profile) is planned and waits for Q3.27; stage 3.5 (jobs, caches, thumbnails) is
+In progress since 2026-12-08, its sessions C1 to C3 free and C4 to C8 waiting for Q3.28; Q3.29
+blocks only stage 3.4's Complete.
+Q3.2 to Q3.4 and Q3.7 to Q3.26 are answered. The commits up to `5f07b41` are pushed (the last
+20, `d433620..5f07b41`, on 2026-12-08), and the user reports every CI run green, the first of
+the `media` project on Linux Chrome and of the golden frames on Linux SwiftShader: Phase 3 G23
+and Phase 2 G31 are closed. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
 
@@ -216,7 +218,12 @@ headed run at `349ec81` or later; known gaps G27 to G36 and Q3.26 recorded.)* *(
 later: Q3.25 and Q3.26 answered as recommended, the soft cap kept and device memory measured in
 Phase 9 stage 9.5, the photo cap a known limit carried as Phase 8 Q8.4; a headed run at
 `349ec81` passed, 171 passed and 2 skipped. **Stage 3.3 is Complete (2026-12-08).** Stages 3.4
-and 3.5 are next.)*
+and 3.5 are next.)* *(2026-12-08, later: the user confirmed G27 to G36's placements; 20 commits
+pushed, `d433620..5f07b41`, and every CI run green, closing G23 and Phase 2 G31. Stages 3.4 and
+3.5 planned: 3.4 waits for Q3.27 (where the capability profile's parts and composite live) and
+Q3.29 (its Complete); 3.5 is In progress, its platform half (G4, G1 with a Web Lock per staged
+file, G11) free and its media half (scheduler, cache, probe and thumbnail jobs, G15) waiting
+for Q3.28.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -466,8 +473,9 @@ agents' *Who runs the gate* sections.
   `media-benchmark`, Google Chrome, headed, one worker; the `media` project ignores its spec), and
   writes `apps/playground/test-results/decode-benchmark.md` and `.json`; it is not part of the
   gate (Phase 3 stage 3.3, BM). Reference images come only from headless
-  SwiftShader, made on Windows; CI's Linux SwiftShader has not compared them yet (Phase 2 G31),
-  and a failure there stops for the user rather than widening the tolerance.
+  SwiftShader, made on Windows; CI's Linux SwiftShader has compared them on every run since the
+  push of 2026-12-07, all green (Phase 2 G31, closed 2026-12-08 on the user's report), and a
+  failure there stops for the user rather than widening the tolerance.
   `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting
   existing ones is a hand-typed `--update-snapshots=changed` or `=all` run (test instructions,
   *Golden frames*). A failing case leaves its actual, expected, and diff PNGs, and every run its
