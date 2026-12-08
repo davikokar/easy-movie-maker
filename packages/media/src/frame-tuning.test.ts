@@ -26,24 +26,27 @@ describe('frame tuning: the accepted values', () => {
 describe('frame tuning: clampWindow', () => {
   it.each([
     [0, 0, 0, 0],
+    [0, 1, 0, 1],
     [1, 1, 1, 1],
     [2, 2, 2, 2],
     [0, 4, 0, 4],
-    [4, 0, 4, 0],
+    [2, 0, 2, 0],
+    [3, 0, 3, 0],
+    [4, 0, 3, 0],
     [1, 3, 1, 3],
     [3, 1, 3, 1],
     [3, 3, 2, 2],
     [4, 4, 2, 2],
     [10, 10, 2, 2],
     [0, 9, 0, 4],
-    [9, 0, 4, 0],
+    [9, 0, 3, 0],
     [5, 1, 3, 1],
     [1, 5, 1, 3],
     [4, 3, 2, 2],
     [3, 4, 2, 2],
     [2, 3, 2, 2],
     [3, 2, 2, 2],
-    [Number.POSITIVE_INFINITY, 0, 4, 0],
+    [Number.POSITIVE_INFINITY, 0, 3, 0],
     [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, 2, 2],
   ])('turns (%i, %i) into (%i, %i)', (behind, ahead, expectedBehind, expectedAhead) => {
     expect(clampWindow(behind, ahead)).toEqual({
@@ -62,10 +65,10 @@ describe('frame tuning: clampWindow', () => {
     for (let behind = 0; behind <= 12; behind += 1) {
       for (let ahead = 0; ahead <= 12; ahead += 1) {
         const clamped = clampWindow(behind, ahead);
-        expect(clamped.framesBehind + clamped.framesAhead + 1).toBeLessThanOrEqual(5);
+        expect(clamped.framesBehind + Math.max(clamped.framesAhead, 1) + 1).toBeLessThanOrEqual(5);
         expect(clamped.framesBehind).toBeLessThanOrEqual(behind);
         expect(clamped.framesAhead).toBeLessThanOrEqual(ahead);
-        if (behind + ahead + 1 <= 5)
+        if (behind + Math.max(ahead, 1) + 1 <= 5)
           expect(clamped).toEqual({ framesBehind: behind, framesAhead: ahead });
       }
     }

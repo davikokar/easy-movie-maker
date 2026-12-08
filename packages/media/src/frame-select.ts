@@ -107,6 +107,8 @@ export function createFrameSelector(
       const keyTime = await videos.keyTimeAtOrBefore(time);
       ensureLive(signal);
       if (cursor && keyTime !== undefined && keyTime <= tail.timestamp) {
+        // Frames passed before `time` leave before the next one lands, so the cache never overshoots.
+        cache.trimPassed(time);
         await pullPast(time, false, signal);
         return cache.find(time);
       }

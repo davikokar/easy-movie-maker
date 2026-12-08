@@ -161,6 +161,7 @@ function setup(
     openGate: undefined,
   };
   const frames: FakeVideoFrame[] = [];
+  const held = { peak: 0 };
   const bitmaps: FakeBitmap[] = [];
   const scaled: { width: number; height: number; source: FakeVideoFrame }[] = [];
   const decodeCalls: ImageBitmapOptions[] = [];
@@ -225,6 +226,8 @@ function setup(
               index += 1;
               const { width, height } = behaviour.frameSize;
               const frame = new FakeVideoFrame(width, height, timestamp, false, frames);
+              const open = frames.filter((each) => !each.isClone && each.closeCount === 0).length;
+              held.peak = Math.max(held.peak, open);
               return { frame: frame as unknown as VideoFrame, timestamp };
             },
             close() {
@@ -313,6 +316,7 @@ function setup(
     source,
     behaviour,
     frames,
+    held,
     bitmaps,
     scaled,
     decodeCalls,
@@ -911,6 +915,27 @@ describe('media frame source: the decoder pool', () => {
     await flush();
 
     expect(run.source.stats().cachedFrames).toBe(5);
+  });
+
+  it('never holds more than five decoded frames for any tuned window from (0, 0) to (9, 9)', async () => {
+    const indexes = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 29, 5, 6, 7, 6, 5];
+    for (let framesBehind = 0; framesBehind <= 9; framesBehind += 1) {
+      for (let framesAhead = 0; framesAhead <= 9; framesAhead += 1) {
+        const run = setup({
+          tuning: { framesBehind, framesAhead, cacheBytes: Number.MAX_SAFE_INTEGER },
+        });
+        let peak = 0;
+        for (const index of indexes) {
+          closeHandedOut(await run.source.frame(run.video('video-a', index * FRAME_STEP)));
+          peak = Math.max(peak, run.source.stats().cachedFrames);
+          await flush();
+          peak = Math.max(peak, run.source.stats().cachedFrames);
+        }
+        const window = `(${framesBehind}, ${framesAhead})`;
+        expect([window, Math.max(peak, run.held.peak) <= 5]).toEqual([window, true]);
+        run.source.dispose();
+      }
+    }
   });
 });
 

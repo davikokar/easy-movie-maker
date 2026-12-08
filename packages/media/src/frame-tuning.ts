@@ -19,7 +19,7 @@ export const FRAME_SOURCE_TUNING: FrameSourceTuning = {
 
 export const DEFAULT_MAX_DECODERS = 2;
 
-/** Chrome's hardware decoder starves when one decoder's frames held reach more than this. */
+/** A decoder never holds more frames than this, counting at least one ahead of the current one. */
 export const MAX_CACHED_FRAMES_PER_DECODER = 5;
 
 export interface FrameWindow {
@@ -31,7 +31,7 @@ function wholeCount(value: number): number {
   return Number.isNaN(value) ? 0 : Math.max(0, Math.floor(value));
 }
 
-/** Whole non-negative sides with `framesBehind + framesAhead + 1 <= maxCached`, cutting the larger side first and `framesAhead` on a tie. */
+/** Whole non-negative sides with `framesBehind + max(framesAhead, 1) + 1 <= maxCached`, cutting the larger side first and `framesAhead` on a tie. */
 export function clampWindow(
   framesBehind: number,
   framesAhead: number,
@@ -40,9 +40,10 @@ export function clampWindow(
   const cap = Math.max(1, wholeCount(maxCached));
   let behind = Math.min(wholeCount(framesBehind), cap - 1);
   let ahead = Math.min(wholeCount(framesAhead), cap - 1);
-  while (behind + ahead + 1 > cap) {
-    if (ahead >= behind) ahead -= 1;
-    else behind -= 1;
+  while (behind + Math.max(ahead, 1) + 1 > cap) {
+    if (ahead > 0 && ahead >= behind) ahead -= 1;
+    else if (behind > 0) behind -= 1;
+    else break;
   }
   return { framesBehind: behind, framesAhead: ahead };
 }

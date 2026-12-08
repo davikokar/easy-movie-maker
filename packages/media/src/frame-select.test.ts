@@ -50,7 +50,15 @@ function gate() {
 function fakeVideo(timestamps: readonly number[], options: FakeVideoOptions = {}) {
   const { keyEvery = 30, startEarly = false, deliverAfterClose = false } = options;
   const log: FakeFrame[] = [];
-  const counts = { cursors: 0, open: 0, maxOpen: 0, pulls: 0, keyQueries: 0, disposed: 0 };
+  const counts = {
+    cursors: 0,
+    open: 0,
+    maxOpen: 0,
+    pulls: 0,
+    keyQueries: 0,
+    disposed: 0,
+    maxHeld: 0,
+  };
   const hooks = {
     beforeNext: undefined as (() => void) | undefined,
     gateNext: undefined as (() => Promise<void>) | undefined,
@@ -92,6 +100,8 @@ function fakeVideo(timestamps: readonly number[], options: FakeVideoOptions = {}
           if ((closed && !deliverAfterClose) || timestamp === undefined) return undefined;
           index += 1;
           const frame = new FakeFrame(timestamp, false, log);
+          const held = log.filter((each) => !each.isClone && each.closeCount === 0).length;
+          counts.maxHeld = Math.max(counts.maxHeld, held);
           return { frame: frame as unknown as VideoFrame, timestamp };
         },
         close() {
@@ -334,30 +344,29 @@ describe('frame selection: seeking and reuse', () => {
     await expectNoLeaks(video.log, video.counts);
   });
 
-  it.each([
-    [9, 9],
-    [4, 4],
-    [0, 9],
-    [9, 1],
-  ])(
-    'never holds more than five frames of a decoder for a requested window (%i, %i)',
-    async (framesBehind, framesAhead) => {
-      const video = fakeVideo(all, { keyEvery: 30 });
-      const selector = selectorFor(video, { framesBehind, framesAhead });
-      const opened = (): number =>
-        video.log.filter((frame) => !frame.isClone && frame.closeCount === 0).length;
-      let peak = 0;
-      for (const index of [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
-        await answerAt(selector, all[index] as number);
-        await flush();
-        peak = Math.max(peak, opened(), selector.stats().cachedFrames);
+  it('never holds more than five frames of a decoder, for every requested window from (0, 0) to (9, 9)', async () => {
+    const indexes = [
+      10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 29, 30, 32, 35, 5, 6, 7, 6, 5, 50, 51,
+      52, 53, 90,
+    ];
+    for (let framesBehind = 0; framesBehind <= 9; framesBehind += 1) {
+      for (let framesAhead = 0; framesAhead <= 9; framesAhead += 1) {
+        const video = fakeVideo(all, { keyEvery: 30 });
+        const selector = selectorFor(video, { framesBehind, framesAhead });
+        let peak = 0;
+        for (const index of indexes) {
+          await answerAt(selector, all[index] as number);
+          peak = Math.max(peak, selector.stats().cachedFrames);
+          await flush();
+          peak = Math.max(peak, selector.stats().cachedFrames);
+        }
+        const window = `(${framesBehind}, ${framesAhead})`;
+        expect([window, Math.max(peak, video.counts.maxHeld) <= 5]).toEqual([window, true]);
+        selector.dispose();
+        await expectNoLeaks(video.log, video.counts);
       }
-      expect(peak).toBeLessThanOrEqual(5);
-      expect(selector.stats().cachedFrames).toBeGreaterThan(0);
-      selector.dispose();
-      await expectNoLeaks(video.log, video.counts);
-    },
-  );
+    }
+  });
 
   it('fills the clamped window when a larger one is asked for', async () => {
     const video = fakeVideo(all, { keyEvery: 30 });
