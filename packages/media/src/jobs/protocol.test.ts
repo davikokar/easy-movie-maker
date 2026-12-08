@@ -917,7 +917,7 @@ describe('the host job limit and dispose', () => {
     await vi.waitFor(() => {
       expect(port.posted).toContainEqual({ type: 'cancelled', id: 7 });
     });
-    expect(port.posted.filter((message) => 'id' in message && message.id === 7)).toEqual([
+    expect(port.posted.filter((message) => (message as { id?: number }).id === 7)).toEqual([
       { type: 'cancelled', id: 7 },
     ]);
   });
