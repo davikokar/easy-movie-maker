@@ -110,6 +110,17 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   (at most 5 cached frames per decoder) were fixed for Windows on Intel on 2026-12-08 (Phase 3
   Q3.23); a run whose healthy edge differs from the Intel one changes the constants or the clamp
   only as a new question for the user.
+  *(Added 2026-12-08, Phase 3 Q3.25 and Q3.26, its gaps G27, G29, G32, and G36:)* memory is
+  measured on the matrix devices, each result naming its device run: the frame cache, whose
+  64 MiB byte budget is a soft cap with a floor of three frames a decoder slot (about 71 MiB in
+  all at 4K and 285 MiB at 8K, estimated; G36), playing 1080p and 4K video; and photo decoding,
+  which takes no slot and may hold the encoded file and a full-size decode, up to about 400 MB
+  for a 100-megapixel photo, twice in a transition between two photos (G27), where one photo
+  decode at a time is considered. Phase 3 stage 3.3's decode spec's orientation cases (photos
+  with EXIF orientations 1 to 8, and the PNG with `eXIf`) run in the Android WebView (G32). A
+  request that hangs on a device until the pool's 10 s timeout reopens G29 (a prefetch has no
+  timeout of its own). A different budget, photo cap, or decode policy is a new question for the
+  user.
 
 ## 4. Decisions already taken
 
@@ -137,6 +148,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-03 | Stage 9.2 notes, from Phase 3 stage 3.1, that a picked file is copied before its fingerprint is known and renamed afterwards. |
 | 2026-12-06 | Stage 9.1 gains an exit criterion from Phase 3 Q3.14 (G9): the mobile app's source does not import the platform test fakes, checked by review. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.24 (G24): the decode benchmark runs on the NVIDIA desktop and with the phone video, its numbers having been fixed for Windows on Intel. |
+| 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.25 and Q3.26 (G27, G29, G32, G36): frame cache and photo decode memory measured on the devices, the photo orientation cases run in the WebView, and a hang reopens G29. |
 
 ## 7. Handoff
 

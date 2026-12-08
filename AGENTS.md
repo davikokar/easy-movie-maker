@@ -34,12 +34,12 @@ since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is C
 answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7caea6e` to
 `031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
 (where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
-frame source and the decoder pool) is implemented (2026-12-08; code `e5b542c` to `374e6d8`,
-remediation `349ec81`; the gate and the Reviewer's fresh clones passed): its Complete waits for
-the user's answer to Q3.25 (the frame cache's byte budget a soft cap with a floor) and a headed
-run of the three Playwright projects at `349ec81` or later; Q3.26 (the 100-megapixel photo cap
-as a product limit) and the optional phone run block nothing. Stage 3.5 may run beside it.
-Q3.2 to Q3.4 and Q3.7 to Q3.24 are answered. The commits up to `d433620` were pushed on
+frame source and the decoder pool) is Complete (2026-12-08; code `e5b542c` to `374e6d8`,
+remediation `349ec81`; the gate, the Reviewer's fresh clones, and a headed run at `349ec81`
+passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) and Q3.26 (the
+100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Next, stage
+3.4 (the capability profile) and stage 3.5 (jobs, caches, thumbnails), side by side.
+Q3.2 to Q3.4 and Q3.7 to Q3.26 are answered. The commits up to `d433620` were pushed on
 2026-12-07; CI's run
 of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
 SwiftShader) awaits the user's report. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
@@ -211,8 +211,12 @@ the window to 5 cached frames per decoder; the NVIDIA and phone-video runs go to
 fresh clone of `374e6d8` found 4K playback re-seeking every second frame under the 64 MiB
 budget, fixed in `349ec81` (the budget a soft cap with a floor of three frames a slot); the
 Coder's gate at `349ec81` (7 409 unit tests; 173 browser tests, 2 skipped) and the Reviewer's
-fresh clone of it passed. **Stage 3.3 is Implemented**, awaiting Q3.25 (the soft cap) and a
-headed run at `349ec81` or later; known gaps G27 to G36 and Q3.26 recorded.)*
+fresh clone of it passed. Stage 3.3 was Implemented, awaiting Q3.25 (the soft cap) and a
+headed run at `349ec81` or later; known gaps G27 to G36 and Q3.26 recorded.)* *(2026-12-08,
+later: Q3.25 and Q3.26 answered as recommended, the soft cap kept and device memory measured in
+Phase 9 stage 9.5, the photo cap a known limit carried as Phase 8 Q8.4; a headed run at
+`349ec81` passed, 171 passed and 2 skipped. **Stage 3.3 is Complete (2026-12-08).** Stages 3.4
+and 3.5 are next.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

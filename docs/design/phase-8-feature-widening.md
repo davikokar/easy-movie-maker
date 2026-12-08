@@ -164,6 +164,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | Q8.1 | In what order do the tracks run? | 8.1, 8.3, 8.6, 8.7, 8.9, 8.8, 8.10, 8.11, 8.12, 8.5, then the rest. Titles, captions, music, and Fit to Music are what a montage needs most. The user sets release scope. | Phase start |
 | Q8.2 | Approve Signalsmith Stretch (MIT), OpenCV.js (Apache 2.0), libheif (LGPL, replaceable module), and an LGPL FFmpeg build with OpenH264? | Approve each when its track starts, after the licence check. | 8.8, 8.12, 8.14 |
 | Q8.3 | All specification §9 decisions listed in §2 above. | The Planner drafts a recommendation for each when its track starts; the user decides. | Their tracks |
+| Q8.4 | *(Added 2026-12-08, [Phase 3](phase-3-media-and-platform.md) Q3.26.)* Photos above 100 million pixels or 64 MiB are refused as `photo-too-large` and drawn as the background (Phase 3 stage 3.3, G27), so full-resolution photos from 108 and 200 megapixel phone cameras do not import usefully. Raise the cap, downscale while decoding, or tell the user at import? Does the specification state the limit? | Decide with the feature widening, when the user sets release scope (Q8.1), using Phase 9 stage 9.5's photo decode memory measurements (G27) if they exist by then; until then the cap stays a known limit and the specification is unchanged. The user decides. | Nothing; the track that takes it |
 
 ## 6. Stage log
 
@@ -173,6 +174,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | 2026-11-27 | Phase 1 Q1.1 accepted: schema version 1 holds the full model (§4). |
 | 2026-11-27 | Phase 1 Q1.7 accepted and recorded in ADR-0010: what a schema change means for older apps noted in §4. |
 | 2026-12-02 | Stage 8.6 gains an exit criterion from Phase 2 Q2.21 (G15): a `fill` golden frame for the first Pan & Zoom preset whose framing is not centred. |
+| 2026-12-08 | Q8.4 added from Phase 3 Q3.26: the 100-megapixel photo cap is a known limit, its fate the user's to decide. |
 
 ## 7. Handoff
 
