@@ -20,7 +20,7 @@ const diagnostics: string[] = [];
 
 // The media source needs the probe's decoder count; fixture frames never wait for it.
 const capabilities = probeMediaCapabilities();
-announceMediaCapabilities(capabilities);
+announceMediaCapabilities(() => probeMediaCapabilities());
 
 let mediaSource: MediaFrameSource | undefined;
 const mediaSourceReady = capabilities.then(({ maxDecoders }) => {

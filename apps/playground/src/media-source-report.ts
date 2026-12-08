@@ -29,10 +29,10 @@ export function answerMediaSourceCommands(
   });
 }
 
-/** In the engine worker: tells the page its media capabilities once probed, and again to each `capabilities` command. */
-export function announceMediaCapabilities(probed: Promise<MediaCapabilities>): void {
+/** In the engine worker: tells the page its media capabilities once probed, and probes again (asking only what is still unknown) for each `capabilities` command. */
+export function announceMediaCapabilities(probe: () => Promise<MediaCapabilities>): void {
   const channel = new BroadcastChannel(MEDIA_STATS_CHANNEL);
-  const send = () => void probed.then((capabilities) => channel.postMessage({ capabilities }));
+  const send = () => void probe().then((capabilities) => channel.postMessage({ capabilities }));
   channel.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (event.data === 'capabilities') send();
   });

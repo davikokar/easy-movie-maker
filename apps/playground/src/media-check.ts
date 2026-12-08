@@ -9,6 +9,7 @@ import type { ProbeOutcome, ProbeReply, ProbeRequest } from './media-check-share
 import { MEDIA_PLAN_TABLE, buildMediaPlan } from './media-plan';
 import type { StoredMedia } from './media-plan';
 import { setMediaPlan } from './media-plan-store';
+import { askMediaCapabilities } from './media-source-report';
 import { checkVideoTurn } from './media-fixtures/rotation-check';
 import type { TurnReport } from './media-fixtures/rotation-check';
 
@@ -24,6 +25,8 @@ export interface MediaHook {
   canDecode(codec: string, width: number, height: number): Promise<boolean>;
   /** The media capabilities gathered on the page, to compare with the engine worker's. */
   probeCapabilities(): Promise<MediaCapabilities>;
+  /** The media capabilities the engine worker gathers in its own thread, asked again now. */
+  probeEngineWorkerCapabilities(): Promise<MediaCapabilities>;
   /** What `media` says of one video's own codec and size. */
   checkVideoDecode(
     video: Pick<VideoMetadata, 'videoCodec' | 'width' | 'height'>,
@@ -120,6 +123,7 @@ export function installMediaHook(): void {
     checkVideoTurn: (base64, rotation) => checkVideoTurn(fromBase64(base64), rotation),
     canDecode,
     probeCapabilities: () => probeMediaCapabilities(),
+    probeEngineWorkerCapabilities: () => askMediaCapabilities(),
     checkVideoDecode: (video) => checkVideoDecode(video),
     loadMediaPlan,
   };
