@@ -38,7 +38,9 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > fixture media and the playground's media check, and `media`'s frame source
 > (`createMediaFrameSource`: photo decoding and video decoding through a pool of decoders, each
 > with its frame cache), which the playground's engine worker uses to draw and play a plan of the
-> fixture media, exist as code (AGENTS.md *Current phase*).
+> fixture media, and the capability profile (`media`'s `probeMediaCapabilities` and
+> `checkVideoDecode`, `browserSupport` in `@moviemaker/platform/browser`, composed by the
+> playground), exist as code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 

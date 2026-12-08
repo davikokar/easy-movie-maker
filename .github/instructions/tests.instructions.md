@@ -27,7 +27,10 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > the playground's EXIF writer test, `src/media-fixtures/exif.test.ts`; and the frame source's
 > tests (stage 3.3): frame selection, the frame cache, the decoder pool, photo decoding, the
 > window clamp, and `createMediaFrameSource` over fakes, with the playground's tests of its frame
-> source router, of FS1's type-level match, of the media plan, and of Play.
+> source router, of FS1's type-level match, of the media plan, and of Play; and the capability
+> profile's tests (stage 3.4): `media`'s `capabilities.test.ts`, `platform`'s
+> `browser/support.test.ts`, and the playground's `src/capability-profile.test.ts` and
+> `src/media-source-open.test.ts`.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
@@ -42,7 +45,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > `apps/playground/tests/platform/`, `platform.spec.ts` (Phase 3 stage 3.1), runs the platform
 > check (*Platform tests*). In `apps/playground/tests/media/`, `media.spec.ts` (Phase 3 stage
 > 3.2) runs the media check, `decode.spec.ts` and `playback.spec.ts` (stage 3.3) the decode and
-> playback checks, `generate.spec.ts` is the fixture generator, run only by
+> playback checks, `capabilities.spec.ts` (stage 3.4) the capability profile's check,
+> `generate.spec.ts` is the fixture generator, run only by
 > `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
 > `pnpm benchmark:media` (*Media tests*). Conventions for audio
 > and export smoke tests are added by the change that writes the first test of that level, not
@@ -518,6 +522,12 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   from each body. They cannot run the suites: no file under `src/browser/` may import
   `src/testing/` (*Layout and commands*; Phase 3 Q3.12). In Chromium, the playground's platform
   check runs the suites against the real implementation.
+- **The browser support report** (`browserSupport`, Phase 3 stage 3.4) is tested in Node by
+  `src/browser/support.test.ts` over hand-built global scopes passed as its `scope` argument:
+  each feature removed in turn, each method check given a non-function, a missing holder, and a
+  throwing getter (pinned in `4d0c77d` after three mutations survived the review), the worker
+  case without `wakeLock`, nothing called, and plain data. Chrome's answer on the real page is
+  checked by `capabilities.spec.ts` (*Media tests*).
 - **Abort against close** (`5073a1d`; the contract wording since Phase 3 Q3.15, 2026-12-06: WR5
   and AP3). `abort` removes everything written and leaves any earlier file untouched, except that
   it may lose the race against a `close` that has already begun replacing the name: then `close`
@@ -562,8 +572,9 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
 ## Media tests
 
 Established by the tests of `packages/media/src/` and `apps/playground/tests/media/` (Phase 3
-stage 3.2, Q3.4, Q3.8, Q3.17, and Q3.18; the frame source in stage 3.3). Architecture §9
-describes the probe, the fingerprint, and decoding, and §14.2 the level.
+stage 3.2, Q3.4, Q3.8, Q3.17, and Q3.18; the frame source in stage 3.3; the capability profile
+in stage 3.4). Architecture §9 describes the probe, the fingerprint, decoding, and the
+capability profile, and §14.2 the level.
 
 - **Fixture media are modules of bytes**, in `packages/media/src/fixtures/<name>.fixture.ts`,
   kebab-case names, each exporting one `FixtureMedia`, `{ name, made, base64 }`, where `made`
@@ -626,7 +637,8 @@ describes the probe, the fingerprint, and decoding, and §14.2 the level.
   `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
-  line. So the `media` project has 65 tests (Phase 3 stage 3.3, `349ec81`).
+  line. `capabilities.spec.ts` has 18 (*The capability tests*). So the `media` project has 83
+  tests, 24 + 34 + 7 + 18 (Phase 3 stage 3.4, `f6a130d`; 65 from stage 3.3's `349ec81`).
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
   and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
   `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
@@ -648,6 +660,22 @@ describes the probe, the fingerprint, and decoding, and §14.2 the level.
   `media-plan` (`loadMediaPlan`), and captures through the engine worker, whose frame source is
   the router `src/frame-source-router.ts`: `fixture:` sources to the drawn fixtures (the golden
   frames unchanged), any other to `media`.
+- **The capability tests** (Phase 3 stage 3.4). In Node, `capabilities.test.ts` runs
+  `probeMediaCapabilities` and `checkVideoDecode` over fake WebCodecs classes passed as `codecs`
+  (missing classes, throws, answers that never come, with Vitest's fake timers), including what
+  is kept in memory: only definitive answers, so an `unknown` is asked again. In the playground,
+  `src/capability-profile.test.ts` covers composing, summarizing, publishing, and the refused-codec
+  diagnostics, and `src/media-source-open.test.ts` proves that the probe's `maxDecoders` reaches
+  `createMediaFrameSource` (`openMediaSource`, `4d0c77d`). In Chrome, `capabilities.spec.ts`
+  reads the profile the page publishes and the hooks `probeCapabilities`,
+  `probeEngineWorkerCapabilities`, and `checkVideoDecode` of `moviemakerPlayground.media`: each
+  part against the browser, the renderer part equal to the engine worker's `ready`, the page and
+  the worker agreeing on definitive answers, a second probe asking nothing, and a video whose
+  H.264 profile is patched to one Chrome refuses, asserted refused first so the case cannot pass
+  vacuously, reported once before decoding with every reader closed. Codec answers that differ
+  by machine (an absurd codec or size, AAC encoding on Linux) are asserted only as "not
+  `supported`" or as present, and an `unknown` from a timeout is tolerated (Phase 3 G43, G44,
+  G47).
 - **The phone cases** (*Phase 2 G8 on a phone video* in `media.spec.ts`, *a phone video decodes
   as coded, in order, with no rotation or flip of its own* in `decode.spec.ts`) are skipped with
   their reason unless `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone,
@@ -677,7 +705,7 @@ the behaviour.
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
-| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media | Vitest; Playwright in the playground on Google Chrome |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile | Vitest; Playwright in the playground on Google Chrome |
 | Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |

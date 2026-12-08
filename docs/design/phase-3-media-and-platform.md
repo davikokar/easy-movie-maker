@@ -21,7 +21,7 @@ decoding and preparation belong to Phase 4.
 | 3.1 | Adapter interfaces and browser implementation | **Complete (2026-12-06):** code `34a16b3` to `268fd1a`, review remediation `ac23b5e` and `5073a1d` (2026-12-04), gate and fresh-clone re-check of `5073a1d` passed; Q3.12 to Q3.15 answered by the user on 2026-12-06 as recommended (criterion L restated, `PlatformUsageErrorCode` approved, gaps placed, the abort wording amended); every exit criterion checked on disk (*Result*, *Closing*) |
 | 3.2 | Probe and fingerprint | **Complete (2026-12-07):** code `7caea6e` to `031f658`, review remediation `6b6e628`; the Coder's gate at `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115 unit tests; 132 browser tests, 90 golden-frame, 18 platform, 24 media, the phone case skipped); the user's phone check U passed on 2026-12-07 on a Samsung Galaxy S21 FE 5G recording (RT4); every exit criterion checked on disk (*Result*, *Closing*). Q3.19 (its known gaps) answered 2026-12-07 as recommended; each gap written into its closing stage |
 | 3.3 | Video and image decoding | **Complete (2026-12-08):** file-level plan (*Plan*: sessions C1 to C9, RM, U, R, P); Q3.20 to Q3.26 answered as recommended (2026-12-07 and 2026-12-08). Code `e5b542c` to `a18140b` (C1 to C8), `add73e0` and `374e6d8` (C9, the five-frame clamp), and `349ec81` (RM, the review's remediation: the byte budget a soft cap with a floor, finding VD4, accepted as Q3.25). The Coder's gate at `349ec81` and the Reviewer's fresh clones of `374e6d8` and `349ec81` passed (7 409 unit tests; 173 browser tests, 2 of them the skipped phone cases); a headed run at `349ec81` passed (171 passed, 2 skipped, Intel GPU). Every exit criterion checked on disk (*Result*, *Closing*). Known gaps G27 to G36 placed (confirmed by the user on 2026-12-08); the phone run U stays optional. *(2026-12-08: the commits up to `5f07b41` are pushed and every CI run is green, the user reports; G23 closed.)* |
-| 3.4 | Capability profile | **In progress (since 2026-12-08):** file-level plan (*Plan*: CP, MC, BS, RP, PG, UC, T, LN; sessions C1 to C4, R, P); Q3.27 (each package gathers its part, the app composes) and Q3.29 (the decoder count to the frame source, the engine keeps its own texture limit) answered 2026-12-08 as recommended; C1 under way, uncommitted (HEAD `6ca3ea5`) |
+| 3.4 | Capability profile | **Complete (2026-12-08):** file-level plan (*Plan*: CP, MC, BS, RP, PG, UC, T, LN; sessions C1 to C4, R, P); Q3.27 and Q3.29 answered 2026-12-08 as recommended. Code `aaa696f` (C1), `b27cdb5` (C2), `7329c0e` (C3), `12f5ea9` (only definitive answers cached), and `f6a130d` (C4). The Coder's gate at `f6a130d`, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed (7 482 unit tests; 191 browser tests, 90 + 18 + 83, 2 of them the skipped phone cases); 21 mutations, 18 killed. The Coder's test-only follow-up `4d0c77d` pins the 3 survivors in `support.ts` (10 mutations killed; G48 closed) and tests the decoder count's pass-through through `openMediaSource` (G45 closed); its gate: 90 files, 7 544 unit tests, browser counts unchanged. Every exit criterion checked on disk (*Result*). Known gaps G37 to G47 recorded (G45 and G48 closed), the open ones' placements proposed for the user; no question open |
 | 3.5 | Job scheduler, caches, and thumbnails | **In progress (since 2026-12-08):** file-level plan (*Plan*: HL, SW, AB, JS, WP, CA, TH, PJ, T, LN; sessions C1 to C8, R, P); Q3.28 answered 2026-12-08 as recommended (the media half approved as planned), so every session may start in the plan's order; nothing committed yet |
 
 ## 3. Stages
@@ -2471,10 +2471,10 @@ limit.
   - An unsupported source codec produces a diagnostic rather than a failed decode loop.
   - *Added 2026-12-08 with the plan below:* the criteria of *K. Exit criteria added by the plan*.
 
-#### Plan (2026-12-08): accepted (Q3.27 and Q3.29, 2026-12-08); C1 under way
+#### Plan (2026-12-08): accepted (Q3.27 and Q3.29, 2026-12-08); implemented (C1 to C4, `aaa696f` to `f6a130d`, with `12f5ea9`)
 
 *(Until 2026-12-08 this heading read: proposed; every session waits for Q3.27, the Complete
-also for Q3.29.)*
+also for Q3.29. Then, until step P: accepted; C1 under way.)*
 
 Drafted by the Planner on 2026-12-08 from architecture §3, §4 (dependency rules), §8.2
 (*Start-up*, *Messages*: `ready` carries the largest texture size and the renderer's name;
@@ -2578,6 +2578,8 @@ export interface BrowserSupport {
 }
 /** Synchronous, no I/O, any thread. */
 export function browserSupport(): BrowserSupport;
+// (2026-12-08, as built in `b27cdb5`: `browserSupport(scope: object = globalThis)`, the global
+// object replaceable in tests; *Result*.)
 
 // ===== apps/playground/src/capability-profile.ts (moves to app-state in Phase 5 stage 5.1) =====
 export interface CapabilityProfile {
@@ -2616,6 +2618,10 @@ export interface CapabilityProfile {
   codedHeight })` for the asset, with MC2's outcome rules. It does not cache; the caller does.
 - **MC6** Gathered once per thread start and kept in memory for the life of the page or worker;
   never written to disk (a browser or WebView update changes it, §13.5).
+  *(2026-12-08, as built in `12f5ea9`: only definitive answers, `supported` and `unsupported`,
+  are gathered once and kept; a check that gave `unknown` (it timed out, threw, or its class is
+  missing) is asked again by the next call. The profile composed at startup is still set once and
+  keeps any `unknown` it held (*Result*, G43).)*
 - **BS1** `browserSupport` reads only the globals above, never throws, and runs on the page and
   in a dedicated worker. It decides nothing; the app reports `missing`.
 - **RP1** The renderer part is the engine's `ready` message (`maxTextureSize`, which is already
@@ -2631,6 +2637,8 @@ export interface CapabilityProfile {
 - **PG1** `engine.worker.ts` starts `probeMediaCapabilities()` when the worker starts and creates
   the media frame source on the first non-`fixture:` request, after the probe resolves, with
   `maxDecoders: capabilities.maxDecoders`. Fixture requests (the golden frames) never wait for it.
+  *(2026-12-08, as built: the source is created as soon as the probe resolves, not on the first
+  non-`fixture:` request; media requests wait for it, fixture requests do not (*Result*, G41).)*
 - **PG2** The worker sends its media part to the page over the existing `BroadcastChannel` of
   `media-source-report.ts` (a `capabilities` command and answer); the engine's protocol is
   unchanged.
@@ -2638,7 +2646,8 @@ export interface CapabilityProfile {
   and `browserSupport()` and the device values on the page are all in, logs it once with
   `console.info('capability profile', profile)`, shows a one-line summary beside the renderer's
   name, and exposes it to the specs as `window.__moviemakerCapabilityProfile` (set once, never
-  changed).
+  changed). *(2026-12-08, as built: `globalThis.__moviemakerCapabilityProfile`, the page's
+  `window`; writable, unchanged by convention (*Result*, G40).)*
 - **UC1** `loadMediaPlan` (`media-check.ts`) calls `checkVideoDecode` for each probed video; an
   `unsupported` answer adds `video-codec-unsupported <assetId>` to the playground's diagnostics
   before anything is decoded; the asset stays in the plan (drawn as the background), as the
@@ -2723,6 +2732,11 @@ session is integrated in the same change, one gate over both is enough (*J*).
   `browserSupport` and its type; `engine`, `core`, and `platform`'s root are unchanged.
 - The profile is plain data (MC4, T3), gathered once per thread (MC6), logged once, and its
   `maxDecoders` reaches `createMediaFrameSource` (PG1; T4's decoder count).
+  *(2026-12-08: "gathered once" means the definitive answers gathered once per thread, MC6's
+  note; and T4's decoder count passes the profile's value to the decode check's frame source,
+  while the engine worker's pass-through is read on disk, not pinned by a test (*Result*, G45).
+  Since `4d0c77d` the worker creates its source through `openMediaSource`, whose unit test fails
+  when the probe's `maxDecoders` is not passed: G45 closed.)*
 - A refused codec gives UC1's diagnostic before decoding and, in the frame source, one diagnostic,
   one reader, and no retry (T4).
 - The gate is reported, headless and headed.
@@ -2746,6 +2760,177 @@ session is integrated in the same change, one gate over both is enough (*J*).
 Export preset filtering (Phase 5 stage 5.4) and the composite in `app-state` (Phase 5 stage 5.1);
 proxy decisions (Phase 8); per-device decoder counts (Phase 9 stage 9.5); the WebView check and
 its update prompt (Phase 9 stage 9.1); any change to the engine's protocol.
+
+#### Result (2026-12-08; Complete 2026-12-08)
+
+**What landed** in `aaa696f` (C1), `b27cdb5` (C2), `7329c0e` (C3), `12f5ea9` (a fix to C1), and
+`f6a130d` (C4), all 2026-12-08; the plan's documents are `6ca3ea5` and `af032d3`. None is
+pushed (`origin/main` is `5f07b41`). Read by the Planner from the commits and the code at
+`f6a130d`. Differences from the plan and details it left open:
+
+- **C1, the media part** (`aaa696f`). `packages/media/src/capabilities.ts`: `CAPABILITY_CHECKS`,
+  MC1's 14 checks in its order (5 video decode, 3 video encode, 4 audio decode, 2 audio encode);
+  `probeMediaCapabilities(options?)` and `checkVideoDecode(video, options?)`, with a default
+  timeout of 5 000 ms a check and the global WebCodecs classes unless `codecs` injects fakes.
+  `maxDecoders` is `DEFAULT_MAX_DECODERS` (MC3). A check without the fields its kind needs (an
+  encode without a size, audio without a rate and channels) is `unknown` without a call. The root
+  adds exactly *C*'s media part (read in `index.ts`): the three values and the types
+  `CapabilityOptions`, `CodecApis`, `CodecCheck`, `CodecCheckKind`, `CodecSupport`, and
+  `MediaCapabilities`. `checkVideoDecode` caches nothing (MC5).
+- **The cache fix** (`12f5ea9`). Results are kept per classes object (the globals sharing one
+  key), then per checks array, and each check's definitive answer per check object; a result
+  holding an `unknown` is dropped from the first map once settled, so the next call asks only the
+  checks still unknown. MC6 is annotated: "gathered once" now means the definitive answers. The
+  keys are identities, not contents (G37 to G39).
+- **C2, the browser part** (`b27cdb5`). `packages/platform/src/browser/support.ts`:
+  `browserSupport(scope = globalThis)` reads only presence (a property whose getter throws reads
+  as absent), calls nothing, requests nothing, and never throws; `wakeLock` is left out of
+  `missing` when `scope` is a `WorkerGlobalScope`. `@moviemaker/platform/browser` adds exactly
+  `browserSupport` and `BrowserSupport`; the `scope` parameter is beyond *C*'s signature (annotated
+  there), for the tests.
+- **C3, the playground** (`7329c0e`). `apps/playground/src/capability-profile.ts`: the
+  `CapabilityProfile` type (*C*), `rendererFromMessage` (RP1, `ready` or `webgl2-unavailable`),
+  `readDevice` (the `device` part, gathered by the playground alone, from `navigator` and
+  `crossOriginIsolated`: no package reports it), `composeCapabilityProfile` (a `structuredClone`
+  of the parts), `summarizeCapabilityProfile` (the page's *Capabilities* line beside the
+  renderer's name), `publishCapabilityProfile` (logs once with `console.info` and sets
+  `globalThis.__moviemakerCapabilityProfile` once; PG3 asked for that name, unlike the
+  `moviemakerPlayground.*` hooks, G40), and `refusedVideoDiagnostics` (UC1: only `unsupported` is
+  reported, `unknown` is not a refusal). `engine.worker.ts` starts the probe at start-up and
+  creates the media frame source with the probe's `maxDecoders` once it resolves (PG1's timing
+  differs, annotated; G41); `media-source-report.ts` gains `announceMediaCapabilities` (the
+  worker sends its part on start and probes again for each `capabilities` command) and
+  `askMediaCapabilities` (PG2, over the existing `BroadcastChannel`); `media-check.ts`'s
+  `loadMediaPlan` adds UC1's diagnostics, and the media hook gains `probeCapabilities`,
+  `probeEngineWorkerCapabilities`, and `checkVideoDecode`. Beyond C3's file list:
+  `media-plan-store.ts`, which keeps the playground's diagnostics beside the plan for the page's
+  list.
+- **C4, the Chrome spec** (`f6a130d`). `apps/playground/tests/media/capabilities.spec.ts`, 18
+  tests in the `media` project: the environment line; the profile appearing once, logged once,
+  and never changing; the renderer part against a WebGL 2 context of the browser; the media part
+  (the four WebCodecs classes, the 14 checks in order, `decode-h264-1080p` and `decode-aac`
+  `supported`, `encode-aac` only present); the platform part; the device part; plain data
+  (`structuredClone`, JSON, and a `MessageChannel`); `maxTextureSize` and `renderer` equal to the
+  engine worker's `ready` message; the page and the engine worker gathering the same media part;
+  the page's one line; a second probe asking the browser nothing; `checkVideoDecode` on the
+  fixtures' and a phone-style H.264; absurd codec and size never `supported` and an empty codec
+  `unknown`; and a video whose `avcC` profile byte is patched to one Chrome refuses (asserted
+  refused first, so the case cannot pass vacuously): `unsupported` from `checkVideoDecode`,
+  `video-codec-unsupported media-plan-3` from `loadMediaPlan` with the frame source untouched,
+  200 sequential requests on the page and in the worker each giving no frame, one diagnostic,
+  and one reader, and 200 requests started at once giving no frame, one diagnostic, and every
+  reader closed (G46). The decoder count is asserted at most the profile's `maxDecoders`
+  throughout. **Not as planned:** C4 changed no `decode-check*.ts` file (the decode check's
+  report already counted readers and decoders); it touched `engine.worker.ts`,
+  `media-check.ts`, and `media-source-report.ts` instead (C3's files; *J* keeps them stage
+  3.4's).
+- LN1 held: no dependency, entry point, export condition, allowlist entry, Playwright project, or
+  configuration changed (`git diff --stat 6ca3ea5 f6a130d`: only the files above, this document,
+  the roadmap, and `AGENTS.md`). `engine`, `core`, and `platform`'s root are unchanged.
+
+**The gate.** The Coder, at `f6a130d`: `pnpm install`, `pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, and `pnpm build` exit 0; `pnpm test` 89 files, 7 482 tests;
+`pnpm test:golden` 191 tests, `chromium` 90, `platform` 18, and `media` 83 (`media.spec.ts` 24,
+`decode.spec.ts` 34, `playback.spec.ts` 7, `capabilities.spec.ts` 18), of which 189 passed and 2
+skipped, the phone cases. Headed, `--workers=2`, the three projects: the same counts (`media` 81
+passed and 2 skipped). The Reviewer's fresh clone of `f6a130d`: every command exits 0 with the
+same counts.
+
+**The review (R).** No hard violation. 21 mutations, 18 killed. The three survivors are in
+`support.ts`: the "is a function" checks of `opfs`, `moveFile`, and `webLocks` are unpinned (an
+object without the function still reads as present). Dropping PG1's `maxDecoders` is an
+equivalent mutant while the profile's value equals the default (G45).
+
+**The follow-up** (`4d0c77d`, 2026-12-08, test-only by the Coder; behaviour unchanged).
+`packages/platform/src/browser/support.test.ts` pins each method check against a non-function, a
+missing holder, and a throwing getter (10 mutations of `support.ts` killed, the three survivors
+among them: G48 closed). `apps/playground/src/media-source-open.ts` adds
+`openMediaSource(capabilities, create, access, onDiagnostic)`, which waits for the probe and
+creates the media frame source with its `maxDecoders`; `engine.worker.ts` now calls it, and
+`media-source-open.test.ts` (4 tests) fails when the value is not passed, when the source is
+created before the probe answers, or when the diagnostic callback is dropped (G45 closed). The
+Coder's gate at `4d0c77d`: `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` exit 0;
+`pnpm test` 90 files, 7 544 tests (`platform` 621, `playground` 130). `pnpm test:golden` was not
+re-run: no browser code or spec changed, so its 191 tests stand. No Reviewer's fresh clone of
+`4d0c77d` is reported. Read by the Planner on disk: `engine.worker.ts` passes its probe promise to
+`openMediaSource`.
+
+**Known gaps** (numbered after stage 3.3's G36; placements *proposed*, for the user; none blocks
+the Complete):
+
+- **G37** `probeMediaCapabilities` keys its memory by identity: a checks list or check object with
+  the same content but new objects is asked again, and `timeoutMs` is not part of the key, so a
+  later call with another timeout gets the first call's answers. *Proposed:* a known limit kept by
+  review: the app asks with the default list and timeout; revisited if Phase 4 stage 4.1 or
+  Phase 5 stage 5.4 asks with lists of its own.
+- **G38** `timeoutMs: Infinity`, or any value above `setTimeout`'s limit (2^31 − 1 ms), overflows
+  the timer, which fires at once, so every check is `unknown` immediately. *Proposed:* the next
+  change to `capabilities.ts` clamps or rejects such a value, with a test; no caller passes one.
+- **G39** The cached result is one object shared by every caller and not frozen; its types are
+  `readonly`, and the playground composes a `structuredClone`, so a caller that mutates it
+  anyway changes what later callers get. *Proposed:* a known limit kept by the types and by
+  review, or frozen by the next change to `capabilities.ts`.
+- **G40** `globalThis.__moviemakerCapabilityProfile` is a writable property, unchanged only by
+  convention, and its name differs from the `moviemakerPlayground.*` hooks (PG3 asked for it).
+  *Proposed:* a known limit of the playground; [Phase 5](phase-5-playback-and-export.md) stage 5.1,
+  which moves the composite into `app-state`, decides how the app exposes it.
+- **G41** The engine worker creates the media frame source as soon as the probe resolves, not on
+  the first non-`fixture:` request (PG1), and a `dispose` command that arrives before the probe
+  resolves disposes nothing, so the source created afterwards is never disposed. *Proposed:* a
+  known limit of the playground (`dispose` is a test command); the app's worker start-up in
+  Phase 5 stage 5.1 orders creation and disposal.
+- **G42** `checkVideoDecode` with an empty codec string gives `unknown` (`isConfigSupported`
+  rejects), so UC1 never reports such an asset; the spec pins it as intended (MC2). The frame
+  source's `canDecode` still blocks the key at decode time (UC2). *Proposed:* intended, no change.
+- **G43** The profile composed at startup is set once (PG3) and may hold an `unknown` from a check
+  that timed out then; the spec tolerates it and compares only definitive answers with the
+  worker's. *Proposed:* a known limit; a consumer that needs an answer (Phase 5 stage 5.4's preset
+  filtering, Phase 9 stage 9.1's WebView check) calls `probeMediaCapabilities` again, which asks
+  only what is still unknown.
+- **G44** The absurd codec and size cases assert only "not `supported`" (`unsupported` or
+  `unknown`); Chrome's exact answers are recorded as an annotation, not pinned. *Proposed:* a
+  known limit.
+- **G45** The profile's `maxDecoders` reaching the engine worker's `createMediaFrameSource` is
+  read on disk (`engine.worker.ts`) but untested: the value equals the default (2), so a mutant
+  that drops it survives; T4's decoder count passes the value explicitly to the decode check's
+  source. *Proposed:* the Coder's follow-up attempts a test that fails when the value is not
+  passed; otherwise [Phase 9](phase-9-android-app.md) stage 9.5, where the value first differs
+  from the default by device. **Closed (2026-12-08, `4d0c77d`):** `openMediaSource`'s unit test
+  (*The follow-up*); the call in `engine.worker.ts` is read on disk.
+- **G46** Requests started at once against a refused video, before the first answer blocks the
+  key, may each open a reader: the burst case asserts one diagnostic, no frame, and every reader
+  closed, but no bound on the readers opened. (Found by the Planner reading the spec.)
+  *Proposed:* a known limit of 3.3's per-key block; revisited by Phase 5 stage 5.2's playback
+  controller, which bounds the requests in flight (as G28).
+- **G47** CI's Linux Chrome may lack an AAC encoder (§11), so the spec asserts only that the
+  `encode-aac` row exists; and the new spec has not run on Linux: CI green is reported only for
+  the pushes up to `5f07b41`. *Proposed:* the Planner records the next push's CI run in §6, as
+  G23; a failure there stops for the user.
+- **G48** The three surviving mutations in `support.ts` (the review, above). *Proposed:* closed by
+  the Coder's test-only follow-up commit, its hash and gate recorded in §6 once it lands.
+  **Closed (2026-12-08, `4d0c77d`):** pinned in `support.test.ts` (*The follow-up*).
+
+**Exit criteria checked on disk** (P, by the Planner, 2026-12-08, at `f6a130d`; no build or test
+run; the gate and review results above are the Coder's and the Reviewer's reports):
+
+- *The profile is plain data, logged in the playground, and passed to the engine and media pools*
+  (read by Q3.29): `composeCapabilityProfile` clones plain data, `publishCapabilityProfile` logs
+  once, `engine.worker.ts` passes `maxDecoders` to `createMediaFrameSource`, and the renderer part
+  comes from `ready` with nothing passed back to the engine (the engine's files unchanged).
+- *An unsupported source codec produces a diagnostic rather than a failed decode loop:* UC1 in
+  `media-check.ts` and `refusedVideoDiagnostics`; the spec's refused-video cases (one diagnostic,
+  one reader for sequential requests, no frame).
+- *K:* the root additions read in `media`'s `index.ts` and `platform`'s `browser/index.ts`, with
+  `engine`, `core`, and `platform`'s root absent from the diff; plain data in
+  `capabilities.test.ts`, `capability-profile.test.ts`, and the spec; gathered once (as MC6's
+  note) in the spec's "a second call asks nothing"; logged once in the spec; `maxDecoders` on disk
+  in `engine.worker.ts` and in T4's decoder count (G45 for the missing test of the worker's
+  pass-through; since `4d0c77d` tested through `openMediaSource`, which the worker calls); the
+  refused codec as above; the gate reported headless and headed.
+
+Every exit criterion holds: **stage 3.4 is Complete (2026-12-08).** No question is open (Q3.27
+to Q3.29 answered); the placements of G37 to G44, G46, and G47 are for the user to confirm (G45
+and G48 closed by `4d0c77d`).
 
 ### 3.5 Job scheduler, caches, and thumbnails
 
@@ -3194,6 +3379,8 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
 | 2026-12-08 | The user confirmed the placements of G27 to G36 as proposed (already written into their stages). **Pushed:** 20 commits, `d433620..5f07b41`, to `origin/main` by the Orchestrator; the user reports **every CI run green** (the repository's *Actions* page; no run id recorded here). These runs include the first of the `media` project on CI's Linux Chrome (the run of `d433620`, pushed 2026-12-07) and, at `5f07b41`, stage 3.3's decode and playback specs there, and the first of the golden frames on CI's Linux SwiftShader against the references made on Windows: **G23 and Phase 2 G31 are closed (2026-12-08, on the user's report)**, with no tolerance changed. AGENTS.md *Environment* and the roadmap updated; the archived Phase 2 document gains three dated notes of G31's closure at the user's request (its *Result*, *Known gaps*, and §7), otherwise unchanged. |
 | 2026-12-08 | **Stages 3.4 and 3.5 planned.** Stage 3.4 (*Plan*: each owner gathers its part of the capability profile, `media` the WebCodecs answers and `maxDecoders`, `engine` its `ready` message unchanged, `@moviemaker/platform/browser` its own needs; the playground composes, logs, and uses it; sessions C1 to C4, R, P) is **Planned, waiting for Q3.27**; Q3.29 blocks only its Complete. Stage 3.5 (*Plan*: G4's helpers exported once; G1's sweep made safe for a second tab by a Web Lock per staged file; G11's check; the scheduler, the worker protocol, the cache, probe and thumbnail jobs, G15; sessions C1 to C8, R, P) is **In progress**: C1 to C3 need no question, C4 to C8 wait for Q3.28. Checked against MDN (`VideoEncoder.isConfigSupported()`, `LockManager.request()`) and the File System Standard (`removeEntry` takes no lock, so the sweep uses Web Locks). Q3.27 to Q3.29 opened. No dependency, schema change, adapter interface member, or lint change planned. |
 | 2026-12-08 | The user accepted every recommendation: **Q3.27** resolved (each package gathers its own part of the capability profile, `media` the WebCodecs answers and `maxDecoders`, `engine` its `ready` message unchanged, `@moviemaker/platform/browser` its own needs; the app composes them, the playground in Phase 3; no shared type below the app; no ADR), **Q3.28** resolved (stage 3.5's media half approved as planned: the job scheduler, the cache, the jobs, the worker protocol; not a new architectural pattern, architecture §12 describing it), and **Q3.29** resolved (the decoder count goes to the frame source; the engine keeps its own texture limit, read from `ready`; nothing passed back to it). **Stage 3.4 In progress**, its C1 under way, uncommitted (HEAD `6ca3ea5`); stage 3.5's C4 to C8 unblocked, every session now free in its plan's order. Stage 3.4's exit criterion annotated (Q3.29); both plans' headings, CP4, and the sessions' *Needs* updated. Architecture §9 changes only in each stage's step P, from what lands. The roadmap and AGENTS.md updated. |
+| 2026-12-08 | **Stage 3.4 Complete.** Code `aaa696f` (C1, `media`'s capability checks), `b27cdb5` (C2, `browserSupport`), `7329c0e` (C3, the playground composes, logs, and uses the profile), `12f5ea9` (only definitive answers cached; MC6 annotated), and `f6a130d` (C4, `capabilities.spec.ts`, 18 tests). The Coder's gate at `f6a130d`, headless and headed with `--workers=2`, and the Reviewer's fresh clone of it passed (89 files, 7 482 unit tests; 191 browser tests, 90 + 18 + 83, 2 skipped phone cases); 21 mutations, 18 killed, the 3 survivors in `support.ts` pinned in a follow-up commit by the Coder, under way (G48). Every exit criterion checked on disk at `f6a130d` (*Result*); PG1, PG3, MC6, *C*'s `browserSupport`, and *K* annotated as built. Known gaps G37 to G48 recorded, their placements proposed for the user; no question open. Architecture §4, §9 (*Capabilities*, *Video decode*), §13.5 (§13.3 checked, unchanged), and §14.2, the glossary (*Capability profile*), the test instructions (*Media tests*, *Platform tests*), the architecture-docs instructions' status note, AGENTS.md, and the roadmap describe what landed. Stage 3.5 is next, nothing of it committed. |
+| 2026-12-08 | **Stage 3.4's test-only follow-up landed** (`4d0c77d`, the Coder): `support.test.ts` pins the three `support.ts` survivors (10 mutations killed; **G48 closed**), and `openMediaSource` in `apps/playground/src/media-source-open.ts`, called by `engine.worker.ts`, gets a unit test that fails when the probe's `maxDecoders` is not passed (**G45 closed**; criterion *K* now tested). The Coder's gate: typecheck, lint, and format:check exit 0; `pnpm test` 90 files, 7 544 tests; behaviour unchanged, so the 191 browser tests stand. The test instructions (*Platform tests*, *Media tests*) record it. Stage 3.4 stays Complete; G37 to G44, G46, and G47 await the user's confirmation. |
 
 ## 7. Handoff
 
@@ -3202,7 +3389,8 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
   *Media tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-08).** Stages 3.1, 3.2, and 3.3 are Complete.
+- **Stages and what each needs (updated 2026-12-08).** Stages 3.1, 3.2, 3.3, and 3.4 are
+  Complete.
   - 3.1: Complete (2026-12-06). Its code is `34a16b3` to `268fd1a` with the remediation `ac23b5e`
     and `5073a1d`; the signatures of *B*, with `PlatformUsageErrorCode` (Q3.13), are the platform
     root's public shape, and a change to them is a question for the user.
@@ -3220,21 +3408,28 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
     5 frames per decoder, a 64 MiB byte budget that is a soft cap with a floor (Q3.25), a 10 s
     request timeout, photos up to 64 MiB and 100 million pixels (a known limit, Q3.26), one
     container read up to 64 MiB. Its gaps G24 to G36 are placed (*Result*, *Known gaps*).
-  - **3.4 (capability profile) is In progress (since 2026-12-08):** Q3.27 and Q3.29 were
-    answered on 2026-12-08 as recommended. Its *Plan* has each owner gather its part (`media`
-    the WebCodecs answers and `maxDecoders`; `engine` its `ready` message, unchanged;
-    `@moviemaker/platform/browser` its own needs), the playground compose, log, and use the
-    profile, the decoder count reach the frame source, and a refused codec reported before
-    decoding; sessions C1 to C4, R, P. C1 is under way, uncommitted.
-  - **3.5 (job scheduler, caches, and thumbnails) is In progress (2026-12-08):** Q3.28 was
-    answered on 2026-12-08 as recommended, so both halves may run: the platform half (C1 G4's
-    helpers, C2 G1's sweep with a Web Lock per staged file, C3 G11 and the sweep in Chromium)
-    and the media half (C4 to C8: scheduler, cache, probe and thumbnail jobs with G15, the
-    worker protocol, the playground's job worker and spec), in the order of its *L*. Phase 4
-    starts after 3.5; Phase 5 after Phases 3 and 4.
-  - Side by side: the two stages share only `packages/media/src/index.ts` (3.4 C1, 3.5 C7) and
-    `packages/platform/src/browser/index.ts` (3.4 C2, 3.5 C2), and the documents of their P steps
-    (3.4 *Plan*, *J*; 3.5 *Plan*, *L*).
+  - 3.4: Complete (2026-12-08). Its code is `aaa696f` (C1), `b27cdb5` (C2), `7329c0e` (C3),
+    `12f5ea9`, and `f6a130d` (C4); the Coder's gate, headless and headed, and the Reviewer's
+    fresh clone of `f6a130d` passed (*Result*). `media`'s root gains `CAPABILITY_CHECKS`,
+    `probeMediaCapabilities`, `checkVideoDecode`, and their types; `@moviemaker/platform/browser`
+    gains `browserSupport` and `BrowserSupport`; the playground composes the `CapabilityProfile`
+    (`src/capability-profile.ts`), which moves to `app-state` in Phase 5 stage 5.1 (CP4). Its
+    gaps G37 to G44, G46, and G47 have proposed placements (*Result*, *Known gaps*) for the user
+    to confirm; G45 and G48 were closed by the Coder's test-only follow-up `4d0c77d` (90 files,
+    7 544 unit tests; *Result*, *The follow-up*).
+  - **3.5 (job scheduler, caches, and thumbnails) is In progress (since 2026-12-08), nothing of
+    it committed yet:** Q3.28 was answered on 2026-12-08 as recommended, so both halves may run:
+    the platform half (C1 G4's helpers, C2 G1's sweep with a Web Lock per staged file, C3 G11 and
+    the sweep in Chromium) and the media half (C4 to C8: scheduler, cache, probe and thumbnail
+    jobs with G15, the worker protocol, the playground's job worker and spec), in the order of
+    its *L*: C1 and C2 side by side, then C3; C4 and C5 side by side, then C6, C7, and C8; the two
+    halves share no file. Stage 3.4 being Complete, its shared files (*J*) no longer constrain
+    3.5's C2 and C7, and the follow-up `4d0c77d` has landed, so nothing of 3.4 holds a 3.5
+    session back. Phase 4 starts after 3.5;
+    Phase 5 after Phases 3 and 4.
+  - *(Until 2026-12-08, step P of stage 3.4, the 3.4 bullet read "In progress (since
+    2026-12-08)", its C1 under way, and the next bullet said the two stages share
+    `packages/media/src/index.ts` and `packages/platform/src/browser/index.ts`.)*
   - *(Until 2026-12-08, later, the 3.4 bullet read "planned, waiting for Q3.27", with Q3.29
     blocking only its Complete, and the 3.5 bullet had C4 to C8 waiting for Q3.28.)*
   - *(Until 2026-12-08 these read: 3.4 "is next and may start", its plan to say where the profile
@@ -3243,15 +3438,24 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
   - *(Until 2026-12-08 the 3.3 bullet read "Implemented (2026-12-08), awaiting Q3.25 and a headed
     run at `349ec81` or later", with the session notes of its plan; 3.4 read "needs 3.3", and 3.5
     "may be planned and built beside 3.3".)*
-- **Do next:** the Coder finishes stage 3.4's C1 (under way) and runs the rest of both stages in
-  their plans' order, observing the shared files above: 3.4 C2 after or beside C1 (not beside
-  3.5 C2), then C3 and C4; 3.5 C1 and C2 side by side, then C3; 3.5 C4 and C5 side by side, then
-  C6, C7 (not beside 3.4 C1), and C8. Each stage's last session owns its gate, the Reviewer
-  checks it in a fresh clone, and the Planner does its step P. Optional, the phone run U:
+- **Do next:** the user confirms or changes the proposed placements of G37 to G44, G46, and G47
+  (stage 3.4 *Result*), which block nothing. The Coder runs stage 3.5 in
+  its plan's order (above); its last session owns the gate, the Reviewer checks it in a fresh
+  clone, and the Planner does its step P. At the next push, the Planner records CI's run of the
+  capability spec on Linux Chrome (G47). Optional, the phone run U:
   `MOVIEMAKER_PHONE_VIDEO=<absolute path> pnpm --filter @moviemaker/playground exec playwright
   test --project media -g phone`, which runs both phone cases (`media.spec.ts`, already passed on
   2026-12-07, and `decode.spec.ts`). A change to an approved signature (stage 3.1 *B*, stage 3.2
-  *B*, stage 3.3 *B*) stops for the user as a new question. *(Until 2026-12-08, later, this read:
+  *B*, stage 3.3 *B*, stage 3.4 *C*) stops for the user as a new question. *(Until 2026-12-08,
+  `4d0c77d`, this began: the Coder lands stage 3.4's test-only follow-up (G48, and G45 if a test
+  can pin it) with its gate, and the Planner records it in §6; the placements of G37 to G48 for
+  the user.)* *(Until 2026-12-08,
+  step P of stage 3.4, this read: the Coder finishes stage 3.4's C1 (under way) and runs the rest
+  of both stages in their plans' order, observing the shared files: 3.4 C2 after or beside C1
+  (not beside 3.5 C2), then C3 and C4; 3.5 C1 and C2 side by side, then C3; 3.5 C4 and C5 side by
+  side, then C6, C7 (not beside 3.4 C1), and C8; each stage's last session owns its gate, the
+  Reviewer checks it in a fresh clone, and the Planner does its step P; the phone run U optional;
+  a change to stage 3.1, 3.2, or 3.3 *B* a new question.)* *(Until 2026-12-08, later, this read:
   the user answers Q3.27 (stage 3.4's start), Q3.28 (stage 3.5's C4 to C8), and Q3.29 (stage
   3.4's Complete); meanwhile the Coder runs stage 3.5's C1 to C3.)* *(Until 2026-12-08 this read: the
   Planner plans stages 3.4 and 3.5; the user reports the first CI run of the pushed HEAD

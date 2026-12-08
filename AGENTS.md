@@ -37,9 +37,12 @@ answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7cae
 frame source and the decoder pool) is Complete (2026-12-08; code `e5b542c` to `374e6d8`,
 remediation `349ec81`; the gate, the Reviewer's fresh clones, and a headed run at `349ec81`
 passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) and Q3.26 (the
-100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stages 3.4
-(the capability profile) and 3.5 (jobs, caches, thumbnails) are In progress since 2026-12-08,
-every session of both free in its plan's order; stage 3.4's C1 is under way.
+100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stage 3.4
+(the capability profile) is Complete (2026-12-08; code `aaa696f` to `f6a130d`, with `12f5ea9`;
+the Coder's gate, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed); its
+known gaps G37 to G44, G46, and G47 have placements proposed for the user, and the Coder's
+test-only follow-up `4d0c77d` closed G45 and G48. Stage 3.5 (jobs, caches, thumbnails) is In
+progress since 2026-12-08, every session free in its plan's order, nothing of it committed yet.
 Q3.2 to Q3.4 and Q3.7 to Q3.29 are answered. The commits up to `5f07b41` are pushed (the last
 20, `d433620..5f07b41`, on 2026-12-08), and the user reports every CI run green, the first of
 the `media` project on Linux Chrome and of the golden frames on Linux SwiftShader: Phase 3 G23
@@ -226,7 +229,17 @@ for Q3.28.)* *(2026-12-08, later: Q3.27 to Q3.29 answered as recommended: each p
 its own part of the capability profile and the playground composes them, with no shared type
 below the app and no ADR; stage 3.5's media half approved as planned (architecture §12); the
 decoder count goes to the frame source and the engine keeps its own texture limit. Stage 3.4 is
-In progress, its C1 under way; stage 3.5's C4 to C8 are unblocked.)*
+In progress, its C1 under way; stage 3.5's C4 to C8 are unblocked.)* *(2026-12-08, later:
+stage 3.4's code landed, `aaa696f` (`media`'s `probeMediaCapabilities`, 14 WebCodecs checks,
+`checkVideoDecode`), `b27cdb5` (`browserSupport` in `@moviemaker/platform/browser`), `7329c0e`
+(the playground composes the profile, logs it once, passes its decoder count to the frame
+source, and reports a refused video codec before decoding), `12f5ea9` (only definitive answers
+cached), and `f6a130d` (`capabilities.spec.ts`, 18 tests); the gate and the Reviewer's fresh
+clone passed (7 482 unit tests; 191 browser tests, 2 skipped). **Stage 3.4 is Complete
+(2026-12-08).** Known gaps G37 to G48 recorded; no question open.)* *(2026-12-08, later: the
+Coder's test-only follow-up `4d0c77d` pins `browserSupport`'s method checks and tests, through
+`openMediaSource`, that the probe's decoder count reaches the frame source (G45 and G48
+closed); `pnpm test` 7 544 tests in 90 files, the browser tests unchanged at 191.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -253,7 +266,11 @@ its committed fixture media and the playground's media check (§9's *Probe* and 
 rows, §14.2), and `media`'s frame source (`createMediaFrameSource`: photo decoding within its
 caps, and video decoding through a pool of two decoders, each with a frame cache clamped to 5
 frames and a soft byte budget), which the playground's engine worker uses to draw and play a
-plan of the fixture media (§9's *Video decode* and *Image decode* rows, §14.2), exist as code.
+plan of the fixture media (§9's *Video decode* and *Image decode* rows, §14.2), and the
+capability profile: `media`'s capability checks (`probeMediaCapabilities` and
+`checkVideoDecode`), `browserSupport` in `@moviemaker/platform/browser`, and the playground's
+composition of them with the engine's `ready` limits and device facts (§9's *Capabilities*
+row), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -399,9 +416,10 @@ Run each command from the repository root, after `pnpm install`.
    `127.0.0.1:4173`, and runs three Playwright projects: on the bundled Chromium, `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
-   `media.spec.ts`, `decode.spec.ts`, and `playback.spec.ts` in `apps/playground/tests/media/`
-   (Phase 3 Q3.18, stage 3.3), so every machine that runs the gate needs Chrome (*Environment*).
-   173 tests since Phase 3 stage 3.3 (`349ec81`; 90 + 18 + 65, the 65 being 24 + 34 + 7), of
+   `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, and `capabilities.spec.ts` in
+   `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 and 3.4), so every machine that
+   runs the gate needs Chrome (*Environment*).
+   191 tests since Phase 3 stage 3.4 (`f6a130d`; 90 + 18 + 83, the 83 being 24 + 34 + 7 + 18), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). A headed run
