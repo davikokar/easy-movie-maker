@@ -2,16 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PlatformUsageError } from '../index';
 import type { AppStore, PlatformUsageErrorCode, StoredFile } from '../index';
-import { codeOf, makeFakeOpfs, pattern, value } from './fake-opfs';
+import { codeOf, makeFakeLocks, makeFakeOpfs, pattern, value } from './fake-opfs';
 import type { FakeOpfs } from './fake-opfs';
 import { createBrowserAppPaths, createBrowserMediaAccess } from './index';
 import { ABORTED, failureOf, raceAbort, TEMPORARY_FOLDER } from './opfs';
 
 function setup() {
   const fake = makeFakeOpfs();
+  const locks = makeFakeLocks();
   return {
     fake,
-    paths: createBrowserAppPaths({ root: fake.root }),
+    locks,
+    paths: createBrowserAppPaths({ root: fake.root, locks: () => locks }),
     access: createBrowserMediaAccess({ root: fake.root }),
   };
 }

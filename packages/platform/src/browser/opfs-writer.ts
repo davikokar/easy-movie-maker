@@ -1,7 +1,17 @@
 import { PlatformUsageError } from '../index';
 import type { ByteWriter, PlatformFailure, PlatformResult, StoredFile } from '../index';
 import type { OpfsFolder } from './locations';
-import { aborted, attempt, directoryAt, moveFile, splitName, TEMPORARY_FOLDER } from './opfs';
+import {
+  aborted,
+  attempt,
+  directoryAt,
+  holdLock,
+  moveFile,
+  splitName,
+  stagedLockName,
+  TEMPORARY_FOLDER,
+} from './opfs';
+import type { LockManagerLike } from './opfs';
 
 export interface OpfsWriterOptions<Closed> {
   readonly root: FileSystemDirectoryHandle;
@@ -10,27 +20,39 @@ export interface OpfsWriterOptions<Closed> {
   readonly name: string;
   /** Turns the file that `close` put under `name` into what the writer's `close` resolves. */
   readonly finish: (file: StoredFile) => Closed;
+  /** Guards the staged file so a sweep can tell a live writer's from a dead one's; none where there are no Web Locks. */
+  readonly locks?: LockManagerLike | undefined;
 }
 
 /** Stages writes in a temporary file and moves it under `name` on close, so the name never holds a partial file. */
 export async function createOpfsWriter<Closed>(
   options: OpfsWriterOptions<Closed>,
 ): Promise<PlatformResult<ByteWriter<Closed>>> {
-  const { root, folder, name, finish } = options;
+  const { root, folder, name, finish, locks } = options;
+
+  // The lock is taken before the file exists and let go only once the file is moved or removed.
+  const temporaryName = crypto.randomUUID();
+  const hold = await holdLock(locks, stagedLockName(temporaryName));
+  const unlock = (): void => hold?.release();
 
   const staged = await attempt(async () => {
     const directory = await directoryAt(root, [TEMPORARY_FOLDER], true);
-    const temporaryName = crypto.randomUUID();
     const handle = await directory.getFileHandle(temporaryName, { create: true });
     try {
-      return { directory, temporaryName, handle, stream: await handle.createWritable() };
+      return { directory, handle, stream: await handle.createWritable() };
     } catch (error) {
       await directory.removeEntry(temporaryName).catch(() => undefined);
       throw error;
     }
+  }).catch((error: unknown) => {
+    unlock();
+    throw error;
   });
-  if (!staged.ok) return staged;
-  const { directory, temporaryName, handle, stream } = staged.value;
+  if (!staged.ok) {
+    unlock();
+    return staged;
+  }
+  const { directory, handle, stream } = staged.value;
 
   let state: 'open' | 'closing' | 'done' = 'open';
   let busy = false;
@@ -50,26 +72,30 @@ export async function createOpfsWriter<Closed>(
   const commit = async (): Promise<PlatformResult<Closed>> => {
     const { directories, leaf } = splitName(name);
     let moveStarted = false;
-    const closed = await attempt(async () => {
-      await stream.close();
-      if (abortRequested) return undefined;
-      const target = await directoryAt(root, [folder, ...directories], true);
-      if (abortRequested) return undefined;
-      moveStarted = true;
-      await moveFile(handle, target, leaf);
-      const file = await (await target.getFileHandle(leaf)).getFile();
-      return finish({ name, size: file.size, modified: file.lastModified });
-    });
-    state = 'done';
-    if (abortRequested && !moveStarted) {
-      await discard();
-      return aborted('The writer was aborted while it closed');
+    try {
+      const closed = await attempt(async () => {
+        await stream.close();
+        if (abortRequested) return undefined;
+        const target = await directoryAt(root, [folder, ...directories], true);
+        if (abortRequested) return undefined;
+        moveStarted = true;
+        await moveFile(handle, target, leaf);
+        const file = await (await target.getFileHandle(leaf)).getFile();
+        return finish({ name, size: file.size, modified: file.lastModified });
+      });
+      state = 'done';
+      if (abortRequested && !moveStarted) {
+        await discard();
+        return aborted('The writer was aborted while it closed');
+      }
+      if (!closed.ok) {
+        await discard();
+        return closed;
+      }
+      return closed as PlatformResult<Closed>;
+    } finally {
+      unlock();
     }
-    if (!closed.ok) {
-      await discard();
-      return closed;
-    }
-    return closed as PlatformResult<Closed>;
   };
 
   const writer: ByteWriter<Closed> = {
@@ -119,8 +145,12 @@ export async function createOpfsWriter<Closed>(
       if (state === 'done') return Promise.resolve();
       state = 'done';
       aborting = (async () => {
-        await writing;
-        await discard();
+        try {
+          await writing;
+          await discard();
+        } finally {
+          unlock();
+        }
       })();
       return aborting;
     },

@@ -8,7 +8,7 @@ import type {
 } from '../index';
 import { baseNameFrom, unusedName } from './file-names';
 import { opfsLocation, parseLocation } from './locations';
-import { attempt, defaultOpfsRoot, listStoredFiles, storedFileHandle } from './opfs';
+import { attempt, defaultOpfsRoot, listStoredFiles, resolveLocks, storedFileHandle } from './opfs';
 import type { BrowserStorageOptions } from './opfs';
 import { createOpfsWriter } from './opfs-writer';
 
@@ -100,6 +100,7 @@ export function createBrowserProjectFiles(options: BrowserStorageOptions = {}): 
         folder: FOLDER,
         name: named.value,
         finish: (file) => entryOf(file.name, file.modified),
+        locks: resolveLocks(options),
       });
       if (!opened.ok) return opened;
       const written = await opened.value.write(0, bytes);

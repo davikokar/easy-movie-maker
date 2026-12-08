@@ -18,4 +18,11 @@ export type { BrowserMediaAccessOptions } from './media-access';
 export { browserSupport } from './support';
 export type { BrowserSupport } from './support';
 export type { FetchFunction } from './http';
-export type { BrowserStorageOptions, OpfsRootProvider } from './opfs';
+export type {
+  BrowserStorageOptions,
+  LockManagerLike,
+  LockManagerProvider,
+  OpfsRootProvider,
+} from './opfs';
+export { sweepStagedFiles } from './staged-sweep';
+export type { StagedSweep, StagedSweepOptions } from './staged-sweep';

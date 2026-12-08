@@ -6,8 +6,8 @@ import type {
   PlatformResult,
 } from '../index';
 import { opfsLocation } from './locations';
-import { attempt, defaultOpfsRoot, failureOf, removeStoredFile } from './opfs';
-import type { BrowserStorageOptions } from './opfs';
+import { attempt, defaultOpfsRoot, failureOf, removeStoredFile, resolveLocks } from './opfs';
+import type { BrowserStorageOptions, LockManagerLike } from './opfs';
 import { createOpfsWriter } from './opfs-writer';
 
 const FOLDER = 'media';
@@ -120,6 +120,7 @@ interface Copy {
 
 async function copyIntoMedia(
   root: FileSystemDirectoryHandle,
+  locks: LockManagerLike | undefined,
   file: File,
 ): Promise<PlatformResult<Copy>> {
   const name = generatedName(file.name);
@@ -127,6 +128,7 @@ async function copyIntoMedia(
     root,
     folder: FOLDER,
     name,
+    locks,
     finish: (stored) => ({
       name,
       asset: {
@@ -176,7 +178,7 @@ export function createBrowserAssetPicker(options: BrowserAssetPickerOptions = {}
       if (!root.ok) return root;
       const copied: Copy[] = [];
       for (const file of files) {
-        const result = await copyIntoMedia(root.value, file);
+        const result = await copyIntoMedia(root.value, resolveLocks(options), file);
         if (!result.ok) {
           // All or nothing: a copy that cannot be removed does not hide the original failure.
           for (const { name } of copied) {

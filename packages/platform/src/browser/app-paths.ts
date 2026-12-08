@@ -1,7 +1,7 @@
 import { checkStoreName } from '../index';
 import type { AppArea, AppPaths, AppStore } from '../index';
 import { opfsLocation } from './locations';
-import { attempt, defaultOpfsRoot, listStoredFiles, removeStoredFile } from './opfs';
+import { attempt, defaultOpfsRoot, listStoredFiles, removeStoredFile, resolveLocks } from './opfs';
 import type { BrowserStorageOptions } from './opfs';
 import { createOpfsWriter } from './opfs-writer';
 
@@ -16,7 +16,13 @@ export function createBrowserAppPaths(options: BrowserStorageOptions = {}): AppP
       checkStoreName(name);
       const root = await attempt(getRoot);
       if (!root.ok) return root;
-      return createOpfsWriter({ root: root.value, folder: area, name, finish: (file) => file });
+      return createOpfsWriter({
+        root: root.value,
+        folder: area,
+        name,
+        finish: (file) => file,
+        locks: resolveLocks(options),
+      });
     },
 
     async list() {

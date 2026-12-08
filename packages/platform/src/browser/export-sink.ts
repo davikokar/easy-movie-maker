@@ -1,7 +1,7 @@
 import type { ExportedFile, ExportRequest, ExportSink } from '../index';
 import { baseNameFrom, unusedName } from './file-names';
 import { opfsLocation } from './locations';
-import { attempt, defaultOpfsRoot, listStoredFiles } from './opfs';
+import { attempt, defaultOpfsRoot, listStoredFiles, resolveLocks } from './opfs';
 import type { BrowserStorageOptions } from './opfs';
 import { createOpfsWriter } from './opfs-writer';
 
@@ -32,6 +32,7 @@ export function createBrowserExportSink(options: BrowserStorageOptions = {}): Ex
           location: opfsLocation('exports', file.name),
           displayName: file.name,
         }),
+        locks: resolveLocks(options),
       });
     },
   };

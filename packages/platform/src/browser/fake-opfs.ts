@@ -29,6 +29,10 @@ export function makeFakeOpfs() {
     failRemoveIn: undefined as { directory: string; error: string } | undefined,
     /** Runs when a move starts, before it changes anything. */
     onMove: undefined as (() => void) | undefined,
+    /** A move waits for this before it changes anything. */
+    moveGate: undefined as Promise<void> | undefined,
+    /** Runs when a `removeEntry` starts, with the name asked for. */
+    onRemove: undefined as ((name: string) => void) | undefined,
   };
   const top: FakeDirectory = { kind: 'directory', children: new Map() };
   const tick = (): Promise<void> => Promise.resolve();
@@ -99,6 +103,7 @@ export function makeFakeOpfs() {
 
     async move(destination: DirectoryHandle, name: string): Promise<void> {
       control.onMove?.();
+      if (control.moveGate) await control.moveGate;
       await tick();
       if (control.failNextMove) {
         const failure = control.failNextMove;
@@ -149,6 +154,7 @@ export function makeFakeOpfs() {
     }
 
     async removeEntry(name: string, options: { recursive?: boolean } = {}): Promise<void> {
+      control.onRemove?.(name);
       await tick();
       if (control.failRemoveIn?.directory === this.name) throw domError(control.failRemoveIn.error);
       const child = this.node.children.get(name);
@@ -222,6 +228,11 @@ export function makeFakeOpfs() {
           options.keepModified && existing?.kind === 'file' ? existing.modified : control.clock,
       });
     },
+    /** Takes a file away as another page would have. */
+    remove(path: string): void {
+      const { directory, leaf } = split(path);
+      directoryAt(directory, false)?.children.delete(leaf);
+    },
     read(path: string): Uint8Array | undefined {
       const { directory, leaf } = split(path);
       const node = directoryAt(directory, false)?.children.get(leaf);
@@ -235,6 +246,63 @@ export function makeFakeOpfs() {
 }
 
 export type FakeOpfs = ReturnType<typeof makeFakeOpfs>;
+
+/** A fake `navigator.locks`: exclusive locks by name, `ifAvailable`, queued waiters, and a crash that frees every lock. */
+export function makeFakeLocks() {
+  const control = {
+    /** Every name asked for, in order. */
+    requested: [] as string[],
+    /** Every `request` rejects with this error. */
+    failRequest: undefined as string | undefined,
+  };
+  const holders = new Map<string, () => void>();
+  const waiting = new Map<string, Array<(free: () => void) => void>>();
+
+  const take = (name: string, start: (free: () => void) => void): void => {
+    let freed = false;
+    const free = (): void => {
+      if (freed) return;
+      freed = true;
+      const next = waiting.get(name)?.shift();
+      if (next) take(name, next);
+      else holders.delete(name);
+    };
+    holders.set(name, free);
+    start(free);
+  };
+
+  return {
+    control,
+    held: (): string[] => [...holders.keys()].sort(),
+    /** Frees every lock at once, as the end of a tab does, whatever its callback still awaits. */
+    crash(): void {
+      for (const free of [...holders.values()]) free();
+    },
+    request(
+      name: string,
+      options: { mode?: 'exclusive'; ifAvailable?: boolean },
+      callback: (lock: unknown) => unknown,
+    ): Promise<unknown> {
+      control.requested.push(name);
+      if (control.failRequest) return Promise.reject(domError(control.failRequest));
+      return new Promise((resolve, reject) => {
+        const run = (lock: unknown): Promise<unknown> =>
+          Promise.resolve().then(() => callback(lock));
+        if (!holders.has(name)) {
+          take(name, (free) => void run({ name }).then(resolve, reject).finally(free));
+        } else if (options.ifAvailable) {
+          void run(null).then(resolve, reject);
+        } else {
+          const queue = waiting.get(name) ?? [];
+          waiting.set(name, queue);
+          queue.push((free) => void run({ name }).then(resolve, reject).finally(free));
+        }
+      });
+    },
+  };
+}
+
+export type FakeLocks = ReturnType<typeof makeFakeLocks>;
 
 export function pattern(length: number, seed = 1): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(length);
