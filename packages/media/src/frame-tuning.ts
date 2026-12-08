@@ -1,7 +1,7 @@
 export interface FrameSourceTuning {
   readonly framesBehind: number;
   readonly framesAhead: number;
-  /** All decoder slots together. */
+  /** A soft cap split per decoder slot: large frames can push the total past it (see `slotCacheBytes`). */
   readonly cacheBytes: number;
   readonly requestTimeoutMs: number;
   readonly photoMaxBytes: number;
@@ -51,7 +51,7 @@ export function clampWindow(
 /** A decoded frame's estimated size is its display area times this. */
 export const CACHE_BYTES_PER_PIXEL = 1.5;
 
-/** One slot's share, so that the slots together stay within `cacheBytes`. */
+/** One slot's share of a soft cap: the current frame and the next are never evicted for it (about three frames per slot), so 4K totals ~71 MiB and 8K ~285 MiB with two slots. */
 export function slotCacheBytes(cacheBytes: number, maxDecoders: number): number {
   return Math.floor(cacheBytes / maxDecoders);
 }
