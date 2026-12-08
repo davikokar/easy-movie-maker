@@ -274,6 +274,16 @@ interface Opened {
   logged: ConsoleMessage[];
 }
 
+// A first navigation in a fresh run was once aborted with net::ERR_ABORTED; a second try succeeds.
+async function gotoWithRetry(page: Page): Promise<void> {
+  try {
+    await page.goto('/');
+  } catch (error) {
+    if (!String(error).includes('net::ERR_ABORTED')) throw error;
+    await page.goto('/');
+  }
+}
+
 async function openPlayground(browser: Browser): Promise<Opened> {
   const page = await browser.newPage();
   const logged: ConsoleMessage[] = [];
@@ -297,7 +307,12 @@ async function openPlayground(browser: Browser): Promise<Opened> {
       }
     };
   });
-  await page.goto('/');
+  try {
+    await gotoWithRetry(page);
+  } catch (error) {
+    await page.close();
+    throw error;
+  }
   await page.waitForFunction(() => {
     const host = globalThis as Host;
     return (
@@ -380,7 +395,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await page.close();
+  await (page as Page | undefined)?.close();
 });
 
 test('environment: Google Chrome, and what the profile says of it', async ({
