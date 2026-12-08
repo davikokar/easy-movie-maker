@@ -511,6 +511,14 @@ describe('a thumbnail cache: corrupt entries', () => {
     expect(entryNames(platform)).toEqual([`thumb0-${fp(9)}-s96.jpg`, nameOf(key(2))].sort());
   });
 
+  it('deletes a file with a start and an end but fewer than 8 bytes when it opens', async () => {
+    const { platform, open } = setup();
+    seed(platform, nameOf(key(1)), new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 5);
+    seed(platform, nameOf(key(2)), jpeg(8), 5);
+    await open();
+    expect(entryNames(platform)).toEqual([nameOf(key(2))]);
+  });
+
   it('does not count a cut entry in the recency or the budget after it opens', async () => {
     const { platform, open } = setup();
     seed(platform, nameOf(key(1)), jpeg(100).subarray(0, 60), 5);
