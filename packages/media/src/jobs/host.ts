@@ -132,7 +132,9 @@ export function runJobHost(port: JobPort, deps: JobHostDeps): void {
     if (parsed === undefined) {
       send({ type: 'invalid-message', received });
     } else if (disposed && (parsed.type === 'submit' || parsed.type === 'invalid-submit')) {
-      send({ type: 'cancelled', id: parsed.id });
+      // A live job's own outcome stands; a second one for its id would be a second answer.
+      if (live.has(parsed.id)) send({ type: 'invalid-message', received: 'submit' });
+      else send({ type: 'cancelled', id: parsed.id });
     } else if (parsed.type === 'invalid-submit') {
       if (live.has(parsed.id)) send({ type: 'invalid-message', received: 'submit' });
       else sendFailed(parsed.id, 'invalid-input', parsed.reason);

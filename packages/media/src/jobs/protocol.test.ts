@@ -902,6 +902,25 @@ describe('the host job limit and dispose', () => {
     ]);
     expect(built()).toBe(0);
   });
+
+  it.each([
+    ['a valid submit', { kind: 'probe', input: { location: 'again' } }],
+    ['an invalid submit', { kind: 'nope', input: {} }],
+  ])('gives %s that reuses a live id after dispose no outcome of its own', async (_name, again) => {
+    const { port, submit } = limited(10);
+    submit(7);
+
+    port.deliver({ type: 'dispose' });
+    port.deliver({ type: 'submit', id: 7, priority: 'normal', ...again });
+
+    expect(port.posted).toEqual([{ type: 'invalid-message', received: 'submit' }]);
+    await vi.waitFor(() => {
+      expect(port.posted).toContainEqual({ type: 'cancelled', id: 7 });
+    });
+    expect(port.posted.filter((message) => 'id' in message && message.id === 7)).toEqual([
+      { type: 'cancelled', id: 7 },
+    ]);
+  });
 });
 
 describe('the host against a port that cannot send', () => {
