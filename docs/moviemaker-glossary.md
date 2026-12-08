@@ -17,6 +17,9 @@ Use these terms in the product documentation, editor, and project model. The glo
 | **Frame rate (fps)** | The number of video frames per second. Source frame rate and export frame rate can differ. |
 | **Media library** | The editor area that shows the assets available to the project. |
 | **Relink** | Reconnect a project asset to its source file when the original reference stops working. Existing clip edits are preserved. |
+| **Background job** | Work the app does on an asset apart from editing, such as probing it or making its thumbnails, so that editing never waits for it. A job has a **priority**: **user** for work the user is waiting for, **normal**, or **background** for work done ahead of need. A higher priority starts first, but a running job is never interrupted. Asking for the same job again while it waits or runs joins it rather than starting another. A job can be cancelled, reports its progress, and leaves nothing half-made behind; one that the app's end interrupts is simply asked for again. |
+| **Thumbnail cache** | The thumbnails kept on the device between sessions, each stored under its file's fingerprint, its size, and, for a video, its tenth of a second, so the same file in several projects shares one copy. It has a size limit and deletes the least recently used thumbnails when it passes it. Deleting it loses no project data, only the time to make the thumbnails again. |
+| **Staged file** | A file while it is being written: kept under a temporary name until it is complete and then moved under its own name, so the name never holds a half-written project, export, or cache entry. A staged file that a crash leaves behind is deleted when the app next starts. |
 
 ## Timeline and editing
 

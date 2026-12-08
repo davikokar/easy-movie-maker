@@ -121,6 +121,12 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   request that hangs on a device until the pool's 10 s timeout reopens G29 (a prefetch has no
   timeout of its own). A different budget, photo cap, or decode policy is a new question for the
   user.
+  *(Added 2026-12-08, Phase 3 Q3.28, stage 3.5's provisional numbers:)* on the matrix devices,
+  the job worker's own decoder beside the preview's two (three at once) is measured while the
+  preview plays, and whether the job worker gets no decoder then; the thumbnail cache's 512 MiB
+  budget, its sides 96, 192, and 384, the scheduler's concurrency 2, and the probe and thumbnail
+  timeouts (30 s, 15 s) are checked, with the time the cache takes to open when full (stage 3.5
+  G57, if the user confirms it). A different number is a new question for the user.
 
 ## 4. Decisions already taken
 
@@ -149,6 +155,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-06 | Stage 9.1 gains an exit criterion from Phase 3 Q3.14 (G9): the mobile app's source does not import the platform test fakes, checked by review. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.24 (G24): the decode benchmark runs on the NVIDIA desktop and with the phone video, its numbers having been fixed for Windows on Intel. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.25 and Q3.26 (G27, G29, G32, G36): frame cache and photo decode memory measured on the devices, the photo orientation cases run in the WebView, and a hang reopens G29. |
+| 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.28 (stage 3.5's provisional numbers): three decoders at once with the job worker's, the thumbnail cache's budget and sides, the scheduler's concurrency, and the job timeouts measured on the devices. |
 
 ## 7. Handoff
 

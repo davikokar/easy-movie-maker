@@ -41,12 +41,18 @@ passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) 
 (the capability profile) is Complete (2026-12-08; code `aaa696f` to `f6a130d`, with `12f5ea9`;
 the Coder's gate, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed); its
 known gaps G37 to G44, G46, and G47 have placements proposed for the user, and the Coder's
-test-only follow-up `4d0c77d` closed G45 and G48. Stage 3.5 (jobs, caches, thumbnails) is In
-progress since 2026-12-08, every session free in its plan's order, nothing of it committed yet.
+test-only follow-up `4d0c77d` closed G45 and G48. Stage 3.5 (jobs, caches, thumbnails) is
+Implemented (2026-12-08; code `61276d9` to `d5b0aa1`, remediation `1ed72ff` to `7f5c3c8`; the
+Coder's gate and the Reviewer's fresh clone of `7f5c3c8` passed), awaiting Q3.30 (ratify the
+thumbnail cache's flat names) and Q3.31 (ratify the additions beyond its plan's public shape);
+with both answered the Planner marks it, and Phase 3, Complete with no further code. Q3.32 (a
+Playwright configuration change only if the Chrome load flake returns) blocks nothing; its gaps
+G49 to G66 have placements proposed for the user, nothing of stage 3.5 is pushed.
 Q3.2 to Q3.4 and Q3.7 to Q3.29 are answered. The commits up to `5f07b41` are pushed (the last
 20, `d433620..5f07b41`, on 2026-12-08), and the user reports every CI run green, the first of
 the `media` project on Linux Chrome and of the golden frames on Linux SwiftShader: Phase 3 G23
-and Phase 2 G31 are closed. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
+and Phase 2 G31 are closed. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5 (so once
+stage 3.5 is Complete, with Phase 4 Q4.1 and Q4.3 answered first),
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
 Phase 2 document is archived (2026-12-03).**
 
@@ -240,6 +246,16 @@ clone passed (7 482 unit tests; 191 browser tests, 2 skipped). **Stage 3.4 is Co
 Coder's test-only follow-up `4d0c77d` pins `browserSupport`'s method checks and tests, through
 `openMediaSource`, that the probe's decoder count reaches the frame source (G45 and G48
 closed); `pnpm test` 7 544 tests in 90 files, the browser tests unchanged at 191.)*
+*(2026-12-08, later: stage 3.5's code landed, `61276d9` to `d5b0aa1` (C1 to C8: the platform
+test helpers exported once; a Web Lock per browser writer's staged file and
+`sweepStagedFiles`; their checks in Chromium across two tabs and a worker; `media`'s job
+scheduler, thumbnail cache, probe and thumbnail jobs, and job worker protocol; the playground's
+job worker and `jobs.spec.ts`, 50 tests), with the review's remediation `1ed72ff` to `7f5c3c8`
+(the cache's JPEG check, the client settling on worker death, a live-job limit, one outcome per
+id, and a retried first navigation after Chrome launched under load aborted it). The Coder's
+gate at `7f5c3c8` (98 files, 7 896 unit tests; 245 browser tests, 2 skipped; five headless runs
+and one headed) and the Reviewer's fresh clone of it passed. **Stage 3.5 is Implemented,
+awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -270,7 +286,11 @@ plan of the fixture media (§9's *Video decode* and *Image decode* rows, §14.2)
 capability profile: `media`'s capability checks (`probeMediaCapabilities` and
 `checkVideoDecode`), `browserSupport` in `@moviemaker/platform/browser`, and the playground's
 composition of them with the engine's `ready` limits and device facts (§9's *Capabilities*
-row), exist as code.
+row), and `media`'s job scheduler, thumbnail cache (in `AppPaths.store('cache')`), and probe
+and thumbnail jobs, run by the playground's job worker through `startMediaJobWorker` and
+`createMediaJobClient` (§12, §9's *Thumbnails* row), and the browser writers' staged-file
+locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; nothing calls the sweep
+at start-up yet, Phase 5 stage 5.1), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -416,10 +436,11 @@ Run each command from the repository root, after `pnpm install`.
    `127.0.0.1:4173`, and runs three Playwright projects: on the bundled Chromium, `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
-   `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, and `capabilities.spec.ts` in
-   `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 and 3.4), so every machine that
-   runs the gate needs Chrome (*Environment*).
-   191 tests since Phase 3 stage 3.4 (`f6a130d`; 90 + 18 + 83, the 83 being 24 + 34 + 7 + 18), of
+   `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`, and
+   `jobs.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to 3.5), so every
+   machine that runs the gate needs Chrome (*Environment*).
+   245 tests since Phase 3 stage 3.5 (`7f5c3c8`; 90 + 22 + 133, the 133 being 24 + 34 + 7 + 18 +
+   50; 191 at stage 3.4's `f6a130d`), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). A headed run
@@ -441,7 +462,8 @@ Run each command from the repository root, after `pnpm install`.
    values computed by the shared oracle (`oracle.ts`, `browser.ts`). `platform.spec.ts` runs the
    playground's platform check: the contract suites of `@moviemaker/platform/testing` and the
    playground's own against the browser implementation, on the page and in a dedicated worker,
-   with each suite's case count and its exact skipped cases, each with its reason, asserted (test
+   with each suite's case count and its exact skipped cases, each with its reason, asserted, and
+   checks the staged-file locks and sweep over two tabs (test
    instructions, *Platform tests*). The script no longer has
    `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
    `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
@@ -486,7 +508,10 @@ agents' *Who runs the gate* sections.
   Intel and NVIDIA GPUs used `--headed`). Since Phase 3 stage 3.1 a headed run needs
   `--workers=2`: with the default number of workers the pages contend for the GPU and hit
   Playwright's 30 s page-load timeout. A headed run names the three projects, as `test:golden`
-  does. `pnpm fixtures:media` regenerates the committed fixture media in Google Chrome, through
+  does. Google Chrome launched under load sometimes aborts its first navigation
+  (`net::ERR_ABORTED`, whatever the URL); since `7f5c3c8` the specs open pages through a helper
+  that retries it (test instructions, *Layout and commands*). If runs still fail under load, report
+  the run; do not loosen an assertion or change the worker count (Phase 3 G65, Q3.32). `pnpm fixtures:media` regenerates the committed fixture media in Google Chrome, through
   `apps/playground/playwright.fixtures.config.ts` alone; it needs Chrome's H.264 and AAC encoders,
   so it runs on Windows or macOS, never in CI, and a bare `playwright test` never runs it (test
   instructions, *Media tests*). `pnpm benchmark:media` runs the decode benchmark, about 25

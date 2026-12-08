@@ -70,7 +70,7 @@ flowchart LR
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
-| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stage 3.3 Complete 2026-12-08; stage 3.4 Complete 2026-12-08; stage 3.5 In progress since 2026-12-08) | Walking skeleton |
+| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stage 3.3 Complete 2026-12-08; stage 3.4 Complete 2026-12-08; stage 3.5 Implemented 2026-12-08, awaiting Phase 3 Q3.30 and Q3.31) | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
@@ -211,6 +211,7 @@ blocking open question.
 | 2026-12-08 | Phase 3 Q3.27 to Q3.29 answered by the user as recommended: each package gathers its own part of the capability profile and the app (the playground in Phase 3) composes them, with no shared type below the app and no ADR; stage 3.5's media half (the job scheduler, cache, jobs, and worker protocol) approved as planned, not a new architectural pattern since architecture §12 describes it; the decoder count goes to the frame source and the engine keeps its own texture limit. **Phase 3 stage 3.4 In progress** (session C1 under way); stage 3.5's sessions C4 to C8 unblocked. AGENTS.md updated. No milestone reached. |
 | 2026-12-08 | **Phase 3 stage 3.4 Complete** (`aaa696f`, `b27cdb5`, `7329c0e`, `12f5ea9`, `f6a130d`): `media` gathers the WebCodecs answers (`probeMediaCapabilities`, 14 checks, `checkVideoDecode`) and the decoder count, `@moviemaker/platform/browser` reports the browser APIs it needs (`browserSupport`), and the playground composes them with the engine's `ready` limits and device facts into one plain-data capability profile, logged once, its decoder count passed to the media frame source; a video codec the browser refuses is reported before decoding. The Coder's gate, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed (7 482 unit tests; 191 browser tests, 2 skipped phone cases); every exit criterion checked on disk. Phase 3 known gaps G37 to G48 recorded with proposed placements; a test-only follow-up by the Coder is under way (G48). Architecture §4, §9, §13.5, and §14.2, the glossary, the test instructions, and AGENTS.md updated. Stage 3.5 is next. No milestone reached. |
 | 2026-12-08 | Phase 3 stage 3.4's test-only follow-up `4d0c77d` (the Coder): `browserSupport`'s method checks pinned and the decoder count's pass-through tested through `openMediaSource` (G45 and G48 closed); `pnpm test` 7 544 tests in 90 files, the 191 browser tests unchanged. Stage 3.4 stays Complete. |
+| 2026-12-08 | **Phase 3 stage 3.5 implemented** (`61276d9` to `d5b0aa1`, remediation `1ed72ff` to `7f5c3c8`): a Web Lock on every browser writer's staged file and `sweepStagedFiles` (not yet called at start-up: Phase 5 stage 5.1), the platform test helpers exported once, the job scheduler, the thumbnail cache in `AppPaths.store('cache')` (512 MiB, least recently used evicted), probe and thumbnail jobs, and the job worker protocol (`createMediaJobClient`, `startMediaJobWorker`), with the playground's job worker and `jobs.spec.ts`. `pnpm test:golden` runs 245 browser tests (90 + 22 + 133, 2 skipped phone cases); a Chrome first-navigation flake under load is handled by a retry. The Coder's gate and the Reviewer's fresh clone of `7f5c3c8` passed. Not Complete: the cache's names are flat, not the plan's (Phase 3 Q3.30), and the public shape has additions beyond the plan (Q3.31); Q3.32 (a Playwright configuration change if the flake returns) blocks nothing. Known gaps G49 to G66 recorded; Phase 4 stage 4.1's handoff gains two findings. Architecture §4, §9, §12, §13.1, §13.5, and §14.2, the glossary, the test instructions, and AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
@@ -227,11 +228,14 @@ blocking open question.
   (2026-12-08; Phase 3 G23 and Phase 2 G31 closed). Stage 3.4 (the capability profile) is
   Complete (2026-12-08; `aaa696f` to `f6a130d`, test-only follow-up `4d0c77d`), its gaps G37 to
   G44, G46, and G47 recorded with placements proposed for the user (G45 and G48 closed). Stage 3.5 (the
-  scheduler, caches, and thumbnails) is In progress (2026-12-08), Phase 3 Q3.28 answered and
-  every session free in its plan's order, nothing of it committed yet (Phase 3 handoff).
+  scheduler, caches, and thumbnails) is Implemented (2026-12-08; `61276d9` to `7f5c3c8`),
+  awaiting Phase 3 Q3.30 (ratify the flat cache names) and Q3.31 (ratify the additions beyond its
+  plan's public shape); with both answered the Planner marks it, and Phase 3, Complete with no
+  further code (Phase 3 handoff, *What remains for Phase 3 Complete*).
   Stage 3.3 implements
   the frame source contract of architecture §8.2, including the size limit and that photos arrive
-  upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5; Phase 5 needs Phases 2 to 4 and
+  upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5, so it starts once stage 3.5 is
+  Complete, with Phase 4 Q4.1 and Q4.3 answered first; Phase 5 needs Phases 2 to 4 and
   relies on `renderFrame`, `startEngineWorker`, the catalog entry point, and the golden-frame
   harness (Phase 2 handoff, *What Phase 2 gives Phases 3 to 5*). Phase 2 is Complete
   (2026-12-03) and its document archived; no question of it is open. Phases 0 and 1 are

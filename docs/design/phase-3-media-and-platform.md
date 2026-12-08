@@ -1,6 +1,6 @@
 # Phase 3 — Media and Platform
 
-**Status:** In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stage 3.3 Complete 2026-12-08; stages 3.4 and 3.5 In progress since 2026-12-08) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stages 3.3 and 3.4 Complete 2026-12-08; stage 3.5 Implemented 2026-12-08, awaiting Q3.30 and Q3.31) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -22,7 +22,7 @@ decoding and preparation belong to Phase 4.
 | 3.2 | Probe and fingerprint | **Complete (2026-12-07):** code `7caea6e` to `031f658`, review remediation `6b6e628`; the Coder's gate at `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115 unit tests; 132 browser tests, 90 golden-frame, 18 platform, 24 media, the phone case skipped); the user's phone check U passed on 2026-12-07 on a Samsung Galaxy S21 FE 5G recording (RT4); every exit criterion checked on disk (*Result*, *Closing*). Q3.19 (its known gaps) answered 2026-12-07 as recommended; each gap written into its closing stage |
 | 3.3 | Video and image decoding | **Complete (2026-12-08):** file-level plan (*Plan*: sessions C1 to C9, RM, U, R, P); Q3.20 to Q3.26 answered as recommended (2026-12-07 and 2026-12-08). Code `e5b542c` to `a18140b` (C1 to C8), `add73e0` and `374e6d8` (C9, the five-frame clamp), and `349ec81` (RM, the review's remediation: the byte budget a soft cap with a floor, finding VD4, accepted as Q3.25). The Coder's gate at `349ec81` and the Reviewer's fresh clones of `374e6d8` and `349ec81` passed (7 409 unit tests; 173 browser tests, 2 of them the skipped phone cases); a headed run at `349ec81` passed (171 passed, 2 skipped, Intel GPU). Every exit criterion checked on disk (*Result*, *Closing*). Known gaps G27 to G36 placed (confirmed by the user on 2026-12-08); the phone run U stays optional. *(2026-12-08: the commits up to `5f07b41` are pushed and every CI run is green, the user reports; G23 closed.)* |
 | 3.4 | Capability profile | **Complete (2026-12-08):** file-level plan (*Plan*: CP, MC, BS, RP, PG, UC, T, LN; sessions C1 to C4, R, P); Q3.27 and Q3.29 answered 2026-12-08 as recommended. Code `aaa696f` (C1), `b27cdb5` (C2), `7329c0e` (C3), `12f5ea9` (only definitive answers cached), and `f6a130d` (C4). The Coder's gate at `f6a130d`, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed (7 482 unit tests; 191 browser tests, 90 + 18 + 83, 2 of them the skipped phone cases); 21 mutations, 18 killed. The Coder's test-only follow-up `4d0c77d` pins the 3 survivors in `support.ts` (10 mutations killed; G48 closed) and tests the decoder count's pass-through through `openMediaSource` (G45 closed); its gate: 90 files, 7 544 unit tests, browser counts unchanged. Every exit criterion checked on disk (*Result*). Known gaps G37 to G47 recorded (G45 and G48 closed), the open ones' placements proposed for the user; no question open |
-| 3.5 | Job scheduler, caches, and thumbnails | **In progress (since 2026-12-08):** file-level plan (*Plan*: HL, SW, AB, JS, WP, CA, TH, PJ, T, LN; sessions C1 to C8, R, P); Q3.28 answered 2026-12-08 as recommended (the media half approved as planned), so every session may start in the plan's order; nothing committed yet |
+| 3.5 | Job scheduler, caches, and thumbnails | **Implemented (2026-12-08), awaiting Q3.30 and Q3.31:** file-level plan (*Plan*: HL, SW, AB, JS, WP, CA, TH, PJ, T, LN; sessions C1 to C8, R, P); Q3.28 answered 2026-12-08. Code `61276d9` (C1) to `d5b0aa1` (C8), remediation `1ed72ff` to `7f5c3c8`. The Coder's gate at `7f5c3c8`, headless (five runs) and headed, and the Reviewer's fresh clones of `d5b0aa1` and `7f5c3c8` passed (98 files, 7 896 unit tests; 245 browser tests, 90 + 22 + 133, 2 of them the skipped phone cases); `e5f2137`'s clone failed on a Chrome first-navigation flake, fixed. Every exit criterion holds on disk except that the cache names are flat, not CA1's and CA5's (Q3.30), and the public shape has additions beyond *B* (Q3.31). Known gaps G49 to G66 recorded, placements proposed (*Result*) |
 
 ## 3. Stages
 
@@ -2955,10 +2955,13 @@ and G48 closed by `4d0c77d`).
     the first read rather than after a probe's header reads.
   - *Added 2026-12-08 with the plan below:* the criteria of *M. Exit criteria added by the plan*.
 
-#### Plan (2026-12-08): accepted (Q3.28, 2026-12-08); every session may start in its order
+#### Plan (2026-12-08): accepted (Q3.28, 2026-12-08); implemented (C1 to C8, `61276d9` to `d5b0aa1`; remediation `1ed72ff` to `7f5c3c8`)
 
 *(Until 2026-12-08 this heading read: proposed; sessions C1 to C3 may start, C4 to C8 wait for
-Q3.28.)*
+Q3.28. Then, until step P: accepted; every session may start in its order.)* *(2026-12-08, step
+P:* where the code differs from this plan, the rule is annotated in place and listed in *Result*,
+*Not as planned*; the rules themselves are not rewritten until the user answers Q3.30 and
+Q3.31.)
 
 Drafted by the Planner on 2026-12-08 from architecture §3, §4, §8.2 (*Start-up*: the app owns
 the worker file), §9 (*Thumbnails and waveforms*, *Fingerprint*, *Probe*: "the result is cached
@@ -3002,6 +3005,10 @@ export { check, failedWith, isPlainData, patternBytes, pause, readAll, sameBytes
 export interface StagedSweep { readonly removed: number; readonly kept: number }
 /** Deletes every staged file in `.tmp/` that no live writer holds; 'unsupported' without Web Locks. */
 export function sweepStagedFiles(options?: BrowserStorageOptions): Promise<PlatformResult<StagedSweep>>;
+// (2026-12-08, as built, for Q3.31: `StagedSweep` also has `failed`; the parameter is
+// `StagedSweepOptions` (`BrowserStorageOptions` and a `signal`); `BrowserStorageOptions` gains
+// `locks?: LockManagerProvider`, and the entry point exports the types `LockManagerLike`,
+// `LockManagerProvider`, and `StagedSweepOptions`.)
 
 // ===== @moviemaker/media root, stage 3.5 additions =====
 import type { Fingerprint, Micros, Rotation } from '@moviemaker/core';
@@ -3032,6 +3039,9 @@ export type JobFailureCode =
   | 'job-timeout'
   | 'source-unavailable'       // the frame source gave no picture; its diagnostic in the message
   | 'failed';                  // a throw; the message for logs
+// (2026-12-08, as built, for Q3.31: also 'busy' (the host's live-job limit), and, set by the
+// client alone, 'worker-failed' (the worker's `error` or `messageerror`) and 'invalid-message'
+// (a malformed final message for a job).)
 export type JobOutcome<K extends JobKind> =
   | { readonly status: 'done'; readonly output: JobOutputs[K] }
   | { readonly status: 'failed'; readonly code: JobFailureCode; readonly message: string }
@@ -3043,6 +3053,8 @@ export interface JobHandle<K extends JobKind> {
 }
 /** Structural, as the engine's: postMessage and a 'message' listener. */
 export interface JobPort { /* postMessage(data), addEventListener('message', listener) */ }
+// (2026-12-08, as built, for Q3.31: the listener types are 'message', 'error', and
+// 'messageerror'; the client listens for the last two.)
 export interface MediaJobClient {
   submit<K extends JobKind>(kind: K, input: JobInputs[K], options?: {
     readonly priority?: JobPriority;                      // default 'normal'
@@ -3064,6 +3076,8 @@ export const MEDIA_JOB_DEFAULTS: {
   readonly concurrency: 2; readonly cacheBudgetBytes: number; // 512 MiB
   readonly probeTimeoutMs: 30_000; readonly thumbnailTimeoutMs: 15_000;
 };
+// (2026-12-08, as built, for Q3.31: also `maxLiveJobs: 10_000`, the jobs submitted and not yet
+// answered, beyond which a `submit` fails `busy`.)
 ```
 
 ##### C. G4: the test helpers once (HL)
@@ -3103,7 +3117,9 @@ export const MEDIA_JOB_DEFAULTS: {
   files in `.tmp/` before a writer opens and after its `abort` settles, for an abort before
   `close`, during `close` (each point the check can reach, as the existing case *an abort at any
   point of a close*), and after it: the count is back where it started, and the name holds the
-  earlier file or the whole new one (WR5).
+  earlier file or the whole new one (WR5). *(2026-12-08, as built: the count leaves out
+  Chromium's `<uuid>.crswap` swap file, which Chromium lists beside an open writable's file and
+  removes itself; G49.)*
 - **AB2** The same checks run SW2 for real: a writer open in the dedicated worker keeps its staged
   file through a sweep from the page; after `worker.terminate()` the next sweep removes it; a
   stray file planted in `.tmp/` with no lock is removed.
@@ -3138,7 +3154,10 @@ export const MEDIA_JOB_DEFAULTS: {
   the input, the priority), `cancel` (id), `set-priority` (id, priority). Worker to page: `progress`,
   `done`, `failed`, `cancelled`, each with its id. The worker checks each message's shape at the
   boundary: an invalid `submit` fails with `invalid-input`; anything else unknown is answered
-  `invalid-message` and ignored, as the engine does (§8.2).
+  `invalid-message` and ignored, as the engine does (§8.2). *(2026-12-08, as built, for Q3.31:
+  page to worker also `dispose`, which cancels every job at once, the queued ones before a slot
+  frees, and after which a `submit` is answered `cancelled`; a `submit` whose id is live, or
+  beyond `maxLiveJobs` live jobs, is answered `invalid-message` or `busy`.)*
 - **WP3** The client resolves each handle exactly once; `dispose` cancels its jobs and resolves
   them `cancelled`; ids are never reused by one client.
 - **WP4** The worker creates its own frame source (`maxDecoders: 1`) for thumbnails, separate
@@ -3150,7 +3169,11 @@ export const MEDIA_JOB_DEFAULTS: {
   for a photo and `thumb1/<fingerprint>/s<side>-t<bucket>.jpg` for a video, where `bucket` is
   `floor(time / 100 000)` (a tenth of a second), and `thumb1` changes when the thumbnail's form
   changes. Every segment passes AP1's rule; the key has no project, asset id, or location, so one
-  thumbnail serves every project (ADR-0005).
+  thumbnail serves every project (ADR-0005). *(2026-12-08, as built, not ratified: the names are
+  flat, `thumb1-<fingerprint>-s<side>.jpg` and `thumb1-<fingerprint>-s<side>-t<bucket>.jpg`,
+  because the browser `AppPaths` store accepts a name as one segment only (`checkStoreName`);
+  the key's content is as planned. Q3.30 asks the user to ratify it; this rule is rewritten only
+  then.)*
 - **CA2** A lookup finds an entry by name; a read failure of an entry (it vanished, it is short)
   is a miss: the job recomputes and overwrites it.
 - **CA3** A put is one `create`, written, then closed; a cancelled or failed job aborts its
@@ -3162,7 +3185,10 @@ export const MEDIA_JOB_DEFAULTS: {
   file's modification time.
 - **CA5** Last-access times are kept in `index/lru1.json` in the same area, written at most once
   every 30 s and on `dispose`; a missing or unreadable index is rebuilt from `list()`, and the
-  index is never trusted for what exists (the listing is).
+  index is never trusted for what exists (the listing is). *(2026-12-08, as built, not ratified:
+  the index is `index-lru1.json`, flat for the same reason as CA1 (Q3.30); and
+  `startMediaJobWorker` never disposes its cache, so the index is written only by the 30 s rule
+  while jobs run, and recency otherwise falls back to the files' modification times (G62).)*
 - **CA6** The cache area may vanish at any time (AP6): `not-found` anywhere is a miss; the cache
   reads and writes nothing outside its area; deleting the whole area loses only time.
 - **CA7** Two job workers (two tabs) share the area, each with its own index: at worst one evicts
@@ -3207,7 +3233,9 @@ export const MEDIA_JOB_DEFAULTS: {
 - **T4** Node, `packages/media/src/jobs/scheduler.test.ts`: JS1 to JS7 as a table, and 2 000
   seeded random sequences of submit, cancel, set-priority, timeout, throw, and dispose, checking
   after each step that at most `concurrency` run, and at the end that every caller had exactly one
-  outcome and no event followed it.
+  outcome and no event followed it. *(2026-12-08, as built: eight seeded walks of 2 000 jobs
+  each, concurrency 1 to 5, with timeouts in four and a dispose in three, checking the same
+  things after each step and at the end; read by the Planner as meeting the rule.)*
 - **T5** Node, `packages/media/src/jobs/cache.test.ts`, over `createFakeAppPaths`: CA1's names
   through `checkStoreName`; CA4's order and its 90 %; CA5's index lost and corrupted; CA6's area
   wiped mid-run; a cancel at every await point of a put leaves the entry whole or absent.
@@ -3305,6 +3333,238 @@ Waveforms, proxies, intermediates, and HEIC (Phase 8); audio preparation as a jo
 controller's use of jobs (Phase 5 stage 5.4); filmstrip layout and thumbnail display (Phase 6);
 calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase 9 stage 9.5).
 
+#### Result (2026-12-08; Implemented, awaiting Q3.30 and Q3.31)
+
+**What landed**, all 2026-12-08, none pushed (`origin/main` is `5f07b41`); read by the Planner
+from the commits and the code at `7f5c3c8`:
+
+- **C1** (`61276d9`, HL). `@moviemaker/platform/testing` exports `check`, `failedWith`,
+  `isPlainData`, `patternBytes`, `pause`, `readAll`, `sameBytes`, `sameValue`, `succeeded`, and
+  `throwsUsageError` beside `runContractSuite` and `skip`, pinned by `contracts.test.ts`. The
+  playground's platform check imports them; `assertions.ts` keeps only `fail`. `fake-opfs.ts`
+  keeps its own copies (HL3; G4 closed with G5's recorded exception).
+- **C2** (`44b6b63`, SW). `opfs.ts` gains `stagedLockName` (`moviemaker-staged-<uuid>`),
+  `holdLock`, and the `locks` seam of `BrowserStorageOptions` (default `navigator.locks`).
+  `createOpfsWriter` takes the exclusive lock **before** it creates the staged file and releases it
+  after the move or the removal, on `close`, `abort`, and every failure; `AppPaths`, `ExportSink`,
+  `ProjectFiles`, and `AssetPicker` pass the lock manager to it. New `staged-sweep.ts`:
+  `sweepStagedFiles(options?)` gives `PlatformResult<{ removed, kept, failed }>`; it lists `.tmp/`,
+  takes only files named by a lowercase UUID, requests each lock with `ifAvailable` (held: kept;
+  free: deleted while holding it; vanished: counted nowhere), isolates each file's error (counted
+  `failed`), checks the signal between files, and answers `unsupported` without a lock manager.
+  Tests: `staged-locks.test.ts` (new, beyond the file list) and `staged-sweep.test.ts` over the
+  fake OPFS and a fake `LockManager`.
+- **C3** (`21ddd44`, AB). The *Browser storage* suite gains two cases on the page and in the worker
+  (8 to 10 each): an abort before, during, and after a close leaves no staged file and the earlier
+  file or the whole replacement; a sweep keeps a live writer's file, removes a stray one, and
+  leaves a name that is no UUID. A new suite *Staged files across contexts* (page only, 1 case):
+  a writer held in a dedicated worker survives a sweep from the page and is swept once the worker
+  ends. `platform.spec.ts` gains three tests over two real tabs of one context: a sweep in the
+  second tab keeps the first tab's live writer; a tab closed mid-write leaves a file the other
+  tab's sweep removes; an abort in the first leaves nothing to sweep. **Found:** Chromium lists a
+  `<uuid>.crswap` swap file beside an open writable's staged file; the checks' counts leave it out
+  and the sweep ignores it (G49). **SW4 held:** nothing but the playground's platform check calls
+  the sweep; Phase 5 stage 5.1's start-up is where it goes.
+- **C4** (`b397b29`, JS). `jobs/scheduler.ts`: `createJobScheduler({ concurrency?, timers? })`,
+  default concurrency 2; priorities `user`, `normal`, `background`, ties first-in first-out, no
+  pre-emption; submissions with one key joined while queued or running; `cancel` per caller;
+  progress throttled to one event per 100 ms; a per-job timeout (`job-timeout`); `dispose`; a
+  `JobFailure` class carries a job's own code. `scheduler.test.ts`: JS1 to JS7, and eight seeded
+  walks of 2 000 jobs (T4 annotated).
+- **C5** (`812afe6`, CA). `jobs/cache.ts`, `openThumbnailCache({ appPaths, access, budgetBytes?,
+  now? })` over `appPaths.store('cache')`: budget 512 MiB, eviction to 90 % least recently used
+  first, the entry being written and the last one returned protected; sides 96, 192, 384; time
+  bucket 100 000 µs; **flat names** `thumb1-<fp>-s<side>[-t<bucket>].jpg` and the index
+  `index-lru1.json` (CA1 and CA5 annotated; Q3.30); the index written at most every 30 s and on
+  `dispose`, rebuilt from the listing, a future time clamped to now; work on one name serialised.
+  Opening lists the area, deletes empty and corrupt entries, and reads the index; a corrupt entry
+  found by `get` is deleted and is a miss.
+- **C6** (`2a5b1bb`, TH, PJ). `jobs/thumbnail-job.ts` (`createThumbnailJob`,
+  `submitThumbnailJob`; the key is (fingerprint, side, bucket), with no location or rotation;
+  a hit reads the stored JPEG's header for its size and opens no frame source, and an unreadable
+  one is recomputed), `jobs/thumbnail-imaging.ts` (`browserThumbnailImaging`: an `OffscreenCanvas`
+  draw turned clockwise, never upscaled, `convertToBlob` JPEG at 0.8), `jobs/probe-job.ts`
+  (`createProbeJob`, `submitProbeJob`, key the location; `environment-unsupported` before any
+  read), `jobs/job-failure.ts` (`JobFailureCode`). `probeAsset` throws before opening the location
+  when `crypto.subtle` is missing (PJ2, G15 closed). None of these is in the root.
+- **C7** (`0ce4857`, WP). `jobs/protocol.ts` (messages, `parseJobHostMessage`,
+  `parseJobWorkerMessage`, `isJobOutput`; own properties of plain objects only, lengths bounded),
+  `jobs/host.ts` (`runJobHost`, `startMediaJobWorker`, `MEDIA_JOB_DEFAULTS`; the worker's own frame
+  source, `maxDecoders: 1`, made on the first thumbnail; the cache opened on first use and retried
+  after a failed open), `jobs/client.ts` (`createMediaJobClient`). Beyond WP2: a `dispose` message
+  (Q3.31). `media`'s root adds `createMediaJobClient`, `startMediaJobWorker`, `MEDIA_JOB_DEFAULTS`,
+  and the types `JobFailureCode`, `JobHandle`, `JobInputs`, `JobKind`, `JobOutcome`, `JobOutputs`,
+  `JobPort`, `JobPriority`, `MediaJobClient`, `MediaJobWorkerOptions`, and `ThumbnailSide`.
+- **C8** (`d5b0aa1`). `apps/playground/src/media-jobs.worker.ts` (the job worker: its own
+  `MediaAccess`, instrumented, and `AppPaths`; a stats message for the spec), `media-jobs-check.ts`
+  and `media-jobs-check-shared.ts` (the hook `moviemakerPlayground.jobs`, loaded on demand from
+  `main.tsx`), and `tests/media/jobs.spec.ts`, 50 tests in the `media` project: the environment;
+  probe jobs (the fifteen fixtures equal to the page's probe, typed failures, a bad input, two
+  probes joined, the module count); photo thumbnails (eight orientations upright at three sides,
+  `photo-no-exif`, the PNG, a larger photo cut to the side); video thumbnails (two videos at three
+  times, the rotated video upright, progress, the tenth-of-a-second bucket); the cache (hits that
+  touch neither the file nor a decoder, **one entry for the same bytes under two locations**,
+  corrupt entries rewritten, a reload, **the cache area deleted with the `data` and `recovery`
+  files byte-identical and the picture remade**, a small budget evicting least recently used);
+  scheduling (priority order, priority changes, the concurrency limit at 1, 2, 3, and the default,
+  **cancels leaving no entry and no staged file**, 20 seeded cancels, dispose); and a closing
+  check that every group ran and no page logged an error or warning.
+- **The review's remediation.** `1ed72ff`: the cache checks a JPEG's end marker `FF D9` and a
+  minimum of 8 bytes in `get`, on opening, and in `put`, so a cut JPEG is no hit. `a589228`: the
+  client settles every pending job `worker-failed` on the worker's `error` or `messageerror`, and
+  `invalid-message` on a malformed final message for a job; the host refuses beyond
+  `maxLiveJobs` (10 000) live jobs with `busy`; a submit after `dispose` is `cancelled` (three
+  codes and a default beyond *B*, Q3.31). `4ae4764`: a test of the minimum size on opening.
+  `bed8ae9`: a failed read of an entry's head or tail no longer deletes it. `8251875` and
+  `fe7b5e9`: after `dispose`, a submit with a live id gets `invalid-message`, so one outcome per
+  id. `e5f2137` and `7f5c3c8`: a robust first navigation (below).
+- **The flake.** At `e5f2137` the Reviewer's three `pnpm test:golden` runs failed intermittently:
+  a first `page.goto` aborted with `net::ERR_ABORTED`. The Coder reproduced it with Google Chrome
+  launched under load, whatever the URL (28 of 80 launches with 20 in parallel; never with the
+  bundled Chromium): not a defect of the playground. `7f5c3c8` adds `gotoWithRetry` (two retries
+  on `net::ERR_ABORTED` or `net::ERR_CONNECTION_*`, after the preview server answers again) and
+  `openPlayground` and `closePage` in `apps/playground/tests/media/playground.ts` and
+  `tests/platform/playground.ts`, and `gotoWithRetry` in `tests/golden/browser.ts` (three copies,
+  G61); page hooks are null-safe; the closed-tab sweep test polls up to 60 s within a 90 s test
+  timeout, because a closed tab's locks are released only when its process ends;
+  `capabilities.spec.ts`'s `beforeAll` gets 120 s. No assertion was loosened (the Reviewer).
+- **LN1 held:** no dependency, entry point, export condition, allowlist entry, Playwright project,
+  configuration, or `package.json` changed (`git diff --stat e995a97 7f5c3c8`); `core`, `engine`,
+  and `platform`'s root are unchanged.
+
+**Not as planned** (each annotated in the plan; the first two need the user):
+
+- CA1 and CA5: flat names instead of the nested ones (Q3.30).
+- Beyond *B* (Q3.31): the `dispose` message and the host's answers around it (WP2);
+  `MEDIA_JOB_DEFAULTS.maxLiveJobs` and `busy`; `worker-failed` and `invalid-message` as
+  `JobFailureCode`s; `JobPort`'s `error` and `messageerror` listeners; `StagedSweep.failed`;
+  `StagedSweepOptions` with a `signal`; `BrowserStorageOptions.locks` with the exported types
+  `LockManagerLike` and `LockManagerProvider`. *M*'s criterion "the platform entry points add
+  exactly *B*'s platform parts" and the root's "exactly *B*'s media part" hold only once these
+  are ratified.
+- AB1's count leaves out `.crswap` (G49); T4's shape (annotated, read as met).
+- Files beyond the sessions' lists, all source or tests: C2's `staged-locks.test.ts`,
+  `app-paths.ts`, `asset-picker.ts`, `export-sink.ts`, and `project-files.ts`; C3's
+  `staged-suite.ts`, `staged-hook.ts`, `types.ts`, `http-suite.ts`, and `platform-check.ts`; C8's
+  `media-jobs-check-shared.ts`; the remediation's specs and helpers.
+
+**The gate.** The Coder, at `7f5c3c8`: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
+`pnpm build` exit 0; `pnpm test` 98 files, 7 896 tests; `pnpm test:golden` 245 tests, `chromium`
+90, `platform` 22, `media` 133 (`media.spec.ts` 24, `decode.spec.ts` 34, `playback.spec.ts` 7,
+`capabilities.spec.ts` 18, `jobs.spec.ts` 50), 243 passed and 2 skipped (the phone cases), five
+runs in a row; headed, `--workers=2`, the three projects: the same counts.
+
+**The review (R).** Fresh clones. At `d5b0aa1`: the gate passed after one intermittent
+`ERR_ABORTED`. Platform half: no window found in the lock order (the lock is taken before the file
+exists and released after the move or removal); 10 mutations, 9 killed; M5 (the `kind === 'file'`
+filter dropped) survived, no test having a directory named like a UUID (G53). Media half: three
+findings, fixed by the remediation: the client hanging when the worker dies, unbounded live jobs,
+and a truncated JPEG served as a hit. The number of media-half mutations is not reported to this
+document, so R's "at least 15 mutations" is not shown met. At `e5f2137`: 7 882 unit tests;
+`pnpm test:golden` failed in 3 of 3 runs on the flake above, and a mutant (a failed read of an
+entry deleting it) survived, fixed in `bed8ae9`. At `7f5c3c8`: 98 files, 7 896 tests; 3 of 3
+`pnpm test:golden` runs passed (243 passed, 2 skipped); no assertion loosened.
+
+**Known gaps** (numbered after stage 3.4's G48; placements *proposed*, for the user; none blocks
+the Complete):
+
+- **G49** The sweep ignores `.crswap` swap files (not UUID names), and the browser checks' counts
+  leave them out where AB1 counts the files in `.tmp/`. Chromium removes a live writer's own; one
+  survives only a crash of the whole browser, and is then never removed. *Proposed:* a known
+  limit; Phase 5 stage 5.1's plan, which wires the sweep, decides whether it also removes a
+  `.crswap` whose staged file is gone.
+- **G50** A writer neither closed nor aborted keeps its lock and its staged file until its page or
+  worker ends. *Proposed:* a known limit kept by review (every caller closes or aborts); Phase 5
+  stages 5.1 and 5.3, whose controllers own the writers.
+- **G51** SW3's fallback: a writer whose lock request fails while a lock manager exists writes
+  without a lock, and a sweep in another context can then delete its staged file (its `close`
+  fails). *Proposed:* a known limit (no such failure is known in Chromium); Phase 5 stage 5.1
+  decides whether such a writer refuses to write instead.
+- **G52** The sweep requests one lock at a time, so its cost grows with the files in `.tmp/`, and
+  an abort mid-sweep answers `aborted` without the counts of what it removed. *Proposed:* a known
+  limit; `.tmp/` holds a few files.
+- **G53** No test has a directory named like a UUID in `.tmp/` (the surviving mutant M5).
+  *Proposed:* the next change to `staged-sweep.test.ts` adds one.
+- **G54** The scheduler has no aging: a steady stream of `user` jobs starves `background` ones.
+  *Proposed:* a known limit; Phase 6, whose filmstrips submit many thumbnails, revisits it.
+- **G55** The thumbnail job's key leaves out the location and the rotation, so a caller joined to
+  a running job for another location or rotation gets the first caller's outcome, its failure
+  included. *Proposed:* a known limit; the app submits one location and the probed rotation per
+  fingerprint (Phase 5 stage 5.1's plan says so).
+- **G56** The thumbnail job trusts the fingerprint it is given, and `fp1` samples only 3 MiB, so a
+  hostile project that names another file's fingerprint, or a file crafted to share it, can put
+  its own picture in the shared entry. *Proposed:* a known limit of ADR-0005's fingerprint; the app
+  passes only fingerprints it computed itself (Phase 5 stage 5.1).
+- **G57** Opening the cache reads the head and tail of every entry: at 512 MiB about 10 000
+  entries, several seconds by estimate, not measured. *Proposed:* measured in Phase 9 stage 9.5
+  with the budget; a later change validates lazily if it is slow.
+- **G58** A Worker's `error` event also fires for an uncaught exception that does not stop the
+  worker: the client then fails every pending and later job `worker-failed` for good, and the
+  jobs running in the worker are not cancelled. *Proposed:* Phase 5 stage 5.1's job worker
+  start-up terminates and restarts the worker on `error`.
+- **G59** A cancelled job that ignores its signal and has no timeout holds its slot until
+  `dispose`. Both job kinds have timeouts. *Proposed:* a known limit kept by review: every job
+  kind gets a timeout.
+- **G60** After `job-timeout`, a run that ignores its signal keeps working outside the
+  concurrency limit (plan *N*). *Proposed:* a known limit; the frame source's 10 s timeout bounds
+  a hung decode.
+- **G61** `gotoWithRetry` is written three times (`tests/golden/browser.ts`,
+  `tests/media/playground.ts`, `tests/platform/playground.ts`), one per spec folder's lint group.
+  *Proposed:* a known limit kept by review; a change to one changes all three.
+- **G62** `startMediaJobWorker` never disposes its cache, so the recency index is written only by
+  the 30 s rule while jobs run, and recency after a restart falls back to the files' modification
+  times. *Proposed:* Phase 5 stage 5.1's job worker start-up gives the worker a way to dispose
+  its cache when the app closes.
+- **G63** `jobs.spec.ts` is about 1 400 lines. *Proposed:* split by the next change that extends
+  it, as G34.
+- **G64** `jobs.spec.ts` waits a fixed 150 ms and 400 ms in two places (progress after the outcome;
+  the aborted job's last read), against the test instructions' *No sleeps*. (Found by the Planner
+  reading the spec.) *Proposed:* the next change to the spec polls for a condition instead, or
+  records why it cannot.
+- **G65** Chrome launched under load aborts a first navigation, and pages under heavy load time
+  out; the retry handles the first. If the flake comes back, the Coder would set `workers: 4` and a
+  `media` project timeout of 60 s in `playwright.config.ts`, a configuration change (Q3.32).
+- **G66** CI's Linux Chrome has not yet run stage 3.4's and 3.5's specs (as G47): CI green is
+  reported only up to `5f07b41`. *Proposed:* the Planner records the next push's run in §6; a
+  failure stops for the user.
+
+**Exit criteria checked on disk** (P, by the Planner, 2026-12-08, at `7f5c3c8`; no build or test
+run; the gate and review results above are the Coder's and the Reviewer's reports):
+
+- *A cancelled job leaves no partial cache entry:* `storeWhole` in `cache.ts` aborts its writer on
+  the signal (AP3); `jobs.spec.ts`'s cancel cases and the 20 seeded cancels assert only whole
+  entries and no staged file. Holds.
+- *Deleting the cache directory loses no project data; everything is recomputed:* the cache
+  writes only `store('cache')`; the spec's case removes the OPFS `cache/` folder and compares the
+  `data` and `recovery` files and the remade picture. Holds.
+- *Thumbnails are cached by fingerprint and reused across projects:* `thumbnailEntryName` and
+  `thumbnailJobKey` have no location; the spec's two-locations case. Holds.
+- *G1, G4, G11 (Q3.14):* the lock in `opfs-writer.ts` before `getFileHandle`, released in
+  `commit`'s `finally` and after `discard`; `sweepStagedFiles`; the three two-tab tests and the
+  worker suite; the abort case on the page and in the worker (counts without `.crswap`, G49);
+  the helpers in `testing/index.ts`, the playground's copies gone but `fail`. Holds. The sweep at
+  start-up is Phase 5 stage 5.1's (SW4).
+- *G15:* `probeAsset` checks `crypto.subtle` before `access.open`; `createProbeJob` fails
+  `environment-unsupported` before `probeAsset`; `probe-job.test.ts` and `probe-asset.test.ts`
+  count zero reads. Holds.
+- *M:* HL1 to HL3, SW1, SW2 (T1, T3), AB1 (as G49 says), PJ1, PJ2, JS1 to JS7 (T4 as annotated),
+  the stage's own three in Chrome, and the gate headless and headed: hold. "Exactly *B*" for the
+  root and the platform entry points: **not yet**, pending Q3.31; `core`, `engine`, and
+  `platform`'s root unchanged: holds.
+
+**Status:** every exit criterion holds on disk except *M*'s "exactly *B*", which waits for Q3.31,
+and the cache names differ from CA1 and CA5, which waits for Q3.30. **Stage 3.5 is Implemented,
+awaiting Q3.30 and Q3.31**; once both are answered as recommended, the plan's rules are amended
+and the stage is Complete with no further code. Q3.32 blocks nothing.
+
+**For Phase 4 (found reading the code).** `JobKind` is a closed union (`probe`, `thumbnail`), and
+`startMediaJobWorker` builds only those two: the app cannot register another job kind, though plan
+*O* has Phase 4's audio preparation run as a job that "the app's job worker registers without
+`media` importing `audio`". And the thumbnail cache's eviction lists and counts every file of the
+`cache` area but its index, so another cache there (prepared PCM, architecture §12) would be
+counted against the thumbnail budget and evicted by it. Phase 4 stage 4.1's plan decides both (a
+change to `media`'s public shape, a question for the user); written into its handoff.
+
 ## 4. Decisions already taken
 
 - Mediabunny for demux and mux; WebCodecs for decode (architecture §2).
@@ -3347,6 +3607,9 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
 | Q3.27 | Where does the capability profile live, and who gathers each part? Architecture §9 says only that "`isConfigSupported()` checks and WebGL limits at startup produce a capability profile"; §4 lets no package below `app-state` import both `engine` (which owns the WebGL limits) and `media` (which owns the decoders), and a type that several packages share is an architecture decision (AGENTS.md *What to ask before doing*). *(2026-12-08, stage 3.4 *Plan*, CP.)* | **Resolved 2026-12-08, as recommended:** each package gathers its own part of the profile and the app (the playground in Phase 3, `app-state` from Phase 5 stage 5.1) composes them; no shared type below the app; no ADR (architecture §9's *Capabilities* row records it in stage 3.4's step P). Stage 3.4's sessions unblocked. The recommendation as it stood: **Each owner gathers its part; the app composes; no shared type below the app.** `media`'s root gains `MediaCapabilities`, `CAPABILITY_CHECKS` (MC1's provisional list), `probeMediaCapabilities`, and `checkVideoDecode` (stage 3.4 *Plan*, *C*); `engine` is unchanged, its `ready` message being its part; `@moviemaker/platform/browser` gains `browserSupport()` for its own needs (not an adapter interface or a change to `platform`'s frozen root); the composite `CapabilityProfile` is the playground's in this stage and moves to `app-state` in [Phase 5](phase-5-playback-and-export.md) stage 5.1. The media part is gathered in the engine worker, kept in memory, never persisted, and sets `maxDecoders` (2 everywhere until Phase 9 stage 9.5 measures devices). No ADR: architecture §9's *Capabilities* row records it after the stage lands. Alternatives: a `CapabilityProfile` in `core` (pure data every package can see, but not project data and not `core`'s concern, and it would bring WebCodecs and WebGL notions into the model package); in `platform`'s root (a change to the frozen signatures, Q3.2, for something that is not an adapter); or in `app-state` now (a package whose design is Phase 5's). | Stage 3.4, every session |
 | Q3.28 | Approve stage 3.5's media half as planned: the job scheduler and its worker protocol in `media` (`startMediaJobWorker` in an app-owned job worker, `createMediaJobClient` on the page), the disk cache in `AppPaths.store('cache')` keyed by fingerprint (`thumb1/<fingerprint>/s<side>[-t<bucket>].jpg`), and the provisional numbers? *(2026-12-08, stage 3.5 *Plan*, *B*, F to I.)* | **Resolved 2026-12-08, as recommended:** stage 3.5's media half is approved as planned (the job scheduler, the cache, the probe and thumbnail jobs, the worker protocol, and the provisional numbers, measured in Phase 9 stage 9.5); not a new architectural pattern, since architecture §12 describes it. Sessions C4 to C8 unblocked. The recommendation as it stood: **Approve as planned.** It is not a new architectural pattern: architecture §12 already puts "a job scheduler in `media`" that "runs work in workers with priorities, cancellation, and progress" with a size-limited least-recently-used cache, and the worker start-up copies the engine's (§8.2: the app owns the worker file and calls the package's start function). What it fixes: one job worker; 3 priorities, no pre-emption; identical jobs joined; jobs not resumable (a crash loses them; entries whole or absent by AP3; the staged files swept); a thumbnail per (fingerprint, side, tenth of a second), JPEG 0.8, sides 96, 192, 384; a 512 MiB budget evicted to 90 % by last use, the index a lossy hint; probe results not cached on disk (they live on the asset, §9); the job worker's own decoder (three in all with the preview's two, measured on devices in Phase 9 stage 9.5). The numbers are provisional, measured in Phase 9 stage 9.5. Alternatives: the scheduler on the page (no worker; simpler, but probing, hashing, and thumbnail encoding would share the UI thread, against §12); a cache index as the source of truth (faster lookups, but a lost index would lose entries); one filmstrip file per video instead of one file per thumbnail (fewer files, but every new time rewrites the file; left to Phase 6 when the filmstrip's layout is known). | Stage 3.5 sessions C4 to C8 (not C1 to C3) |
 | Q3.29 | How is stage 3.4's criterion "passed to the engine and media pools" met? The engine computes its own texture limit (the smaller of the GPU's texture and viewport sizes) and puts it in every frame request (architecture §8.2); the profile can only read it from the engine's `ready` message. Architecture §9's *Capabilities* row says the profile "drives … texture sizes". *(2026-12-08, stage 3.4 *Plan*, RP2.)* | **Resolved 2026-12-08, as recommended:** the decoder count goes to the media frame source (PG1) and the engine keeps its own texture limit, read by the profile from `ready` (RP1, RP2); no `init` field is added; architecture §9's row is worded so in stage 3.4's step P. The recommendation as it stood: **Read it as: the decoder count is passed to the media frame source (PG1), and the renderer part is the engine's own limit, read from `ready` (RP1); nothing is passed back to the engine.** Architecture §9's row is then worded so (step P). A lower, profile-chosen limit (for example to save memory on a phone) would need a new field in the engine's `init` message, a protocol change for the phase that needs it (Phase 9 stage 9.5). Alternative: add that `init` field now, unused by any device rule. | Stage 3.4's Complete (not its start) |
+| Q3.30 | Ratify the thumbnail cache's flat names? CA1 planned `thumb1/<fingerprint>/s<side>[-t<bucket>].jpg` and CA5 `index/lru1.json`, which Q3.28 approved; the browser `AppPaths` store accepts a name of one segment only (`checkStoreName`), so C5 built `thumb1-<fingerprint>-s<side>[-t<bucket>].jpg` and `index-lru1.json`, with the key's content as planned (fingerprint, side, tenth of a second; no project, asset id, or location). Nothing records the change but this document. *(2026-12-08, stage 3.5 *Result*.)* | **Ratify the flat names** as the replacement of CA1's and CA5's, and let the Planner amend the two rules (their history kept as annotations). They hold the same key, every name passes the store's rule, and nested names would need a change to the approved `AppPaths` signatures (Q3.2) or a store per fingerprint. Alternative: nested names through a change to `AppPaths` (a new question about frozen signatures) and a cache rewrite. | Stage 3.5's Complete |
+| Q3.31 | Ratify the additions beyond stage 3.5 *B*? *M* asks that the entry points add exactly *B*. Added: the `dispose` message and the host's answers around it (WP2: after it a `submit` is `cancelled`; a live id is `invalid-message`); `MEDIA_JOB_DEFAULTS.maxLiveJobs` (10 000) with the `JobFailureCode` `busy`; `worker-failed` and `invalid-message`, set by the client alone when the worker dies or answers a job with a malformed message; `JobPort`'s `error` and `messageerror` listeners; and in `@moviemaker/platform/browser`, `StagedSweep.failed`, `StagedSweepOptions` (a `signal`), and `BrowserStorageOptions.locks` with the types `LockManagerLike` and `LockManagerProvider`. *(2026-12-08, stage 3.5 *Result*, *Not as planned*.)* | **Ratify them all**, and let the Planner amend *B* and WP2 (as annotated). Each answers a review finding or a case the plan left open: without `dispose` the queued jobs start as slots free; without the limit a page can queue without bound; without `worker-failed` a dead worker leaves every handle pending for ever; `failed` keeps a sweep's per-file errors apart from live writers; `signal` lets start-up stop it; the lock seam is how the Node tests inject a fake. All additive; no caller's type narrows. Alternative: remove some, each removal a code change with its tests. | Stage 3.5's Complete |
+| Q3.32 | If the load-related flake comes back (a first navigation aborted, or a page timing out under load; G65), may the Coder set `workers: 4` and a `media` project timeout of 60 s in `apps/playground/playwright.config.ts`? A configuration change that LN1 keeps unchanged. *(2026-12-08.)* | **Not now.** Since `7f5c3c8` the retry handles the first navigation, and the gate passed five runs in a row (the Coder) and three (the Reviewer's clone); a fixed worker count would slow every machine. If a failure recurs, the Coder reports it with its run and asks again. | Nothing |
 
 ## 6. Stage log
 
@@ -3381,6 +3644,7 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
 | 2026-12-08 | The user accepted every recommendation: **Q3.27** resolved (each package gathers its own part of the capability profile, `media` the WebCodecs answers and `maxDecoders`, `engine` its `ready` message unchanged, `@moviemaker/platform/browser` its own needs; the app composes them, the playground in Phase 3; no shared type below the app; no ADR), **Q3.28** resolved (stage 3.5's media half approved as planned: the job scheduler, the cache, the jobs, the worker protocol; not a new architectural pattern, architecture §12 describing it), and **Q3.29** resolved (the decoder count goes to the frame source; the engine keeps its own texture limit, read from `ready`; nothing passed back to it). **Stage 3.4 In progress**, its C1 under way, uncommitted (HEAD `6ca3ea5`); stage 3.5's C4 to C8 unblocked, every session now free in its plan's order. Stage 3.4's exit criterion annotated (Q3.29); both plans' headings, CP4, and the sessions' *Needs* updated. Architecture §9 changes only in each stage's step P, from what lands. The roadmap and AGENTS.md updated. |
 | 2026-12-08 | **Stage 3.4 Complete.** Code `aaa696f` (C1, `media`'s capability checks), `b27cdb5` (C2, `browserSupport`), `7329c0e` (C3, the playground composes, logs, and uses the profile), `12f5ea9` (only definitive answers cached; MC6 annotated), and `f6a130d` (C4, `capabilities.spec.ts`, 18 tests). The Coder's gate at `f6a130d`, headless and headed with `--workers=2`, and the Reviewer's fresh clone of it passed (89 files, 7 482 unit tests; 191 browser tests, 90 + 18 + 83, 2 skipped phone cases); 21 mutations, 18 killed, the 3 survivors in `support.ts` pinned in a follow-up commit by the Coder, under way (G48). Every exit criterion checked on disk at `f6a130d` (*Result*); PG1, PG3, MC6, *C*'s `browserSupport`, and *K* annotated as built. Known gaps G37 to G48 recorded, their placements proposed for the user; no question open. Architecture §4, §9 (*Capabilities*, *Video decode*), §13.5 (§13.3 checked, unchanged), and §14.2, the glossary (*Capability profile*), the test instructions (*Media tests*, *Platform tests*), the architecture-docs instructions' status note, AGENTS.md, and the roadmap describe what landed. Stage 3.5 is next, nothing of it committed. |
 | 2026-12-08 | **Stage 3.4's test-only follow-up landed** (`4d0c77d`, the Coder): `support.test.ts` pins the three `support.ts` survivors (10 mutations killed; **G48 closed**), and `openMediaSource` in `apps/playground/src/media-source-open.ts`, called by `engine.worker.ts`, gets a unit test that fails when the probe's `maxDecoders` is not passed (**G45 closed**; criterion *K* now tested). The Coder's gate: typecheck, lint, and format:check exit 0; `pnpm test` 90 files, 7 544 tests; behaviour unchanged, so the 191 browser tests stand. The test instructions (*Platform tests*, *Media tests*) record it. Stage 3.4 stays Complete; G37 to G44, G46, and G47 await the user's confirmation. |
+| 2026-12-08 | **Stage 3.5 implemented.** Code `61276d9` (C1, the shared test helpers), `44b6b63` (C2, a Web Lock per staged file and `sweepStagedFiles`), `21ddd44` (C3, the checks in Chromium: two tabs, a closed tab, an aborted close, a writer in a worker), `b397b29` (C4, the scheduler), `812afe6` (C5, the thumbnail cache, flat names), `2a5b1bb` (C6, the thumbnail and probe jobs, G15), `0ce4857` (C7, the protocol, host, client, and `media`'s root exports), `d5b0aa1` (C8, the playground's job worker and `jobs.spec.ts`, 50 tests); the review's remediation `1ed72ff`, `a589228`, `4ae4764`, `bed8ae9`, `8251875`, `fe7b5e9` (the cache's JPEG check, the client on worker death, `maxLiveJobs`, one outcome per id) and `e5f2137`, `7f5c3c8` (a retried first navigation, after a Chrome launch under load aborted it). The Coder's gate at `7f5c3c8` (98 files, 7 896 unit tests; 245 browser tests, 90 + 22 + 133, 2 skipped phone cases; five headless runs and one headed) and the Reviewer's fresh clones of `d5b0aa1` and `7f5c3c8` passed; 10 platform-half mutations, 9 killed. Every exit criterion checked on disk at `7f5c3c8` (*Result*): all hold but two plan deviations not yet ratified, so **stage 3.5 is Implemented, awaiting Q3.30 (flat cache names) and Q3.31 (additions beyond *B*)**; Q3.32 (a Playwright configuration change if the flake returns; recommended not now) blocks nothing. CA1, CA5, AB1, WP2, T4, and *B* annotated; known gaps G49 to G66 recorded with proposed placements; Phase 4 stage 4.1's handoff gains two findings (a closed `JobKind`, one eviction over the whole `cache` area). Architecture §4, §9, §12, §13.1, §13.5, and §14.2, the glossary (*Background job*, *Thumbnail cache*, *Staged file*), the test instructions (*Layout and commands*, *Platform tests*, *Media tests*), the architecture-docs instructions' status note, AGENTS.md, the roadmap, and Phases 4, 5, and 9 describe what landed. |
 
 ## 7. Handoff
 
@@ -3389,8 +3653,8 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
   *Media tests*;
   [Phase 2](phase-2-engine.md) §7 *What Phase 2 gives Phases 3 to 5* (archived 2026-12-03), which
   supersedes the stage 2.2 bullet at the end of this list.
-- **Stages and what each needs (updated 2026-12-08).** Stages 3.1, 3.2, 3.3, and 3.4 are
-  Complete.
+- **Stages and what each needs (updated 2026-12-08, stage 3.5's step P).** Stages 3.1, 3.2, 3.3,
+  and 3.4 are Complete; stage 3.5 is Implemented, awaiting Q3.30 and Q3.31.
   - 3.1: Complete (2026-12-06). Its code is `34a16b3` to `268fd1a` with the remediation `ac23b5e`
     and `5073a1d`; the signatures of *B*, with `PlatformUsageErrorCode` (Q3.13), are the platform
     root's public shape, and a change to them is a question for the user.
@@ -3417,8 +3681,18 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
     gaps G37 to G44, G46, and G47 have proposed placements (*Result*, *Known gaps*) for the user
     to confirm; G45 and G48 were closed by the Coder's test-only follow-up `4d0c77d` (90 files,
     7 544 unit tests; *Result*, *The follow-up*).
-  - **3.5 (job scheduler, caches, and thumbnails) is In progress (since 2026-12-08), nothing of
-    it committed yet:** Q3.28 was answered on 2026-12-08 as recommended, so both halves may run:
+  - **3.5 (job scheduler, caches, and thumbnails) is Implemented (2026-12-08), awaiting Q3.30
+    and Q3.31.** Its code is `61276d9` to `d5b0aa1` (C1 to C8) with the remediation `1ed72ff` to
+    `7f5c3c8`; the Coder's gate at `7f5c3c8`, headless and headed, and the Reviewer's fresh
+    clone of it passed (*Result*). `media`'s root gains `createMediaJobClient`,
+    `startMediaJobWorker`, `MEDIA_JOB_DEFAULTS`, and their types;
+    `@moviemaker/platform/browser` gains `sweepStagedFiles`; `@moviemaker/platform/testing` the
+    shared helpers. Every exit criterion holds on disk but the two deviations Q3.30 (flat cache
+    names) and Q3.31 (additions beyond *B*) ask the user to ratify; with both answered as
+    recommended the Planner amends CA1, CA5, WP2, and *B* and marks the stage Complete, with no
+    further code. Its gaps G49 to G66 have proposed placements (*Result*, *Known gaps*).
+  - *(Until 2026-12-08, stage 3.5's step P, the 3.5 bullet read:)* **3.5 is In progress (since
+    2026-12-08), nothing of it committed yet:** Q3.28 was answered on 2026-12-08 as recommended, so both halves may run:
     the platform half (C1 G4's helpers, C2 G1's sweep with a Web Lock per staged file, C3 G11 and
     the sweep in Chromium) and the media half (C4 to C8: scheduler, cache, probe and thumbnail
     jobs with G15, the worker protocol, the playground's job worker and spec), in the order of
@@ -3438,15 +3712,48 @@ calling the sweep at app start-up (Phase 5 stage 5.1); per-device budgets (Phase
   - *(Until 2026-12-08 the 3.3 bullet read "Implemented (2026-12-08), awaiting Q3.25 and a headed
     run at `349ec81` or later", with the session notes of its plan; 3.4 read "needs 3.3", and 3.5
     "may be planned and built beside 3.3".)*
-- **Do next:** the user confirms or changes the proposed placements of G37 to G44, G46, and G47
-  (stage 3.4 *Result*), which block nothing. The Coder runs stage 3.5 in
-  its plan's order (above); its last session owns the gate, the Reviewer checks it in a fresh
-  clone, and the Planner does its step P. At the next push, the Planner records CI's run of the
-  capability spec on Linux Chrome (G47). Optional, the phone run U:
+- **What remains for Phase 3 Complete (2026-12-08).** Phase 3 is Complete when each of its five
+  stages is Complete, every one against its exit criteria in §3 (the outcome's criteria and the
+  plan's added ones); it has no criteria of its own beyond them. In short: **3.1** the adapter
+  interfaces approved before implementation, `MediaAccess` reading byte ranges, `ExportSink`
+  streaming chunks with abort, and *L* (Complete); **3.2** the fixtures probing to their
+  metadata, the fingerprint correct for small and overlapping ranges, and *N* (Complete);
+  **3.3** the playground playing a fixture plan, seeking to the frame whose interval contains
+  the time, every `VideoFrame` closed, G6, G13, G16, G19, and *O* (Complete); **3.4** the
+  profile plain data, logged, its decoder count passed to the frame source (Q3.29), a refused
+  codec reported as a diagnostic, and *K* (Complete); **3.5** a cancelled job leaving no partial
+  entry, the cache area deletable without losing project data, thumbnails cached by fingerprint
+  and reused across projects, G1, G4, G11, G15, and *M* (all hold on disk but *M*'s "exactly
+  *B*" and the CA1 and CA5 names). 3.1, 3.2, 3.3, and 3.4 are Complete; 3.5's criteria hold on disk except
+  the two deviations, so **Phase 3 Complete needs exactly: the user's answers to Q3.30 and Q3.31,
+  then the Planner amending CA1, CA5, WP2, and *B* and marking stage 3.5 Complete** (no code,
+  no new gate, unless an answer asks for a change, which then needs its own gate). Not needed for
+  Complete, but for archiving this document: the user's confirmation of the proposed placements
+  of G37 to G44, G46, G47, and G49 to G66, each then written into its closing stage, and Q3.32;
+  the CI run of the next push (G47, G66) is recorded in §6.
+- **What Phase 4 (audio) needs from Phase 3.** Its stage 4.1 *Depends on: Phase 3 stages 3.2 and
+  3.5* ([Phase 4](phase-4-audio.md) §3), and its handoff starts it "after Phase 3 stage 3.5",
+  with Q4.1 and Q4.3 answered first. Stage 3.2 is Complete; 3.5 is Complete once Q3.30 and Q3.31
+  are answered. What 4.1 uses: Mediabunny through `media`'s seam (`src/mediabunny-input.ts`), the
+  probe's audio facts, the `fp1` fingerprint, the scheduler and job worker of stage 3.5, and
+  `AppPaths.store('cache')`. Two findings for its plan (stage 3.5 *Result*, *For Phase 4*):
+  `JobKind` is closed and `startMediaJobWorker` cannot register a job kind, and the thumbnail
+  cache's eviction counts and deletes every file of the `cache` area; both mean a change to
+  `media`'s public shape, a question for the user in 4.1's plan.
+- **Do next:** the user answers Q3.30 and Q3.31 (recommended: ratify both) and Q3.32
+  (recommended: not now), and confirms or changes the proposed placements of G49 to G66 (stage
+  3.5 *Result*) and of G37 to G44, G46, and G47 (stage 3.4 *Result*), which block nothing. The
+  Planner then amends stage 3.5's plan and marks it and Phase 3 Complete. At the next push, the
+  Planner records CI's run of the capability and job specs on Linux Chrome (G47, G66).
+  *(Until 2026-12-08, stage 3.5's step P, this began: the user confirms or changes the proposed
+  placements of G37 to G44, G46, and G47, which block nothing; the Coder runs stage 3.5 in its
+  plan's order; its last session owns the gate, the Reviewer checks it in a fresh clone, and the
+  Planner does its step P; at the next push, the Planner records CI's run of the capability spec
+  on Linux Chrome (G47).)* Optional, the phone run U:
   `MOVIEMAKER_PHONE_VIDEO=<absolute path> pnpm --filter @moviemaker/playground exec playwright
   test --project media -g phone`, which runs both phone cases (`media.spec.ts`, already passed on
   2026-12-07, and `decode.spec.ts`). A change to an approved signature (stage 3.1 *B*, stage 3.2
-  *B*, stage 3.3 *B*, stage 3.4 *C*) stops for the user as a new question. *(Until 2026-12-08,
+  *B*, stage 3.3 *B*, stage 3.4 *C*, stage 3.5 *B*) stops for the user as a new question. *(Until 2026-12-08,
   `4d0c77d`, this began: the Coder lands stage 3.4's test-only follow-up (G48, and G45 if a test
   can pin it) with its gate, and the Planner records it in §6; the placements of G37 to G48 for
   the user.)* *(Until 2026-12-08,

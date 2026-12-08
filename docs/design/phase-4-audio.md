@@ -114,6 +114,7 @@ plays silence for a segment it cannot prepare yet.)
 | 2026-11-29 | Q4.4 moved to Phase 1 Q1.12 (gain curves), which stage 1.4 needs. |
 | 2026-11-30 | Q4.4 resolved with Phase 1 Q1.12 (equal-power crossfade, linear fades); Phase 1 Q1.14 answered (the plan holds embedded audio at any speed). Phase 1 Complete: stage 4.2 gains an exit criterion on `gainAt` and silence, and the scope notes Q1.14. |
 | 2026-12-07 | Phase 3 Q3.19 answered by the user as recommended: stage 4.1 gains an exit criterion from Phase 3 stage 3.2's G18 (AAC priming and padding trimmed). |
+| 2026-12-08 | Phase 3 stage 3.5 implemented (awaiting Phase 3 Q3.30 and Q3.31): the handoff records what its job scheduler and cache give stage 4.1 and two findings for 4.1's plan (a closed `JobKind`; the thumbnail cache's eviction over the whole `cache` area). |
 
 ## 7. Handoff
 
@@ -123,3 +124,15 @@ plays silence for a segment it cannot prepare yet.)
   (2026-11-30) and Q4.4 is resolved: stage 4.2 reads the plan's `AudioSegment` and `GainEnvelope`
   types and evaluates envelopes with `gainAt`, all from `@moviemaker/core` (architecture §7;
   Phase 1 stage 1.4 *Handed on*). Answer Q4.2 before 4.3.
+- **What Phase 3 stage 3.5 gives 4.1, and two findings for its plan** (2026-12-08; Phase 3 stage
+  3.5 *Result*, Implemented, awaiting Phase 3 Q3.30 and Q3.31): `media` has a job scheduler
+  (priorities, joined duplicates, cancellation, progress, timeouts) run by an app-owned job worker
+  through `startMediaJobWorker` and `createMediaJobClient`, and a thumbnail cache in
+  `AppPaths.store('cache')` (architecture §12). **First:** `JobKind` is closed (`probe`,
+  `thumbnail`) and `startMediaJobWorker` builds only those two, so the app cannot register an
+  audio preparation job as Phase 3's plan assumed ("registers without `media` importing
+  `audio`"). **Second:** the thumbnail cache's eviction counts every file of the `cache` area but
+  its index and deletes the least recently used, so a prepared-PCM cache in the same area would
+  be counted against the thumbnail budget and evicted by it. 4.1's plan proposes how each is
+  solved (for example a job registration option and a cache area or name prefix of its own),
+  each a change to `media`'s public shape and so a question for the user.

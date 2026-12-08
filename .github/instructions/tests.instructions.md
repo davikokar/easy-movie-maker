@@ -162,6 +162,19 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   under a bounded timeout, never by sleeping. A spec reads rendered pixels through the capture hook
   (*Browser checks*), not from a screenshot. Golden frames follow *Golden frames* below, the
   platform check *Platform tests*, and the media check *Media tests*.
+- **A spec opens the playground with a retried first navigation** (Phase 3 stage 3.5, `7f5c3c8`):
+  `gotoWithRetry(page, url?)`, or `openPlayground(browser, prepare?)`, which also closes the page
+  if opening fails, never a bare `page.goto`. Google Chrome launched under load aborts its first
+  navigation with `net::ERR_ABORTED` whatever the URL (reproduced 28 times in 80 launches with 20
+  in parallel; never with the bundled Chromium), so the helper tries twice more on
+  `net::ERR_ABORTED` or `net::ERR_CONNECTION_*` only, after the preview server answers again; any
+  other error fails at once. Pages are closed with `closePage(page)`, which accepts a page never
+  opened and never throws, and page hooks are null-safe, so a failed `beforeAll` reports its own
+  error. The helpers are written three times, identical, because each spec folder has its own
+  lint group: `tests/golden/browser.ts` (`gotoWithRetry`), `tests/media/playground.ts`, and
+  `tests/platform/playground.ts` (Phase 3 G61); a change to one changes all three. Under heavier
+  load pages may still time out; that is recorded as Phase 3 G65 and Q3.32, and is not answered
+  by loosening an assertion.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
   `pnpm test:golden` runs the three Playwright projects (AGENTS.md *Definition of done*),
   `pnpm test:golden:update` writes missing reference images (*Golden frames*),
@@ -187,7 +200,8 @@ Established by the timing tests in `packages/core/src/timing/` (Phase 1 stage 1.
   `rejectedWith(code)` returns `expect.objectContaining({ name: 'TimingError', code })`.
 - **Helpers are local to the test file**: `rejectedWith`, and builders such as
   `clip(effectiveDuration, transitionInDuration)`. There is no shared test helper file, except
-  `platform`'s fakes and contract helpers and `src/browser/fake-opfs.ts` (*Platform tests*).
+  `platform`'s fakes and contract helpers, `src/browser/fake-opfs.ts` (*Platform tests*), and the
+  spec folders' navigation helpers (*Layout and commands*).
 - **A loop over many values collects the failing values in an array and asserts it equals
   `[]`**, so a failure names every value that broke the rule, not only the first.
 - **`-0` is checked with `Object.is(value, 0)`.**
@@ -512,6 +526,12 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   in-memory file store (`createMemoryFiles`), so a location one fake gives is readable through the
   fake `MediaAccess`; `createFakePlatform` builds the six together. `media`, `audio`, `engine`,
   and `app-state` use these in their tests and write no fakes of their own for these interfaces.
+- **The checking helpers are shared too** (Phase 3 stage 3.5, G4): `check`, `failedWith`,
+  `isPlainData`, `patternBytes`, `pause`, `readAll`, `sameBytes`, `sameValue`, `succeeded`, and
+  `throwsUsageError`, exported by `@moviemaker/platform/testing` and pinned by
+  `contracts.test.ts`. The playground's checks import them; only `fail` is its own.
+  `src/browser/fake-opfs.ts` keeps copies of three, because no file under `src/browser/` may
+  import `src/testing/`.
 - **Every fake passes its suite, and every suite rejects a broken fake.**
   `src/testing/contracts.test.ts` runs each suite against its fake in Node, and against broken
   fakes, each breaking one rule, which at least one case must fail. A new rule adds a case.
@@ -539,6 +559,24 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   name never holds a partial file or none; the race against the move itself is pinned only by the
   fake-OPFS `onMove` tests in `opfs.test.ts`, since the memory fake has no move step (Phase 3
   G11).
+- **Staged-file locks and the sweep** (Phase 3 stage 3.5, SW and AB; architecture §13.1). In
+  Node, `src/browser/staged-locks.test.ts` pins each writer's lock order over the fake OPFS and a
+  fake `LockManager` (the `locks` option of `BrowserStorageOptions`): the lock before the file,
+  released only after the move or removal, on `close`, `abort`, and each failure; and
+  `src/browser/staged-sweep.test.ts` the sweep: held kept, free removed, a file vanishing
+  mid-sweep, a name that is no UUID left, a per-file failure counted `failed`, an abort, and
+  `unsupported` without a lock manager. No case has a directory named like a UUID in `.tmp/`
+  (Phase 3 G53). In Chromium: the *Browser storage* suite's abort case (before, during, and after
+  a close: no staged file left, the name holding the earlier file or the whole replacement) and
+  its sweep case, on the page and in the worker; the *Staged files across contexts* suite (a
+  writer held in a dedicated worker kept through a sweep from the page and swept once the worker
+  ends); and three `platform.spec.ts` tests over two tabs of one context (a live writer kept, a
+  tab closed mid-write swept, an aborted writer leaving nothing). Chromium lists a
+  `<uuid>.crswap` swap file beside an open writable's file: the checks count staged files without
+  it (`stagedFileNames` in `sandbox.ts`; `tmpEntryNames` lists everything) (Phase 3 G49). A
+  closed tab's or terminated worker's locks are released only when its process ends, so those
+  cases poll the sweep under a bounded timeout (5 s for the worker; 60 s within a 90 s test
+  timeout for the closed tab), never sleep.
 - **The platform check.** The playground creates the browser platform at startup and exposes
   `globalThis.moviemakerPlayground.platformCheck()`, which runs the suites, and suites of the
   playground's own for what only a browser shows (HTTP range answers, browser storage, the
@@ -546,10 +584,12 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   resolves to plain results. `platform.spec.ts` calls it once in `beforeAll` and asserts, per
   suite and place, the exact number of cases, that none failed, and the exact (name, reason) pairs
   of the skipped ones. A changed case count fails until the spec's count follows, so a case
-  cannot disappear silently. The counts at `5073a1d`, page and worker: *MediaAccess* 17 and 17,
-  *MediaAccess over HTTP* 11 and 11, *AppPaths* 27 and 27, *Browser storage* 8 and 8; page only:
+  cannot disappear silently. The counts at `7f5c3c8` (Phase 3 stage 3.5), page and worker:
+  *MediaAccess* 17 and 17, *MediaAccess over HTTP* 11 and 11, *AppPaths* 27 and 27, *Browser
+  storage* 10 and 10 (8 and 8 before stage 3.5); page only: *Staged files across contexts* 1,
   *ExportSink* 20, *ExportSink in the browser* 1, *ProjectFiles* 13, *AssetPicker* 5,
-  *KeepAwake* 5, *KeepAwake in the browser* 1; 172 results with the environment line.
+  *KeepAwake* 5, *KeepAwake in the browser* 1; 177 results with the environment line (172 at
+  `5073a1d`).
 - **The wake lock decides the keep-awake skips.** The check probes `navigator.wakeLock` itself,
   never through the code under test, and reports `granted`, `permission-denied`, or
   `unsupported` in its environment line. Headless Chromium answers `permission-denied` (the spec
@@ -563,9 +603,9 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
   `vite preview` answers `bytes=0-1` with `206` and `Content-Range: bytes 0-1/262144`. It ships
   in the build until the playground is published (Phase 3 G7).
 - **What runs where.** `pnpm test` runs the suites against the fakes and the browser
-  implementation's Node tests; `pnpm test:golden` runs the `platform` project (18 tests since
-  `5073a1d`: 14 per suite and place, the wake lock outcome, the exact skipped set and total, the
-  `206` answer, and the startup platform). A change to a browser implementation
+  implementation's Node tests; `pnpm test:golden` runs the `platform` project (22 tests since
+  `7f5c3c8`: 15 per suite and place, the wake lock outcome, the exact skipped set and total, the
+  `206` answer, the startup platform, and the three two-tab tests; 18 from `5073a1d`). A change to a browser implementation
   in `platform` runs both (AGENTS.md *Definition of done*, step 4). A headed run needs
   `--workers=2` (*Layout and commands*).
 
@@ -637,8 +677,9 @@ capability profile, and §14.2 the level.
   `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
-  line. `capabilities.spec.ts` has 18 (*The capability tests*). So the `media` project has 83
-  tests, 24 + 34 + 7 + 18 (Phase 3 stage 3.4, `f6a130d`; 65 from stage 3.3's `349ec81`).
+  line. `capabilities.spec.ts` has 18 (*The capability tests*), and `jobs.spec.ts` 50 (*The job
+  tests*). So the `media` project has 133 tests, 24 + 34 + 7 + 18 + 50 (Phase 3 stage 3.5,
+  `7f5c3c8`; 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's `349ec81`).
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
   and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
   `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
@@ -676,6 +717,30 @@ capability profile, and §14.2 the level.
   by machine (an absurd codec or size, AAC encoding on Linux) are asserted only as "not
   `supported`" or as present, and an `unknown` from a timeout is tolerated (Phase 3 G43, G44,
   G47).
+- **The job tests** (Phase 3 stage 3.5). In Node, under `packages/media/src/jobs/`:
+  `scheduler.test.ts` drives the scheduler with fake timers (the `timers` option): JS1 to JS7 as
+  cases, and eight seeded walks of 2 000 jobs (concurrency 1 to 5, timeouts, dispose) checking
+  after each step that no more than the limit run and at the end one outcome per caller, no
+  event after it, and nothing left; `cache.test.ts` over `createFakeAppPaths` and the fake
+  `MediaAccess` (names through `checkStoreName`, eviction order and its 90 %, the index lost or
+  corrupt, the area wiped mid-run, a cancel at each await of a put, cut or empty JPEGs, a failed
+  read that keeps the entry); `probe-job.test.ts` and `thumbnail-job.test.ts` over a counting
+  `MediaAccess`, a fake frame source, and a fake imaging (zero reads without `crypto.subtle`;
+  the rotation table; no upscaling; every frame closed once; a hit opening no frame source);
+  `thumbnail-imaging.test.ts`; and `protocol.test.ts`, host and client over a fake port pair
+  (validation, `invalid-message`, ids, `dispose`, `busy`, a dying worker, one outcome per id).
+  In Chrome, `jobs.spec.ts` drives the playground's job worker (`src/media-jobs.worker.ts`,
+  which wraps its `MediaAccess` to count opens and readers and answers a stats message) through
+  the hook `moviemakerPlayground.jobs` (`src/media-jobs-check.ts`, loaded on demand): probe jobs
+  of the fifteen fixtures equal to the page's probe; thumbnails upright and whole at 96, 192, and
+  384, a video's at its tenth of a second identified by the generator's ring, the rotated video
+  turned clockwise; the cache's hits, reuse of one entry for the same bytes under two locations,
+  corrupt entries, a reload, the area deleted with `data` and `recovery` byte-identical, and a
+  small budget's eviction; priorities, the concurrency limit, cancels (20 seeded delays) leaving
+  no partial entry and no staged file, and dispose; and a last test that every group ran and no
+  page logged an error or a warning. Thumbnail colours are compared with computed values within
+  stated bounds, never with references (stage 3.5, T9). Two fixed waits (150 ms and 400 ms) break
+  *No sleeps* (Phase 3 G64); a new case polls instead.
 - **The phone cases** (*Phase 2 G8 on a phone video* in `media.spec.ts`, *a phone video decodes
   as coded, in order, with no rotation or flip of its own* in `decode.spec.ts`) are skipped with
   their reason unless `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone,

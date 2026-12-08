@@ -48,7 +48,19 @@ export preset list (Phase 8).
     schema is frozen, so a new key is a version 2 change with a migration (ADR-0010).
   - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G1, Q3.14):* the
     document controller's start-up runs Phase 3 stage 3.5's sweep of the browser writers' staged
-    files, so a crash during a write leaves no quota used for good.
+    files, so a crash during a write leaves no quota used for good. *(2026-12-08, as built in
+    stage 3.5: `sweepStagedFiles(options?)` from `@moviemaker/platform/browser`, answering
+    `{ removed, kept, failed }`, or `unsupported` where there are no Web Locks; nothing calls it
+    yet but the playground's platform check (SW4). Its proposed gaps G49 to G51 (`.crswap` files,
+    an unfinished writer, a writer without its lock) are for this stage's plan if the user
+    confirms them.)*
+  - *Noted 2026-12-08 ([Phase 3](phase-3-media-and-platform.md) stage 3.5, approved with Q3.28):*
+    the app owns the job worker file, which calls `startMediaJobWorker` from `media`'s root with
+    the platform's `MediaAccess` and `AppPaths` made in that worker, and the page talks to it
+    through `createMediaJobClient`, as the playground's `media-jobs.worker.ts` does. This stage's
+    plan says who starts and ends it; stage 3.5's proposed gaps G55, G56, G58, and G62 (one
+    location and the probed rotation per fingerprint, only computed fingerprints, a restart on
+    the worker's `error`, disposing the cache) are for it if the user confirms them.
 
 ### 5.2 Playback controller
 
@@ -120,6 +132,7 @@ export preset list (Phase 8).
 | 2026-11-27 | Stage 5.1 gains an exit criterion on read-only projects (Phase 6 Q6.6). |
 | 2026-12-03 | Stage 5.1 notes, from Phase 3 stage 3.1, that schema version 1 has no `AssetPlatform` key for the browser. |
 | 2026-12-06 | From Phase 3 Q3.14 (stage 3.1's gaps): stage 5.1 runs the staged-file sweep at start-up (G1); stage 5.3 runs one export at a time (G2) and checks `KeepAwake` against a granted lock (G12). |
+| 2026-12-08 | Phase 3 stage 3.5 implemented: stage 5.1's sweep criterion notes the function as built, and a note records the job worker's start-up and the gaps proposed for this stage. |
 
 ## 7. Handoff
 

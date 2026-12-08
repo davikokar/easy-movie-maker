@@ -40,7 +40,10 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > with its frame cache), which the playground's engine worker uses to draw and play a plan of the
 > fixture media, and the capability profile (`media`'s `probeMediaCapabilities` and
 > `checkVideoDecode`, `browserSupport` in `@moviemaker/platform/browser`, composed by the
-> playground), exist as code (AGENTS.md *Current phase*).
+> playground), and `media`'s job scheduler, thumbnail cache, and probe and thumbnail jobs, run
+> by the playground's job worker (`startMediaJobWorker`, `createMediaJobClient`), with the
+> browser writers' staged-file locks and `sweepStagedFiles` (not yet called at start-up), exist
+> as code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 
