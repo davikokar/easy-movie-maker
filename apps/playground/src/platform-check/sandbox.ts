@@ -1,6 +1,8 @@
 import type { AppStore } from '@moviemaker/platform';
 import { succeeded } from '@moviemaker/platform/testing';
 
+import type { CheckResult } from './types';
+
 export interface Sandbox {
   /** An empty directory of the real origin private file system, used as the root of one subject. */
   newRoot(): Promise<FileSystemDirectoryHandle>;
@@ -17,8 +19,18 @@ export async function createSandbox(): Promise<Sandbox> {
   };
 }
 
-/** The files the implementation staged and has not moved or removed. */
-export async function stagedFileNames(root: FileSystemDirectoryHandle): Promise<string[]> {
+/** Disposes the sandbox; a failure is a result of its own, so that it cannot hide the cases that ran. */
+export async function disposeSandbox(sandbox: Sandbox): Promise<CheckResult[]> {
+  try {
+    await sandbox.dispose();
+    return [];
+  } catch (error) {
+    return [{ name: 'sandbox cleanup', status: 'failed', message: String(error) }];
+  }
+}
+
+/** Everything in `.tmp/`, including the swap file Chromium lists beside the file of an open writable. */
+export async function tmpEntryNames(root: FileSystemDirectoryHandle): Promise<string[]> {
   const names: string[] = [];
   try {
     const directory = await root.getDirectoryHandle('.tmp');
@@ -27,6 +39,11 @@ export async function stagedFileNames(root: FileSystemDirectoryHandle): Promise<
     if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
   }
   return names;
+}
+
+/** The files the implementation staged and has not moved or removed. */
+export async function stagedFileNames(root: FileSystemDirectoryHandle): Promise<string[]> {
+  return (await tmpEntryNames(root)).filter((name) => !name.endsWith('.crswap'));
 }
 
 export async function writeRawFile(

@@ -1,15 +1,22 @@
-import { createBrowserAppPaths, createBrowserMediaAccess } from '@moviemaker/platform/browser';
+import {
+  createBrowserAppPaths,
+  createBrowserMediaAccess,
+  sweepStagedFiles,
+} from '@moviemaker/platform/browser';
 import {
   check,
   failedWith,
   patternBytes,
+  pause,
+  readAll,
   sameBytes,
+  sameValue,
   succeeded,
 } from '@moviemaker/platform/testing';
 import type { ContractCase, ContractSuite } from '@moviemaker/platform/testing';
 
 import { interceptDirectory, quotaExceededStream } from './interception';
-import { put, stagedFileNames } from './sandbox';
+import { put, stagedFileNames, writeRawFile } from './sandbox';
 
 export interface StorageSubject {
   readonly root: FileSystemDirectoryHandle;
@@ -51,6 +58,107 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       sameBytes(succeeded(await reader.read(0, reader.size), 'read'), original, 'the file');
       const staged = await stagedFileNames(root);
       check(staged.length === 0, `${staged.length} staged files remain`);
+    },
+  },
+  {
+    name: 'an abort before, during, and after a close leaves no staged file and the earlier file or the whole replacement',
+    async run({ root }) {
+      const options = { root: async () => root };
+      const store = createBrowserAppPaths(options).store('data');
+      const access = createBrowserMediaAccess(options);
+      const earlier = patternBytes(100, 1);
+      const replacement = patternBytes(500, 2);
+
+      const expectClean = async (when: string, expected: Uint8Array): Promise<void> => {
+        const staged = await stagedFileNames(root);
+        check(staged.length === 0, `${when}: ${staged.length} staged files remain`);
+        sameBytes(await readAll(access, store.location('x.bin'), when), expected, `${when}: x.bin`);
+      };
+      const begin = async (when: string) => {
+        await put(store, 'x.bin', earlier);
+        check((await stagedFileNames(root)).length === 0, `${when}: staged before the writer`);
+        const writer = succeeded(await store.create('x.bin'), `create, ${when}`);
+        succeeded(await writer.write(0, replacement), `write, ${when}`);
+        return writer;
+      };
+
+      const before = await begin('an abort before close');
+      await before.abort();
+      await expectClean('an abort before close', earlier);
+
+      // Microtask turns reach the early steps of a close, timers the later ones.
+      const points: readonly (readonly [turns: number, milliseconds: number])[] = [
+        ...[0, 1, 2, 4, 8, 16].map((turns) => [turns, 0] as const),
+        ...[0, 2, 8].map((milliseconds) => [16, milliseconds] as const),
+      ];
+      for (const [turns, milliseconds] of points) {
+        const when = `an abort after ${turns} turns and ${milliseconds} ms of a close`;
+        const writer = await begin(when);
+        const closing = writer.close();
+        for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();
+        if (milliseconds > 0) await pause(milliseconds);
+        await writer.abort();
+        const closed = await closing;
+        if (!closed.ok) failedWith(closed, 'aborted', `close, ${when}`);
+        await expectClean(when, closed.ok ? replacement : earlier);
+      }
+
+      const after = await begin('an abort after close');
+      succeeded(await after.close(), 'close');
+      await after.abort();
+      await expectClean('an abort after close', replacement);
+    },
+  },
+  {
+    name: 'a sweep keeps the staged file of a live writer, removes a stray one, and leaves a name that is no UUID',
+    async run({ root }) {
+      const options = { root: async () => root };
+      const store = createBrowserAppPaths(options).store('data');
+      const access = createBrowserMediaAccess(options);
+      const sweep = async () => succeeded(await sweepStagedFiles(options), 'sweep');
+      const none = { removed: 0, kept: 0, failed: 0 };
+
+      sameValue(await sweep(), none, 'a sweep before anything was staged');
+
+      const written = patternBytes(200, 3);
+      const writer = succeeded(await store.create('x.bin'), 'create');
+      succeeded(await writer.write(0, written), 'write');
+      try {
+        const staged = await stagedFileNames(root);
+        check(staged.length === 1, `${staged.length} staged files for one writer`);
+        const live = staged[0] ?? '';
+        sameValue(await sweep(), { removed: 0, kept: 1, failed: 0 }, 'a sweep with a live writer');
+        sameValue(await stagedFileNames(root), [live], 'the live writer’s file after the sweep');
+
+        await writeRawFile(root, '.tmp', crypto.randomUUID(), patternBytes(50, 4));
+        await writeRawFile(root, '.tmp', 'notes.txt', patternBytes(5));
+        sameValue(
+          await sweep(),
+          { removed: 1, kept: 1, failed: 0 },
+          'a sweep with a live writer and a stray file',
+        );
+        sameValue(
+          (await stagedFileNames(root)).sort(),
+          [live, 'notes.txt'].sort(),
+          'the files after the second sweep',
+        );
+
+        succeeded(await writer.close(), 'close');
+        sameBytes(
+          await readAll(access, store.location('x.bin'), 'read'),
+          written,
+          'the closed file',
+        );
+        sameValue(await sweep(), none, 'a sweep after the writer closed');
+        sameValue(await stagedFileNames(root), ['notes.txt'], 'the files after the writer closed');
+
+        const aborted = succeeded(await store.create('y.bin'), 'create the second');
+        succeeded(await aborted.write(0, patternBytes(10, 5)), 'write the second');
+        await aborted.abort();
+        sameValue(await sweep(), none, 'a sweep after the writer aborted');
+      } finally {
+        await writer.abort();
+      }
     },
   },
   {

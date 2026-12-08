@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 interface CheckResult {
   name: string;
@@ -12,7 +13,8 @@ const EXPECTED_CASES: Readonly<Record<string, readonly [page: number, worker: nu
   MediaAccess: [17, 17],
   'MediaAccess over HTTP': [11, 11],
   AppPaths: [27, 27],
-  'Browser storage': [8, 8],
+  'Browser storage': [10, 10],
+  'Staged files across contexts': [1, 0],
   ExportSink: [20, 0],
   'ExportSink in the browser': [1, 0],
   ProjectFiles: [13, 0],
@@ -175,4 +177,119 @@ test('the playground creates the browser implementation at startup', async ({ pa
     return { ok: true, size: result.value.size };
   });
   expect(opened).toEqual({ ok: true, size: 262144 });
+});
+
+type SweepAnswer =
+  | { ok: true; value: { removed: number; kept: number; failed: number } }
+  | { ok: false; code: string };
+
+type StagedMethod = 'put' | 'hold' | 'close' | 'abort' | 'staged' | 'sweep' | 'read';
+
+// One call of the playground's staged-files hook, made from the given page.
+function call<T>(page: Page, method: StagedMethod, args: readonly unknown[]): Promise<T> {
+  return page.evaluate(
+    async ([name, values]) => {
+      const hook = (
+        globalThis as unknown as {
+          moviemakerPlayground?: {
+            stagedFiles?: Record<string, ((...input: unknown[]) => Promise<unknown>) | undefined>;
+          };
+        }
+      ).moviemakerPlayground?.stagedFiles;
+      const method = hook?.[name as string];
+      if (method === undefined) throw new Error(`the playground has no staged files hook: ${name}`);
+      return method(...(values as unknown[]));
+    },
+    [method, args] as const,
+  ) as Promise<T>;
+}
+
+// The bytes `patternBytes(length, seed)` of the platform's test helpers make, restated.
+const patternOf = (length: number, seed: number): number[] =>
+  Array.from({ length }, (_, index) => (index * 31 + seed * 7 + 1) & 0xff);
+
+const STAGED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const NOTHING_SWEPT: SweepAnswer = { ok: true, value: { removed: 0, kept: 0, failed: 0 } };
+
+async function openTab(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto('/');
+  return page;
+}
+
+test('a sweep in a second tab keeps the staged file of a live writer in the first', async ({
+  context,
+}) => {
+  const first = await openTab(context);
+  const second = await openTab(context);
+  const area = 'two-tabs';
+  await call(first, 'put', [area, 'movie.bin', 100, 1]);
+  const writer = await call<number>(first, 'hold', [area, 'movie.bin', 3000, 2]);
+
+  const staged = await call<string[]>(second, 'staged', [area]);
+  expect(staged).toHaveLength(1);
+  expect(staged[0]).toMatch(STAGED_NAME);
+
+  expect(await call<SweepAnswer>(second, 'sweep', [area])).toEqual({
+    ok: true,
+    value: { removed: 0, kept: 1, failed: 0 },
+  });
+  expect(await call(first, 'staged', [area])).toEqual(staged);
+  expect(await call(second, 'read', [area, 'movie.bin'])).toEqual(patternOf(100, 1));
+
+  expect(await call(first, 'close', [writer])).toBe(true);
+  expect(await call(second, 'read', [area, 'movie.bin'])).toEqual(patternOf(3000, 2));
+  expect(await call(second, 'staged', [area])).toEqual([]);
+  expect(await call<SweepAnswer>(second, 'sweep', [area])).toEqual(NOTHING_SWEPT);
+});
+
+test('a staged file left by a tab closed in the middle of a write is removed by a sweep in a new tab', async ({
+  context,
+}) => {
+  const first = await openTab(context);
+  const second = await openTab(context);
+  const area = 'closed-mid-write';
+  await call(first, 'put', [area, 'movie.bin', 100, 1]);
+  await call(first, 'hold', [area, 'movie.bin', 3000, 2]);
+  expect(await call<string[]>(second, 'staged', [area])).toHaveLength(1);
+  expect(await call<SweepAnswer>(second, 'sweep', [area])).toEqual({
+    ok: true,
+    value: { removed: 0, kept: 1, failed: 0 },
+  });
+
+  // Neither closed nor aborted: the writer's tab just goes away.
+  await first.close();
+
+  // The browser lets go of a closed page's locks a moment after the page is gone.
+  let removed = 0;
+  await expect
+    .poll(
+      async () => {
+        const swept = await call<SweepAnswer>(second, 'sweep', [area]);
+        if (swept.ok) removed += swept.value.removed;
+        return (await call<string[]>(second, 'staged', [area])).length;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(0);
+  expect(removed).toBe(1);
+  expect(await call(second, 'read', [area, 'movie.bin'])).toEqual(patternOf(100, 1));
+  expect(await call<SweepAnswer>(second, 'sweep', [area])).toEqual(NOTHING_SWEPT);
+});
+
+test('a writer aborted in the first tab leaves nothing for the second tab to sweep and the earlier file whole', async ({
+  context,
+}) => {
+  const first = await openTab(context);
+  const second = await openTab(context);
+  const area = 'aborted';
+  await call(first, 'put', [area, 'movie.bin', 100, 1]);
+  const writer = await call<number>(first, 'hold', [area, 'movie.bin', 3000, 2]);
+  expect(await call<string[]>(second, 'staged', [area])).toHaveLength(1);
+
+  await call(first, 'abort', [writer]);
+
+  expect(await call(second, 'staged', [area])).toEqual([]);
+  expect(await call<SweepAnswer>(second, 'sweep', [area])).toEqual(NOTHING_SWEPT);
+  expect(await call(second, 'read', [area, 'movie.bin'])).toEqual(patternOf(100, 1));
 });

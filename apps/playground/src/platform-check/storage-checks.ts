@@ -5,7 +5,7 @@ import type { AppPathsSubject, MediaAccessSubject } from '@moviemaker/platform/t
 import { httpSubject, httpSuite } from './http-suite';
 import { countingFile, interceptDirectory, refusableRoot } from './interception';
 import { prefixed, runSuite } from './run';
-import { createSandbox, put } from './sandbox';
+import { createSandbox, disposeSandbox, put } from './sandbox';
 import type { Sandbox } from './sandbox';
 import { storageSuite } from './storage-suite';
 import type { CheckRequest, CheckResult } from './types';
@@ -54,14 +54,16 @@ export async function runStorageChecks(
   request: CheckRequest,
 ): Promise<CheckResult[]> {
   const sandbox = await createSandbox();
+  const results: CheckResult[] = [];
   try {
-    return prefixed(where, [
+    results.push(
       ...(await runSuite(mediaAccessContract, () => mediaAccessSubject(sandbox))),
       ...(await runSuite(appPathsContract, () => appPathsSubject(sandbox))),
       ...(await runSuite(httpSuite, () => httpSubject(request))),
       ...(await runSuite(storageSuite, async () => ({ root: await sandbox.newRoot() }))),
-    ]);
+    );
   } finally {
-    await sandbox.dispose();
+    results.push(...(await disposeSandbox(sandbox)));
   }
+  return prefixed(where, results);
 }

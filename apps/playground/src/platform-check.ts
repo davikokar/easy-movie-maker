@@ -29,10 +29,19 @@ import { createBrowserPlatform } from './platform';
 import type { BrowserPlatform } from './platform';
 import { refusableRoot } from './platform-check/interception';
 import { prefixed, runSuite } from './platform-check/run';
-import { createSandbox, writeRawFile } from './platform-check/sandbox';
+import { createSandbox, disposeSandbox, writeRawFile } from './platform-check/sandbox';
 import type { Sandbox } from './platform-check/sandbox';
 import { runStorageChecks } from './platform-check/storage-checks';
-import type { CheckReply, CheckRequest, CheckResult } from './platform-check/types';
+import { createStagedHook } from './platform-check/staged-hook';
+import { stagedAcrossContextsSuite } from './platform-check/staged-suite';
+import type { StagedAcrossContextsSubject } from './platform-check/staged-suite';
+import type {
+  CheckReply,
+  CheckRequest,
+  CheckResult,
+  HoldReply,
+  WorkerRequest,
+} from './platform-check/types';
 
 // Emitted by the plugin in vite.config.ts.
 const RANGE_FIXTURE_PATH = '/range-fixture.bin';
@@ -258,11 +267,13 @@ function moduleScriptPath(): string {
   return source;
 }
 
+function startCheckWorker(): Worker {
+  return new Worker(new URL('./platform-check.worker.ts', import.meta.url), { type: 'module' });
+}
+
 function runInWorker(request: CheckRequest): Promise<readonly CheckResult[]> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./platform-check.worker.ts', import.meta.url), {
-      type: 'module',
-    });
+    const worker = startCheckWorker();
     worker.addEventListener('message', (event: MessageEvent<CheckReply>) => {
       worker.terminate();
       if ('error' in event.data) reject(new Error(`the check worker failed: ${event.data.error}`));
@@ -272,7 +283,29 @@ function runInWorker(request: CheckRequest): Promise<readonly CheckResult[]> {
       worker.terminate();
       reject(new Error(`the check worker failed to run: ${event.message}`));
     });
-    worker.postMessage(request);
+    const message: WorkerRequest = { kind: 'run-checks', request };
+    worker.postMessage(message);
+  });
+}
+
+function holdInWorker(
+  root: FileSystemDirectoryHandle,
+  size: number,
+): ReturnType<StagedAcrossContextsSubject['holdInWorker']> {
+  return new Promise((resolve, reject) => {
+    const worker = startCheckWorker();
+    worker.addEventListener('message', (event: MessageEvent<HoldReply>) => {
+      if ('error' in event.data) {
+        worker.terminate();
+        reject(new Error(`the worker could not hold a writer: ${event.data.error}`));
+      } else resolve({ terminate: () => worker.terminate() });
+    });
+    worker.addEventListener('error', (event) => {
+      worker.terminate();
+      reject(new Error(`the check worker failed to run: ${event.message}`));
+    });
+    const message: WorkerRequest = { kind: 'hold-writer', root, size };
+    worker.postMessage(message);
   });
 }
 
@@ -326,10 +359,14 @@ export async function runPlatformChecks(): Promise<CheckResult[]> {
           keepAwakeSubject(wakeLockOutcome === 'granted'),
         )),
         ...(await runSuite(keepAwakeBrowserSuite, trackedWakeLock)),
+        ...(await runSuite(stagedAcrossContextsSuite, async () => ({
+          root: await sandbox.newRoot(),
+          holdInWorker,
+        }))),
       ]),
     );
   } finally {
-    await sandbox.dispose();
+    results.push(...prefixed('page', await disposeSandbox(sandbox)));
   }
   results.push(...(await runInWorker(request)));
   results.push(await describeEnvironment(wakeLockOutcome));
@@ -348,6 +385,7 @@ export function installPlatformHook(): BrowserPlatform {
     ...host.moviemakerPlayground,
     platform,
     platformCheck: runPlatformChecks,
+    stagedFiles: createStagedHook(),
   };
   return platform;
 }

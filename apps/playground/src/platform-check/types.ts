@@ -11,3 +11,14 @@ export interface CheckRequest {
 }
 
 export type CheckReply = { readonly results: readonly CheckResult[] } | { readonly error: string };
+
+export type WorkerRequest =
+  | { readonly kind: 'run-checks'; readonly request: CheckRequest }
+  /** Open a writer over `root`, write `size` bytes, and keep it open until the worker ends. */
+  | {
+      readonly kind: 'hold-writer';
+      readonly root: FileSystemDirectoryHandle;
+      readonly size: number;
+    };
+
+export type HoldReply = { readonly held: true } | { readonly error: string };
