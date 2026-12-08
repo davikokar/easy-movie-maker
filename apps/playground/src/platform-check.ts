@@ -8,9 +8,14 @@ import {
 import type { PageVisibility, WakeLockLike } from '@moviemaker/platform/browser';
 import {
   assetPickerContract,
+  check,
   exportSinkContract,
+  failedWith,
   keepAwakeContract,
+  patternBytes,
   projectFilesContract,
+  sameBytes,
+  succeeded,
 } from '@moviemaker/platform/testing';
 import type {
   AssetPickerSubject,
@@ -22,13 +27,6 @@ import type {
 
 import { createBrowserPlatform } from './platform';
 import type { BrowserPlatform } from './platform';
-import {
-  assert,
-  expectFailure,
-  expectOk,
-  patternBytes,
-  sameBytes,
-} from './platform-check/assertions';
 import { refusableRoot } from './platform-check/interception';
 import { prefixed, runSuite } from './platform-check/run';
 import { createSandbox, writeRawFile } from './platform-check/sandbox';
@@ -73,15 +71,15 @@ const exportSinkBrowserSuite: ContractSuite<ExportSinkSubject> = {
         const request = { suggestedName: 'Holiday.mp4', mimeType: 'video/mp4' } as const;
         const locations: string[] = [];
         for (const seed of [1, 2]) {
-          const writer = expectOk(await subject.sink.open(request), 'open');
-          expectOk(await writer.write(0, patternBytes(64, seed)), 'write');
-          locations.push(expectOk(await writer.close(), 'close').location);
+          const writer = succeeded(await subject.sink.open(request), 'open');
+          succeeded(await writer.write(0, patternBytes(64, seed)), 'write');
+          locations.push(succeeded(await writer.close(), 'close').location);
         }
-        assert(locations[0] !== locations[1], 'the second export took the first one’s location');
-        assert((await subject.exportedLocations()).length === 2, 'the destination is not 2 files');
-        const reader = expectOk(await subject.access.open(locations[0] ?? ''), 'open the first');
+        check(locations[0] !== locations[1], 'the second export took the first one’s location');
+        check((await subject.exportedLocations()).length === 2, 'the destination is not 2 files');
+        const reader = succeeded(await subject.access.open(locations[0] ?? ''), 'open the first');
         sameBytes(
-          expectOk(await reader.read(0, reader.size), 'read the first'),
+          succeeded(await reader.read(0, reader.size), 'read the first'),
           patternBytes(64, 1),
           'the first export',
         );
@@ -235,17 +233,17 @@ const keepAwakeBrowserSuite: ContractSuite<TrackedWakeLock> = {
       async run(tracked) {
         const result = await createBrowserKeepAwake({ wakeLock: tracked.wakeLock }).acquire();
         if (typeof navigator.wakeLock === 'undefined') {
-          expectFailure(result, 'unsupported', 'acquire without a wake lock');
+          failedWith(result, 'unsupported', 'acquire without a wake lock');
           return;
         }
         if (!result.ok) {
-          expectFailure(result, 'permission-denied', 'acquire where the browser refuses');
+          failedWith(result, 'permission-denied', 'acquire where the browser refuses');
           return;
         }
         const [sentinel] = tracked.sentinels;
-        assert(sentinel !== undefined && !sentinel.released, 'the browser lock is not held');
+        check(sentinel !== undefined && !sentinel.released, 'the browser lock is not held');
         result.value.release();
-        assert(
+        check(
           await eventually(() => sentinel.released, 2000),
           'the browser lock was not released after release()',
         );

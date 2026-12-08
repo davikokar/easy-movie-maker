@@ -1,6 +1,5 @@
 import type { AppStore } from '@moviemaker/platform';
-
-import { expectOk } from './assertions';
+import { succeeded } from '@moviemaker/platform/testing';
 
 export interface Sandbox {
   /** An empty directory of the real origin private file system, used as the root of one subject. */
@@ -44,7 +43,7 @@ export async function writeRawFile(
 }
 
 export async function put(store: AppStore, name: string, bytes: Uint8Array): Promise<void> {
-  const writer = expectOk(await store.create(name), `create ${name}`);
-  expectOk(await writer.write(0, bytes), `write ${name}`);
-  expectOk(await writer.close(), `close ${name}`);
+  const writer = succeeded(await store.create(name), `create ${name}`);
+  succeeded(await writer.write(0, bytes), `write ${name}`);
+  succeeded(await writer.close(), `close ${name}`);
 }

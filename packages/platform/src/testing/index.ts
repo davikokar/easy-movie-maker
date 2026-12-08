@@ -1,4 +1,17 @@
-export { runContractSuite, skip } from './contract';
+export {
+  check,
+  failedWith,
+  isPlainData,
+  patternBytes,
+  pause,
+  readAll,
+  runContractSuite,
+  sameBytes,
+  sameValue,
+  skip,
+  succeeded,
+  throwsUsageError,
+} from './contract';
 export type {
   ContractCase,
   ContractCaseResult,

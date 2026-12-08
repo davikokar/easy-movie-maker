@@ -1,7 +1,13 @@
 import { createBrowserAppPaths, createBrowserMediaAccess } from '@moviemaker/platform/browser';
+import {
+  check,
+  failedWith,
+  patternBytes,
+  sameBytes,
+  succeeded,
+} from '@moviemaker/platform/testing';
 import type { ContractCase, ContractSuite } from '@moviemaker/platform/testing';
 
-import { assert, expectFailure, expectOk, patternBytes, sameBytes } from './assertions';
 import { interceptDirectory, quotaExceededStream } from './interception';
 import { put, stagedFileNames } from './sandbox';
 
@@ -20,15 +26,12 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const replacement = patternBytes(300, 2);
       await put(store, 'x.bin', replacement);
 
-      const reader = expectOk(await access.open(store.location('x.bin')), 'open');
-      sameBytes(expectOk(await reader.read(0, reader.size), 'read'), replacement, 'the file');
-      const listed = expectOk(await store.list(), 'list');
-      assert(
-        listed.length === 1 && listed[0]?.size === 300,
-        'list does not show one 300-byte file',
-      );
+      const reader = succeeded(await access.open(store.location('x.bin')), 'open');
+      sameBytes(succeeded(await reader.read(0, reader.size), 'read'), replacement, 'the file');
+      const listed = succeeded(await store.list(), 'list');
+      check(listed.length === 1 && listed[0]?.size === 300, 'list does not show one 300-byte file');
       const staged = await stagedFileNames(root);
-      assert(staged.length === 0, `${staged.length} staged files remain`);
+      check(staged.length === 0, `${staged.length} staged files remain`);
     },
   },
   {
@@ -40,14 +43,14 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const original = patternBytes(100, 1);
       await put(store, 'x.bin', original);
 
-      const writer = expectOk(await store.create('x.bin'), 'create');
-      expectOk(await writer.write(0, patternBytes(500, 2)), 'write');
+      const writer = succeeded(await store.create('x.bin'), 'create');
+      succeeded(await writer.write(0, patternBytes(500, 2)), 'write');
       await writer.abort();
 
-      const reader = expectOk(await access.open(store.location('x.bin')), 'open');
-      sameBytes(expectOk(await reader.read(0, reader.size), 'read'), original, 'the file');
+      const reader = succeeded(await access.open(store.location('x.bin')), 'open');
+      sameBytes(succeeded(await reader.read(0, reader.size), 'read'), original, 'the file');
       const staged = await stagedFileNames(root);
-      assert(staged.length === 0, `${staged.length} staged files remain`);
+      check(staged.length === 0, `${staged.length} staged files remain`);
     },
   },
   {
@@ -58,26 +61,26 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const access = createBrowserMediaAccess(options);
       const chunk = 1024 * 1024;
       const expected = new Uint8Array(8 * chunk);
-      const writer = expectOk(await store.create('big.bin'), 'create');
+      const writer = succeeded(await store.create('big.bin'), 'create');
       for (let index = 0; index < 8; index += 1) {
         const bytes = patternBytes(chunk, index + 1);
         expected.set(bytes, index * chunk);
-        expectOk(await writer.write(index * chunk, bytes), `write chunk ${index}`);
+        succeeded(await writer.write(index * chunk, bytes), `write chunk ${index}`);
       }
       const patch = patternBytes(4096, 99);
       expected.set(patch, 3 * chunk - 100);
-      expectOk(await writer.write(3 * chunk - 100, patch), 'overwrite across a chunk border');
-      expectOk(await writer.close(), 'close');
+      succeeded(await writer.write(3 * chunk - 100, patch), 'overwrite across a chunk border');
+      succeeded(await writer.close(), 'close');
 
-      const reader = expectOk(await access.open(store.location('big.bin')), 'open');
-      assert(reader.size === expected.length, `size ${reader.size}`);
+      const reader = succeeded(await access.open(store.location('big.bin')), 'open');
+      check(reader.size === expected.length, `size ${reader.size}`);
       for (const [start, end] of [
         [0, expected.length],
         [3 * chunk - 200, 3 * chunk + 200],
         [expected.length - 1, expected.length],
       ] as const) {
         sameBytes(
-          expectOk(await reader.read(start, end), `read [${start}, ${end})`),
+          succeeded(await reader.read(start, end), `read [${start}, ${end})`),
           expected.subarray(start, end),
           `read [${start}, ${end})`,
         );
@@ -101,9 +104,9 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
             },
           }),
       });
-      const reader = expectOk(await access.open(store.location('x.bin')), 'open');
-      expectFailure(await reader.read(0, 100), 'changed', 'read of a stale snapshot');
-      assert(snapshots === 2, `${snapshots} snapshots were taken`);
+      const reader = succeeded(await access.open(store.location('x.bin')), 'open');
+      failedWith(await reader.read(0, 100), 'changed', 'read of a stale snapshot');
+      check(snapshots === 2, `${snapshots} snapshots were taken`);
     },
   },
   {
@@ -112,9 +115,9 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const store = createBrowserAppPaths({ root: async () => root }).store('data');
       await put(store, 'x.bin', patternBytes(5000, 1));
       const access = createBrowserMediaAccess({ root: async () => root });
-      const reader = expectOk(await access.open(store.location('x.bin')), 'open');
+      const reader = succeeded(await access.open(store.location('x.bin')), 'open');
       await put(store, 'x.bin', patternBytes(5001, 2));
-      expectFailure(await reader.read(0, 100), 'changed', 'read after the file grew');
+      failedWith(await reader.read(0, 100), 'changed', 'read after the file grew');
     },
   },
   {
@@ -123,13 +126,13 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const store = createBrowserAppPaths({
         root: async () => interceptDirectory(root, { wrapStream: quotaExceededStream }),
       }).store('data');
-      const writer = expectOk(await store.create('x.bin'), 'create');
-      expectFailure(await writer.write(0, patternBytes(10)), 'no-space', 'write');
-      expectFailure(await writer.close(), 'no-space', 'close of a failed writer');
+      const writer = succeeded(await store.create('x.bin'), 'create');
+      failedWith(await writer.write(0, patternBytes(10)), 'no-space', 'write');
+      failedWith(await writer.close(), 'no-space', 'close of a failed writer');
       await writer.abort();
       const staged = await stagedFileNames(root);
-      assert(staged.length === 0, `${staged.length} staged files remain`);
-      assert(expectOk(await store.list(), 'list').length === 0, 'the file was listed');
+      check(staged.length === 0, `${staged.length} staged files remain`);
+      check(succeeded(await store.list(), 'list').length === 0, 'the file was listed');
     },
   },
   {
@@ -140,10 +143,10 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       };
       const options = { root: unavailable };
       const store = createBrowserAppPaths(options).store('data');
-      expectFailure(await store.create('x.bin'), 'unsupported', 'create');
-      expectFailure(await store.list(), 'unsupported', 'list');
-      expectFailure(await store.delete('x.bin'), 'unsupported', 'delete');
-      expectFailure(
+      failedWith(await store.create('x.bin'), 'unsupported', 'create');
+      failedWith(await store.list(), 'unsupported', 'list');
+      failedWith(await store.delete('x.bin'), 'unsupported', 'delete');
+      failedWith(
         await createBrowserMediaAccess(options).open('opfs:data/x.bin'),
         'unsupported',
         'open',
@@ -158,19 +161,19 @@ const storageCases: readonly ContractCase<StorageSubject>[] = [
       const bytes = patternBytes(2048, 4);
       try {
         await put(store, name, bytes);
-        const listed = expectOk(await store.list(), 'list').filter((file) => file.name === name);
-        assert(listed.length === 1 && listed[0]?.size === 2048, 'the file is not listed once');
-        const reader = expectOk(
+        const listed = succeeded(await store.list(), 'list').filter((file) => file.name === name);
+        check(listed.length === 1 && listed[0]?.size === 2048, 'the file is not listed once');
+        const reader = succeeded(
           await createBrowserMediaAccess().open(store.location(name)),
           'open',
         );
-        sameBytes(expectOk(await reader.read(0, reader.size), 'read'), bytes, 'the file');
+        sameBytes(succeeded(await reader.read(0, reader.size), 'read'), bytes, 'the file');
         reader.close();
       } finally {
-        expectOk(await store.delete(name), 'delete');
+        succeeded(await store.delete(name), 'delete');
       }
-      const after = expectOk(await store.list(), 'list after delete');
-      assert(!after.some((file) => file.name === name), 'the file is still listed after delete');
+      const after = succeeded(await store.list(), 'list after delete');
+      check(!after.some((file) => file.name === name), 'the file is still listed after delete');
     },
   },
 ];

@@ -22,6 +22,7 @@ import {
   runContractSuite,
   skip,
 } from './index';
+import * as testing from './index';
 import type {
   AppPathsSubject,
   AssetPickerSubject,
@@ -1019,5 +1020,38 @@ describe('the fakes', () => {
     expect(refused.ok).toBe(false);
     expect(granted.ok).toBe(true);
     expect(keepAwake.activeHolds()).toBe(1);
+  });
+});
+
+describe('the testing entry point', () => {
+  it('exports the contract suites, the fakes, and the shared helpers, and nothing else at run time', () => {
+    expect(Object.keys(testing).sort()).toEqual([
+      'appPathsContract',
+      'assetPickerContract',
+      'check',
+      'createFakeAppPaths',
+      'createFakeAssetPicker',
+      'createFakeExportSink',
+      'createFakeKeepAwake',
+      'createFakeMediaAccess',
+      'createFakePlatform',
+      'createFakeProjectFiles',
+      'createMemoryFiles',
+      'exportSinkContract',
+      'failedWith',
+      'isPlainData',
+      'keepAwakeContract',
+      'mediaAccessContract',
+      'patternBytes',
+      'pause',
+      'projectFilesContract',
+      'readAll',
+      'runContractSuite',
+      'sameBytes',
+      'sameValue',
+      'skip',
+      'succeeded',
+      'throwsUsageError',
+    ]);
   });
 });

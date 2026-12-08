@@ -1,9 +1,16 @@
 import type { MediaAccess, MediaReader } from '@moviemaker/platform';
 import { createBrowserMediaAccess } from '@moviemaker/platform/browser';
 import type { FetchFunction } from '@moviemaker/platform/browser';
+import {
+  check,
+  failedWith,
+  sameBytes,
+  succeeded,
+  throwsUsageError,
+} from '@moviemaker/platform/testing';
 import type { ContractCase, ContractSuite } from '@moviemaker/platform/testing';
 
-import { assert, expectFailure, expectOk, expectUsageError, fail, sameBytes } from './assertions';
+import { fail } from './assertions';
 import type { CheckRequest } from './types';
 
 export interface SentRequest {
@@ -25,7 +32,7 @@ export async function httpSubject(request: CheckRequest): Promise<HttpSubject> {
   const whole = new Map<string, Uint8Array>();
   for (const path of paths) {
     const response = await fetch(path, { cache: 'no-store' });
-    assert(response.ok, `the whole-file fetch of ${path} answered ${response.status}`);
+    check(response.ok, `the whole-file fetch of ${path} answered ${response.status}`);
     whole.set(path, new Uint8Array(await response.arrayBuffer()));
   }
   const requests: SentRequest[] = [];
@@ -46,10 +53,10 @@ async function eachFile(
   subject: HttpSubject,
   work: (path: string, reader: MediaReader, whole: Uint8Array) => Promise<void>,
 ): Promise<void> {
-  assert(subject.paths.length > 0, 'no file to read over HTTP');
+  check(subject.paths.length > 0, 'no file to read over HTTP');
   for (const path of subject.paths) {
     const whole = subject.whole.get(path) ?? fail(`${path} was not fetched whole`);
-    const reader = expectOk(await subject.access.open(path), `open ${path}`);
+    const reader = succeeded(await subject.access.open(path), `open ${path}`);
     try {
       await work(path, reader, whole);
     } finally {
@@ -82,9 +89,9 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
     name: 'open resolves the size a whole-file fetch gives, from a probe of the first bytes',
     async run(subject) {
       await eachFile(subject, async (path, reader, whole) => {
-        assert(reader.size === whole.length, `${path}: size ${reader.size}, whole ${whole.length}`);
+        check(reader.size === whole.length, `${path}: size ${reader.size}, whole ${whole.length}`);
         const probe = subject.requests.filter((sent) => sent.path === path).at(-1);
-        assert(probe?.range === 'bytes=0-1', `${path}: the probe asked for ${probe?.range}`);
+        check(probe?.range === 'bytes=0-1', `${path}: the probe asked for ${probe?.range}`);
       });
     },
   },
@@ -102,10 +109,10 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
           [middle, Math.min(middle + 37, whole.length)],
         ] as const;
         for (const [start, end] of ranges) {
-          const value = expectOk(await reader.read(start, end), `${path} [${start}, ${end})`);
+          const value = succeeded(await reader.read(start, end), `${path} [${start}, ${end})`);
           sameBytes(value, whole.subarray(start, end), `${path} [${start}, ${end})`);
           const sent = subject.requests.at(-1);
-          assert(
+          check(
             sent?.range === `bytes=${start}-${end - 1}`,
             `${path} [${start}, ${end}): the request asked for ${sent?.range}`,
           );
@@ -117,10 +124,10 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
     name: 'every read is a fresh buffer of exactly its range',
     async run(subject) {
       await eachFile(subject, async (path, reader) => {
-        const first = expectOk(await reader.read(0, 16), `${path} first read`);
-        const second = expectOk(await reader.read(0, 16), `${path} second read`);
-        assert(first.buffer !== second.buffer, `${path}: two reads share a buffer`);
-        assert(
+        const first = succeeded(await reader.read(0, 16), `${path} first read`);
+        const second = succeeded(await reader.read(0, 16), `${path} second read`);
+        check(first.buffer !== second.buffer, `${path}: two reads share a buffer`);
+        check(
           first.byteOffset === 0 && first.buffer.byteLength === 16,
           `${path}: the buffer is not exactly the range`,
         );
@@ -144,7 +151,7 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
         results.forEach((result, index) => {
           const [start, end] = ranges[index] ?? fail('no range');
           sameBytes(
-            expectOk(result, `${path} overlapping [${start}, ${end})`),
+            succeeded(result, `${path} overlapping [${start}, ${end})`),
             whole.subarray(start, end),
             `${path} overlapping [${start}, ${end})`,
           );
@@ -162,12 +169,12 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
           ...init,
           headers: { ...Object.fromEntries(new Headers(init.headers)), Accept: 'video/*' },
         });
-      expectFailure(
+      failedWith(
         await createBrowserMediaAccess({ fetch: mediaFetch }).open(missing),
         'not-found',
         'open of a missing file',
       );
-      expectFailure(
+      failedWith(
         await subject.access.open(missing),
         ['not-found', 'unsupported'],
         'open of a missing file as a page would ask',
@@ -181,33 +188,33 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
       const encoding = response.headers.get('Content-Encoding') ?? 'identity';
       await response.body?.cancel();
       const result = await subject.access.open(subject.compressiblePath);
-      if (encoding === 'identity') expectOk(result, 'open of an uncompressed file');
-      else expectFailure(result, 'unsupported', `open of a ${encoding} file`);
+      if (encoding === 'identity') succeeded(result, 'open of an uncompressed file');
+      else failedWith(result, 'unsupported', `open of a ${encoding} file`);
     },
   },
   {
     name: 'another origin, a traversal, and a malformed location are refused without a request',
     async run(subject) {
       for (const refused of refusedLocations) {
-        expectFailure(
+        failedWith(
           await subject.access.open(refused),
           'permission-denied',
           `open ${JSON.stringify(refused)}`,
         );
       }
-      assert(subject.requests.length === 0, `${subject.requests.length} requests were sent`);
+      check(subject.requests.length === 0, `${subject.requests.length} requests were sent`);
     },
   },
   {
     name: 'a signal already aborted gives aborted without a request',
     async run(subject) {
       const path = subject.paths[0] ?? fail('no file');
-      expectFailure(
+      failedWith(
         await subject.access.open(path, { signal: AbortSignal.abort() }),
         'aborted',
         'open',
       );
-      assert(subject.requests.length === 0, `${subject.requests.length} requests were sent`);
+      check(subject.requests.length === 0, `${subject.requests.length} requests were sent`);
     },
   },
   {
@@ -217,9 +224,9 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
         const controller = new AbortController();
         const pending = reader.read(0, whole.length, { signal: controller.signal });
         controller.abort();
-        expectFailure(await pending, 'aborted', `${path} read aborted in flight`);
+        failedWith(await pending, 'aborted', `${path} read aborted in flight`);
         sameBytes(
-          expectOk(await reader.read(0, 8), `${path} read after an abort`),
+          succeeded(await reader.read(0, 8), `${path} read after an abort`),
           whole.subarray(0, 8),
           `${path} read after an abort`,
         );
@@ -232,9 +239,9 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
       await eachFile(subject, async (path, reader, whole) => {
         const pending = reader.read(0, whole.length);
         reader.close();
-        expectFailure(await pending, 'aborted', `${path} read in flight at close`);
+        failedWith(await pending, 'aborted', `${path} read in flight at close`);
         reader.close();
-        await expectUsageError('closed', () => reader.read(0, 1), `${path} read after close`);
+        await throwsUsageError('closed', () => reader.read(0, 1), `${path} read after close`);
       });
     },
   },
@@ -251,7 +258,7 @@ const httpCases: readonly ContractCase<HttpSubject>[] = [
           [0, Number.NaN],
         ] as const;
         for (const [start, end] of invalid) {
-          await expectUsageError(
+          await throwsUsageError(
             'invalid-range',
             () => reader.read(start, end),
             `${path} [${start}, ${end})`,
