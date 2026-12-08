@@ -24,7 +24,10 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > browser implementation in `browser/`; and the media tests of `packages/media/src/` (Phase 3
 > stage 3.2): the result model, the fingerprint, the photo header reader, the container mapping,
 > the frame rate, `probeAsset` over every fixture, and the fixture registry in `fixtures/`, with
-> the playground's EXIF writer test, `src/media-fixtures/exif.test.ts`.
+> the playground's EXIF writer test, `src/media-fixtures/exif.test.ts`; and the frame source's
+> tests (stage 3.3): frame selection, the frame cache, the decoder pool, photo decoding, the
+> window clamp, and `createMediaFrameSource` over fakes, with the playground's tests of its frame
+> source router, of FS1's type-level match, of the media plan, and of Play.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
@@ -38,8 +41,10 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > frames compared with reference images and the checks of that comparison. The one spec in
 > `apps/playground/tests/platform/`, `platform.spec.ts` (Phase 3 stage 3.1), runs the platform
 > check (*Platform tests*). In `apps/playground/tests/media/`, `media.spec.ts` (Phase 3 stage
-> 3.2) runs the media check, and `generate.spec.ts` is the fixture generator, run only by
-> `pnpm fixtures:media` (*Media tests*). Conventions for audio
+> 3.2) runs the media check, `decode.spec.ts` and `playback.spec.ts` (stage 3.3) the decode and
+> playback checks, `generate.spec.ts` is the fixture generator, run only by
+> `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
+> `pnpm benchmark:media` (*Media tests*). Conventions for audio
 > and export smoke tests are added by the change that writes the first test of that level, not
 > invented ahead of it.
 
@@ -134,9 +139,12 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   `apps/playground/tests/media/`**, as `*.spec.ts` files. `apps/playground/playwright.config.ts`
   has three projects: `chromium` (`testDir` `./tests/golden`) and `platform`
   (`./tests/platform`, Phase 3 Q3.11) on Playwright's bundled Chromium, and `media`
-  (`./tests/media`, `testIgnore` `generate.spec.ts`) on Google Chrome (`channel: 'chrome'`,
+  (`./tests/media`, `testIgnore` `generate.spec.ts` and `decode-benchmark.spec.ts`) on Google
+  Chrome (`channel: 'chrome'`,
   Phase 3 Q3.8 and Q3.18), which decodes H.264 and AAC. The fixture generator's project,
-  `media-generate`, is the only project of `apps/playground/playwright.fixtures.config.ts`
+  `media-generate`, is the only project of `apps/playground/playwright.fixtures.config.ts`, and
+  the decode benchmark's, `media-benchmark`, the only project of
+  `apps/playground/playwright.benchmark.config.ts`
   (*Media tests*). Its `webServer` builds the playground and serves it with
   `vite preview` on
   `127.0.0.1:4173` with `--strictPort`, so a spec checks what ships and fails if the port is taken.
@@ -152,8 +160,9 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   platform check *Platform tests*, and the media check *Media tests*.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
   `pnpm test:golden` runs the three Playwright projects (AGENTS.md *Definition of done*),
-  `pnpm test:golden:update` writes missing reference images (*Golden frames*), and
-  `pnpm fixtures:media` regenerates the fixture media (*Media tests*).
+  `pnpm test:golden:update` writes missing reference images (*Golden frames*),
+  `pnpm fixtures:media` regenerates the fixture media, and `pnpm benchmark:media` runs the decode
+  benchmark (*Media tests*); neither of the last two is part of the gate.
 
 ## Unit test style
 
@@ -553,8 +562,8 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
 ## Media tests
 
 Established by the tests of `packages/media/src/` and `apps/playground/tests/media/` (Phase 3
-stage 3.2, Q3.4, Q3.8, Q3.17, and Q3.18). Architecture §9 describes the probe and the
-fingerprint, and §14.2 the level.
+stage 3.2, Q3.4, Q3.8, Q3.17, and Q3.18; the frame source in stage 3.3). Architecture §9
+describes the probe, the fingerprint, and decoding, and §14.2 the level.
 
 - **Fixture media are modules of bytes**, in `packages/media/src/fixtures/<name>.fixture.ts`,
   kebab-case names, each exporting one `FixtureMedia`, `{ name, made, base64 }`, where `made`
@@ -605,12 +614,54 @@ fingerprint, and §14.2 the level.
   on the page and in the worker, the eight EXIF orientations, an 8 MiB photo fingerprinted from
   three mebibytes, truncated files, a missing location, an abort before and during a probe, the
   rotated fixture drawn clockwise in Chrome, and the phone case. A new fixture adds a test and
-  changes the module count the first test asserts.
-- **The phone case** (*G8 on a phone video*) is skipped with its reason unless
-  `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone, by an absolute path
-  (the command runs in `apps/playground`): `MOVIEMAKER_PHONE_VIDEO=<path> pnpm --filter
-  @moviemaker/playground exec playwright test --project media -g phone`. The video is never
-  committed. So `pnpm test:golden` reports 1 skipped on every ordinary run.
+  changes the module count the first test asserts. `decode.spec.ts` has 34: the environment line;
+  every frame of `video-h264-aac` and `video-h264` at its boundaries, in order, on the page and in
+  the worker (4); for each of the two videos, seeded random order, before the first and past the
+  last frame, backward then forward, and sequential decoding with one decoder per key frame
+  interval at most (8); the rotated and mirrored videos as coded; the eight orientations;
+  `photo-no-exif` and `photo-png`; a smaller `maxSize` for a photo and for a video frame (2); the
+  wrong kinds, a missing file, and a wrong size; truncated files; a 1 ms timeout; `dispose` with
+  requests pending; the decoder count bounded; 2 000 seeded scrub requests; the page and the
+  worker giving the same pixels; the PNG with an `eXIf` orientation (its outcome annotated,
+  `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
+  every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
+  and Play while a render is in flight, a drawn fixture through the router, and the environment
+  line. So the `media` project has 65 tests (Phase 3 stage 3.3, `349ec81`).
+- **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
+  and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
+  `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
+  at its boundary; and `frame-source.test.ts` over `createFrameSourceWith` (the injected
+  dependencies, not in the root) with Vitest's fake timers. Every fake frame must be closed
+  exactly once. Cases with frames of which three exceed a slot's byte share pin the soft cap's
+  floor: sequential requests open one cursor (architecture §9, Phase 3 stage 3.3 PC4).
+- **The decode check.** The playground loads the hook `moviemakerPlayground` decode check on
+  demand (`src/decode-check.ts`, with `decode-check.worker.ts` and `decode-check-shared.ts`) and
+  drives `createMediaFrameSource` directly, in a dedicated worker or on the page; each frame is
+  drawn to an `OffscreenCanvas`, read back, and closed by the check. `decode-instrument.ts` wraps
+  `VideoDecoder`, `VideoFrame`, and `createImageBitmap` before `media` loads, to count live
+  decoders and open and held frames. A video frame is identified by the ring the generator drew
+  (the step from the ring interior's mean, each channel within 3 of the step's colour); photo
+  regions compare within a mean absolute difference of 8, playback captures within 12 per
+  channel. Decoded colours depend on the decoder, so there are no golden references for media
+  (Phase 3 stage 3.3, T8): a failure beyond these bounds is reported, never widened.
+- **The playback check.** `playback.spec.ts` stores the fixture media, loads the plan
+  `media-plan` (`loadMediaPlan`), and captures through the engine worker, whose frame source is
+  the router `src/frame-source-router.ts`: `fixture:` sources to the drawn fixtures (the golden
+  frames unchanged), any other to `media`.
+- **The phone cases** (*Phase 2 G8 on a phone video* in `media.spec.ts`, *a phone video decodes
+  as coded, in order, with no rotation or flip of its own* in `decode.spec.ts`) are skipped with
+  their reason unless `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone,
+  by an absolute path (the command runs in `apps/playground`): `MOVIEMAKER_PHONE_VIDEO=<path> pnpm
+  --filter @moviemaker/playground exec playwright test --project media -g phone` runs both. The
+  video is never committed. So `pnpm test:golden` reports 2 skipped on every ordinary run.
+- **The decode benchmark** is `decode-benchmark.spec.ts`, with `src/decode-benchmark*.ts` and
+  its worker, over a 1920 × 1080 H.264 video encoded in memory by
+  `src/media-fixtures/bench-video.ts` (never committed). It runs only through
+  `pnpm benchmark:media`, which is `playwright test -c playwright.benchmark.config.ts`: project
+  `media-benchmark`, Google Chrome, headed, one worker, about 25 minutes; the `media` project
+  ignores the spec, so no gate runs it. With `MOVIEMAKER_PHONE_VIDEO` set it also measures the
+  phone video. It writes `test-results/decode-benchmark.md` and `.json` and an annotation; its
+  numbers change a constant only once the user has chosen them (Phase 3 Q3.22, Q3.23).
 - **What runs where.** `pnpm test` runs `media`'s Node tests and the EXIF writer's test;
   `pnpm test:golden` runs the `media` project with the other two, on Google Chrome, so every
   machine that runs the gate needs Chrome (AGENTS.md *Definition of done*, step 4). A headed run
@@ -626,7 +677,7 @@ the behaviour.
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
-| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video | Vitest; Playwright in the playground on Google Chrome |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media | Vitest; Playwright in the playground on Google Chrome |
 | Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |

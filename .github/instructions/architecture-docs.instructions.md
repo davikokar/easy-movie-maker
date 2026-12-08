@@ -35,7 +35,10 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > `platform`'s six adapter interfaces, its test-only fakes and contract suites, and its browser
 > implementation; and `media`'s probe (`probeAsset`, through Mediabunny for containers and an
 > in-house JPEG and PNG header reader for photos) and `fp1` fingerprint, with its committed
-> fixture media and the playground's media check, exist as code (AGENTS.md *Current phase*).
+> fixture media and the playground's media check, and `media`'s frame source
+> (`createMediaFrameSource`: photo decoding and video decoding through a pool of decoders, each
+> with its frame cache), which the playground's engine worker uses to draw and play a plan of the
+> fixture media, exist as code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 

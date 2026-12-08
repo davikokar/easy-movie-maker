@@ -34,16 +34,13 @@ since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is C
 answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7caea6e` to
 `031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
 (where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
-frame source and the decoder pool) is in progress since 2026-12-07 with its file-level plan:
-sessions C1 to C8 are committed (`e5b542c` to `a18140b`), the benchmark's table is recorded
-(healthy up to window (2, 2) on the Intel GPU), and C8's gate is pending; the user answered
-Q3.23 and Q3.24 on 2026-12-08 as recommended (the values fixed for Windows on Intel, a window
-clamp of 5 cached frames per decoder in session C9, now under way, and the NVIDIA and phone
-benchmark runs in Phase 9 stage 9.5) and ratified C8's changes for the benchmark's own
-configuration; its Complete also needs C9's commit and gate, the Reviewer's fresh clone, and
-step P,
-and stage 3.5 may run beside it. Q3.2 to Q3.4
-and Q3.7 to Q3.24 are answered. The commits up to `d433620` were pushed on 2026-12-07; CI's run
+frame source and the decoder pool) is implemented (2026-12-08; code `e5b542c` to `374e6d8`,
+remediation `349ec81`; the gate and the Reviewer's fresh clones passed): its Complete waits for
+the user's answer to Q3.25 (the frame cache's byte budget a soft cap with a floor) and a headed
+run of the three Playwright projects at `349ec81` or later; Q3.26 (the 100-megapixel photo cap
+as a product limit) and the optional phone run block nothing. Stage 3.5 may run beside it.
+Q3.2 to Q3.4 and Q3.7 to Q3.24 are answered. The commits up to `d433620` were pushed on
+2026-12-07; CI's run
 of it (the first of the `media` project on Linux Chrome and of the golden frames on Linux
 SwiftShader) awaits the user's report. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5,
 and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
@@ -209,7 +206,13 @@ Phase 7, architecture §15).
 document (BM4); C8's gate is pending. 2026-12-08: Q3.23 and Q3.24 answered as recommended: 2
 decoders, window (2, 2), and 64 MiB are final for Windows on Intel, and C9, under way, clamps
 the window to 5 cached frames per decoder; the NVIDIA and phone-video runs go to Phase 9 stage
-9.5; C8's changes for the benchmark's configuration ratified.)*
+9.5; C8's changes for the benchmark's configuration ratified.) 2026-12-08, later: C9 committed
+(`add73e0`, `374e6d8`: the window clamp, at most 5 cached frames per decoder); the Reviewer's
+fresh clone of `374e6d8` found 4K playback re-seeking every second frame under the 64 MiB
+budget, fixed in `349ec81` (the budget a soft cap with a floor of three frames a slot); the
+Coder's gate at `349ec81` (7 409 unit tests; 173 browser tests, 2 skipped) and the Reviewer's
+fresh clone of it passed. **Stage 3.3 is Implemented**, awaiting Q3.25 (the soft cap) and a
+headed run at `349ec81` or later; known gaps G27 to G36 and Q3.26 recorded.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -233,7 +236,11 @@ fakes and contract suites (`@moviemaker/platform/testing`), and its browser impl
 playground creates at startup (§4, §13.1), and `media`'s probe (`probeAsset`, through Mediabunny
 for containers and an in-house JPEG and PNG header reader for photos) and `fp1` fingerprint, with
 its committed fixture media and the playground's media check (§9's *Probe* and *Fingerprint*
-rows, §14.2), exist as code. Do not read the rest
+rows, §14.2), and `media`'s frame source (`createMediaFrameSource`: photo decoding within its
+caps, and video decoding through a pool of two decoders, each with a frame cache clamped to 5
+frames and a soft byte budget), which the playground's engine worker uses to draw and play a
+plan of the fixture media (§9's *Video decode* and *Image decode* rows, §14.2), exist as code.
+Do not read the rest
 as a description of code that exists.
 
 ## Documentation map
@@ -377,17 +384,21 @@ Run each command from the repository root, after `pnpm install`.
    `apps/playground`), which builds the playground, serves it with `vite preview` on
    `127.0.0.1:4173`, and runs three Playwright projects: on the bundled Chromium, `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
-   `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the spec
-   `media.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18), so every machine that runs
-   the gate needs Chrome (*Environment*). 132 tests since Phase 3 stage 3.2 (`6b6e628`; 90 + 18 +
-   24), of which 1 is skipped on every ordinary run: the phone case, which runs only when
-   `MOVIEMAKER_PHONE_VIDEO` names a local video (test instructions, *Media tests*). A headed run
+   `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
+   `media.spec.ts`, `decode.spec.ts`, and `playback.spec.ts` in `apps/playground/tests/media/`
+   (Phase 3 Q3.18, stage 3.3), so every machine that runs the gate needs Chrome (*Environment*).
+   173 tests since Phase 3 stage 3.3 (`349ec81`; 90 + 18 + 65, the 65 being 24 + 34 + 7), of
+   which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
+   `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
+   instructions, *Media tests*). A headed run
    (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
    chromium --project platform --project media`, *Environment*) also runs the keep-awake cases
-   that need a granted wake lock, which headless Chromium refuses (Phase 3 G12). The fixture
-   generator is not part of the gate: it runs only through `pnpm fixtures:media`, its own
-   configuration `apps/playground/playwright.fixtures.config.ts` (test instructions, *Media
-   tests*).
+   that need a granted wake lock, which headless Chromium refuses (Phase 3 G12), and decodes on
+   the hardware GPU. Two runs are not part of the gate, each with its own configuration: the
+   fixture generator, only through `pnpm fixtures:media`
+   (`apps/playground/playwright.fixtures.config.ts`), and the decode benchmark, only through
+   `pnpm benchmark:media` (`apps/playground/playwright.benchmark.config.ts`; test instructions,
+   *Media tests*).
    Six golden spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
    `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
@@ -446,7 +457,11 @@ agents' *Who runs the gate* sections.
   does. `pnpm fixtures:media` regenerates the committed fixture media in Google Chrome, through
   `apps/playground/playwright.fixtures.config.ts` alone; it needs Chrome's H.264 and AAC encoders,
   so it runs on Windows or macOS, never in CI, and a bare `playwright test` never runs it (test
-  instructions, *Media tests*). Reference images come only from headless
+  instructions, *Media tests*). `pnpm benchmark:media` runs the decode benchmark, about 25
+  minutes, through `apps/playground/playwright.benchmark.config.ts` alone (project
+  `media-benchmark`, Google Chrome, headed, one worker; the `media` project ignores its spec), and
+  writes `apps/playground/test-results/decode-benchmark.md` and `.json`; it is not part of the
+  gate (Phase 3 stage 3.3, BM). Reference images come only from headless
   SwiftShader, made on Windows; CI's Linux SwiftShader has not compared them yet (Phase 2 G31),
   and a failure there stops for the user rather than widening the tolerance.
   `pnpm test:golden:update` writes the missing ones and refuses on any other renderer; overwriting

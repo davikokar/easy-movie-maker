@@ -70,7 +70,7 @@ flowchart LR
 | 0 | [Workspace scaffold](phase-0-workspace-scaffold.md) | Complete (2026-11-27) | Walking skeleton |
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
-| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stage 3.3 In progress since 2026-12-07) | Walking skeleton |
+| 3 | [Media and platform](phase-3-media-and-platform.md) | In progress (since 2026-12-03; stage 3.1 Complete 2026-12-06; stage 3.2 Complete 2026-12-07; stage 3.3 In progress since 2026-12-07, implemented 2026-12-08, awaiting Phase 3 Q3.25 and a headed run) | Walking skeleton |
 | 4 | [Audio](phase-4-audio.md) | Not started | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
@@ -205,6 +205,7 @@ blocking open question.
 | 2026-12-07 | Phase 3 Q3.20 to Q3.22 answered by the user as recommended: a photo may be read whole for decoding, up to 64 MiB and 100 million pixels, else `photo-too-large`; "plays" is a **Play** button stepping 33 333 µs per frame, each render posted after the previous one answered, with no clock and no frame dropping; the decoder and cache numbers are fixed from a benchmark run headed on Windows, after the Planner records its results. Architecture §9's *I/O*, *Image decode*, and *Probe* rows amended (video and audio never loaded whole; a photo read whole within the cap). Stage 3.3's sessions C4 to C8 unblocked (C2 under way); its Complete also needs the benchmark's table and the user's choice of values. No milestone reached. |
 | 2026-12-07 | Phase 3 stage 3.3's sessions C1 to C8 committed (`e5b542c` to `a18140b`): the Mediabunny seam with a 64 MiB cap on one container read, video frame selection, cache, and decoder pool, photo decoding, `createMediaFrameSource` in `media`'s root, the Chrome decode and playback specs, and the playground's **Play** button; a decode benchmark in its own configuration (`pnpm benchmark:media`), not part of the gate. Its result is recorded (Phase 3 stage 3.3 *Result*): on Chrome 158 and an Intel GPU, healthy up to 2 frames cached behind and 2 ahead with 1 or 2 decoders, decoders starving (`decode-timeout`) from 3 and 3. Phase 3 Q3.23 (keep the provisional values and clamp the window, in a session C9) and Q3.24 (repeat on NVIDIA and the phone video in Phase 9 stage 9.5) opened. **C8's gate pending.** Stage 3.3 stays In progress. No milestone reached. |
 | 2026-12-08 | Phase 3 Q3.23 and Q3.24 answered by the user as recommended: the decoder and cache values are final for Windows on Intel (2 decoders, 2 frames cached behind and 2 ahead, 64 MiB; the request timeout and the photo and container read caps as they are), and the frame source clamps the window so that one decoder never caches more than 5 frames, in session C9 (under way); the benchmark repeats on the NVIDIA desktop and with the phone video in Phase 9 stage 9.5 (written into its criteria). C8's changes to files its plan kept unchanged, which give the benchmark its own Playwright configuration, ratified. C8's gate still pending; Phase 3 stage 3.3 stays In progress. No milestone reached. |
+| 2026-12-08 | **Phase 3 stage 3.3 implemented:** session C9 (`add73e0`, `374e6d8`) clamps the frame cache to 5 frames per decoder; the Reviewer's fresh clone of `374e6d8` found that the 64 MiB byte budget made 4K playback re-seek every second frame, fixed in `349ec81` by making the budget a soft cap with a floor (about 71 MiB in all at 4K, 285 MiB at 8K). The Coder's gate at `349ec81` (7 409 unit tests; 173 browser tests, 2 skipped phone cases) and the Reviewer's fresh clone of it passed. Known gaps G27 to G36 recorded; Phase 3 Q3.25 (accept the soft cap; blocks the Complete) and Q3.26 (the 100-megapixel photo cap as a product limit) opened. Stage 3.3's Complete also needs a headed run at `349ec81` or later. Architecture §4, §9, and §14.2, the glossary, the test instructions, and AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
@@ -215,13 +216,13 @@ blocking open question.
 - **Do next:** Phase 3 (media and platform) is in progress: stage 3.1 is Complete (2026-12-06),
   and stage 3.2 (probe and fingerprint) is Complete (2026-12-07), the user's check on a real
   phone video having passed; Phase 3 Q3.19 is answered. Stage 3.3 (the frame source and the
-  decoder pool) is In progress with its plan: sessions C1 to C8 are committed (to `a18140b`)
-  and the benchmark's table is recorded; Phase 3 Q3.23 and Q3.24 were answered on 2026-12-08
-  (the values fixed for Windows on Intel, a window clamp of 5 frames per decoder, the NVIDIA and
-  phone runs in Phase 9 stage 9.5). C8's gate is pending (the Coder) and session C9 (the clamp)
-  is under way; then the Reviewer's fresh clone of C9's commit and the Planner's step P. The user also
-  reports CI's run of the pushed `d433620` (Phase 3 G23, Phase 2 G31). Stage 3.5's scheduler,
-  caches, and jobs may be planned beside 3.3 (Phase 3 handoff). Stage 3.3 implements
+  decoder pool) is implemented (`e5b542c` to `349ec81`): its gate and the Reviewer's fresh
+  clones passed, and its Complete waits for the user's answer to Phase 3 Q3.25 (the frame cache's
+  byte budget a soft cap) and a headed run of the three projects at `349ec81` or later; Phase 3
+  Q3.26 (the photo cap as a product limit) and the optional phone run block nothing. The user
+  also reports CI's run of the pushed `d433620` (Phase 3 G23, Phase 2 G31). Stage 3.5's
+  scheduler, caches, and jobs may be planned beside 3.3, and stage 3.4 after it (Phase 3
+  handoff). Stage 3.3 implements
   the frame source contract of architecture §8.2, including the size limit and that photos arrive
   upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5; Phase 5 needs Phases 2 to 4 and
   relies on `renderFrame`, `startEngineWorker`, the catalog entry point, and the golden-frame
