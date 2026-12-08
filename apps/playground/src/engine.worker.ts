@@ -5,6 +5,7 @@ import { createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
 import { createFixtureFrameSource } from './fixture-source';
 import { countFrames, createFrameSourceRouter } from './frame-source-router';
+import { openMediaSource } from './media-source-open';
 import { announceMediaCapabilities, answerMediaSourceCommands } from './media-source-report';
 
 const NO_STATS: FrameSourceStats = {
@@ -23,15 +24,17 @@ const capabilities = probeMediaCapabilities();
 announceMediaCapabilities(() => probeMediaCapabilities());
 
 let mediaSource: MediaFrameSource | undefined;
-const mediaSourceReady = capabilities.then(({ maxDecoders }) => {
-  mediaSource = createMediaFrameSource(createBrowserMediaAccess(), {
-    maxDecoders,
-    onDiagnostic(diagnostic) {
-      diagnostics.push(`${diagnostic.code} ${diagnostic.assetId}`);
-      console.warn('media frame source', diagnostic);
-    },
-  });
-  return mediaSource;
+const mediaSourceReady = openMediaSource(
+  capabilities,
+  createMediaFrameSource,
+  createBrowserMediaAccess(),
+  (diagnostic) => {
+    diagnostics.push(`${diagnostic.code} ${diagnostic.assetId}`);
+    console.warn('media frame source', diagnostic);
+  },
+).then((source) => {
+  mediaSource = source;
+  return source;
 });
 const counted = countFrames({
   frame: async (request) => (await mediaSourceReady).frame(request),
