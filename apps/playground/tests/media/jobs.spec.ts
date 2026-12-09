@@ -97,10 +97,16 @@ const YELLOW: Rgb = [255, 255, 0];
 const CYAN: Rgb = [0, 255, 255];
 const STORED_QUADRANTS: readonly Rgb[] = [RED, GREEN, BLUE, YELLOW];
 
-// A thumbnail is a JPEG of a scaled picture, so these are measured on Chrome rather than exact: the largest
-// deviation seen over every case was 12.8 (the last test reports it). Ring steps are 8 apart per frame and
-// the frames asked for here are 40 or more apart in the ring's red, so 16 cannot confuse two of them.
-const QUADRANT_TOLERANCE = 16;
+// A thumbnail is a JPEG of a scaled picture, so these are measured on Chrome rather than exact. Ring steps
+// are 8 apart per frame and the frames asked for here are 40 or more apart in the ring's red, so a ring
+// tolerance of 16 cannot confuse two of them.
+// A photo's quadrants stayed within 12.8 (the last test reports the largest).
+const PHOTO_QUADRANT_TOLERANCE = 16;
+// A video's saturated primaries depend on the decoder's YUV to RGB conversion, which differs by path: with
+// hardware decode (Windows) the quadrants stayed within 4.1, with software decode (CI's Linux Chrome, and
+// Windows Chrome run with --disable-gpu --disable-accelerated-video-decode) within 16.1, a whole quadrant
+// off by 10 to 16 in one channel, at every thumbnail size. A wrong turn or mirror is off by 255.
+const VIDEO_QUADRANT_TOLERANCE = 24;
 const RING_TOLERANCE = 16;
 const SAME_PICTURE_TOLERANCE = 2;
 
@@ -540,6 +546,7 @@ async function expectPicture(
     width: number;
     height: number;
     quadrants?: readonly Rgb[];
+    quadrantTolerance?: number;
     ring?: Rgb;
   },
   label: string,
@@ -559,7 +566,7 @@ async function expectPicture(
     const deviation = maxDeviation(actual, colour);
     observed.quadrants = Math.max(observed.quadrants, deviation);
     expect(deviation, `${label}: quadrant ${quadrant} is ${show(actual)}`).toBeLessThanOrEqual(
-      QUADRANT_TOLERANCE,
+      expected.quadrantTolerance ?? PHOTO_QUADRANT_TOLERANCE,
     );
   }
   if (expected.ring !== undefined) {
@@ -576,7 +583,7 @@ test('environment: Chrome, and the tolerances the thumbnail colours rest on', as
 }) => {
   test.info().annotations.push({
     type: 'environment',
-    description: `Google Chrome ${browser.version()}, ${headless ? 'headless' : 'headed'}; quadrant tolerance ${QUADRANT_TOLERANCE}, ring ${RING_TOLERANCE}, same picture ${SAME_PICTURE_TOLERANCE}`,
+    description: `Google Chrome ${browser.version()}, ${headless ? 'headless' : 'headed'}; quadrant tolerance ${PHOTO_QUADRANT_TOLERANCE} for photos and ${VIDEO_QUADRANT_TOLERANCE} for video, ring ${RING_TOLERANCE}, same picture ${SAME_PICTURE_TOLERANCE}`,
   });
   expect(browser.version()).not.toBe('');
 });
@@ -814,6 +821,7 @@ test.describe('video thumbnails', () => {
               width,
               height,
               quadrants: STORED_QUADRANTS,
+              quadrantTolerance: VIDEO_QUADRANT_TOLERANCE,
               ring: ringColour(thumbnailFrame(fixture, time)),
             },
             `${fixture.name} at ${time} µs, side ${side}`,
@@ -854,6 +862,7 @@ test.describe('video thumbnails', () => {
             width,
             height,
             quadrants: TURNED_90_QUADRANTS,
+            quadrantTolerance: VIDEO_QUADRANT_TOLERANCE,
             ring: ringColour(thumbnailFrame(VIDEO_ROTATED, time)),
           },
           `${VIDEO_ROTATED.name} at ${time} µs, side ${side}`,
