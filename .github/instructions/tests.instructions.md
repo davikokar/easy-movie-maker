@@ -174,7 +174,9 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
   lint group: `tests/golden/browser.ts` (`gotoWithRetry`), `tests/media/playground.ts`, and
   `tests/platform/playground.ts` (Phase 3 G61); a change to one changes all three. Under heavier
   load pages may still time out; that is recorded as Phase 3 G65 and Q3.32, and is not answered
-  by loosening an assertion.
+  by loosening an assertion. Q3.32 was answered on 2026-12-09: no `workers` or timeout change in
+  `playwright.config.ts`; a recurring failure is reported with its run, and the question asked
+  again.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
   `pnpm test:golden` runs the three Playwright projects (AGENTS.md *Definition of done*),
   `pnpm test:golden:update` writes missing reference images (*Golden frames*),

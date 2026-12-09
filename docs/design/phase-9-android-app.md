@@ -38,6 +38,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G9, Q3.14):* the mobile
   app's source does not import `@moviemaker/platform/testing`. Lint lets apps import every entry
   point, so the review of each change to `apps/mobile` checks it.
+- *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.4 G43, confirmed by the
+  user):* the profile composed at start-up may hold `unknown` answers from checks that timed out;
+  the WebView check asks `probeMediaCapabilities` again for what is still unknown before it
+  tells the user to update the WebView.
 
 ### 9.2 Media storage and serving
 
@@ -126,7 +130,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   preview plays, and whether the job worker gets no decoder then; the thumbnail cache's 512 MiB
   budget, its sides 96, 192, and 384, the scheduler's concurrency 2, and the probe and thumbnail
   timeouts (30 s, 15 s) are checked, with the time the cache takes to open when full (stage 3.5
-  G57, if the user confirms it). A different number is a new question for the user.
+  G57, confirmed by the user on 2026-12-09). A different number is a new question for the user.
 
 ## 4. Decisions already taken
 
@@ -156,6 +160,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.24 (G24): the decode benchmark runs on the NVIDIA desktop and with the phone video, its numbers having been fixed for Windows on Intel. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.25 and Q3.26 (G27, G29, G32, G36): frame cache and photo decode memory measured on the devices, the photo orientation cases run in the WebView, and a hang reopens G29. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.28 (stage 3.5's provisional numbers): three decoders at once with the job worker's, the thumbnail cache's budget and sides, the scheduler's concurrency, and the job timeouts measured on the devices. |
+| 2026-12-09 | Phase 3 Complete; the user confirmed its gaps' placements: stage 9.1 gains G43 (the WebView check asks again what is unknown), and stage 9.5's G57 (the cache's opening time when full) is confirmed. |
 
 ## 7. Handoff
 

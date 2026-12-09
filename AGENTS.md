@@ -21,40 +21,28 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 2 (engine) complete (2026-12-03): the engine worker, the frame source interface, the
-WebGL2 renderer with the preset catalog, Pan & Zoom, and transition compositing are in
-`packages/engine`, and the golden-frame harness, calibrated on an Intel and an NVIDIA GPU to 2
-per channel and 0.05 %, is in `apps/playground`.
-Phase 1 complete
-(2026-11-30): timing, the project model and schema, project files, commands,
-history, and the edit plan compiler are in `packages/core`; schema version 1 was approved and
-frozen by the user on 2026-11-27 (Phase 1 Q1.9). Phase 3 (media and platform) is in progress
-since 2026-12-03: stage 3.1 (adapter interfaces and browser implementation) is Complete
-(2026-12-06; code `34a16b3` to `268fd1a`, remediation `ac23b5e` and `5073a1d`, Q3.12 to Q3.15
-answered); stage 3.2 (probe and fingerprint) is Complete (2026-12-07; code `7caea6e` to
-`031f658`, remediation `6b6e628`; the user's phone check passed); Q3.19
-(where its known gaps close) was answered on 2026-12-07 as recommended. Stage 3.3 (decoding: the
-frame source and the decoder pool) is Complete (2026-12-08; code `e5b542c` to `374e6d8`,
-remediation `349ec81`; the gate, the Reviewer's fresh clones, and a headed run at `349ec81`
-passed): Q3.25 answered (the frame cache's byte budget a soft cap with a floor) and Q3.26 (the
-100-megapixel photo cap a known limit, Phase 8 Q8.4); the phone run stays optional. Stage 3.4
-(the capability profile) is Complete (2026-12-08; code `aaa696f` to `f6a130d`, with `12f5ea9`;
-the Coder's gate, headless and headed, and the Reviewer's fresh clone of `f6a130d` passed); its
-known gaps G37 to G44, G46, and G47 have placements proposed for the user, and the Coder's
-test-only follow-up `4d0c77d` closed G45 and G48. Stage 3.5 (jobs, caches, thumbnails) is
-Implemented (2026-12-08; code `61276d9` to `d5b0aa1`, remediation `1ed72ff` to `7f5c3c8`; the
-Coder's gate and the Reviewer's fresh clone of `7f5c3c8` passed), awaiting Q3.30 (ratify the
-thumbnail cache's flat names) and Q3.31 (ratify the additions beyond its plan's public shape);
-with both answered the Planner marks it, and Phase 3, Complete with no further code. Q3.32 (a
-Playwright configuration change only if the Chrome load flake returns) blocks nothing; its gaps
-G49 to G66 have placements proposed for the user, nothing of stage 3.5 is pushed.
-Q3.2 to Q3.4 and Q3.7 to Q3.29 are answered. The commits up to `5f07b41` are pushed (the last
-20, `d433620..5f07b41`, on 2026-12-08), and the user reports every CI run green, the first of
-the `media` project on Linux Chrome and of the golden frames on Linux SwiftShader: Phase 3 G23
-and Phase 2 G31 are closed. Then Phase 4 (audio) after Phase 3's stages 3.2 and 3.5 (so once
-stage 3.5 is Complete, with Phase 4 Q4.1 and Q4.3 answered first),
-and Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items. The
-Phase 2 document is archived (2026-12-03).**
+**Phase 3 (media and platform) complete (2026-12-09): `platform`'s six adapter interfaces, its
+browser implementation, and its test fakes and contract suites, and `media`'s probe and `fp1`
+fingerprint, frame source and decoder pool, capability checks, and job scheduler with the
+thumbnail cache and the probe and thumbnail jobs, are in `packages/platform` and
+`packages/media`, with the playground's engine and job workers and its composed capability
+profile. Stage 3.5 closed on 2026-12-09 when the user answered Q3.30 to Q3.32 as recommended (the
+flat cache names and the additions beyond its planned public shape ratified; no Playwright
+configuration change now) and confirmed the placements of gaps G37 to G44, G46, G47, and G49 to
+G66, each written into its closing stage; the Phase 3 document is archived (2026-12-09). The 26
+commits `6ca3ea5` to `6f88f6e` were pushed on 2026-12-09; CI's run of `6f88f6e`, the first of
+the capability and job specs on Linux Chrome (Phase 3 G47, G66), awaits the user's report,
+carried to Phase 4 stage 4.1. Phase 2 (engine) complete (2026-12-03, archived): the engine
+worker, the frame source interface, the WebGL2 renderer with the preset catalog, Pan & Zoom, and
+transition compositing are in `packages/engine`, and the golden-frame harness, calibrated on an
+Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
+(2026-11-30): timing, the project model and schema, project files, commands, history, and the
+edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
+on 2026-11-27 (Phase 1 Q1.9). Next: Phase 4 (audio), which may start: Phase 4 Q4.1 (an in-house
+windowed-sinc resampler) and Q4.3 (prepared PCM as raw interleaved 32-bit float with a small
+header) were answered on 2026-12-09 as recommended; stage 4.1's file-level plan waits for the
+questions in the Phase 4 handoff. Then Phase 5 (playback and export) after Phases 3 and 4; and
+the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -163,7 +151,8 @@ Phase 7, architecture §15).
   recommended: the golden-frame tests' lint group is `apps/playground/tests/golden/**` alone
   (`51c32a0`), and each remaining gap is recorded in the stage that closes it (Phase 2 handoff,
   *Carried*). The Phase 2 document is archived (2026-12-03).
-- **Phase 3** (media and platform) is in progress since 2026-12-03. The user answered Q3.3, Q3.4,
+- **Phase 3** (media and platform) ran from 2026-12-03 to 2026-12-09 and is complete; its
+  document is archived (2026-12-09). The user answered Q3.3, Q3.4,
   and Q3.7 to Q3.9 as recommended that day: in-house fixture media in plain Git (at most 1 MB each
   and 5 MB in all), an in-house JPEG and PNG header reader for photos, Google Chrome through
   Playwright's `chrome` channel for the media specs only (installed locally and in CI), and a
@@ -256,6 +245,16 @@ id, and a retried first navigation after Chrome launched under load aborted it).
 gate at `7f5c3c8` (98 files, 7 896 unit tests; 245 browser tests, 2 skipped; five headless runs
 and one headed) and the Reviewer's fresh clone of it passed. **Stage 3.5 is Implemented,
 awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)*
+  *(2026-12-09: the user answered Q3.30 to Q3.32 as recommended and confirmed the placements of
+  G37 to G44, G46, G47, and G49 to G66. Every exit criterion re-checked on disk at `6f88f6e`.
+  **Stage 3.5 and Phase 3 are Complete (2026-12-09)**, and the Phase 3 document is archived; the
+  26 commits `6ca3ea5` to `6f88f6e` were pushed the same day, and CI's run of `6f88f6e` (G47,
+  G66) awaits the user's report, carried to Phase 4 stage 4.1.)*
+- **Phase 4** (audio) is not started. On 2026-12-09 the user answered Q4.1 (an in-house
+  windowed-sinc resampler, no dependency) and Q4.3 (prepared PCM as raw interleaved 32-bit float
+  with a small header) as recommended. Stage 4.1's start conditions (Phase 3 stages 3.2 and 3.5)
+  hold; its file-level plan waits for the questions listed in the Phase 4 handoff, and the user's
+  report of CI's run of `6f88f6e` comes before that plan is accepted.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

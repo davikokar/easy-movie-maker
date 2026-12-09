@@ -102,6 +102,11 @@ not in the skeleton.
     from the UI lasts 1 s, or as long as the clip allows, both from `core`'s
     `DEFAULT_PHOTO_DURATION` and `DEFAULT_TRANSITION_DURATION` (Phase 1 stage 1.3, rules K2 and
     K7), not from constants of the app.
+  - *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.5 G54, confirmed by the
+    user):* `media`'s job scheduler has no aging, so a steady stream of `user` jobs starves
+    `background` ones; this stage's plan, whose **Media library** and **Storyboard cards**
+    submit many thumbnails, says which priorities they use and whether aging is needed, a change
+    to `media` being a question for the user.
 
 ### 6.4 Export smoke tests and skeleton acceptance
 
@@ -162,6 +167,7 @@ not in the skeleton.
 | 2026-12-01 | Stage 6.1 gains an exit criterion from [Phase 2](phase-2-engine.md) Q2.16 (G10): the app's engine worker leaves out the playground's development switches. Phase 2 had named 6.3 provisionally; 6.1 is where the engine worker first runs. |
 | 2026-12-03 | Stage 6.2 notes, from Phase 3 stage 3.1's approved signatures, that Q6.3's "app paths" channels are `AppPaths`' store operations, that `media://` must serve the app's own areas, and that workers need their own route to `MediaAccess` and `AppPaths`. |
 | 2026-12-06 | Stage 6.1 gains an exit criterion from Phase 3 Q3.14 (G9): the desktop app's source does not import the platform test fakes, checked by review. |
+| 2026-12-09 | Stage 6.3 gains an exit criterion from Phase 3 stage 3.5's G54, confirmed by the user: the scheduler's lack of aging is revisited where the UI submits many thumbnails. |
 
 ## 7. Handoff
 

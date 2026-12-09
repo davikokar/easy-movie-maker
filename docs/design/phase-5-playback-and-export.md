@@ -53,7 +53,16 @@ export preset list (Phase 8).
     `{ removed, kept, failed }`, or `unsupported` where there are no Web Locks; nothing calls it
     yet but the playground's platform check (SW4). Its proposed gaps G49 to G51 (`.crswap` files,
     an unfinished writer, a writer without its lock) are for this stage's plan if the user
-    confirms them.)*
+    confirms them.)* *(2026-12-09, confirmed by the user: this stage's plan decides whether the
+    sweep also removes a `.crswap` file whose staged file is gone (G49), makes every writer it
+    owns close or abort (G50, also stage 5.3), and decides whether a writer whose lock request
+    fails refuses to write rather than writing unlocked (G51).)*
+  - *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.4 G40 and G41,
+    confirmed by the user):* this stage, which moves the composed capability profile into
+    `app-state` (Phase 3 CP4), decides how the app exposes it (the playground's writable
+    `globalThis.__moviemakerCapabilityProfile` is not a model, G40), and the app's engine worker
+    start-up orders the media frame source's creation and disposal, so a `dispose` that arrives
+    before the capability probe resolves still disposes the source created after it (G41).
   - *Noted 2026-12-08 ([Phase 3](phase-3-media-and-platform.md) stage 3.5, approved with Q3.28):*
     the app owns the job worker file, which calls `startMediaJobWorker` from `media`'s root with
     the platform's `MediaAccess` and `AppPaths` made in that worker, and the page talks to it
@@ -61,6 +70,11 @@ export preset list (Phase 8).
     plan says who starts and ends it; stage 3.5's proposed gaps G55, G56, G58, and G62 (one
     location and the probed rotation per fingerprint, only computed fingerprints, a restart on
     the worker's `error`, disposing the cache) are for it if the user confirms them.
+    *(2026-12-09, confirmed by the user; exit criteria of this stage: the app submits one
+    location and the probed rotation per fingerprint (G55); it passes only fingerprints it
+    computed itself (G56); the job worker's start-up terminates and restarts the worker on its
+    `error` event (G58); and the worker gets a way to dispose its cache, so the recency index
+    is written, when the app closes (G62).)*
 
 ### 5.2 Playback controller
 
@@ -71,6 +85,10 @@ export preset list (Phase 8).
 - **Exit criteria:**
   - Rapid scrubbing renders only the latest requested time, with no backlog.
   - Editing while playing updates the picture and sound without stopping playback.
+  - *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.4 G46, confirmed by the
+    user):* the controller bounds the frame requests in flight, so a burst against a video the
+    device refuses cannot open a reader per request before the frame source blocks it (as Phase 3
+    G28).
 
 ### 5.3 Export controller
 
@@ -90,6 +108,10 @@ export preset list (Phase 8).
     one file name, and the later `close` would replace the earlier file), with a test; and
     `KeepAwake` is checked against a granted lock on each platform this stage ships, by a headed
     or on-device run, since headless Chromium refuses the wake lock.
+  - *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.5 G50, confirmed by the
+    user):* every writer the controller opens is closed or aborted on every path, cancel and
+    failure included, since an unfinished writer keeps its lock and staged file until its page
+    or worker ends.
 
 ### 5.4 Export presets and smoke tests
 
@@ -103,6 +125,12 @@ export preset list (Phase 8).
     within one frame.
   - The file plays in a common player on the development machine.
   - A preset the capability profile does not support is not offered, and the reason is available.
+  - *Added 2026-12-09 ([Phase 3](phase-3-media-and-platform.md) stage 3.4 G37 and G43, confirmed
+    by the user):* the profile composed at start-up may hold `unknown` answers from checks that
+    timed out; preset filtering asks `probeMediaCapabilities` again, which asks only what is
+    still unknown (G43). Its memory is keyed by the identity of the checks and ignores the
+    timeout, so if this stage asks with checks or a timeout of its own, its plan revisits that
+    (G37).
 
 ## 4. Decisions already taken
 
@@ -133,6 +161,7 @@ export preset list (Phase 8).
 | 2026-12-03 | Stage 5.1 notes, from Phase 3 stage 3.1, that schema version 1 has no `AssetPlatform` key for the browser. |
 | 2026-12-06 | From Phase 3 Q3.14 (stage 3.1's gaps): stage 5.1 runs the staged-file sweep at start-up (G1); stage 5.3 runs one export at a time (G2) and checks `KeepAwake` against a granted lock (G12). |
 | 2026-12-08 | Phase 3 stage 3.5 implemented: stage 5.1's sweep criterion notes the function as built, and a note records the job worker's start-up and the gaps proposed for this stage. |
+| 2026-12-09 | Phase 3 Complete; the user confirmed the placements of its gaps: stage 5.1 gains G40, G41, G49 to G51, G55, G56, G58, and G62; stage 5.2 G46; stage 5.3 G50; stage 5.4 G37 and G43. |
 
 ## 7. Handoff
 
