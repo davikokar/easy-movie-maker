@@ -53,12 +53,15 @@ self.addEventListener('message', (event: MessageEvent<unknown>) => {
   if (typeof data !== 'object' || data === null || data.type !== STATS_REQUEST) return;
   event.stopImmediatePropagation();
   const { created, peak } = instrument.decoders();
+  const audio = instrument.audioDecoders();
   const stats: JobsWorkerStats = {
     opens: [...opens],
     openReaders,
     peakOpenReaders,
     decodersCreated: created,
     peakDecoders: peak,
+    audioDecodersCreated: audio.created,
+    audioDecodersOpen: audio.live,
     unhandledRejections,
   };
   self.postMessage({ type: STATS_REPLY, stats });
@@ -69,4 +72,7 @@ startMediaJobWorker(self, {
   appPaths: createBrowserAppPaths(),
   ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
   ...(options.cacheBudgetBytes === undefined ? {} : { cacheBudgetBytes: options.cacheBudgetBytes }),
+  ...(options.preparedAudioBudgetBytes === undefined
+    ? {}
+    : { preparedAudioBudgetBytes: options.preparedAudioBudgetBytes }),
 });

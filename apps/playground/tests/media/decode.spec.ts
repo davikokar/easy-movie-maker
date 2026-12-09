@@ -111,8 +111,8 @@ const STORED_QUADRANTS = [RED, GREEN, BLUE, YELLOW] as const;
 
 // H.264 and JPEG decode through the decoder's own YUV to RGB path and 4:2:0 chroma, so the tolerances are
 // measured, not exact: a ring over 110 frames stayed within 3.0, 1.1, and 4.9 of its colour, and a pure
-// primary in a quadrant within 12. Ring steps are 8 apart, so a red or green tolerance under 4 cannot
-// confuse two frames; blue never changes.
+// primary in a quadrant within 12 on hardware decode, about 15 before JPEG on software decode (CI's Linux Chrome).
+// Ring steps are 8 apart, so a red or green tolerance under 4 cannot confuse two frames; blue never changes.
 const RING_TOLERANCE: Rgb = [4, 4, 8];
 const VIDEO_QUADRANT_TOLERANCE = 20;
 const PHOTO_TOLERANCE = 10;

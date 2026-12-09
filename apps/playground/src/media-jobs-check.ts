@@ -1,4 +1,4 @@
-import { createMediaJobClient } from '@moviemaker/media';
+import { createMediaJobClient, createPreparedAudioSource } from '@moviemaker/media';
 import type {
   JobHandle,
   JobInputs,
@@ -6,10 +6,12 @@ import type {
   JobOutcome,
   JobPriority,
   MediaJobClient,
+  MediaPreparedAudio,
 } from '@moviemaker/media';
 import type { AppArea } from '@moviemaker/platform';
 import { createBrowserAppPaths, createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
+import { runProbe } from './media-check-shared';
 import { STATS_REPLY, STATS_REQUEST } from './media-jobs-check-shared';
 import type { JobsWorkerOptions, JobsWorkerStats } from './media-jobs-check-shared';
 
@@ -33,6 +35,31 @@ export interface ImageReport {
 export interface StoredFileInfo {
   readonly name: string;
   readonly size: number;
+}
+
+/** What the app does for one asset: no job when it has no audio. */
+export interface AudioPreparation {
+  readonly fingerprint: string;
+  readonly hasAudio: boolean;
+  /** The prepared-audio job's number in its session; absent when the asset has no audio. */
+  readonly job?: number;
+}
+
+export type AudioReaderOpened =
+  | { readonly ok: true; readonly handle: number; readonly frames: number }
+  | { readonly ok: false; readonly code: string };
+
+/** One whole read and the given ranges, read through a page reader and compared with each other. */
+export interface AudioRangeReport {
+  readonly frames: number;
+  /** Frames the whole read resolved. */
+  readonly wholeCount: number;
+  /** The whole read's samples as the bytes of 32-bit floats. */
+  readonly wholeBase64: string;
+  /** The frames each range read resolved. */
+  readonly counts: readonly number[];
+  /** The indexes of ranges whose samples differ in any bit from the same frames of the whole read, zero past its end. */
+  readonly mismatches: readonly number[];
 }
 
 /** What the Chrome specs call on the page. */
@@ -60,6 +87,21 @@ export interface JobsHook {
   stats(session: number): Promise<JobsWorkerStats>;
   /** Errors the session's worker raised. */
   workerErrors(session: number): readonly string[];
+  /** How many jobs the session's client has been given. */
+  jobCount(session: number): number;
+  /** Probes on the page, as the app does, and submits a prepared-audio job only when the asset has audio. */
+  prepareAudio(session: number, location: string): Promise<AudioPreparation>;
+  audio: {
+    /** Opens a page reader on a prepared file, which holds its Web Lock until `close`. */
+    open(fingerprint: string): Promise<AudioReaderOpened>;
+    readRanges(
+      handle: number,
+      ranges: readonly (readonly [number, number])[],
+    ): Promise<AudioRangeReport>;
+    close(handle: number): void;
+    /** Readers opened and not yet closed. */
+    openReaders(): number;
+  };
   store: {
     list(area: AppArea): Promise<readonly StoredFileInfo[]>;
     /** Writes the file whole, replacing one of the name. */
@@ -166,6 +208,76 @@ function stop(number: number): void {
   const session = sessionOf(number);
   session.worker.terminate();
   sessions.delete(number);
+}
+
+async function prepareAudio(number: number, location: string): Promise<AudioPreparation> {
+  const { result } = await runProbe({ location, abort: 'none' });
+  if (!result.ok) throw new Error(`probe ${location}: ${result.failure.code}`);
+  const { fingerprint, media } = result.value;
+  const hasAudio =
+    media.kind === 'audio' || (media.kind === 'video' && media.metadata.audio !== undefined);
+  if (!hasAudio) return { fingerprint, hasAudio };
+  return {
+    fingerprint,
+    hasAudio,
+    job: submit(number, 'prepared-audio', { location, fingerprint }),
+  };
+}
+
+const audioReaders = new Map<number, MediaPreparedAudio>();
+let nextAudioReader = 0;
+
+async function openAudioReader(fingerprint: string): Promise<AudioReaderOpened> {
+  const source = createPreparedAudioSource({
+    access: createBrowserMediaAccess(),
+    appPaths: createBrowserAppPaths(),
+  });
+  const opened = await source.open(fingerprint);
+  if (!opened.ok) return { ok: false, code: opened.failure.code };
+  const handle = nextAudioReader;
+  nextAudioReader += 1;
+  audioReaders.set(handle, opened.value);
+  return { ok: true, handle, frames: opened.value.frames };
+}
+
+function audioReaderOf(handle: number): MediaPreparedAudio {
+  const reader = audioReaders.get(handle);
+  if (reader === undefined) throw new Error(`no audio reader ${handle}`);
+  return reader;
+}
+
+async function readAudioRanges(
+  handle: number,
+  ranges: readonly (readonly [number, number])[],
+): Promise<AudioRangeReport> {
+  const reader = audioReaderOf(handle);
+  // Filled with a value no tone holds, so a frame the read leaves alone cannot pass for silence.
+  const whole = new Float32Array(reader.frames * 2).fill(7);
+  const wholeRead = await reader.read(0, whole);
+  if (!wholeRead.ok) throw new Error(`whole read: ${wholeRead.failure.code}`);
+  const wholeBits = new Uint32Array(whole.buffer);
+  const counts: number[] = [];
+  const mismatches: number[] = [];
+  for (const [index, [start, frames]] of ranges.entries()) {
+    const into = new Float32Array(frames * 2).fill(7);
+    const read = await reader.read(start, into);
+    if (!read.ok) throw new Error(`range ${index}: ${read.failure.code}`);
+    counts.push(read.value);
+    const bits = new Uint32Array(into.buffer);
+    let same = true;
+    for (let at = 0; at < bits.length && same; at += 1) {
+      const from = start * 2 + at;
+      same = bits[at] === (from < wholeBits.length ? wholeBits[from] : 0);
+    }
+    if (!same) mismatches.push(index);
+  }
+  return {
+    frames: reader.frames,
+    wholeCount: wholeRead.value,
+    wholeBase64: toBase64(new Uint8Array(whole.buffer)),
+    counts,
+    mismatches,
+  };
 }
 
 const appPaths = () => createBrowserAppPaths();
@@ -316,6 +428,17 @@ export function installJobsHook(): void {
     stop,
     stats: (number) => stats(sessionOf(number)),
     workerErrors: (number) => [...sessionOf(number).errors],
+    jobCount: (number) => sessionOf(number).nextJob,
+    prepareAudio,
+    audio: {
+      open: openAudioReader,
+      readRanges: readAudioRanges,
+      close: (handle) => {
+        audioReaderOf(handle).close();
+        audioReaders.delete(handle);
+      },
+      openReaders: () => audioReaders.size,
+    },
     store: {
       list: listStore,
       write: writeToStore,

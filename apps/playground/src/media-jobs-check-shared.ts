@@ -2,6 +2,7 @@
 export interface JobsWorkerOptions {
   readonly concurrency?: number;
   readonly cacheBudgetBytes?: number;
+  readonly preparedAudioBudgetBytes?: number;
   /** Every read through the worker's `MediaAccess` waits this long first, so that jobs overlap in time. */
   readonly readDelayMs?: number;
 }
@@ -14,6 +15,9 @@ export interface JobsWorkerStats {
   readonly peakOpenReaders: number;
   readonly decodersCreated: number;
   readonly peakDecoders: number;
+  readonly audioDecodersCreated: number;
+  /** `AudioDecoder`s not yet closed. */
+  readonly audioDecodersOpen: number;
   readonly unhandledRejections: number;
 }
 
@@ -28,10 +32,14 @@ export function parseWorkerOptions(name: string): JobsWorkerOptions {
   if (name === '') return {};
   const parsed: unknown = JSON.parse(name);
   if (typeof parsed !== 'object' || parsed === null) throw new Error('the worker name is not JSON');
-  const { concurrency, cacheBudgetBytes, readDelayMs } = parsed as Record<string, unknown>;
+  const { concurrency, cacheBudgetBytes, preparedAudioBudgetBytes, readDelayMs } = parsed as Record<
+    string,
+    unknown
+  >;
   return {
     ...(isCount(concurrency) ? { concurrency } : {}),
     ...(isCount(cacheBudgetBytes) ? { cacheBudgetBytes } : {}),
+    ...(isCount(preparedAudioBudgetBytes) ? { preparedAudioBudgetBytes } : {}),
     ...(isCount(readDelayMs) ? { readDelayMs } : {}),
   };
 }
