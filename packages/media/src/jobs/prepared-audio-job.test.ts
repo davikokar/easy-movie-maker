@@ -678,6 +678,33 @@ describe('a prepared-audio job: chunks at their timestamps (AT1) at 48 kHz', () 
       DURATION_200_MS,
       [decoded(0, 1_000), silence(500), decoded(1_000, 4_004), silence(4_096)],
     ],
+    [
+      'a chunk wholly before 0, then one a frame after where it ends: contiguous from 0, no zero',
+      [
+        { at: -1_000, from: 0, count: 1_000 },
+        { at: 1, from: 1_000, count: 4_800 },
+      ],
+      DURATION_100_MS,
+      [decoded(1_000, 4_800)],
+    ],
+    [
+      'a chunk wholly before 0, then one a frame after where it ends, still before 0: contiguous, nothing shifted',
+      [
+        { at: -1_000, from: 0, count: 500 },
+        { at: -499, from: 500, count: 5_300 },
+      ],
+      DURATION_100_MS,
+      [decoded(1_000, 4_800)],
+    ],
+    [
+      'a chunk partly before 0, then one a frame after where it ends: contiguous, no zero',
+      [
+        { at: -1_000, from: 0, count: 1_500 },
+        { at: 501, from: 1_500, count: 4_300 },
+      ],
+      DURATION_100_MS,
+      [decoded(1_000, 500), decoded(1_500, 4_300)],
+    ],
   ] as [string, Placed[], Micros, Piece[]][])('%s', async (_label, specs, duration, pieces) => {
     const r = placedRig(specs, duration);
 

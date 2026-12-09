@@ -281,7 +281,7 @@ async function prepare(
   if (!Number.isSafeInteger(duration) || duration < 0) {
     throw jobFailure(
       'source-unavailable',
-      `The audio track's duration, ${duration}, is not a whole number of microseconds`,
+      `The audio track's duration, ${duration}, is not a safe integer of microseconds of at least 0`,
     );
   }
 

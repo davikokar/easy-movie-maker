@@ -2,7 +2,7 @@ import type { Micros } from '@moviemaker/core';
 
 /** One decoded run of audio frames; the planes are copies, so nothing here needs closing. */
 export interface DecodedAudioChunk {
-  /** Presentation time of the first frame, rounded to whole microseconds; negative for a declared priming. */
+  /** Presentation time of the first frame, truncated to whole microseconds; negative for a declared priming. */
   readonly timestamp: Micros;
   readonly sampleRate: number;
   /** The channels the decoder gave; `planes` holds the first two of them. */
