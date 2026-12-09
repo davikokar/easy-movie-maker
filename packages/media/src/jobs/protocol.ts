@@ -4,17 +4,20 @@ import { THUMBNAIL_SIDES } from './cache';
 import type { ThumbnailSide } from './cache';
 import type { JobFailureCode } from './job-failure';
 import type { JobPriority } from './scheduler';
+import type { PreparedAudioJobInput, PreparedAudioJobOutput } from './prepared-audio-job';
 import type { ProbeJobInput, ProbeJobOutput } from './probe-job';
 import type { ThumbnailJobInput, ThumbnailJobOutput } from './thumbnail-job';
 
 export interface JobInputs {
   readonly probe: ProbeJobInput;
   readonly thumbnail: ThumbnailJobInput;
+  readonly 'prepared-audio': PreparedAudioJobInput;
 }
 
 export interface JobOutputs {
   readonly probe: ProbeJobOutput;
   readonly thumbnail: ThumbnailJobOutput;
+  readonly 'prepared-audio': PreparedAudioJobOutput;
 }
 
 export type JobKind = keyof JobInputs;
@@ -144,6 +147,15 @@ function parseThumbnailInput(raw: unknown): ThumbnailJobInput | undefined {
   return time === undefined ? common : { ...common, time: time as Micros };
 }
 
+function parsePreparedAudioInput(raw: unknown): PreparedAudioJobInput | undefined {
+  if (!isPlain(raw)) return undefined;
+  const location = own(raw, 'location');
+  const fingerprint = own(raw, 'fingerprint');
+  if (!isString(location, MAX_LOCATION_LENGTH)) return undefined;
+  if (!isString(fingerprint, MAX_FINGERPRINT_LENGTH)) return undefined;
+  return { location, fingerprint };
+}
+
 /** `undefined`: not a message of the protocol. Only the fields read here are copied out. */
 export function parseJobHostMessage(data: unknown): JobHostMessage | InvalidSubmit | undefined {
   if (!isPlain(data)) return undefined;
@@ -167,7 +179,13 @@ export function parseJobHostMessage(data: unknown): JobHostMessage | InvalidSubm
           ? invalidSubmit(id, 'The thumbnail input is malformed')
           : { type: 'submit', id, kind, input, priority };
       }
-      return invalidSubmit(id, 'The kind is not probe or thumbnail');
+      if (kind === 'prepared-audio') {
+        const input = parsePreparedAudioInput(own(data, 'input'));
+        return input === undefined
+          ? invalidSubmit(id, 'The prepared-audio input is malformed')
+          : { type: 'submit', id, kind, input, priority };
+      }
+      return invalidSubmit(id, 'The kind is not probe, thumbnail, or prepared-audio');
     }
     case 'cancel':
       return { type: 'cancel', id };
@@ -184,10 +202,25 @@ function invalidSubmit(id: number, reason: string): InvalidSubmit {
   return { type: 'invalid-submit', id, reason };
 }
 
+function isPreparedAudioOutput(output: Fields): boolean {
+  const audio = own(output, 'audio');
+  if (audio === 'none') return true;
+  const frames = own(output, 'frames');
+  return (
+    audio === 'prepared' &&
+    typeof own(output, 'location') === 'string' &&
+    typeof frames === 'number' &&
+    Number.isSafeInteger(frames) &&
+    frames > 0 &&
+    typeof own(output, 'cached') === 'boolean'
+  );
+}
+
 /** Whether an output has the shape its kind promises; the page checks it before it hands one on. */
 export function isJobOutput<K extends JobKind>(kind: K, output: unknown): output is JobOutputs[K] {
   if (!isPlain(output)) return false;
   if (kind === 'probe') return typeof own(output, 'ok') === 'boolean';
+  if (kind === 'prepared-audio') return isPreparedAudioOutput(output);
   const width = own(output, 'width');
   const height = own(output, 'height');
   return (

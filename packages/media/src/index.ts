@@ -39,3 +39,12 @@ export type { ThumbnailSide } from './jobs/cache';
 export type { JobFailureCode } from './jobs/job-failure';
 export type { JobInputs, JobKind, JobOutcome, JobOutputs, JobPort } from './jobs/protocol';
 export type { JobPriority } from './jobs/scheduler';
+export { createPreparedAudioSource } from './prepared-audio/source';
+export type {
+  MediaPreparedAudio,
+  MediaPreparedAudioFailure,
+  MediaPreparedAudioFailureCode,
+  MediaPreparedAudioResult,
+  MediaPreparedAudioSource,
+  PreparedAudioSourceOptions,
+} from './prepared-audio/source';

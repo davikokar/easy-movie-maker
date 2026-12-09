@@ -1,9 +1,13 @@
 import type { MediaAccess } from '@moviemaker/platform';
+import { createFakePlatform } from '@moviemaker/platform/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FIXTURE_MEDIA, fixtureBytes } from '../fixtures/index';
 import { createMediaJobClient } from './client';
 import type { MediaJobClient } from './client';
 import { runJobHost, startMediaJobWorker } from './host';
+import { openPreparedAudioCache } from './prepared-audio-cache';
+import type * as PreparedAudioCacheModule from './prepared-audio-cache';
 import {
   describeReceived,
   isJobOutput,
@@ -13,6 +17,12 @@ import {
 import type { JobPort, JobWorkerMessage } from './protocol';
 import { JobFailure, createJobScheduler } from './scheduler';
 import type { JobScheduler } from './scheduler';
+
+// Transparent: only records the options each open is given.
+vi.mock('./prepared-audio-cache', async (importOriginal) => {
+  const original = await importOriginal<typeof PreparedAudioCacheModule>();
+  return { ...original, openPreparedAudioCache: vi.fn(original.openPreparedAudioCache) };
+});
 
 const FINGERPRINT = `fp1-1-${'a'.repeat(64)}`;
 
@@ -34,8 +44,22 @@ const submitMessage = (input: unknown, kind: unknown = 'thumbnail', extra = {}) 
   ...extra,
 });
 
+const preparedAudioInput = (extra: Record<string, unknown> = {}) => ({
+  location: 'a/b.mp4',
+  fingerprint: FINGERPRINT,
+  ...extra,
+});
+
+const preparedAudioSubmit = (input: unknown) => submitMessage(input, 'prepared-audio');
+
 const probeOutput = { ok: true, value: { size: 1 } };
 const thumbnailOutput = { location: 'cache/x.jpg', width: 96, height: 64, cached: false };
+const preparedOutput = {
+  audio: 'prepared',
+  location: 'cache/pcm1-x.pcm',
+  frames: 48_000,
+  cached: false,
+};
 
 describe('parseJobHostMessage', () => {
   it('reads each valid message into exactly its fields', () => {
@@ -67,6 +91,32 @@ describe('parseJobHostMessage', () => {
       id: 9,
       priority: 'user',
     });
+  });
+
+  it('reads a prepared-audio submit into exactly its two fields, at the length limits (WP1)', () => {
+    const longest = { location: 'l'.repeat(4096), fingerprint: 'f'.repeat(128) };
+
+    expect(parseJobHostMessage(preparedAudioSubmit(preparedAudioInput({ extra: 1 })))).toEqual({
+      type: 'submit',
+      id: 4,
+      kind: 'prepared-audio',
+      input: { location: 'a/b.mp4', fingerprint: FINGERPRINT },
+      priority: 'normal',
+    });
+    expect(parseJobHostMessage(preparedAudioSubmit(longest))).toMatchObject({
+      type: 'submit',
+      input: longest,
+    });
+  });
+
+  it('names all three kinds when a submit names another (WP1)', () => {
+    const parsed = parseJobHostMessage(submitMessage({ location: 'a' }, 'render'));
+
+    expect(parsed).toMatchObject({ type: 'invalid-submit', id: 4 });
+    const reason = parsed && 'reason' in parsed ? parsed.reason : '';
+    expect(
+      ['probe', 'thumbnail', 'prepared-audio'].filter((kind) => !reason.includes(kind)),
+    ).toEqual([]);
   });
 
   it('copies no field it does not read', () => {
@@ -146,6 +196,44 @@ describe('parseJobHostMessage', () => {
       submitMessage(thumbnailInput(1, { time: Number.POSITIVE_INFINITY })),
     ],
     ['a thumbnail with a time as text', submitMessage(thumbnailInput(1, { time: '5' }))],
+    ['a prepared-audio with no input', preparedAudioSubmit(undefined)],
+    ['a prepared-audio with an array input', preparedAudioSubmit([preparedAudioInput()])],
+    [
+      'a prepared-audio with no location',
+      preparedAudioSubmit(preparedAudioInput({ location: undefined })),
+    ],
+    [
+      'a prepared-audio with an empty location',
+      preparedAudioSubmit(preparedAudioInput({ location: '' })),
+    ],
+    [
+      'a prepared-audio with a numeric location',
+      preparedAudioSubmit(preparedAudioInput({ location: 3 })),
+    ],
+    [
+      'a prepared-audio with a 4 097-unit location',
+      preparedAudioSubmit(preparedAudioInput({ location: 'a'.repeat(4097) })),
+    ],
+    [
+      'a prepared-audio with no fingerprint',
+      preparedAudioSubmit(preparedAudioInput({ fingerprint: undefined })),
+    ],
+    [
+      'a prepared-audio with an empty fingerprint',
+      preparedAudioSubmit(preparedAudioInput({ fingerprint: '' })),
+    ],
+    [
+      'a prepared-audio with a numeric fingerprint',
+      preparedAudioSubmit(preparedAudioInput({ fingerprint: 5 })),
+    ],
+    [
+      'a prepared-audio with a 129-unit fingerprint',
+      preparedAudioSubmit(preparedAudioInput({ fingerprint: 'f'.repeat(129) })),
+    ],
+    [
+      'a prepared-audio input read through the prototype chain',
+      preparedAudioSubmit(Object.create(preparedAudioInput()) as unknown),
+    ],
   ])('answers %s as an invalid submit of its id', (_name, data) => {
     expect(parseJobHostMessage(data)).toMatchObject({ type: 'invalid-submit', id: 4 });
   });
@@ -248,6 +336,26 @@ describe('isJobOutput and describeReceived', () => {
     expect(isJobOutput('thumbnail', { ...thumbnailOutput, cached: 'no' })).toBe(false);
     expect(isJobOutput('thumbnail', probeOutput)).toBe(false);
     expect(isJobOutput('thumbnail', null)).toBe(false);
+  });
+
+  it('checks a prepared-audio output against its two shapes (WP1)', () => {
+    expect(isJobOutput('prepared-audio', preparedOutput)).toBe(true);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, cached: true })).toBe(true);
+    expect(isJobOutput('prepared-audio', { audio: 'none' })).toBe(true);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, audio: 'other' })).toBe(false);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, location: undefined })).toBe(false);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, location: 5 })).toBe(false);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, cached: 'no' })).toBe(false);
+    expect(isJobOutput('prepared-audio', { ...preparedOutput, cached: undefined })).toBe(false);
+    for (const frames of [0, -1, 1.5, Number.NaN, 2 ** 53, '48000', undefined]) {
+      expect(isJobOutput('prepared-audio', { ...preparedOutput, frames })).toBe(false);
+    }
+    expect(isJobOutput('prepared-audio', {})).toBe(false);
+    expect(isJobOutput('prepared-audio', null)).toBe(false);
+    expect(isJobOutput('prepared-audio', probeOutput)).toBe(false);
+    expect(isJobOutput('prepared-audio', thumbnailOutput)).toBe(false);
+    expect(isJobOutput('probe', preparedOutput)).toBe(false);
+    expect(isJobOutput('thumbnail', preparedOutput)).toBe(false);
   });
 
   it('reports a message by its type, cut to 64 units, else by its typeof', () => {
@@ -400,6 +508,21 @@ describe('the client and the host over a MessageChannel', () => {
     expect((await first.outcome).status).toBe('done');
     expect((await second.outcome).status).toBe('done');
     expect(rig.runs).toHaveLength(1);
+  });
+
+  it('carries a prepared-audio job to its output and fails an output of another shape (WP1)', async () => {
+    const rig = createRig(2);
+    const prepared = rig.client.submit('prepared-audio', preparedAudioInput({ location: 'pa1' }));
+    const wrong = rig.client.submit('prepared-audio', preparedAudioInput({ location: 'pa2' }));
+    await vi.waitFor(() => {
+      expect(rig.runs).toHaveLength(2);
+    });
+
+    rig.runOf('pa1').resolve(preparedOutput);
+    rig.runOf('pa2').resolve(thumbnailOutput);
+
+    expect(await prepared.outcome).toEqual({ status: 'done', output: preparedOutput });
+    expect(await wrong.outcome).toMatchObject({ status: 'failed', code: 'failed' });
   });
 
   it('delivers progress in order, before the outcome, never decreasing', async () => {
@@ -973,6 +1096,19 @@ describe('the host against a port that cannot send', () => {
   });
 });
 
+/** A whole prepared file of `frames` silent frames. */
+function preparedFileBytes(frames: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(32 + frames * 8);
+  const view = new DataView(bytes.buffer);
+  bytes.set([...'MMPCMF32'].map((character) => character.charCodeAt(0)));
+  view.setUint32(8, 1, true);
+  view.setUint32(12, 32, true);
+  view.setUint32(16, 48_000, true);
+  view.setUint32(20, 2, true);
+  view.setBigUint64(24, BigInt(frames), true);
+  return bytes;
+}
+
 describe('startMediaJobWorker', () => {
   const access = { open: vi.fn() } as unknown as MediaAccess;
   const appPaths = {} as never;
@@ -1032,5 +1168,280 @@ describe('startMediaJobWorker', () => {
     });
     expect(port.posted[0]).toMatchObject({ type: 'failed', id: 3, code: 'invalid-input' });
     expect(access.open).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])(
+    'refuses a prepared-audio budget of %s (WP2)',
+    (budget) => {
+      expect(() => {
+        startMediaJobWorker(createFakePort(), {
+          access,
+          appPaths,
+          preparedAudioBudgetBytes: budget,
+        });
+      }).toThrow(RangeError);
+    },
+  );
+
+  it('accepts the two budgets independently, each at its smallest', () => {
+    expect(() => {
+      startMediaJobWorker(createFakePort(), {
+        access,
+        appPaths,
+        cacheBudgetBytes: 1,
+        preparedAudioBudgetBytes: 1,
+      });
+    }).not.toThrow();
+  });
+
+  it('fails a prepared-audio job with a bad fingerprint as invalid-input, opening no cache and no source (WP2)', async () => {
+    const port = createFakePort();
+    startMediaJobWorker(port, { access, appPaths });
+
+    port.deliver({
+      type: 'submit',
+      id: 6,
+      kind: 'prepared-audio',
+      input: preparedAudioInput({ fingerprint: 'not-a-fingerprint' }),
+      priority: 'normal',
+    });
+
+    await vi.waitFor(() => {
+      expect(port.posted).toHaveLength(1);
+    });
+    expect(port.posted[0]).toMatchObject({ type: 'failed', id: 6, code: 'invalid-input' });
+    expect(access.open).not.toHaveBeenCalled();
+  });
+
+  it('answers a stored prepared file as a hit, opening the prepared-audio cache only for that job (WP2)', async () => {
+    const platform = createFakePlatform();
+    const stores: string[] = [];
+    const appPathsSpy = {
+      store: (area: 'cache' | 'data' | 'recovery') => {
+        stores.push(area);
+        return platform.appPaths.store(area);
+      },
+    };
+    const location = `memory:app/cache/pcm1-${FINGERPRINT}.pcm`;
+    platform.memory.files.set(location, { bytes: preparedFileBytes(5), modified: 0 });
+    const port = createFakePort();
+    startMediaJobWorker(port, {
+      access: platform.mediaAccess,
+      appPaths: appPathsSpy as never,
+    });
+    const beforeAnyJob = stores.length;
+
+    port.deliver({
+      type: 'submit',
+      id: 7,
+      kind: 'prepared-audio',
+      input: preparedAudioInput(),
+      priority: 'normal',
+    });
+
+    await vi.waitFor(() => {
+      expect(port.posted).toHaveLength(2);
+    });
+    expect(beforeAnyJob).toBe(0);
+    expect(stores).toContain('cache');
+    expect(port.posted).toEqual([
+      { type: 'progress', id: 7, fraction: 1 },
+      {
+        type: 'done',
+        id: 7,
+        output: { audio: 'prepared', location, frames: 5, cached: true },
+      },
+    ]);
+  });
+
+  it.each([
+    ['its default, 2 GiB, when none is given', undefined, 2_147_483_648],
+    ['the budget given, apart from the thumbnail cache’s', 4096, 4096],
+  ])('opens the prepared-audio cache with %s (WP2)', async (_name, given, expected) => {
+    const platform = createFakePlatform();
+    platform.memory.files.set(`memory:app/cache/pcm1-${FINGERPRINT}.pcm`, {
+      bytes: preparedFileBytes(5),
+      modified: 0,
+    });
+    const port = createFakePort();
+    startMediaJobWorker(port, {
+      access: platform.mediaAccess,
+      appPaths: platform.appPaths,
+      cacheBudgetBytes: 7,
+      ...(given === undefined ? {} : { preparedAudioBudgetBytes: given }),
+    });
+    vi.mocked(openPreparedAudioCache).mockClear();
+
+    port.deliver({
+      type: 'submit',
+      id: 3,
+      kind: 'prepared-audio',
+      input: preparedAudioInput(),
+      priority: 'normal',
+    });
+
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 3 });
+    });
+    expect(vi.mocked(openPreparedAudioCache)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(openPreparedAudioCache).mock.calls[0]?.[0]).toMatchObject({
+      budgetBytes: expected,
+    });
+  });
+
+  it('opens no cache for a probe job (WP2)', async () => {
+    const platform = createFakePlatform();
+    const stores: string[] = [];
+    const appPathsSpy = {
+      store: (area: 'cache' | 'data' | 'recovery') => {
+        stores.push(area);
+        return platform.appPaths.store(area);
+      },
+    };
+    const port = createFakePort();
+    startMediaJobWorker(port, { access: platform.mediaAccess, appPaths: appPathsSpy as never });
+
+    port.deliver({
+      type: 'submit',
+      id: 5,
+      kind: 'probe',
+      input: { location: 'memory:media/missing' },
+      priority: 'user',
+    });
+
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 5 });
+    });
+    expect(stores).toEqual([]);
+  });
+
+  it('tries the prepared-audio cache open again at the next job after it failed (WP2)', async () => {
+    const platform = createFakePlatform();
+    const location = `memory:app/cache/pcm1-${FINGERPRINT}.pcm`;
+    platform.memory.files.set(location, { bytes: preparedFileBytes(5), modified: 0 });
+    let lists = 0;
+    const flaky = {
+      store: (area: 'cache' | 'data' | 'recovery') =>
+        new Proxy(platform.appPaths.store(area), {
+          get(target, property) {
+            if (property !== 'list') return Reflect.get(target, property) as unknown;
+            return () => {
+              lists += 1;
+              return lists === 1
+                ? Promise.resolve({ ok: false, failure: { code: 'io-error', message: 'list' } })
+                : target.list();
+            };
+          },
+        }),
+    };
+    const port = createFakePort();
+    startMediaJobWorker(port, { access: platform.mediaAccess, appPaths: flaky as never });
+    const submit = (id: number): void => {
+      port.deliver({
+        type: 'submit',
+        id,
+        kind: 'prepared-audio',
+        input: preparedAudioInput(),
+        priority: 'normal',
+      });
+    };
+
+    submit(1);
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'failed', id: 1 });
+    });
+    submit(2);
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 2 });
+    });
+
+    expect(port.posted.at(-1)).toEqual({
+      type: 'done',
+      id: 2,
+      output: { audio: 'prepared', location, frames: 5, cached: true },
+    });
+  });
+
+  it('answers a video without an audio track as none, and stores nothing (WP2)', async () => {
+    const platform = createFakePlatform();
+    const fixture = FIXTURE_MEDIA.find((candidate) => candidate.name === 'video-h264');
+    if (!fixture) throw new Error('no video-h264 fixture');
+    platform.memory.files.set('memory:media/video-h264', {
+      bytes: fixtureBytes(fixture) as Uint8Array<ArrayBuffer>,
+      modified: 0,
+    });
+    const port = createFakePort();
+    startMediaJobWorker(port, { access: platform.mediaAccess, appPaths: platform.appPaths });
+
+    port.deliver({
+      type: 'submit',
+      id: 8,
+      kind: 'prepared-audio',
+      input: preparedAudioInput({ location: 'memory:media/video-h264' }),
+      priority: 'normal',
+    });
+
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 8 });
+    });
+    expect(port.posted.at(-1)).toEqual({ type: 'done', id: 8, output: { audio: 'none' } });
+    const stored = [...platform.memory.files.keys()].filter((key) => key.includes('pcm1-'));
+    expect(stored).toEqual([]);
+  });
+
+  it('runs prepared-audio jobs under the worker’s concurrency: with 1, the second waits for the first (WP2)', async () => {
+    const platform = createFakePlatform();
+    const fixture = FIXTURE_MEDIA.find((candidate) => candidate.name === 'video-h264');
+    if (!fixture) throw new Error('no video-h264 fixture');
+    for (const name of ['first', 'second']) {
+      platform.memory.files.set(`memory:media/${name}`, {
+        bytes: fixtureBytes(fixture) as Uint8Array<ArrayBuffer>,
+        modified: 0,
+      });
+    }
+    const gate: { release: () => void } = { release: () => undefined };
+    const held = new Promise<void>((resolve) => {
+      gate.release = resolve;
+    });
+    const opens: string[] = [];
+    const access: MediaAccess = {
+      async open(where, options) {
+        opens.push(where);
+        if (where === 'memory:media/first') await held;
+        return platform.mediaAccess.open(where, options);
+      },
+    };
+    const port = createFakePort();
+    startMediaJobWorker(port, { access, appPaths: platform.appPaths, concurrency: 1 });
+
+    port.deliver({
+      type: 'submit',
+      id: 1,
+      kind: 'prepared-audio',
+      input: preparedAudioInput({ location: 'memory:media/first' }),
+      priority: 'normal',
+    });
+    port.deliver({
+      type: 'submit',
+      id: 2,
+      kind: 'prepared-audio',
+      input: preparedAudioInput({
+        location: 'memory:media/second',
+        fingerprint: `fp1-2-${'b'.repeat(64)}`,
+      }),
+      priority: 'normal',
+    });
+    await vi.waitFor(() => {
+      expect(opens).toContain('memory:media/first');
+    });
+    const whileHeld = opens.filter((where) => where.startsWith('memory:media/'));
+    gate.release();
+
+    await vi.waitFor(() => {
+      expect(
+        port.posted.filter((message) => (message as { type: string }).type === 'done'),
+      ).toHaveLength(2);
+    });
+    expect(whileHeld).toEqual(['memory:media/first']);
   });
 });

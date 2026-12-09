@@ -3,6 +3,9 @@ import type { MediaFrameSource } from '../frame-source';
 import { THUMBNAIL_CACHE_BUDGET_BYTES, openThumbnailCache } from './cache';
 import type { CacheResult, ThumbnailCache } from './cache';
 import type { JobFailureCode } from './job-failure';
+import { PREPARED_AUDIO_CACHE_BUDGET_BYTES, openPreparedAudioCache } from './prepared-audio-cache';
+import type { PreparedAudioCache } from './prepared-audio-cache';
+import { PREPARED_AUDIO_JOB_TIMEOUT_MS, createPreparedAudioJob } from './prepared-audio-job';
 import { createProbeJob, PROBE_JOB_TIMEOUT_MS } from './probe-job';
 import { createThumbnailJob, THUMBNAIL_JOB_TIMEOUT_MS } from './thumbnail-job';
 import { browserThumbnailImaging } from './thumbnail-imaging';
@@ -23,6 +26,8 @@ export const MEDIA_JOB_DEFAULTS = {
   cacheBudgetBytes: THUMBNAIL_CACHE_BUDGET_BYTES,
   probeTimeoutMs: PROBE_JOB_TIMEOUT_MS,
   thumbnailTimeoutMs: THUMBNAIL_JOB_TIMEOUT_MS,
+  preparedAudioBudgetBytes: PREPARED_AUDIO_CACHE_BUDGET_BYTES,
+  preparedAudioTimeoutMs: PREPARED_AUDIO_JOB_TIMEOUT_MS,
   /** Jobs submitted and not yet answered; a `submit` beyond it fails `busy`. */
   maxLiveJobs: 10_000,
 } as const;
@@ -34,6 +39,8 @@ export interface MediaJobWorkerOptions {
   readonly concurrency?: number;
   /** A safe integer of at least 1; default 512 MiB. */
   readonly cacheBudgetBytes?: number;
+  /** A safe integer of at least 1; default 2 GiB. */
+  readonly preparedAudioBudgetBytes?: number;
 }
 
 /** The scheduler's parts of one validated job. */
@@ -151,13 +158,36 @@ export function runJobHost(port: JobPort, deps: JobHostDeps): void {
   });
 }
 
+function checkBudget(name: string, bytes: number): void {
+  if (!Number.isSafeInteger(bytes) || bytes < 1) {
+    throw new RangeError(`${name} must be a positive safe integer, not ${bytes}`);
+  }
+}
+
+// A failed open is tried again by the next job.
+function openOnDemand<T>(open: () => Promise<CacheResult<T>>): () => Promise<CacheResult<T>> {
+  let opening: Promise<CacheResult<T>> | undefined;
+  return async () => {
+    opening ??= open();
+    try {
+      const opened = await opening;
+      if (!opened.ok) opening = undefined;
+      return opened;
+    } catch (error) {
+      opening = undefined;
+      throw error;
+    }
+  };
+}
+
 /** Called by the app's job worker file, as `startEngineWorker` is by the engine's. */
 export function startMediaJobWorker(port: JobPort, options: MediaJobWorkerOptions): void {
   const { access, appPaths } = options;
   const budgetBytes = options.cacheBudgetBytes ?? MEDIA_JOB_DEFAULTS.cacheBudgetBytes;
-  if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 1) {
-    throw new RangeError(`cacheBudgetBytes must be a positive safe integer, not ${budgetBytes}`);
-  }
+  checkBudget('cacheBudgetBytes', budgetBytes);
+  const preparedAudioBudgetBytes =
+    options.preparedAudioBudgetBytes ?? MEDIA_JOB_DEFAULTS.preparedAudioBudgetBytes;
+  checkBudget('preparedAudioBudgetBytes', preparedAudioBudgetBytes);
   const scheduler = createJobScheduler({
     concurrency: options.concurrency ?? MEDIA_JOB_DEFAULTS.concurrency,
   });
@@ -170,19 +200,7 @@ export function startMediaJobWorker(port: JobPort, options: MediaJobWorkerOption
       (source ??= createMediaFrameSource(access, { maxDecoders: 1 })).frame(request),
   };
 
-  // A failed open is tried again by the next job.
-  let opening: Promise<CacheResult<ThumbnailCache>> | undefined;
-  async function openCache(): Promise<CacheResult<ThumbnailCache>> {
-    opening ??= openThumbnailCache({ appPaths, access, budgetBytes });
-    try {
-      const opened = await opening;
-      if (!opened.ok) opening = undefined;
-      return opened;
-    } catch (error) {
-      opening = undefined;
-      throw error;
-    }
-  }
+  const openCache = openOnDemand(() => openThumbnailCache({ appPaths, access, budgetBytes }));
   const cache: Pick<ThumbnailCache, 'get' | 'put'> = {
     async get(key, getOptions) {
       const opened = await openCache();
@@ -196,17 +214,40 @@ export function startMediaJobWorker(port: JobPort, options: MediaJobWorkerOption
     },
   };
 
+  const openPreparedAudio = openOnDemand(() =>
+    openPreparedAudioCache({ appPaths, access, budgetBytes: preparedAudioBudgetBytes }),
+  );
+  const preparedAudioCache: Pick<PreparedAudioCache, 'get' | 'begin'> = {
+    async get(fingerprint, getOptions) {
+      const opened = await openPreparedAudio();
+      return opened.ok
+        ? opened.value.get(fingerprint, getOptions)
+        : { ok: false, failure: opened.failure };
+    },
+    async begin(fingerprint, beginOptions) {
+      const opened = await openPreparedAudio();
+      return opened.ok
+        ? opened.value.begin(fingerprint, beginOptions)
+        : { ok: false, failure: opened.failure };
+    },
+  };
+
   runJobHost(port, {
     scheduler,
-    build: (message) =>
-      message.kind === 'probe'
-        ? createProbeJob(
-            { access, environmentSupported: () => environmentSupported },
-            message.input,
-          )
-        : createThumbnailJob(
-            { frames, cache, access, imaging: browserThumbnailImaging },
-            message.input,
-          ),
+    build: (message) => {
+      if (message.kind === 'probe') {
+        return createProbeJob(
+          { access, environmentSupported: () => environmentSupported },
+          message.input,
+        );
+      }
+      if (message.kind === 'prepared-audio') {
+        return createPreparedAudioJob({ access, cache: preparedAudioCache }, message.input);
+      }
+      return createThumbnailJob(
+        { frames, cache, access, imaging: browserThumbnailImaging },
+        message.input,
+      );
+    },
   });
 }

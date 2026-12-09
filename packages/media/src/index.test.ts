@@ -9,7 +9,7 @@ describe('media entry point', () => {
     expect(name).toBe('@moviemaker/media');
   });
 
-  it('exports the probe, the frame source and its tuning, the capability checks, and the job client and worker, besides its package name: the rest is types only', () => {
+  it('exports the probe, the frame source and its tuning, the capability checks, the job client and worker, and the prepared-audio reader, besides its package name: the rest is types only', () => {
     expect(Object.keys(media).sort()).toEqual([
       'CAPABILITY_CHECKS',
       'DEFAULT_MAX_DECODERS',
@@ -19,18 +19,21 @@ describe('media entry point', () => {
       'checkVideoDecode',
       'createMediaFrameSource',
       'createMediaJobClient',
+      'createPreparedAudioSource',
       'probeAsset',
       'probeMediaCapabilities',
       'startMediaJobWorker',
     ]);
   });
 
-  it('keeps the job defaults: 2 jobs at once, a 512 MiB cache, 30 s and 15 s timeouts, and 10 000 live jobs', () => {
+  it('keeps the job defaults: 2 jobs at once, a 512 MiB cache, 30 s and 15 s timeouts, a 2 GiB prepared-audio cache with a 10 minute timeout, and 10 000 live jobs', () => {
     expect(media.MEDIA_JOB_DEFAULTS).toEqual({
       concurrency: 2,
       cacheBudgetBytes: 512 * 1024 * 1024,
       probeTimeoutMs: 30_000,
       thumbnailTimeoutMs: 15_000,
+      preparedAudioBudgetBytes: 2_147_483_648,
+      preparedAudioTimeoutMs: 600_000,
       maxLiveJobs: 10_000,
     });
   });
