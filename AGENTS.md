@@ -40,9 +40,12 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
-Q4.3 and Q4.6 to Q4.10 answered as recommended; stage 4.1 (audio preparation) is In progress,
-its plan accepted and every session (C1 to C7) unblocked, none started. Then Phase 5 (playback and
-export) after Phases 3 and 4; and the remaining Phase 7 items.**
+Q4.3 and Q4.6 to Q4.12 answered as recommended; stage 4.1 (audio preparation) is **Implemented
+(2026-12-09), not Complete**: sessions C1 to C7 committed locally (`82241af` to `e4694ca`), not
+pushed, the gate passed for the Coder and in the Reviewer's fresh clone; it awaits the user's
+answers to Q4.13 and Q4.14, the confirmation of its gaps' placements (G1 to G10) and deviations
+(D1 to D7), the push, and CI's run of the pushed head. Then stages 4.2 to 4.4; Phase 5 (playback
+and export) after Phases 3 and 4; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -255,9 +258,21 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   `media`, a third built-in job kind; prepared PCM (`pcm1`: a small header and interleaved
   32-bit floats) per whole track at speed 1 in `AppPaths.store('cache')` under `pcm1-`, with a
   budget of its own; the playground cross-origin isolated for stage 4.3. Stage 4.1 (audio
-  preparation) is In progress (sessions C1 to C7, R, P): on 2026-12-09 the user reported CI's
-  run of `86c8980` green (G47, G66 closed) and accepted the plan's public additions (Q4.10), so
-  every session is unblocked. The Phase 4 handoff has the Orchestrator's starting prompt.
+  preparation): on 2026-12-09 the user reported CI's run of `86c8980` green (G47, G66 closed)
+  and accepted the plan's public additions (Q4.10). Session C1 measured AAC decoding in Chrome
+  (`82241af`); the user then answered Q4.11 (A), only decoded frames before timestamp 0 are
+  dropped and a delay the file does not declare stays, and Q4.12 (i), the resampler's kernel at
+  most 64 taps up to 64 kHz and `ceil(rate / 1 000)` above, both as recommended. Sessions C2 to
+  C7 landed the same day (`8752072`, `f95b78f`, `a2d634a`, `38537ca`, `b990426`, `e4694ca`),
+  local and not pushed; the Coder's gate and the Reviewer's fresh clone of `e4694ca` passed
+  (105 files, 8 356 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and
+  headed; 34 mutations, all killed but one equivalent). **Stage 4.1 is Implemented, not
+  Complete (2026-12-09)**: every exit criterion holds on disk but CI's run of a pushed head;
+  it awaits Q4.13 (whether the job honours every decoded chunk's timestamp; recommended yes, a
+  session C8) and Q4.14 (a reader whose lock request fails reads unlocked; recommended ratify),
+  the user's confirmation of gaps G1 to G10 and deviations D1 to D7, the push, and CI. The
+  Phase 4 handoff has the Orchestrator's starting prompt, and stage 4.2's plan may be written
+  meanwhile.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -292,7 +307,14 @@ row), and `media`'s job scheduler, thumbnail cache (in `AppPaths.store('cache')`
 and thumbnail jobs, run by the playground's job worker through `startMediaJobWorker` and
 `createMediaJobClient` (§12, §9's *Thumbnails* row), and the browser writers' staged-file
 locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; nothing calls the sweep
-at start-up yet, Phase 5 stage 5.1), exist as code.
+at start-up yet, Phase 5 stage 5.1), and `media`'s prepared-audio job (the third built-in job
+kind, `prepared-audio`: decoding through Mediabunny's `AudioSampleSink`, the in-house
+windowed-sinc resampler to 48 kHz stereo, the `pcm1` format) with its prepared-audio cache
+(`pcm1-` files in `AppPaths.store('cache')`, partitioned from the thumbnail cache's `thumb1-`
+files, a provisional 2 GiB budget, and a Web Lock per file being read) and its reader
+`createPreparedAudioSource`, which implements the reader interface in `audio`'s root
+(`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), checked against it by types in
+`app-state` (§4, §10.2, §12), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -438,11 +460,12 @@ Run each command from the repository root, after `pnpm install`.
    `127.0.0.1:4173`, and runs three Playwright projects: on the bundled Chromium, `chromium`, the
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
-   `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`, and
-   `jobs.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to 3.5), so every
+   `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`,
+   `jobs.spec.ts`, and `prepared-audio.spec.ts` in `apps/playground/tests/media/` (Phase 3
+   Q3.18, stages 3.3 to 3.5; Phase 4 stage 4.1), so every
    machine that runs the gate needs Chrome (*Environment*).
-   245 tests since Phase 3 stage 3.5 (`7f5c3c8`; 90 + 22 + 133, the 133 being 24 + 34 + 7 + 18 +
-   50; 191 at stage 3.4's `f6a130d`), of
+   261 tests since Phase 4 stage 4.1 (`e4694ca`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
+   18 + 50 + 16; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). A headed run

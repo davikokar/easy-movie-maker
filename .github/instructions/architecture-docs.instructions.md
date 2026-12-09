@@ -42,7 +42,11 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > `checkVideoDecode`, `browserSupport` in `@moviemaker/platform/browser`, composed by the
 > playground), and `media`'s job scheduler, thumbnail cache, and probe and thumbnail jobs, run
 > by the playground's job worker (`startMediaJobWorker`, `createMediaJobClient`), with the
-> browser writers' staged-file locks and `sweepStagedFiles` (not yet called at start-up), exist
+> browser writers' staged-file locks and `sweepStagedFiles` (not yet called at start-up), and
+> `media`'s prepared-audio job (the third built-in job kind: decoding through Mediabunny, the
+> in-house resampler, the `pcm1` format, and the prepared-audio cache beside the thumbnail cache
+> in the `cache` store) and its reader `createPreparedAudioSource`, which implements the reader
+> interface `audio` declares (`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), exist
 > as code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.

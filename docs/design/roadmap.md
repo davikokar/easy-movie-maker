@@ -71,7 +71,7 @@ flowchart LR
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Complete (2026-12-09); archived 2026-12-09 | Walking skeleton |
-| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 In progress, every session unblocked) | Walking skeleton |
+| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 Implemented 2026-12-09, local and not pushed, awaiting the user: Q4.13, Q4.14, gap placements, the push, and CI) | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
 | 7 | [Platform prototypes](phase-7-platform-prototypes.md) | In progress | Android decision gate (passed 2026-11-26) |
@@ -215,18 +215,24 @@ blocking open question.
 | 2026-12-09 | Phase 3 Q3.30 to Q3.32 answered by the user as recommended (the thumbnail cache's flat names and the additions beyond stage 3.5's planned public shape ratified; no Playwright configuration change now), and the placements of Phase 3's gaps G37 to G44, G46, G47, and G49 to G66 confirmed, each written into its closing stage (Phase 4 stage 4.1, Phase 5 stages 5.1 to 5.4, Phase 6 stage 6.3, Phase 9 stages 9.1 and 9.5). **Phase 3 stage 3.5 Complete; Phase 3 Complete (2026-12-09), and its document archived.** Pushed: 26 commits, `6ca3ea5` to `6f88f6e`; CI's run of `6f88f6e`, the first of the capability and job specs on Linux Chrome, awaits the user's report (carried to Phase 4 stage 4.1). Phase 4 Q4.1 (an in-house resampler) and Q4.3 (the prepared PCM format) answered as recommended; Phase 4's start review recorded in its handoff, no stage started. Architecture §12 updated. No milestone reached. |
 | 2026-12-09 | CI's run of `6f88f6e` failed two `jobs.spec.ts` tests on Linux Chrome (software H.264 decode); fixed in `86c8980`, pushed with `7093e6b`; Phase 3 G47 and G66 stay open in Phase 4 stage 4.1 until CI's run of `86c8980` or a later head is reported green. Phase 4 Q4.2 and Q4.6 to Q4.9 answered as recommended. **Phase 4 In progress; stage 4.1 planned** (sessions C1 to C7, R, P), Q4.10 (accept the plan's public additions) opened. Phase 8 gains Q8.5 (where time-stretch runs), Phase 9 stage 9.5 the prepared-audio numbers. Architecture §4, §10.2, §10.4, and §12's table and the test instructions updated. No milestone reached. |
 | 2026-12-09 | The user reports CI's run of `86c8980` green on Linux Chrome: **Phase 3 G47 and G66 closed** (Phase 4 stage 4.1's criterion). Phase 4 Q4.10 answered as recommended: stage 4.1's plan and its public additions accepted as written. **Phase 4 stage 4.1 In progress**, every session unblocked, none started. AGENTS.md updated. No milestone reached. |
+| 2026-12-09 | Phase 4 Q4.11 (A) and Q4.12 (i) answered by the user as recommended. **Phase 4 stage 4.1 Implemented, not Complete:** sessions C1 to C7 committed locally (`82241af` to `e4694ca`), not pushed; the Coder's gate and the Reviewer's fresh clone of `e4694ca` passed (105 files, 8 356 unit tests; 261 browser tests, 90 + 22 + 149, 259 passed and 2 skipped, headless and headed). Every exit criterion holds on disk but CI's run of a pushed head. Phase 4 Q4.13 and Q4.14 opened, gaps G1 to G10 and deviations D1 to D7 recorded for the user. Architecture §3, §4, §10.2, §10.4, §12, §13.5, and §14.2, the glossary (*Prepared audio*), the test and architecture-docs instructions, AGENTS.md, and Phase 5 stages 5.1 and 5.4 and Phase 9 stage 9.5 updated. No milestone reached. |
 
 ## 9. Handoff
 
-- **Do next (2026-12-09, latest):** Phase 4 stage 4.1 (audio preparation): read the Phase 4
+- **Do next (2026-12-09, latest):** Phase 4 stage 4.1 (audio preparation) is Implemented and
+  waits for the user: answers to Phase 4 Q4.13 and Q4.14, confirmation of its gaps' placements
+  (G1 to G10) and deviations (D1 to D7), the push of `82241af` to `e4694ca` with the documents,
+  and CI's run of the pushed head. Stage 4.2's plan (the shared mixer) may be written meanwhile.
+  Read the Phase 4 handoff, which has the Orchestrator's starting prompt. Phase 7 is under way as
+  before. *(The next two* Do next *bullets are as they stood earlier on 2026-12-09.)*
+- **Do next (2026-12-09, later):** Phase 4 stage 4.1 (audio preparation): read the Phase 4
   handoff, which has the Orchestrator's starting prompt. Every session is unblocked: CI's run of
   `86c8980` is green (Phase 3 G47, G66 closed) and Phase 4 Q4.10 is answered. Phase 7 is under
-  way as before. *(The next* Do next *bullet is as it stood later on 2026-12-09.)*
-- **Do next (2026-12-09, later):** Phase 4 stage 4.1 (audio preparation): read the Phase 4
+  way as before.
+- **Do next (2026-12-09, earlier):** Phase 4 stage 4.1 (audio preparation): read the Phase 4
   handoff, which has the Orchestrator's starting prompt. Its sessions start once the user reports
   CI's run of `86c8980` or a later head green (Phase 3 G47, G66); C3 to C7 also need Phase 4
-  Q4.10. Phase 7 is under way as before. *(The next* Do next *bullet is as it stood earlier on
-  2026-12-09.)*
+  Q4.10. Phase 7 is under way as before.
 - **Read first:** this roadmap, then [Phase 4](phase-4-audio.md) and
   [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md),
   [Phase 2](phase-2-engine.md), and [Phase 3](phase-3-media-and-platform.md) are archived;

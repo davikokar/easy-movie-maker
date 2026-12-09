@@ -46,6 +46,8 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > check (*Platform tests*). In `apps/playground/tests/media/`, `media.spec.ts` (Phase 3 stage
 > 3.2) runs the media check, `decode.spec.ts` and `playback.spec.ts` (stage 3.3) the decode and
 > playback checks, `capabilities.spec.ts` (stage 3.4) the capability profile's check,
+> `jobs.spec.ts` (stage 3.5) the job checks, `prepared-audio.spec.ts` (Phase 4 stage 4.1) the
+> prepared-audio checks,
 > `generate.spec.ts` is the fixture generator, run only by
 > `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
 > `pnpm benchmark:media` (*Media tests*). Conventions for audio
@@ -679,9 +681,11 @@ capability profile, and §14.2 the level.
   `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
-  line. `capabilities.spec.ts` has 18 (*The capability tests*), and `jobs.spec.ts` 50 (*The job
-  tests*). So the `media` project has 133 tests, 24 + 34 + 7 + 18 + 50 (Phase 3 stage 3.5,
-  `7f5c3c8`; 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's `349ec81`).
+  line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 50 (*The job
+  tests*), and `prepared-audio.spec.ts` 16 (*The prepared-audio tests*). So the `media` project
+  has 149 tests, 24 + 34 + 7 + 18 + 50 + 16 (Phase 4 stage 4.1, `e4694ca`; 133 from Phase 3
+  stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's `349ec81`), and
+  `pnpm test:golden` 261, 90 + 22 + 149, of which 2 are skipped (245 at `7f5c3c8`).
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
   and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
   `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
@@ -693,8 +697,9 @@ capability profile, and §14.2 the level.
   demand (`src/decode-check.ts`, with `decode-check.worker.ts` and `decode-check-shared.ts`) and
   drives `createMediaFrameSource` directly, in a dedicated worker or on the page; each frame is
   drawn to an `OffscreenCanvas`, read back, and closed by the check. `decode-instrument.ts` wraps
-  `VideoDecoder`, `VideoFrame`, and `createImageBitmap` before `media` loads, to count live
-  decoders and open and held frames. A video frame is identified by the ring the generator drew
+  `VideoDecoder`, `VideoFrame`, `createImageBitmap`, and, since Phase 4 stage 4.1, `AudioDecoder`
+  before `media` loads, to count live decoders and open and held frames; the job worker reports
+  its `AudioDecoder` counts (made, open, most open at once) in its stats message. A video frame is identified by the ring the generator drew
   (the step from the ring interior's mean, each channel within 3 of the step's colour); photo
   regions compare within a mean absolute difference of 8, playback captures within 12 per
   channel. Decoded colours depend on the decoder, so there are no golden references for media
@@ -754,6 +759,35 @@ capability profile, and §14.2 the level.
   page logged an error or a warning. Thumbnail colours are compared with computed values within
   stated bounds, never with references (stage 3.5, T9). Two fixed waits (150 ms and 400 ms) break
   *No sleeps* (Phase 3 G64); a new case polls instead.
+- **The prepared-audio tests** (Phase 4 stage 4.1). In Node: `media`'s
+  `src/prepared-audio/resampler.test.ts`, `channels.test.ts`, and `pcm-format.test.ts` check the
+  pure modules against computed signals (tones and constants against their exact values away
+  from the edges, any division into chunks bit-identical, 48 kHz passed through, the header's
+  fields and sizes); `src/prepared-audio/source.test.ts` checks the reader (500 seeded ranges
+  equal to a whole read) over `platform`'s fakes and a fake lock manager;
+  `src/jobs/prepared-audio-cache.test.ts` and `cache.test.ts` the cache partition (each cache
+  counts and evicts only its own prefix, a held entry never evicted);
+  `src/jobs/prepared-audio-job.test.ts` the job over a fake of `media`'s audio seam
+  (`openAudioSamples`), whose chunks a test builds; and `app-state`'s
+  `src/prepared-audio-compat.test.ts` that `media`'s reader is assignable to `audio`'s, by types
+  only (it fails `pnpm typecheck`, not `pnpm test`). In Chrome, `prepared-audio.spec.ts` (16
+  tests) drives the job worker through the hook `moviemakerPlayground.jobs` (`prepareAudio`)
+  and measures decoding through `moviemakerPlayground.media.measureAudio`
+  (`src/media-fixtures/audio-measure.ts`): per AAC fixture, the measurement of what
+  `AudioSampleSink` gives (the first timestamp 0 and an onset of at most 1 024 input frames
+  asserted; the lead, the tone's end, and its phase recorded as annotations, not asserted), the
+  prepared file's length (`audio-aac` 49 041 frames, `video-h264-aac` 92 160), level and
+  frequency, and 200 seeded range reads; no job for `video-h264`; hits, one entry for two
+  locations, the area deleted and remade bit for bit, a corrupt entry; 20 jobs, all but the
+  first cancelled, leaving no staged file and no open `AudioDecoder`; each cache's budget
+  evicting only its prefix; an entry open in a page reader surviving an eviction; and the last
+  test that every group ran with no page error or warning. The tones' level is asserted within
+  0.0005 and their frequency within 1 Hz, bounds measured on Windows, and a failure beyond them is
+  reported, not widened. A reader in a worker is tested only in Node (stage 4.1 D7).
+- **A type-level mutation needs `tsc -b --force`.** After a mutation that only types can catch,
+  such as one in `prepared-audio-compat.test.ts`, a plain `tsc -b` (and so `pnpm typecheck`) can
+  report the project up to date from its build info and pass; run `pnpm exec tsc -b --force` to
+  see the error (Phase 4 stage 4.1, the review's mutations).
 - **The phone cases** (*Phase 2 G8 on a phone video* in `media.spec.ts`, *a phone video decodes
   as coded, in order, with no rotation or flip of its own* in `decode.spec.ts`) are skipped with
   their reason unless `MOVIEMAKER_PHONE_VIDEO` names a local portrait video recorded on a phone,
@@ -783,8 +817,8 @@ the behaviour.
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
-| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile | Vitest; Playwright in the playground on Google Chrome |
-| Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels | Vitest |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker | Vitest; Playwright in the playground on Google Chrome |
+| Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels; the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |
 

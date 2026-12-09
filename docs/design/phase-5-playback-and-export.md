@@ -75,6 +75,17 @@ export preset list (Phase 8).
     computed itself (G56); the job worker's start-up terminates and restarts the worker on its
     `error` event (G58); and the worker gets a way to dispose its cache, so the recency index
     is written, when the app closes (G62).)*
+  - *Added 2026-12-09 ([Phase 4](phase-4-audio.md) stage 4.1, Implemented):* the desktop and
+    mobile apps start the job worker with the `prepared-audio` job kind it already has (its
+    option `preparedAudioBudgetBytes`, default 2 GiB, provisional), and `app-state` or the app's
+    worker start-up connects `media`'s `createPreparedAudioSource({ access, appPaths })` to the
+    mixer as `audio`'s `PreparedAudioSource`, without `audio` importing `media` (Phase 0 Q0.8);
+    the reader runs where the mixer is fed (Phase 4 stage 4.3's feeding worker, the export
+    worker). The reader answers `not-prepared` for a malformed fingerprint, without taking a
+    lock (Phase 4 stage 4.1 D3): the app passes only fingerprints it computed (G56), so that
+    answer never leads it to submit a job that would fail `invalid-input`. If the user ratifies
+    Phase 4 Q4.14 (a prepared-audio reader whose Web Lock request fails reads unlocked), this
+    stage's plan revisits that rule with G51, so readers and writers follow one rule.
 
 ### 5.2 Playback controller
 
@@ -131,6 +142,13 @@ export preset list (Phase 8).
     still unknown (G43). Its memory is keyed by the identity of the checks and ignores the
     timeout, so if this stage asks with checks or a timeout of its own, its plan revisits that
     (G37).
+  - *Added 2026-12-09 ([Phase 4](phase-4-audio.md) stage 4.1, Implemented):* export waits until
+    the prepared audio of every asset its plan hears is ready (a `prepared-audio` job done, or
+    answered `none` for an asset without audio), so the mixer never reads `not-prepared` during
+    an export; the app submits the `prepared-audio` job only for assets whose probe found an
+    audio track. A preparation can take up to its 10-minute timeout (provisional; longer for a
+    long file above 64 kHz, Phase 4 stage 4.1 G5), so the smoke test's fixture projects use the
+    short AAC fixtures.
 
 ## 4. Decisions already taken
 
@@ -162,6 +180,7 @@ export preset list (Phase 8).
 | 2026-12-06 | From Phase 3 Q3.14 (stage 3.1's gaps): stage 5.1 runs the staged-file sweep at start-up (G1); stage 5.3 runs one export at a time (G2) and checks `KeepAwake` against a granted lock (G12). |
 | 2026-12-08 | Phase 3 stage 3.5 implemented: stage 5.1's sweep criterion notes the function as built, and a note records the job worker's start-up and the gaps proposed for this stage. |
 | 2026-12-09 | Phase 3 Complete; the user confirmed the placements of its gaps: stage 5.1 gains G40, G41, G49 to G51, G55, G56, G58, and G62; stage 5.2 G46; stage 5.3 G50; stage 5.4 G37 and G43. |
+| 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 5.1 gains the prepared-audio job and reader's connection to the mixer, Phase 4 D3 (a malformed fingerprint answered `not-prepared`), and Phase 4 Q4.14's revisit with G51 if ratified; stage 5.4 gains export waiting for prepared audio and the job submitted only for assets with audio. |
 
 ## 7. Handoff
 
