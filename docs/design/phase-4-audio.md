@@ -1,6 +1,6 @@
 # Phase 4 — Audio
 
-**Status:** In progress (since 2026-12-09; stage 4.1 planned) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-09; stage 4.1 In progress, every session unblocked) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -20,7 +20,7 @@ plays silence for a segment it cannot prepare yet.)
 
 | Stage | Title | Status |
 |---|---|---|
-| 4.1 | Audio preparation | **Planned (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P). Starts when the user reports CI's run of `86c8980`, or a later head, green (Phase 3 G47, G66); C3 to C7 also wait for Q4.10 (accept the plan and its *B*) |
+| 4.1 | Audio preparation | **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). No session started yet |
 | 4.2 | Shared mixer | Not started |
 | 4.3 | Preview host | Not started |
 | 4.4 | Preview clock | Not started |
@@ -62,8 +62,10 @@ plays silence for a segment it cannot prepare yet.)
     `--disable-gpu --disable-accelerated-video-decode`); the ring and golden-frame tolerances
     unchanged. The Coder's gate on Windows passed (7 896 unit tests; 243 passed and 2 skipped of
     245 browser tests), and the mutations (counter-clockwise, rotation 0 and 180, mirrored) still
-    fail on the software path. `7093e6b` and `86c8980` were pushed on 2026-12-09. **G47 and G66
-    stay open until the user reports CI's run of that head, or a later one, green.** At risk over
+    fail on the software path. `7093e6b` and `86c8980` were pushed on 2026-12-09. G47 and G66
+    stayed open until the user reported CI's run of that head, or a later one, green.
+    *(2026-12-09, the user's report:)* CI's run of `86c8980` is green on Linux Chrome. **G47 and
+    G66 are closed**, and this criterion holds (§6). At risk over
     software decode, not changed: `decode.spec.ts`'s video quadrant tolerance 20 (software about
     15 before JPEG) and `playback.spec.ts`'s 22; a failure there is reported, as this one was.
     The comment above `VIDEO_QUADRANT_TOLERANCE` in `decode.spec.ts` still gives the Windows
@@ -75,7 +77,7 @@ plays silence for a segment it cannot prepare yet.)
     track it decodes, and G37 stays a known limit.)*
   - *Added 2026-12-09 with the plan below:* the criteria of *O. Exit criteria added by the plan*.
 
-#### Plan (2026-12-09): proposed; C1 and C2 wait for CI green on `86c8980` or a later head (G47, G66), C3 to C7 also for Q4.10
+#### Plan (2026-12-09): accepted as written (Q4.10, 2026-12-09); every session unblocked (CI green on `86c8980`, G47 and G66 closed)
 
 Drafted by the Planner on 2026-12-09 from architecture §3, §4, §7 (*Audio segments*), §9,
 §10, §12, §13.1 (*Writers*, *AppPaths*, the browser's staged-file locks), §13.5; ADR-0006,
@@ -107,9 +109,9 @@ evicts only `thumb1-` files, the prepared-audio cache only `pcm1-` files, with a
 (2 GiB, provisional), and never deletes a file a reader holds (a Web Lock, as stage 3.5's staged
 files). No dependency, schema change, adapter interface member, entry point, lint table, or
 Playwright configuration change (*L*). The public additions are *B*, for the user's acceptance
-(Q4.10).
+(Q4.10; *2026-12-09:* accepted as written).
 
-##### B. Public interface (for Q4.10)
+##### B. Public interface (accepted with Q4.10, 2026-12-09)
 
 ```ts
 // ===== @moviemaker/audio root, stage 4.1 (C3) =====
@@ -412,17 +414,17 @@ comments; a long session commits what holds and reports. Run every command from
 
 | Session | Content | Files | Checks | Needs |
 |---|---|---|---|---|
-| C1 | AT0: the measurement in Chrome | new `apps/playground/src/media-fixtures/audio-measure.ts`; `apps/playground/src/media-check.ts` (the hook `measureAudio`); new `apps/playground/tests/media/prepared-audio.spec.ts` (the measurement test only) | `pnpm --filter @moviemaker/playground exec playwright test --project media prepared-audio.spec.ts`, its annotation (`t0`, `D`, frames, onset, rates, channels per fixture) in the report | CI green (G47, G66) |
-| C2 | RS, CH, PF: pure modules | new `packages/media/src/prepared-audio/resampler.ts`, `channels.ts`, `pcm-format.ts`, and their tests | `pnpm exec vitest run --project media`; RS8's measurement in the report | CI green |
-| C3 | `audio`'s reader interface | new `packages/audio/src/prepared-audio.ts`; `packages/audio/src/index.ts`, `src/index.test.ts` | `--project audio` | Q4.10 |
-| C4 | CP, PC: the partition and the prepared-audio cache | `packages/media/src/jobs/cache.ts`; new `jobs/cache-area.ts`, `jobs/prepared-audio-cache.ts`, `jobs/locks.ts` (the structural lock manager and its default); `jobs/cache.test.ts`; new `jobs/prepared-audio-cache.test.ts` | `--project media`; `cache.test.ts`'s existing cases unchanged | C2, Q4.10 |
+| C1 | AT0: the measurement in Chrome | new `apps/playground/src/media-fixtures/audio-measure.ts`; `apps/playground/src/media-check.ts` (the hook `measureAudio`); new `apps/playground/tests/media/prepared-audio.spec.ts` (the measurement test only) | `pnpm --filter @moviemaker/playground exec playwright test --project media prepared-audio.spec.ts`, its annotation (`t0`, `D`, frames, onset, rates, channels per fixture) in the report | — (CI green on `86c8980`, G47 and G66: met 2026-12-09) |
+| C2 | RS, CH, PF: pure modules | new `packages/media/src/prepared-audio/resampler.ts`, `channels.ts`, `pcm-format.ts`, and their tests | `pnpm exec vitest run --project media`; RS8's measurement in the report | — (CI green: met 2026-12-09) |
+| C3 | `audio`'s reader interface | new `packages/audio/src/prepared-audio.ts`; `packages/audio/src/index.ts`, `src/index.test.ts` | `--project audio` | — (Q4.10: answered 2026-12-09) |
+| C4 | CP, PC: the partition and the prepared-audio cache | `packages/media/src/jobs/cache.ts`; new `jobs/cache-area.ts`, `jobs/prepared-audio-cache.ts`, `jobs/locks.ts` (the structural lock manager and its default); `jobs/cache.test.ts`; new `jobs/prepared-audio-cache.test.ts` | `--project media`; `cache.test.ts`'s existing cases unchanged | C2 (Q4.10: answered 2026-12-09) |
 | C5 | SM, AJ: the seam and the job | new `packages/media/src/audio-samples.ts`; `src/mediabunny-input.ts`, `src/mediabunny-input.test.ts`; new `jobs/prepared-audio-job.ts`, `jobs/prepared-audio-job.test.ts` | `--project media` | C1 recorded by the Planner with AT2 holding; C2, C4 |
 | C6 | RD, WP: reader, protocol, host, exports, compat | new `packages/media/src/prepared-audio/source.ts`, `source.test.ts`; `jobs/protocol.ts`, `jobs/protocol.test.ts`, `jobs/host.ts`, `jobs/client.ts` (only if its output check needs it); `src/index.ts`, `src/index.test.ts`; new `packages/app-state/src/prepared-audio-compat.test.ts` | `--project media --project audio --project app-state`; `pnpm typecheck` (T7 is type-level) | C3, C4, C5 |
 | C7 | T8 and **the gate** | `apps/playground/src/media-jobs-check.ts`, `media-jobs-check-shared.ts`, `media-jobs.worker.ts` (`AudioDecoder` counts in its stats), `decode-instrument.ts` (wraps `AudioDecoder`); `tests/media/prepared-audio.spec.ts` (the rest); `tests/media/decode.spec.ts` (only the comment above `VIDEO_QUADRANT_TOLERANCE`: hardware within 12, software about 15 before JPEG, CI's Linux Chrome) | The six gate commands with what they printed; the headed run of the three projects with `--workers=2`, with its counts | C1, C6 |
 | R | Reviewer: fresh clone of C7's commit | — | `pnpm install`, the six gate commands; at least 15 mutations, each killed: RS2's position off by one frame; RS4's state dropped between chunks; CH1's mono at half level; PF1's frames big endian; PF2's size check removed; AT1's drop of extra frames removed; AT1's 4 096 threshold off; CP1's thumbnail cache counting `pcm1-` files; CP1's empty-file deletion of any prefix; PC3's eviction ignoring the lock; RD1's lock taken after the open; AJ2's hit decoding; AJ6's writer abort removed; AJ7's sample not closed; RD2's zero fill removed; WP1's output check accepting a wrong shape | C7 |
 | P | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§3 if the diagram's labels need it; §4: `media`'s entry point bullet, the Mediabunny review convention; §10.2 and §10.4 as built; §12: the job kinds, the job worker, the caches' partition, the prepared-audio cache; §13.5: Web Locks used by `media`; §14.2's *Media* row), `.github/instructions/architecture-docs.instructions.md` (the callout's list of existing code), `docs/moviemaker-glossary.md` (*Prepared audio*), `.github/instructions/tests.instructions.md` (*Media tests*, *Test levels*' audio row if the resampler's tests count there), `AGENTS.md` (DoD step 4 counts, *Current phase*), the roadmap, [Phase 5](phase-5-playback-and-export.md) (5.1: the job worker start-up and the reader's connection; 5.4: export waits for preparation), [Phase 9](phase-9-android-app.md) stage 9.5, this document | R |
 
-C1 and C2 may run side by side, and C3 beside either once Q4.10 is answered; C4 needs C2; C5
+C1, C2, and C3 may run side by side (CI green and Q4.10 answered, 2026-12-09); C4 needs C2; C5
 needs C1's numbers recorded with AT2 holding, C2, and C4; C6 needs C3 to C5; C7 needs C1 and C6.
 **C7 owns the stage's definition-of-done gate**, headless and headed; R re-runs it in a fresh
 clone; P runs no build.
@@ -558,7 +560,7 @@ preparation (Phase 5 stage 5.4); per-device numbers (Phase 9 stage 9.5); the 20 
 | Q4.7 | Where does prepared PCM live in `AppPaths.store('cache')`, and how does its eviction relate to the thumbnail cache's, which counts and deletes every file of the area but its index (§7, the second finding)? *(2026-12-09, start review.)* | **Resolved 2026-12-09, as recommended;** stage 4.1 *Plan*, CP and PC (a file being read is protected by a Web Lock, PC3); the budget written into [Phase 9](phase-9-android-app.md) stage 9.5. The recommendation as it stood: **The same `cache` store, under a name prefix of its own (`pcm1-…`, one flat segment, as Phase 3 Q3.30) and a budget of its own** (2 GiB, provisional, measured on devices in Phase 9 stage 9.5); the thumbnail cache's eviction is narrowed to its `thumb1-` files and the PCM cache's to its `pcm1-` files; an entry being read for playback or export is never evicted. Architecture §12's *Thumbnail cache* paragraph is amended after it lands. Alternatives: one eviction over the whole area with one budget (a single large PCM file can push out every thumbnail); a new store area (a change to `AppPaths`' frozen signatures, Phase 3 Q3.2). | 4.1 |
 | Q4.8 | What does a prepared file cover, and how are AAC priming and padding trimmed (stage 4.1's G18 criterion)? *(2026-12-09, start review.)* | **Resolved 2026-12-09, as recommended;** stage 4.1 *Plan*, AT0 to AT3 (the plan adds a stop, AT2: if Chrome decodes priming as leading silence or starts at a time other than 0, the start's trimming comes back to the user). The recommendation as it stood: **The whole audio track at speed 1**, read by range: one preparation per asset serves every clip and every trim, at 384 KB a second on disk (about 1.4 GB an hour); per-range files come with speed and pitch changes (Phase 8). Trimming: the plan checks in Chrome which timestamps `AudioSampleSink` gives for the two AAC fixtures (not documented; Phase 3 G18), keeps only samples in `[first timestamp, first timestamp + probed duration)`, and states the bound as one AAC frame (1 024 source samples, about 23 ms at 44.1 kHz) of each fixture's `made` duration. Alternative: files per clip range (smaller, but re-prepared on every trim). | 4.1 |
 | Q4.9 | Does Phase 4 need new fixture media? *(2026-12-09, start review.)* | **Resolved 2026-12-09, as recommended;** written into stage 4.3's criteria. The recommendation as it stood: **None for 4.1:** `audio-aac` (mono, 44.1 kHz), `video-h264-aac` (stereo, 48 kHz), and `video-h264` (no audio) cover its criteria. **For 4.3,** one in-house stereo 44.1 kHz AAC tone of about 20 s (about 0.3 MB), made by `pnpm fixtures:media` within Phase 3 Q3.4's limits (1 MB each, 5 MB in all), for "plays music without dropouts while scrubbing". No MP3 fixture: Chrome has no MP3 encoder, and an encoder library is a dependency question (LAME is LGPL, ADR-0006); MP3 decoding stays a capability check. | 4.3's plan |
-| Q4.10 | Accept stage 4.1's plan as written? It fixes the exact public additions the answers to Q4.6 and Q4.7 approved in principle (*B*: `media`'s `prepared-audio` job kind, its input and output, `preparedAudioBudgetBytes`, two defaults, `createPreparedAudioSource` and its `Media…` types; `audio`'s reader interface and two constants), narrows stage 3.5's approved rule CA4 (the thumbnail cache counts and evicts only `thumb1-` files, CP1), and has `media` take Web Locks itself to protect a file being read (PC3), as `@moviemaker/platform/browser` does for staged files. *(2026-12-09, the plan.)* | **Accept as written.** The additions are the smallest that carry the answers: the reader is `audio`'s shape under `media`'s names, checked in `app-state` by types only; the lock manager stays internal. Alternatives: a lock-free reader guard (eviction skipping recently used entries), which cannot see a reader in another tab or worker; the lock manager as a public option, which adds a Web Locks type to `media`'s shape for tests only. | 4.1 sessions C3 to C7 |
+| Q4.10 | Accept stage 4.1's plan as written? It fixes the exact public additions the answers to Q4.6 and Q4.7 approved in principle (*B*: `media`'s `prepared-audio` job kind, its input and output, `preparedAudioBudgetBytes`, two defaults, `createPreparedAudioSource` and its `Media…` types; `audio`'s reader interface and two constants), narrows stage 3.5's approved rule CA4 (the thumbnail cache counts and evicts only `thumb1-` files, CP1), and has `media` take Web Locks itself to protect a file being read (PC3), as `@moviemaker/platform/browser` does for staged files. *(2026-12-09, the plan.)* | **Resolved 2026-12-09, as recommended:** the plan and its *B* accepted as written; sessions C3 to C7 unblocked. The recommendation as it stood: **Accept as written.** The additions are the smallest that carry the answers: the reader is `audio`'s shape under `media`'s names, checked in `app-state` by types only; the lock manager stays internal. Alternatives: a lock-free reader guard (eviction skipping recently used entries), which cannot see a reader in another tab or worker; the lock manager as a public option, which adds a Web Locks type to `media`'s shape for tests only. | 4.1 sessions C3 to C7 |
 
 ## 6. Stage log
 
@@ -575,8 +577,12 @@ preparation (Phase 5 stage 5.4); per-device numbers (Phase 9 stage 9.5); the 20 
 | 2026-12-09 | The start review's questions recorded in §5 with recommendations: Q4.6 (the resampler and the preparation job both in `media`; architecture §4's tree to follow), Q4.7 (a `pcm1-` prefix and budget of its own in the `cache` store), Q4.8 (the whole track at speed 1; AAC trimming within one AAC frame), all blocking stage 4.1's plan; Q4.9 (no new fixture for 4.1, one longer AAC tone for 4.3). |
 | 2026-12-09 | **CI (stage 4.1's G47 and G66 criterion), the user's report:** the run of `6f88f6e` failed two `jobs.spec.ts` tests on Linux Chrome, whose software H.264 decode moved a video thumbnail's quadrant by 16.1 against 16; fixed in `86c8980` (video quadrant tolerance 24, photos 16; Coder's gate on Windows passed). `7093e6b` and `86c8980` pushed; G47 and G66 stay open until CI's run of that head is reported green. |
 | 2026-12-09 | Q4.2 and Q4.6 to Q4.9 answered by the user, each as recommended (Q4.1 and Q4.3 earlier; Q4.4 and Q4.5 before). **Phase 4 In progress; stage 4.1 Planned** with its file-level plan (sessions C1 to C7, R, P); Q4.10 (accept the plan and its public additions) opened, blocking C3 to C7. Stage 4.3 gains criteria from Q4.2 and Q4.9. No ADR (§4). Architecture §4's tree, §10.2, §10.4, and §12's table amended for the answers; the test instructions (*Media tests*) record the software-decode finding; [Phase 8](phase-8-feature-widening.md) gains Q8.5 (where time-stretch runs) and [Phase 9](phase-9-android-app.md) stage 9.5 the prepared-audio numbers; the roadmap and AGENTS.md *Current phase* updated. |
+| 2026-12-09 | **CI (stage 4.1's G47 and G66 criterion), the user's report:** CI's run of `86c8980`, the pushed head with the video thumbnail quadrant fix, is green on Linux Chrome (the repository's *Actions* page, no run id recorded). **Phase 3 G47 and G66 closed**; the criterion holds. Q4.10 answered by the user as recommended: stage 4.1's plan and its *B* accepted as written. **Stage 4.1 In progress**, every session (C1 to C7) unblocked, none started; the handoff and its starting prompt no longer wait for either. The roadmap and AGENTS.md *Current phase* updated. |
 
 ## 7. Handoff
+
+*(Updated 2026-12-09, later: CI's run of `86c8980` green and Q4.10 answered, so the start
+conditions are gone from* Before any session *and the starting prompt.)*
 
 *(Rewritten 2026-12-09, with stage 4.1's plan. Until then this handoff listed the start review's
 questions, now Q4.6 to Q4.9 in §5, answered, and stage 3.5's two findings, a closed `JobKind`
@@ -597,17 +603,18 @@ and one eviction over the whole `cache` area, now solved by stage 4.1's plan, WP
   it and are committed by the user (a later head, whose CI run counts as well). Run
   `git --no-pager log --oneline -5`. Gate at
   `86c8980` (the Coder's, on Windows): 98 files, 7 896 unit tests; 245 browser tests, 243 passed
-  and 2 skipped (the phone cases).
-- **Before any session.** (1) The user reports CI's run of that head, or a later one, green on
-  Linux Chrome (G47, G66; stage 4.1's criteria), and the Planner records it in §6; a red run
-  stops for the user, no assertion loosened. (2) C3 to C7 also need Q4.10 answered; C1 and C2
-  touch no public shape and may run before it.
+  and 2 skipped (the phone cases); CI's run of `86c8980` is green on Linux Chrome (the user's
+  report, 2026-12-09).
+- **Before any session.** Nothing blocks: CI is green on `86c8980` (G47 and G66 closed, §6)
+  and Q4.10 is answered (the plan and *B* accepted as written), both on 2026-12-09. A CI run
+  reported red on a later head stops for the user; no assertion is loosened.
 - **First sessions.** C1 measures in Chrome how `AudioSampleSink` decodes the two AAC fixtures
   (AT0: first timestamp, duration, frames, onset), from the playground's `src/media-fixtures/`,
   with `media` unchanged; the Planner records the numbers in stage 4.1's *Result* and checks
-  AT2 before C5. C2 (the resampler, channels, and the `pcm1` format, pure modules) runs beside
-  C1. Then C3 to C7 in *M*'s order; C7 also fixes the comment above `VIDEO_QUADRANT_TOLERANCE`
-  in `decode.spec.ts` (the software-decode figure; stage 4.1's criteria).
+  AT2 before C5. C2 (the resampler, channels, and the `pcm1` format, pure modules) and C3
+  (`audio`'s reader interface) run beside C1. Then C4 to C7 in *M*'s order; C7 also fixes the
+  comment above `VIDEO_QUADRANT_TOLERANCE` in `decode.spec.ts` (the software-decode figure;
+  stage 4.1's criteria).
 - **Not decided.** How the start is trimmed if AT2 fails (a new question then); RS5's targets
   are the plan's and stop the session if a kernel of at most 64 taps cannot meet them; where
   time-stretch runs ([Phase 8](phase-8-feature-widening.md) Q8.5); how stage 4.3 forces the
@@ -635,11 +642,10 @@ and one eviction over the whole `cache` area, now solved by stage 4.1's plan, WP
 ```text
 Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker). Read AGENTS.md, then
 docs/design/phase-4-audio.md: §7 Handoff, stage 4.1 and its Plan, §5. Run Phase 4 stage 4.1
-(audio preparation) by that plan.
-Before any session: check §6 records CI green on 86c8980 or a later head (G47, G66); if
-not, ask me for the result. C1 and C2 may then start; C3 to C7 also need Q4.10 answered; ask me.
-Order: C1 and C2 side by side; the Planner records C1's AT0 numbers in stage 4.1's Result and
-checks AT2 before C5; then C3, C4, C5, C6, C7 as the Sessions table says. One local commit per
+(audio preparation) by that plan. Its start conditions hold (§6, 2026-12-09: CI green on
+86c8980, G47 and G66 closed; Q4.10 answered, the plan and its B accepted as written).
+Order: C1, C2, and C3 side by side; the Planner records C1's AT0 numbers in stage 4.1's Result
+and checks AT2 before C5; then C4, C5, C6, C7 as the Sessions table says. One local commit per
 session; never push. C7 runs the definition-of-done gate, headless and headed; then the
 Reviewer checks a fresh clone (R); then the Planner does step P.
 Stop and report to me on: AT2 failing, RS5's targets not met, any change beyond the plan's B,
