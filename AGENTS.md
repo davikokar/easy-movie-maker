@@ -40,11 +40,13 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
-Q4.3 and Q4.6 to Q4.12 answered as recommended; stage 4.1 (audio preparation) is **Implemented
-(2026-12-09), not Complete**: sessions C1 to C7 committed locally (`82241af` to `e4694ca`), not
-pushed, the gate passed for the Coder and in the Reviewer's fresh clone; it awaits the user's
-answers to Q4.13 and Q4.14, the confirmation of its gaps' placements (G1 to G10) and deviations
-(D1 to D7), the push, and CI's run of the pushed head. Then stages 4.2 to 4.4; Phase 5 (playback
+Q4.3 and Q4.6 to Q4.14 answered as recommended; stage 4.1 (audio preparation) is **Implemented
+(2026-12-09), not Complete**: sessions C1 to C7 (`82241af` to `e4694ca`) and the documents
+pushed in `5860d30`; session C8 for Q4.13 (A) (the job places every decoded chunk at its
+timestamp; G7) committed locally as `ce1c3d3` and `bd1d9f8`, not pushed, its gate passed
+(8 387 unit tests) and reviewed (R2); the user confirmed its gaps' placements (G3 to G6, G8 to
+G10) and deviations (D1 to D7) on 2026-12-09; it awaits only the push of `ce1c3d3` and
+`bd1d9f8` and CI's green run of that head. Then stages 4.2 to 4.4; Phase 5 (playback
 and export) after Phases 3 and 4; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -272,7 +274,30 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   session C8) and Q4.14 (a reader whose lock request fails reads unlocked; recommended ratify),
   the user's confirmation of gaps G1 to G10 and deviations D1 to D7, the push, and CI. The
   Phase 4 handoff has the Orchestrator's starting prompt, and stage 4.2's plan may be written
-  meanwhile.
+  meanwhile. *(2026-12-09, later: the user pushed C1 to C7 with the documents as `5860d30`,
+  whose CI run is not yet reported, and answered Q4.13 (A), every decoded chunk placed at its
+  timestamp within one frame, gaps filled with zeros and overlaps dropped, with G7, in a
+  session C8; and Q4.14 (a), the wider lock rule ratified, PC3 amended, revisited with Phase 3
+  G51 in Phase 5 stage 5.1. `5860d30` also tracks a stray
+  `apps/playground/src/media-fixtures/audio-measure.ts.new`, which C8 removes. Next: C8 (its
+  gate headless and headed), the Reviewer's R2, the Planner's P2; stage 4.1 stays Implemented
+  until CI's run of the head carrying C8 is green. The placements of G1 to G10 and D1 to D7
+  still await the user.)* *(2026-12-09, step P2: session C8 committed locally, `ce1c3d3` (every
+  decoded chunk placed at its timestamp within one frame, gaps zero-filled and overlaps
+  dropped; G7, an unusable duration or chunk timestamp failing `source-unavailable`; the stray
+  `.new` file removed) and `bd1d9f8` (three test cases from the review, a truthful message);
+  the Coder's gate at `bd1d9f8` passed (105 files, 8 387 unit tests; 261 browser tests, 259
+  passed and 2 skipped, headless and headed) and the Reviewer's R2 in a fresh clone of
+  `ce1c3d3` found no hard violation (18 mutations: two survivors killed by `bd1d9f8`, one
+  equivalent); the one-frame tolerance kept on Mediabunny 1.66.5's source. G1 and G7 closed by
+  C8, G2 by Q4.14 (a). Stage 4.1 stays Implemented, awaiting the user's confirmation of G3 to
+  G6, G8 to G10, and D1 to D7, the push of `ce1c3d3` and `bd1d9f8`, and CI's green run of that
+  head. Next: stage 4.2's plan, which the Phase 4 handoff's starting prompt asks for.)*
+  *(2026-12-09, later: the user confirmed every placement and deviation as proposed: G3, G4,
+  and G6 known limits; G5 in Phase 9 stage 9.5; G8 in stage 4.2's criteria; G9 and G10 a
+  clean-up in the next change touching their files; D1 to D7 accepted. Stage 4.1 stays
+  Implemented, awaiting only the push of `ce1c3d3` and `bd1d9f8` and CI's green run of that
+  head.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -464,7 +489,7 @@ Run each command from the repository root, after `pnpm install`.
    `jobs.spec.ts`, and `prepared-audio.spec.ts` in `apps/playground/tests/media/` (Phase 3
    Q3.18, stages 3.3 to 3.5; Phase 4 stage 4.1), so every
    machine that runs the gate needs Chrome (*Environment*).
-   261 tests since Phase 4 stage 4.1 (`e4694ca`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
+   261 tests since Phase 4 stage 4.1 (`e4694ca`, unchanged at its session C8's `bd1d9f8`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
    18 + 50 + 16; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test

@@ -71,7 +71,7 @@ flowchart LR
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Complete (2026-12-09); archived 2026-12-09 | Walking skeleton |
-| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 Implemented 2026-12-09, local and not pushed, awaiting the user: Q4.13, Q4.14, gap placements, the push, and CI) | Walking skeleton |
+| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 Implemented 2026-12-09: C1 to C7 pushed in `5860d30`, session C8 (Q4.13 (A)) committed locally as `ce1c3d3` and `bd1d9f8` and reviewed; gap placements and deviations confirmed by the user; awaiting only the push of C8 and CI's run of that head) | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
 | 7 | [Platform prototypes](phase-7-platform-prototypes.md) | In progress | Android decision gate (passed 2026-11-26) |
@@ -216,10 +216,34 @@ blocking open question.
 | 2026-12-09 | CI's run of `6f88f6e` failed two `jobs.spec.ts` tests on Linux Chrome (software H.264 decode); fixed in `86c8980`, pushed with `7093e6b`; Phase 3 G47 and G66 stay open in Phase 4 stage 4.1 until CI's run of `86c8980` or a later head is reported green. Phase 4 Q4.2 and Q4.6 to Q4.9 answered as recommended. **Phase 4 In progress; stage 4.1 planned** (sessions C1 to C7, R, P), Q4.10 (accept the plan's public additions) opened. Phase 8 gains Q8.5 (where time-stretch runs), Phase 9 stage 9.5 the prepared-audio numbers. Architecture §4, §10.2, §10.4, and §12's table and the test instructions updated. No milestone reached. |
 | 2026-12-09 | The user reports CI's run of `86c8980` green on Linux Chrome: **Phase 3 G47 and G66 closed** (Phase 4 stage 4.1's criterion). Phase 4 Q4.10 answered as recommended: stage 4.1's plan and its public additions accepted as written. **Phase 4 stage 4.1 In progress**, every session unblocked, none started. AGENTS.md updated. No milestone reached. |
 | 2026-12-09 | Phase 4 Q4.11 (A) and Q4.12 (i) answered by the user as recommended. **Phase 4 stage 4.1 Implemented, not Complete:** sessions C1 to C7 committed locally (`82241af` to `e4694ca`), not pushed; the Coder's gate and the Reviewer's fresh clone of `e4694ca` passed (105 files, 8 356 unit tests; 261 browser tests, 90 + 22 + 149, 259 passed and 2 skipped, headless and headed). Every exit criterion holds on disk but CI's run of a pushed head. Phase 4 Q4.13 and Q4.14 opened, gaps G1 to G10 and deviations D1 to D7 recorded for the user. Architecture §3, §4, §10.2, §10.4, §12, §13.5, and §14.2, the glossary (*Prepared audio*), the test and architecture-docs instructions, AGENTS.md, and Phase 5 stages 5.1 and 5.4 and Phase 9 stage 9.5 updated. No milestone reached. |
+| 2026-12-09 | The user pushed Phase 4 stage 4.1's commits with the documents as `5860d30` (CI's run not yet reported) and answered Phase 4 Q4.13 (A) (the preparation job places every decoded chunk at its timestamp, with G7, in a session C8) and Q4.14 (a) (the wider lock rule ratified), both as recommended. Stage 4.1's plan gains sessions C8, R2, and P2; `5860d30`'s stray `audio-measure.ts.new` is removed in C8. Stage 4.1 stays Implemented until CI's run of the head carrying C8 is green. Architecture §10.2 and §12, Phase 5 stage 5.1, and AGENTS.md updated. No milestone reached. |
+| 2026-12-09 | Phase 4 stage 4.1's session C8 committed locally (`ce1c3d3`, remediation `bd1d9f8`; not pushed): the preparation job places every decoded chunk at its timestamp within one frame, and an unusable duration or timestamp fails `source-unavailable` (G7). The Coder's gate at `bd1d9f8` passed (105 files, 8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed); the Reviewer's R2 in a fresh clone of `ce1c3d3` found no hard violation. Stage 4.1 stays Implemented, awaiting the user's confirmation of gaps G3 to G6, G8 to G10, and deviations D1 to D7, the push, and CI's run of that head. Architecture §10.2 rewritten as built; AGENTS.md updated. No milestone reached. |
+| 2026-12-09 | The user confirmed Phase 4 stage 4.1's gap placements and deviations as proposed (G3, G4, G6 known limits; G5 in Phase 9 stage 9.5; G8 in Phase 4 stage 4.2's criteria; G9 and G10 a clean-up in the next change touching their files; D1 to D7 accepted). Stage 4.1 stays Implemented, awaiting only the push of `ce1c3d3` and `bd1d9f8` and CI's run of that head. AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
-- **Do next (2026-12-09, latest):** Phase 4 stage 4.1 (audio preparation) is Implemented and
+- **Do next (2026-12-09, gaps confirmed):** Phase 4 stage 4.1 (audio preparation) is
+  Implemented; the user confirmed its gaps' placements and deviations. It waits only for the
+  push of session C8 (`ce1c3d3`, `bd1d9f8`) with the documents and CI's run of that head; the
+  Planner then closes it. Meanwhile the Planner writes stage 4.2's plan (the shared mixer).
+  Read the Phase 4 handoff, which has the Orchestrator's starting prompt. Phase 7 is under way
+  as before. *(The next five* Do next *bullets are as they stood earlier on 2026-12-09.)*
+- **Do next (2026-12-09, step P2):** Phase 4 stage 4.1 (audio preparation) is Implemented and
+  waits only for the user: confirmation of its gaps' placements (G3 to G6, G8 to G10) and
+  deviations (D1 to D7), the push of session C8 (`ce1c3d3`, `bd1d9f8`) with the documents, and
+  CI's run of that head; the Planner then closes it. Meanwhile the Planner writes stage 4.2's
+  plan (the shared mixer). Read the Phase 4 handoff, which has the Orchestrator's starting
+  prompt. Phase 7 is under way as before. *(The next four* Do next *bullets are as they stood
+  earlier on 2026-12-09.)*
+- **Do next (2026-12-09, Q4.13's answer):** Phase 4 stage 4.1 (audio preparation) is Implemented and
+  pushed (`5860d30`); the user answered Phase 4 Q4.13 (A) and Q4.14 (a). Next: its session C8
+  (the job places every chunk at its timestamp; G7; the stray `audio-measure.ts.new` removed;
+  the gate), the Reviewer's R2, and the Planner's P2; then the push of C8 and CI's run of that
+  head. The placements of its gaps (G1 to G10) and deviations (D1 to D7) still await the user.
+  Stage 4.2's plan may be written meanwhile. Read the Phase 4 handoff, which has the
+  Orchestrator's starting prompt. Phase 7 is under way as before. *(The next three* Do next
+  *bullets are as they stood earlier on 2026-12-09.)*
+- **Do next (2026-12-09, step P):** Phase 4 stage 4.1 (audio preparation) is Implemented and
   waits for the user: answers to Phase 4 Q4.13 and Q4.14, confirmation of its gaps' placements
   (G1 to G10) and deviations (D1 to D7), the push of `82241af` to `e4694ca` with the documents,
   and CI's run of the pushed head. Stage 4.2's plan (the shared mixer) may be written meanwhile.

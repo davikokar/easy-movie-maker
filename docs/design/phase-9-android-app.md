@@ -141,7 +141,8 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   (Node, stage 4.1 RS8) the resampler ran stereo 44.1 to 48 kHz at 42 to 61 times real time and
   stereo 192 to 48 kHz at 17 to 22 times, about 2.5 times 44.1 kHz's cost (its kernel has
   `ceil(rate / 1 000)` taps above 64 kHz, Phase 4 Q4.12), so the devices measure a 192 kHz file
-  too, and a long file above 64 kHz against the timeout (stage 4.1 G5). Phone recordings, with
+  too, and a long file above 64 kHz against the timeout (stage 4.1 G5, its placement here
+  confirmed by the user on 2026-12-09). Phone recordings, with
   a declared delay (an edit list) and without, are prepared and their onset measured, as
   stage 4.1's AT0 did for the fixtures: an undeclared delay longer than a video frame (33 ms)
   reopens Phase 4 Q4.11, answered (A) (only frames before timestamp 0 dropped), with its
@@ -178,6 +179,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-09 | Phase 3 Complete; the user confirmed its gaps' placements: stage 9.1 gains G43 (the WebView check asks again what is unknown), and stage 9.5's G57 (the cache's opening time when full) is confirmed. |
 | 2026-12-09 | Stage 9.5 gains an exit criterion from Phase 4 Q4.7 and stage 4.1's plan: the prepared-audio cache's budget, the preparation timeout, and the resampler's speed measured on the devices. |
 | 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 9.5 gains RS8's development-machine figures (192 kHz about 2.5 times 44.1 kHz's cost), a 192 kHz file and a long file above 64 kHz against the 10-minute timeout (Phase 4 G5), and phone recordings with a declared or undeclared delay as Phase 4 Q4.11's revisit. |
+| 2026-12-09 | The user confirmed Phase 4 stage 4.1 G5's placement in stage 9.5 (a long file above 64 kHz against the timeout); the criterion already carries it. |
 
 ## 7. Handoff
 

@@ -1,6 +1,6 @@
 # Phase 4 — Audio
 
-**Status:** In progress (since 2026-12-09; stage 4.1 Implemented, local and not pushed, awaiting the user: Q4.13, Q4.14, the placements of its gaps G1 to G10, and CI's run of the pushed head) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-09; stage 4.1 Implemented: C1 to C7 pushed in `5860d30`, session C8 (Q4.13 (A), G7) committed locally as `ce1c3d3` and `bd1d9f8` and reviewed (R2); the placements of its gaps and deviations D1 to D7 confirmed by the user on 2026-12-09; awaiting only the push of `ce1c3d3` and `bd1d9f8` and CI's green run of that head) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -20,7 +20,7 @@ plays silence for a segment it cannot prepare yet.)
 
 | Stage | Title | Status |
 |---|---|---|
-| 4.1 | Audio preparation | **Implemented (2026-12-09), awaiting the user** (step P; *Result*, *Implemented*): sessions C1 to C7 committed locally, `82241af` to `e4694ca`, not pushed; the gate passed for the Coder and in the Reviewer's fresh clone of `e4694ca`; every exit criterion holds on disk except the last of *O*, CI's run of the pushed head, which needs the push. Also awaiting: **Q4.13** (chunk timestamp gaps and overlaps), **Q4.14** (a failed lock request read unlocked), and the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7. *(History:)* **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). *(2026-12-09, later:)* C1 committed (`82241af`), its AT0 numbers in *Result*: **AT2 does not hold** (onset 9.4 and 10.2 ms, not within 1 ms), so **C5 waits for Q4.11**. C2 stopped before writing: RS5's targets are out of reach with 64 taps at 88 200 Hz and above, so **C2 waits for Q4.12** (and C4 after it). *(2026-12-09, later still:)* the user answered **Q4.11 (A)** and **Q4.12 (i)**, both as recommended; *Plan* AT1, AT2, RS5, RS8, AJ5, and T1 (with T4, T8, and *O*) amended, so no session waits for a question. C3 under way; next C2, then C4, C5, C6, C7 |
+| 4.1 | Audio preparation | **Implemented (2026-12-09), awaiting the user** (*Result*, *Session C8, review R2, and step P2*): session C8 (Q4.13 (A), G7) committed locally as `ce1c3d3` and its remediation `bd1d9f8`, not pushed; the Coder's gate on `bd1d9f8` passed (8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed), the Reviewer's R2 in a fresh clone of `ce1c3d3` found no hard violation (18 mutations, the two survivors killed by `bd1d9f8`, one equivalent), and step P2 checked the exit criteria on disk. G1 and G7 closed by C8, G2 by Q4.14 (a). *2026-12-09, later:* the user confirmed the placements of G3 to G6 and G8 to G10 and deviations D1 to D7 as proposed. Awaiting only: the push of `ce1c3d3` and `bd1d9f8`, and CI's run of that head green on Linux Chrome, as the user reports; Complete on those. *(History, Q4.13's answer:)* **Implemented (2026-12-09), awaiting session C8**: sessions C1 to C7 (`82241af` to `e4694ca`) and step P's documents pushed in the user's commit `5860d30` (2026-12-09), whose CI run is not yet reported. The user answered **Q4.13 (A)** (the job honours every decoded chunk's timestamp, with G7, in a session C8) and **Q4.14 (a)** (the wider lock rule ratified, PC3 amended, no code change) on 2026-12-09. Next: C8 (code, tests, the stray `audio-measure.ts.new` removed, the gate), then the Reviewer's R2, then the Planner's P2; Complete when every criterion holds on disk and CI's run of the head carrying C8 is green, as the user reports. Also awaiting: the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7 (recommended: confirm all as proposed). *(History, step P:)* **Implemented (2026-12-09), awaiting the user** (step P; *Result*, *Implemented*): sessions C1 to C7 committed locally, `82241af` to `e4694ca`, not pushed; the gate passed for the Coder and in the Reviewer's fresh clone of `e4694ca`; every exit criterion holds on disk except the last of *O*, CI's run of the pushed head, which needs the push. Also awaiting: **Q4.13** (chunk timestamp gaps and overlaps), **Q4.14** (a failed lock request read unlocked), and the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7. *(History:)* **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). *(2026-12-09, later:)* C1 committed (`82241af`), its AT0 numbers in *Result*: **AT2 does not hold** (onset 9.4 and 10.2 ms, not within 1 ms), so **C5 waits for Q4.11**. C2 stopped before writing: RS5's targets are out of reach with 64 taps at 88 200 Hz and above, so **C2 waits for Q4.12** (and C4 after it). *(2026-12-09, later still:)* the user answered **Q4.11 (A)** and **Q4.12 (i)**, both as recommended; *Plan* AT1, AT2, RS5, RS8, AJ5, and T1 (with T4, T8, and *O*) amended, so no session waits for a question. C3 under way; next C2, then C4, C5, C6, C7 |
 | 4.2 | Shared mixer | Not started |
 | 4.3 | Preview host | Not started |
 | 4.4 | Preview clock | Not started |
@@ -77,7 +77,7 @@ plays silence for a segment it cannot prepare yet.)
     track it decodes, and G37 stays a known limit.)*
   - *Added 2026-12-09 with the plan below:* the criteria of *O. Exit criteria added by the plan*.
 
-#### Plan (2026-12-09): accepted as written (Q4.10, 2026-12-09); every session unblocked (CI green on `86c8980`, G47 and G66 closed); AT1, AT2, RS5, RS8, AJ5, T1, T4, T8, and *O* amended for Q4.11 (A) and Q4.12 (i) (2026-12-09); AJ5, PC3, and *P* annotated at step P from the Reviewer's findings (2026-12-09)
+#### Plan (2026-12-09): accepted as written (Q4.10, 2026-12-09); every session unblocked (CI green on `86c8980`, G47 and G66 closed); AT1, AT2, RS5, RS8, AJ5, T1, T4, T8, and *O* amended for Q4.11 (A) and Q4.12 (i) (2026-12-09); AJ5, PC3, and *P* annotated at step P from the Reviewer's findings (2026-12-09); AT1, AJ5, PC3, T4, *M* (sessions C8, R2, P2), *N*, *O*, and *P* amended for Q4.13 (A) and Q4.14 (a) (2026-12-09); AT1's rounding and tolerance sentences and T4 corrected to what C8 built, and *P*'s timestamp-precision limit replaced, at step P2 from the Reviewer's R2 (2026-12-09)
 
 Drafted by the Planner on 2026-12-09 from architecture §3, §4, §7 (*Audio segments*), §9,
 §10, §12, §13.1 (*Writers*, *AppPaths*, the browser's staged-file locks), §13.5; ADR-0006,
@@ -211,6 +211,38 @@ public shape names no Web Locks type.
   frames (one packet of AAC, HE-AAC, MP3, Opus, or FLAC) is filled with zeros; a larger shortfall
   fails the job `source-unavailable`. *(Amended 2026-12-09 for Q4.11 (A); it read: the window
   `[t0, t0 + D)`, `K` frames from the first decoded frame.)*
+
+  *(Amended 2026-12-09 for Q4.13 (A), with G7; session C8.)* **Every chunk at its timestamp.**
+  A chunk's start position `s`, in input frames from source time 0, is the magnitude
+  `|timestamp| × rate / 10^6` rounded half up in integers, with the timestamp's sign applied:
+  half a frame rounds away from zero, up after time 0 and down before it, as the first chunk's
+  clauses above round (−5 000 µs at 44 100 Hz is −220.5 frames, so `s` = −221 and 221 frames
+  are dropped; +5 000 µs gives 221 leading zeros). *(Corrected at step P2, 2026-12-09, to the
+  rule as built and pinned; it read "half up in integers for either sign", which would give
+  −220.)* The first chunk is placed exactly as above (its
+  `s` gives the frames dropped before 0 or the leading zeros, with no tolerance). Every later
+  chunk is compared with `e`, the position just after the previous chunk's frames as placed
+  (whether kept, dropped before 0, or dropped at or past `K`): a chunk that starts more than one
+  frame after the frames fed so far (`s − e > 1`) is preceded by `s − e` zeros; one that starts
+  more than one frame before them (`e − s > 1`) has its overlapping frames dropped, its first
+  `e − s` frames, or the whole chunk if it has no more; and within one frame (`|s − e| ≤ 1`) it
+  is contiguous, placed at `e`. Frames and zeros are written only at positions in `[0, K)`: a
+  gap's zeros stop at `K`, and frames at or past `K` are dropped as padding, so the file still
+  has the `N` frames its header states (PF4: `K` comes from `D` alone). The 4 096-frame
+  shortfall rule then applies only to the end: when the decode ends, the positions of `[0, K)`
+  not yet written, at most 4 096, are filled with zeros, and more fail the job
+  `source-unavailable`. CH2's checks of a chunk come before its placement. A duration that is
+  not a safe integer of microseconds of at least 0 (negative, NaN, infinite, fractional; 0
+  already fails as "no frames"), and a chunk timestamp that is not a safe integer, fail the job
+  `source-unavailable` (the writer aborted, AJ6), never a bare `RangeError` (G7). The one-frame
+  tolerance (`CHUNK_TIMESTAMP_TOLERANCE_FRAMES` = 1, internal to the job's module) was the
+  Planner's (Q4.13) and is kept on the Reviewer's recommendation at R2 (*P*): timestamps
+  truncated to whole microseconds are at most 0.384 of a frame off up to 384 000 Hz (0.044 at
+  44.1 kHz), so `s` is exact for C1's truncated timestamps. A chunk one frame from `e` is
+  placed at `e`, contiguous; when the offsets grow, the next chunk two frames from `e` is
+  preceded by two zeros (or loses two frames), so no chunk is placed more than one frame from
+  its timestamp. *(It read before: chunks after the first were taken as back to back, their
+  timestamps not read; *P*, G1.)*
 - **AT2** Frame 0 of a prepared file is source time 0 as the file states it (AT1); nothing is
   trimmed from the start but the frames before timestamp 0, so a delay the file does not declare
   stays in the prepared audio. **Settled by Q4.11 (A), 2026-12-09, not by an onset within 1 ms:**
@@ -306,11 +338,16 @@ public shape names no Web Locks type.
   the file until it is closed; eviction deletes a `pcm1-` file only while holding that lock
   exclusively, requested with `ifAvailable`, and skips it when a reader holds it. Where the job
   worker has no Web Locks, the prepared-audio cache never evicts and reports `overBudget`; where a
-  reader's context has none, it reads without a lock (a known limit, as stage 3.5's SW3).
+  reader's context has none, or its shared lock request fails for a reason other than an abort,
+  it reads without one (a known limit, as stage 3.5's SW3); an abort answers `aborted`.
   *(Step P, 2026-12-09, from the Reviewer's findings: where the job worker has no Web Locks, an
   invalid entry is not deleted either (PC4); it stays a miss until a later put replaces it whole
   (G6). As built, a reader whose lock request fails for any reason, not only where the context
-  has no Web Locks, reads without a lock (`jobs/locks.ts`): Q4.14.)*
+  has no Web Locks, reads without a lock (`jobs/locks.ts`): Q4.14.)* *(Amended 2026-12-09 for
+  Q4.14 (a): the rule as built ratified, `jobs/locks.ts` and its test unchanged; it read: where
+  a reader's context has none, it reads without a lock. Revisited with Phase 3 G51 in
+  [Phase 5](phase-5-playback-and-export.md) stage 5.1, so that readers and writers follow one
+  rule.)*
 - **PC4** An entry is checked (PF2: its header and its size) when the cache opens and on every
   lookup; an invalid one is deleted, if no reader holds it, and is a miss.
 - **PC5** Two job workers (two tabs) share the area, each with its own index (CA7): they may
@@ -336,6 +373,9 @@ public shape names no Web Locks type.
   phase of the rate's ratio to 48 000 Hz, filled as phases are first used, at most 4 194 304
   coefficients (32 MiB); a rate whose table would be larger keeps none and computes each output
   frame's coefficients again. *(Added at step P, 2026-12-09, from the Reviewer's finding; G5.)*
+  *(Added 2026-12-09 for Q4.13 (A):)* a gap's zeros (AT1) are fed in slices from one reused
+  buffer of at most one second of input, as the end's shortfall is, so a gap of any length holds
+  no more; all the zeros together are at most `K` frames.
 - **AJ6** A put is one `create`, the header and samples written (PF4), then `close`; a failure,
   an abort, or a timeout aborts the writer, so an entry is whole or absent and no staged file
   remains (AP3, SW1).
@@ -400,6 +440,32 @@ public shape names no Web Locks type.
   dropped) and `t0` > 0 windows (leading zeros; Q4.11 (A)), CH2's changes, AJ2
   to AJ9 (a hit opening nothing, no audio, `canDecode` false, a cancel at every await leaving no
   entry and every chunk closed, progress, the held chunks bounded).
+  *(Added 2026-12-09 for Q4.13 (A) and G7, session C8; at 48 kHz, where the output is the input,
+  so positions are compared frame for frame, unless a rate is named:)* a gap of 2 frames and one
+  of 4 097 frames, each filled with that many zeros (the second no longer a failure); an overlap
+  of 2 frames dropped, and a chunk wholly inside the frames fed dropped whole; a gap and an
+  overlap of exactly 1 frame ignored (the chunk contiguous: no zero, no frame dropped); a first
+  chunk one frame before 0 (that frame dropped) and one frame after (one leading zero), with no
+  tolerance at the start; at 44 100 Hz, C1's truncated timestamps (`floor(k × 1 024 × 10^6 /
+  44 100)` µs) giving output bit-identical to the same chunks fed back to back, no zero
+  inserted; a drift of one frame per chunk (chunks of 1 000 frames at 0, 1 001, 2 002, 3 003,
+  and 4 004): the chunk one frame from `e` placed at `e`, with no zero, and the next, then two
+  frames from `e`, preceded by two zeros, twice over; a gap reaching past `K` (zeros stopping at `K`, later frames dropped, `N` frames written, no
+  failure); a second chunk before 0 after a first before 0 (its frames before 0 dropped, no
+  zero); timestamps jumping back to 0 midway (the rest dropped as overlap, then the end short by
+  more than 4 096 frames: `source-unavailable`); after a gap, an end short by 4 096 frames
+  (zero-filled) and by 4 097 (failed); a gap of more than three seconds fed in slices that each
+  give at most about one second (AJ5); G7: a duration of −1, NaN, +∞, −∞, and 1.5 µs, and a
+  chunk timestamp of NaN, +∞, −∞, and 1.5 µs (on the first chunk and on a later one), each
+  failing `source-unavailable`, not a `RangeError`, with no entry left and every chunk closed.
+  Every existing T4 case passes unchanged; one that fails is reported, not rewritten.
+  *(Added at step P2, 2026-12-09, as built in C8:)* the tolerance's value pinned (1); a gap
+  before 0 after a first chunk before 0 (no zero written before 0), and a gap reaching from
+  before 0 past it (zeros only from 0). *(Added at step P2 from the Reviewer's R2, `bd1d9f8`:)*
+  `e` counting the frames dropped before 0: after a first chunk wholly before 0, a chunk one
+  frame after where it ends, at or past 0 (contiguous from 0, no zero) and still before 0
+  (contiguous, nothing shifted); and after a first chunk partly before 0, a chunk one frame
+  after where it ends (contiguous, no zero).
 - **T5** Node, `prepared-audio/source.test.ts`: RD1 to RD5, the lock taken before the open and
   released after the close (fake lock manager), 500 seeded ranges equal to a whole read (RD3).
 - **T6** Node, `jobs/protocol.test.ts` additions (WP1); `src/index.test.ts`, `media`'s root
@@ -461,6 +527,9 @@ comments; a long session commits what holds and reports. Run every command from
 | C7 (`e4694ca`) | T8 (with checks 1 to 3 of *Result* in the measurement test, recorded, not asserted) and **the gate** | `apps/playground/src/media-fixtures/audio-measure.ts` (checks 1 to 3); `apps/playground/src/media-jobs-check.ts`, `media-jobs-check-shared.ts`, `media-jobs.worker.ts` (`AudioDecoder` counts in its stats), `decode-instrument.ts` (wraps `AudioDecoder`); `tests/media/prepared-audio.spec.ts` (the rest); `tests/media/decode.spec.ts` (only the comment above `VIDEO_QUADRANT_TOLERANCE`: hardware within 12, software about 15 before JPEG, CI's Linux Chrome) | The six gate commands with what they printed; the headed run of the three projects with `--workers=2`, with its counts | C1, C6 |
 | R (done 2026-12-09, fresh clone of `e4694ca`) | Reviewer: fresh clone of C7's commit | — | `pnpm install`, the six gate commands; at least 15 mutations, each killed: RS2's position off by one frame; RS4's state dropped between chunks; CH1's mono at half level; PF1's frames big endian; PF2's size check removed; AT1's drop of extra frames removed; AT1's 4 096 threshold off; CP1's thumbnail cache counting `pcm1-` files; CP1's empty-file deletion of any prefix; PC3's eviction ignoring the lock; RD1's lock taken after the open; AJ2's hit decoding; AJ6's writer abort removed; AJ7's sample not closed; RD2's zero fill removed; WP1's output check accepting a wrong shape | C7 |
 | P (done 2026-12-09) | Planner: exit criteria on disk; documents | `docs/moviemaker-architecture.md` (§3 if the diagram's labels need it; §4: `media`'s entry point bullet, the Mediabunny review convention; §10.2 and §10.4 as built; §12: the job kinds, the job worker, the caches' partition, the prepared-audio cache; §13.5: Web Locks used by `media`; §14.2's *Media* row), `.github/instructions/architecture-docs.instructions.md` (the callout's list of existing code), `docs/moviemaker-glossary.md` (*Prepared audio*), `.github/instructions/tests.instructions.md` (*Media tests*, *Test levels*' audio row if the resampler's tests count there), `AGENTS.md` (DoD step 4 counts, *Current phase*), the roadmap, [Phase 5](phase-5-playback-and-export.md) (5.1: the job worker start-up and the reader's connection; 5.4: export waits for preparation), [Phase 9](phase-9-android-app.md) stage 9.5, this document | R |
+| C8 (added 2026-12-09, Q4.13 (A); `ce1c3d3`, remediation `bd1d9f8`) | AT1 as amended (every chunk at its timestamp) and G7 (an unusable duration or timestamp fails `source-unavailable`), T4's added cases, the stray scratch file removed, and **the gate** | `packages/media/src/jobs/prepared-audio-job.ts`, `jobs/prepared-audio-job.test.ts`; `src/audio-samples.ts`, `src/mediabunny-input.ts`, and `src/mediabunny-input.test.ts` only if the seam's timestamps need it (not expected: the seam already gives each chunk's timestamp in whole microseconds, and the job checks it); `git rm apps/playground/src/media-fixtures/audio-measure.ts.new` (tracked by `5860d30`; the bytes of `audio-measure.ts` with CRLF endings, a leftover of a create-then-move, not part of the plan). **Not changed:** `jobs/locks.ts`, its comment and behaviour, and its test (Q4.14 (a) ratified the rule as built); `tests/media/prepared-audio.spec.ts` and the rest of the playground: the fixtures' chunks are contiguous (C1), so their prepared samples do not change, and T8's existing assertions (`N`, the onset, the tones' level and frequency, the recompute bit for bit) show that in Chrome; no fixture has a gap (Q4.9), so T4's fake seam is the only check of the new rules | `pnpm exec vitest run --project media`; `pnpm --filter @moviemaker/playground exec playwright test --project media`; `pnpm typecheck`, `pnpm lint`, `pnpm format:check`; then the gate, because `media`'s code changed (AGENTS.md *Definition of done*, step 4): the six gate commands as C7, `pnpm test` and `pnpm test:golden` headless included, and the headed run of the three projects with `--workers=2`, each with what it printed and its counts | Q4.13 (answered (A), 2026-12-09) |
+| R2 (done 2026-12-09, fresh clone of `ce1c3d3`) | Reviewer: fresh clone of C8's commit | — | `pnpm install`, the six gate commands, the headed run; that `audio-measure.ts.new` is no longer tracked and `jobs/locks.ts` and its test are unchanged against `5860d30`; at least 8 mutations of the gap, overlap, and duration rules, each killed: the tolerance 1 made 0 (a 1-frame jitter then filled or dropped); the tolerance made 2 (a 2-frame gap then ignored); a gap's zeros removed; an overlap's drop removed; an overlap dropping one frame fewer; a gap's zeros not stopped at `K`; the shortfall rule applied to a gap, not only the end (a 4 097-frame gap then failing); `e` not counting the frames dropped before 0; the first chunk placed with the tolerance (a first chunk one frame before 0 then kept whole); G7's duration check removed (NaN then a `RangeError`); the chunk timestamp's check removed | C8 |
+| P2 (done 2026-12-09) | Planner: the exit criteria on disk again; documents | this document (*Result*, §2, §6, §7, the status line); architecture §10.2 (its sentence on chunks taken as back to back, rewritten from what landed); `AGENTS.md` (*Current phase*; *Definition of done* step 4 if a count there changes); the roadmap | R2 |
 
 C1, C2, and C3 may run side by side (CI green and Q4.10 answered, 2026-12-09); C4 needs C2; C5
 needs C1's numbers recorded with AT2 holding, C2, and C4; C6 needs C3 to C5; C7 needs C1 and C6.
@@ -468,6 +537,11 @@ needs C1's numbers recorded with AT2 holding, C2, and C4; C6 needs C3 to C5; C7 
 written; both answered the same day, so C2 is free and C5 needs C2 and C4.)*
 **C7 owns the stage's definition-of-done gate**, headless and headed; R re-runs it in a fresh
 clone; P runs no build.
+*(2026-12-09, Q4.13 (A):)* C8 needs only the answer; R2 needs C8; P2 needs R2. **C8 owns the
+gate again** for the head that carries it, headless and headed, since `media`'s code changes; R2
+re-runs it in a fresh clone; P2 runs no build. C8 commits locally and never pushes; stage 4.1
+stays Implemented until the user pushes C8 and reports CI's run of that head green on Linux
+Chrome.
 
 ##### N. Shared files (hotspots)
 
@@ -475,7 +549,8 @@ clone; P runs no build.
 `apps/playground/src/media-fixtures/audio-measure.ts` (C1, then C7); `packages/media/src/jobs/
 cache.ts` (C4 only); `src/mediabunny-input.ts` (C5 only); `jobs/protocol.ts`, `jobs/host.ts`, and
 `src/index.ts` (C6 only). `jobs.spec.ts` is not touched, so Phase 3 G63 and G64 (its split and
-fixed waits) stay with the next change that extends it.
+fixed waits) stay with the next change that extends it. *(2026-12-09:)* `jobs/prepared-audio-job.ts`
+and its test are C8's only.
 
 ##### O. Exit criteria added by the plan
 
@@ -494,6 +569,10 @@ fixed waits) stay with the next change that extends it.
 - *L* holds: no new dependency or configuration change.
 - The gate is reported, headless and headed, and CI's run of the head that carries this stage
   is green on Linux Chrome, as the user reports.
+- *(Added 2026-12-09 for Q4.13 (A) and Q4.14 (a):)* AT1's timestamp rule and G7's checks are
+  pinned by T4's added cases and R2's mutations; `jobs/locks.ts` and its test are unchanged
+  since `5860d30`; no `audio-measure.ts.new` is tracked; C8's gate is reported, headless and
+  headed; and the head whose CI run closes the stage carries C8.
 
 ##### P. Edge cases and known limits
 
@@ -515,7 +594,9 @@ fixed waits) stay with the next change that extends it.
   reopened.
 - Without Web Locks a prepared file is never evicted (PC3); every target platform has them
   (architecture §13.5: Chromium 69). Nor is an invalid entry deleted: it stays a miss until a put
-  replaces it (PC4; G6, added at step P).
+  replaces it (PC4; G6, added at step P). *(2026-12-09, Q4.14 (a):)* a reader whose shared lock
+  request fails for a reason other than an abort reads without one too; it risks only PC5's
+  case, an eviction during the read, after which the reader fails `io-error` and is reopened.
 - *(Added at step P, 2026-12-09, from the Reviewer's findings.)* The resampler's coefficient
   table (AJ5) is small at the common rates (44 100 Hz reduces to 160 phases) but reaches about
   24.6 MB at a rate that does not reduce, such as 44 101 Hz (48 000 phases × 64 taps), and above
@@ -528,7 +609,30 @@ fixed waits) stay with the next change that extends it.
   back and reads no later timestamp: a gap in a track's timestamps makes the audio after it play
   early, an overlap late, and gaps that leave the decode more than 4 096 frames short fail the
   job `source-unavailable` (AT1). AT1 speaks only of the start. Whether timestamps are honoured
-  is Q4.13 (G1). C1 found the fixtures' chunks contiguous.
+  is Q4.13 (G1). C1 found the fixtures' chunks contiguous. *(Resolved 2026-12-09, Q4.13 (A):
+  session C8 places every chunk at its timestamp, within one frame (AT1 as amended); built in
+  `ce1c3d3` and `bd1d9f8`, G1 closed.)*
+- *(Added 2026-12-09 with Q4.13 (A); replaced at step P2, 2026-12-09, from the Reviewer's
+  R2.)* **Timestamp precision; the one-frame tolerance confirmed.** Established from Mediabunny
+  1.66.5's source, read by the Reviewer, not run (`media-sink.ts`, about lines 2411 to 2468 and
+  2755 to 2764; `sample.ts` line 325, `Math.trunc`): Mediabunny builds each decoded audio
+  sample's timestamp by summing the decoded durations, going back to the decoder's or the
+  packet's timestamp only when the two differ by at least one chunk's duration, then rounds it
+  to the sample rate; the microsecond timestamp the seam gives is truncated. So a container's
+  millisecond jitter (at most 0.5 ms, as Matroska's and WebM's usual 1 ms timescale gives,
+  against chunks of 2.7 to 21 ms) never reaches the job, and a gap or overlap shorter than one
+  chunk is hidden by Mediabunny: the job sees the chunks as back to back, and such a gap plays
+  its later audio early by less than one chunk (a known limit; the job cannot see it). The
+  truncation puts a timestamp at most 0.044 frame off at 44.1 kHz, 0.048 at 48 kHz, and 0.384
+  at 384 kHz, computed per chunk index, so it does not accumulate and the fixtures' chunks are
+  placed back to back (T4's 44.1 kHz case); Mediabunny's floating-point sum drifts at most about
+  0.25 frame over 10 hours. **The tolerance stays at one frame**, as the Reviewer recommends
+  (`CHUNK_TIMESTAMP_TOLERANCE_FRAMES` = 1, AT1), and no question for the user follows.
+  Inferred, not run: other browsers take the same path (the timestamps are Mediabunny's, not the
+  browser decoder's); no Matroska or WebM fixture exists (Q4.9). *(It read: inferred, a
+  container whose timestamps are coarser than a frame could make the job insert or drop up to 24
+  frames at a chunk, and a tolerance following the container's precision would be a question for
+  the user.)*
 
 ##### Q. Not in stage 4.1
 
@@ -622,6 +726,13 @@ AJ5 amended with it. The table stays as the Coder's measurement; C2 no longer wa
 C5 `38537ca`, C6 `b990426`, C7 `e4694ca` (HEAD). The stage is **not Complete**: *O*'s last
 criterion needs CI's run of a pushed head that carries it, green on Linux Chrome, as the user
 reports; and Q4.13, Q4.14, and the placements below are the user's.
+*(2026-12-09, later: the user committed step P's documents as `5860d30` ("Stage 4.1") on top of
+`e4694ca` and pushed it, so C1 to C7 and the documents are on `origin/main`; CI's run of
+`5860d30` is not yet reported. That commit also tracks a stray
+`apps/playground/src/media-fixtures/audio-measure.ts.new`, the bytes of `audio-measure.ts` with
+CRLF endings, a leftover of a Coder's create-then-move, not part of the plan: session C8 removes
+it. The user answered Q4.13 (A) and Q4.14 (a) the same day: *Plan* AT1, AJ5, PC3, T4, *M*, *N*,
+*O*, and *P* amended, and session C8 added.)*
 
 - **What landed.** `media`: the decoding seam `openAudioSamples` in `src/mediabunny-input.ts`
   (types in `src/audio-samples.ts`); the pure modules `src/prepared-audio/resampler.ts`,
@@ -719,7 +830,9 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
   - *O, the gate reported headless and headed:* above. Holds. **CI's run of the head that carries
     this stage, green on Linux Chrome as the user reports: not yet; the commits are not pushed.**
 - **Decisions and deviations taken in the sessions, for the user's confirmation** (none
-  loosens an assertion):
+  loosens an assertion; *2026-12-09:* still awaiting the user's confirmation; the Orchestrator
+  recommends confirming all as recorded; *2026-12-09, later:* **D1 to D7 confirmed by the user
+  as recorded**):
   - **D1** `cache.test.ts`'s case `counts files it did not write, and not its own index`
     rewritten to CP1, as CP2 was amended (the Orchestrator's choice, §6).
   - **D2** Session C5's Coder bounded three unbounded `while (…) await Promise.resolve()` loops in
@@ -741,20 +854,27 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
   - **D7** RD6 (the reader in a worker) is tested only in Node; in Chrome the reader runs on the
     page. Stage 4.3's feeding worker is the first to read in a worker in Chrome.
 - **Known gaps, with proposed placements** (the Reviewer's judgement findings, none a hard
-  violation; the user confirms the placements, as in Phase 3):
+  violation; the user confirms the placements, as in Phase 3; *2026-12-09:* still awaiting the
+  user's confirmation; the Orchestrator recommends confirming all as proposed, G1 and G2 now
+  resolved by Q4.13 (A) and Q4.14 (a), and G7 in session C8; *2026-12-09, step P2:* **G1 and G7
+  closed by session C8, G2 closed by Q4.14 (a)'s ratification**; the placements of G3 to G6 and
+  G8 to G10 still await the user, and the Orchestrator recommends confirming them as proposed;
+  *2026-12-09, later:* **the user confirmed every placement as proposed**: G3, G4, and G6 known
+  limits, G5 in Phase 9 stage 9.5, G8 in stage 4.2's plan (its criteria), G9 and G10 a
+  clean-up in the next change that touches those files):
 
   | # | Gap | Proposed placement |
   |---|---|---|
-  | G1 | Decoded chunks after the first are taken as back to back; their timestamps are not read, so a gap plays the later audio early and an overlap late (*P*) | **Q4.13** |
-  | G2 | A reader whose Web Lock request fails for any reason, in a context that has Web Locks, reads without a lock; PC3 allows that only where the context has none | **Q4.14** |
-  | G3 | SM2: disposing the input when the seam's iterator closes is not pinned by a Node test | Known limit |
-  | G4 | AJ7: the job settles before the `AudioDecoder` is freed (the iterator's `return()` is not awaited), so "no decoder open after the job settles" holds just after it; T8's cancel test polls and finds none open | Known limit |
-  | G5 | AJ5 left out the resampler's coefficient table (now in AJ5 and *P*); a long file at a rate above 64 kHz that does not reduce recomputes coefficients for every frame and may reach the 10-minute timeout | AJ5 and *P* amended here; the time measured in [Phase 9](phase-9-android-app.md) stage 9.5 |
-  | G6 | PC4 without Web Locks: an invalid entry is never deleted; a later put replaces it | Known limit, noted beside PC3 and in *P* here |
-  | G7 | A negative or NaN duration from the seam throws a bare `RangeError` (from the length arithmetic) instead of failing the job `source-unavailable` | Stage 4.2's plan, as a fix in `media` (or Q4.13's session, if the user chooses (A) there) |
-  | G8 | NaN samples pass through the resampler, as CH1 says ("values stay as decoded"), and spread over about one kernel of output | Stage 4.2's plan decides whether the mixer or the preparation sanitises them |
-  | G9 | Comments: rule tags in `resampler.test.ts` (line 91, `RS7`) and `prepared-audio-compat.test.ts` (lines 15 and 16); a two-line doc comment in `audio-samples.ts`; long doc comments in `prepared-audio-cache.ts`, `resampler.ts`, `media-check.ts`, and `audio-measure.ts` | A clean-up in the next change that touches those files; not a blocker |
-  | G10 | `packages/audio/src/index.test.ts` line 27: the title says a source opens a reader that reads, but the test only opens and gets `not-prepared` | With G9 |
+  | G1 | Decoded chunks after the first are taken as back to back; their timestamps are not read, so a gap plays the later audio early and an overlap late (*P*) | **Q4.13**; *answered (A), 2026-12-09:* session C8 (AT1 as amended); **closed by C8** (`ce1c3d3`, `bd1d9f8`) |
+  | G2 | A reader whose Web Lock request fails for any reason, in a context that has Web Locks, reads without a lock; PC3 allows that only where the context has none | **Q4.14**; *answered (a), 2026-12-09:* ratified, PC3 amended, no code change; revisited with Phase 3 G51 in [Phase 5](phase-5-playback-and-export.md) stage 5.1; **closed by the ratification** (`jobs/locks.ts` unchanged since `5860d30`) |
+  | G3 | SM2: disposing the input when the seam's iterator closes is not pinned by a Node test | Known limit; **confirmed 2026-12-09** |
+  | G4 | AJ7: the job settles before the `AudioDecoder` is freed (the iterator's `return()` is not awaited), so "no decoder open after the job settles" holds just after it; T8's cancel test polls and finds none open | Known limit; **confirmed 2026-12-09** |
+  | G5 | AJ5 left out the resampler's coefficient table (now in AJ5 and *P*); a long file at a rate above 64 kHz that does not reduce recomputes coefficients for every frame and may reach the 10-minute timeout | AJ5 and *P* amended here; the time measured in [Phase 9](phase-9-android-app.md) stage 9.5; **confirmed 2026-12-09** (stage 9.5's criterion carries it) |
+  | G6 | PC4 without Web Locks: an invalid entry is never deleted; a later put replaces it | Known limit, noted beside PC3 and in *P* here; **confirmed 2026-12-09** |
+  | G7 | A negative or NaN duration from the seam throws a bare `RangeError` (from the length arithmetic) instead of failing the job `source-unavailable` | Stage 4.2's plan, as a fix in `media` (or Q4.13's session, if the user chooses (A) there); *2026-12-09: Q4.13 answered (A), so session C8 (AT1 as amended, T4)*; **closed by C8** (`ce1c3d3`; the duration's message made truthful in `bd1d9f8`) |
+  | G8 | NaN samples pass through the resampler, as CH1 says ("values stay as decoded"), and spread over about one kernel of output | Stage 4.2's plan decides whether the mixer or the preparation sanitises them; **confirmed 2026-12-09** (stage 4.2's criteria carry it) |
+  | G9 | Comments: rule tags in `resampler.test.ts` (line 91, `RS7`) and `prepared-audio-compat.test.ts` (lines 15 and 16); a two-line doc comment in `audio-samples.ts`; long doc comments in `prepared-audio-cache.ts`, `resampler.ts`, `media-check.ts`, and `audio-measure.ts` | A clean-up in the next change that touches those files; not a blocker; **confirmed 2026-12-09** |
+  | G10 | `packages/audio/src/index.test.ts` line 27: the title says a source opens a reader that reads, but the test only opens and gets `not-prepared` | With G9; **confirmed 2026-12-09** |
 
 - **Scratch.** The Reviewer's artifacts of the clone check are at `C:/tmp/rev41` (outside the
   repository); the clone `/c/git/_rev41` is to be deleted (on 2026-12-09 at step P it was no
@@ -762,6 +882,75 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
 - **What remains for Complete:** the user's answers to Q4.13 and Q4.14 (and any session they
   call for, with its gate and review), the user's confirmation of G1 to G10's placements and of
   D1 to D7, the push, and CI's run of the pushed head reported green on Linux Chrome by the user.
+  *(2026-12-09, later: Q4.13 and Q4.14 answered and the commits pushed (`5860d30`). What
+  remains: session C8 with its gate, the Reviewer's R2, the Planner's P2, the user's
+  confirmation of G1 to G10's placements and of D1 to D7, the push of C8, and CI's run of the
+  head carrying C8 reported green on Linux Chrome by the user.)*
+  *(2026-12-09, step P2: C8, R2, and P2 done, below. What remains: the user's confirmation of
+  the placements of G3 to G6 and G8 to G10 and of D1 to D7, the push of `ce1c3d3` and
+  `bd1d9f8`, and CI's run of that head reported green on Linux Chrome by the user.)*
+  *(2026-12-09, later: the placements and D1 to D7 confirmed by the user. What remains: the
+  push of `ce1c3d3` and `bd1d9f8`, and CI's run of that head reported green on Linux Chrome by
+  the user.)*
+
+**Session C8, review R2, and step P2 (2026-12-09).** Q4.13 (A) and G7, committed locally on top
+of `5860d30`, not pushed: `ce1c3d3` (the job places every chunk at its timestamp; G7's checks;
+T4's added cases; `git rm` of the stray `apps/playground/src/media-fixtures/audio-measure.ts.new`)
+and `bd1d9f8` (the remediation: three T4 cases pinning `e` after frames before time 0, the
+duration's failure message made truthful, "is not a safe integer of microseconds of at least
+0", and the comment on `DecodedAudioChunk.timestamp` in `audio-samples.ts` corrected from
+"rounded" to "truncated" to whole microseconds).
+
+- **What landed.** `packages/media/src/jobs/prepared-audio-job.ts` (AT1 as amended: `frameAt`,
+  the magnitude rounded half up and the sign applied; `CHUNK_TIMESTAMP_TOLERANCE_FRAMES` = 1,
+  exported from the module, not from `media`'s root; the duration and timestamp checks of G7)
+  and its test (337 lines added, none removed: every existing T4 case unchanged);
+  `src/audio-samples.ts`, one comment. Nothing else: `git --no-pager diff --numstat 5860d30
+  bd1d9f8` lists those three files and the removed `.new` file; `jobs/locks.ts`,
+  `prepared-audio.spec.ts`, `src/mediabunny-input.ts`, and every configuration file unchanged.
+- **Gate.** The Coder's on `bd1d9f8`, Windows: `pnpm typecheck`, `pnpm lint`, and
+  `pnpm format:check` exit 0; `pnpm test` 105 files, **8 387 tests**; `pnpm test:golden`
+  headless and the headed run of the three projects with `--workers=2` each 259 passed and 2
+  skipped of 261 (`chromium` 90, `platform` 22, `media` 147 passed and 2 skipped), no flaky test.
+  The Reviewer's R2, in a fresh clone of `ce1c3d3`: `pnpm install` and the gate passed
+  (`pnpm test` 8 384 tests, the three `bd1d9f8` cases not yet there); `pnpm test:golden`'s
+  first run failed once on a start-up timeout of `engine-worker.spec.ts`'s `black-16x9` case
+  (30 s, project `chromium`, which C8 does not touch), then passed, 259 passed and 2 skipped;
+  the headed run 259 passed and 2 skipped. The timeout is recorded as a flake under load, as
+  AGENTS.md *Environment* says (reported, no assertion or worker count changed; Phase 3 G65).
+  `bd1d9f8`'s gate is the Coder's alone; it adds three test cases, one message, and one
+  comment.
+- **Mutations.** The Coder's in C8: 16, all killed. The Reviewer's R2: 18, *M*'s R2 list among
+  them: 15 killed; M13 (the `duration < 0` check removed) equivalent in outcome, since a
+  negative duration still gives `K` ≤ 0 and fails `source-unavailable` as "no frames"; M7 and
+  M8 (the `e` bookkeeping after frames before time 0) survived `ce1c3d3`'s suite and are killed
+  by `bd1d9f8`'s three cases (M7 by two, M8 by one), as the Reviewer checked. **R2's verdict:**
+  no hard violation remains.
+- **The tolerance.** Kept at one frame on the Reviewer's recommendation, from Mediabunny
+  1.66.5's source (*P*, the timestamp-precision bullet: established for Chrome, inferred for
+  other browsers, no Matroska or WebM fixture). No question for the user.
+- **Exit criteria, checked on disk by the Planner at step P2 (2026-12-09)** with `git --no-pager
+  diff --numstat 5860d30 bd1d9f8`, `git ls-files`, the code, the test file, and the Coder's and
+  Reviewer's reports; the Planner ran no build or test.
+  - *O, AT1's timestamp rule and G7's checks pinned by T4's added cases and R2's mutations:*
+    the cases listed in T4 (as corrected at P2) are in `prepared-audio-job.test.ts`, under
+    `chunks at their timestamps (AT1) at 48 kHz` and `a duration or a timestamp that is no whole
+    number of microseconds (G7)`; the rounding is pinned elsewhere in the file by −5 000 µs at
+    44.1 kHz (`44.1 kHz mono with a priming`: 221 frames dropped) and +5 000 µs (221 leading
+    zeros); R2's survivors killed or equivalent (above). Holds.
+  - *O, `jobs/locks.ts` and its test unchanged since `5860d30`:* no diff. Holds.
+  - *O, no `audio-measure.ts.new` tracked:* `git ls-files` lists none. Holds.
+  - *O, C8's gate reported headless and headed:* above. Holds.
+  - *O, the head whose CI run closes the stage carries C8, and that run is green on Linux
+    Chrome, as the user reports:* **not yet**; `ce1c3d3` and `bd1d9f8` are not pushed.
+  - The stage's other criteria and *O*'s others: unchanged since step P (C8 touched only the
+    job, its test, and one comment); T8's assertions in Chrome still hold in both gates, so the
+    fixtures' prepared samples did not change. Hold.
+- **Still awaiting the user** (the stage stays Implemented): the push of `ce1c3d3` and
+  `bd1d9f8`; CI's run of that head reported green on Linux Chrome. CI's run of `5860d30` has not
+  been reported either. Stage 4.1 is Complete on those, at the Planner's next check. *(The
+  placements of G3 to G6 and G8 to G10 and deviations D1 to D7, listed here at P2, were
+  confirmed by the user as proposed on 2026-12-09.)*
 
 ### 4.2 Shared mixer
 
@@ -780,6 +969,11 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
     crossfade, linear fades); the mixer derives no gain or interval from the project. A segment
     at a speed other than 1, and source times at or past the asset's probed duration, play
     silence.
+  - *Added 2026-12-09 (stage 4.1 G8, its placement confirmed by the user):* NaN samples pass
+    through the resampler as decoded (stage 4.1 CH1) and spread over about one kernel of
+    prepared output. This stage's plan decides whether the mixer or the preparation sanitises
+    them, and a test pins the rule chosen: a NaN in a source never reaches the mixed bus. *(G7,
+    the other gap once proposed for this plan, was closed by stage 4.1's session C8.)*
 
 ### 4.3 Preview host
 
@@ -835,6 +1029,14 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
   kernel has at most 64 taps up to 64 000 Hz and at most `ceil(rate / 1 000)` above, and its
   passband is min(18 kHz, 0.408 × rate) (Q4.12 (i); RS5). No ADR: both are rules of one stage's
   plan, and `pcm1`'s name and version stay (PF3), since no prepared file exists yet.
+- *2026-12-09, later still, the user's answers (§5), each as recommended:* the preparation job
+  places every decoded chunk at its timestamp, gaps filled with zeros and overlaps dropped,
+  within one frame, and an unusable duration or timestamp fails `source-unavailable` (Q4.13 (A),
+  with G7; stage 4.1 AT1, session C8); a prepared-audio reader whose shared lock request fails
+  for a reason other than an abort reads without one, as in a context without Web Locks, until
+  [Phase 5](phase-5-playback-and-export.md) stage 5.1 revisits it with Phase 3 G51 (Q4.14 (a);
+  PC3). No ADR: both are rules of one stage's plan, and `pcm1`'s name and version stay (PF3),
+  since no prepared file exists outside development.
 
 ## 5. Open questions
 
@@ -852,8 +1054,8 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
 | Q4.10 | Accept stage 4.1's plan as written? It fixes the exact public additions the answers to Q4.6 and Q4.7 approved in principle (*B*: `media`'s `prepared-audio` job kind, its input and output, `preparedAudioBudgetBytes`, two defaults, `createPreparedAudioSource` and its `Media…` types; `audio`'s reader interface and two constants), narrows stage 3.5's approved rule CA4 (the thumbnail cache counts and evicts only `thumb1-` files, CP1), and has `media` take Web Locks itself to protect a file being read (PC3), as `@moviemaker/platform/browser` does for staged files. *(2026-12-09, the plan.)* | **Resolved 2026-12-09, as recommended:** the plan and its *B* accepted as written; sessions C3 to C7 unblocked. The recommendation as it stood: **Accept as written.** The additions are the smallest that carry the answers: the reader is `audio`'s shape under `media`'s names, checked in `app-state` by types only; the lock manager stays internal. Alternatives: a lock-free reader guard (eviction skipping recently used entries), which cannot see a reader in another tab or worker; the lock manager as a public option, which adds a Web Locks type to `media`'s shape for tests only. | 4.1 sessions C3 to C7 |
 | Q4.11 | AT2 does not hold (stage 4.1 *Result*, 2026-12-09): Chrome decodes both AAC fixtures from timestamp 0, but their tone, generated from frame 0, starts 451 frames in (10.2 ms at 44.1 kHz, 9.4 ms at 48 kHz), and neither file declares a delay (no edit list). How is the start of prepared audio trimmed, if at all? (Whether the 451 frames are a shift or a ramp, and the encoder's or the decoder's, is inferred, not established; *Result* lists the checks that would tell.) | **Resolved 2026-12-09, as recommended: (A).** Only decoded frames before timestamp 0 are dropped; the fixtures' 451-frame onset stays; AT2 is settled by this answer, not by a 1 ms onset. Stage 4.1 *Plan* AT1 (the window `[max(t0, 0), D)`), AT2, T4, T8, and *O* amended; C1's measurement stays a recorded value, and C7 adds checks 1 to 3 of *Result* as recorded values, not assertions; C5 unblocked. The recommendation as it stood: **Recommended: (A), with checks (1) to (3) of *Result* added to C1's measurement test as recorded annotations (session C7, no assertion), so the cause is recorded without blocking C5.** A fixed trim guesses an encoder the app cannot know; what (A) leaves is at most one AAC frame (23 ms at 44.1 kHz), measured 9 to 10 ms here, under one video frame (33 ms at 30 fps), and the same in preview and export (ADR-0008); a file that declares its priming is trimmed exactly (inferred from Mediabunny's guide, below; check 6 of *Result* would show it on a phone recording). Revisit with (B) if a device recording in [Phase 9](phase-9-android-app.md) stage 9.5 shows an undeclared delay longer than a video frame. **(A) Trust the container:** frame 0 of a prepared file is source time 0 as the file states it; decoded frames before timestamp 0 are dropped (a declared priming: Mediabunny's guide, *Reading media files*, says a track may start at a negative timestamp, its start cut off, and recommends not presenting such samples; that an edit list's priming arrives that way is inferred, no fixture has one), nothing else. These fixtures keep their first 451 frames as decoded. AT1's window becomes `[max(t0, 0), D)` in source time (the guide defines `computeDuration()` as the last sample's end timestamp, so `[t0, t0 + D)` overruns by `\|t0\|` when `t0` < 0); AT2 becomes "`t0` = 0, the onset recorded and at most 1 024 input frames"; AT3 holds as measured (1 041 ≤ 1 115, 960 ≤ 1 024); T8 asserts that onset bound; fixtures unchanged. **(B) Also trim a fixed AAC delay when the file declares none:** drop `P` input frames, `P` measured first (checks 1 to 4; about 451 to 956 here, against the 1 024 or 2 112 of other encoders): aligns these fixtures to within a few frames, but `P` belongs to the encoder that made the file, so for a user's file without an edit list the trim can cut up to `P` frames of real audio or leave a delay; per-OS values if the delay is the decoder's. AT2 holds after trimming; AT3 gives 48 550 and 91 709 (550, 509); fixtures unchanged; C1's module extended before C5. **(C) Measure first:** a playground-only session (C1b) runs checks 1 to 4 (CI's Linux Chrome included), and the Planner brings this question back with the cause established; C5 waits one session more, C2 to C4 unaffected. A new fixture (check 5) is beyond Q4.9 and would be a question of its own. In every option `pcm1`'s name and version stay (PF3), since no prepared file exists yet. | 4.1 session C5 (C6 and C7 after it) |
 | Q4.12 | Session C2 stopped before writing (stage 4.1 *Result*, 2026-12-09): RS5's targets cannot be met with at most 64 taps per output sample and channel at input rates of 88 200 Hz and above (stopband −76.7 dB at 88.2 kHz, −68.1 at 96, −11.9 at 192, against 80), and its passband of 18 kHz does not exist below 44.1 kHz. How is RS5 changed? | **Resolved 2026-12-09, as recommended: (i), with the passband rule.** At most 64 taps up to 64 000 Hz and at most `ceil(rate / 1 000)` above; the passband min(18 kHz, 0.816 × the input's Nyquist). Stage 4.1 *Plan* RS5, T1, RS8, and AJ5 amended as drafted below; C2 unblocked. The recommendation as it stood: **Recommended: (i), with the passband rule.** It meets the plan's targets at every rate T1 tests with the same single-stage design (80 taps measured −97.3 and −91.6 dB at 88.2 and 96 kHz; 192 taps −108 dB at 192 kHz), and its cost falls only on rare files: phones and cameras record 44.1 or 48 kHz and most music is 44.1 or 48 kHz; 88.2, 96, and 192 kHz are hi-res downloads and studio files. RS8's target stays at 44.1 kHz. **Passband rule (every option):** tones up to min(18 kHz, 0.816 of the input's Nyquist, that is 0.408 × rate): 3 264 Hz at 8 kHz, 13 056 Hz at 32 kHz, 18 kHz from 44.1 kHz. **(i) Kernel length grows with the downsampling ratio:** at most 64 taps up to 64 000 Hz and at most `ceil(rate / 1 000)` above (89, 96, 192, and 384 at 88 200, 96 000, 192 000, and 384 000 Hz), so the work per input frame never exceeds that at 64 kHz; it breaks the 64-tap bound, and 192 kHz costs about three times 44.1 kHz's in real time (inferred from the tap counts). **(ii) An integer-ratio first stage** (decimate by 2 or 4 for rates of at least 96 000 Hz), taps counted per stage: cuts 192 kHz's cost, but, by the filter arithmetic and not measured, does not bring 88.2 or 96 kHz under 64 taps: the 18 to 24 kHz transition must still be made at the last stage's input rate, 88.2 or 96 kHz (about 75 to 80 taps for 80 dB), and a half-band decimator, symmetric about a quarter of its rate (24 kHz at 96 kHz), would let 24 to 30 kHz alias into 18 to 24 kHz; two stages for RS2 and RS4 to prove. **(iii) Keep 64 taps and relax RS5 above 64 kHz** to what 64 taps give (about −76, −68, and −12 dB at 88.2, 96, and 192 kHz), T1 asserting per-rate bounds: simplest, but a 192 kHz file's content from 24 kHz on aliases nearly unattenuated into the top of the output band. **Under (i) the plan would say:** *RS5* "Quality, against the analytic signal and away from the edges (RS7): tones up to min(18 kHz, 0.408 × rate), 0.816 of the input's Nyquist, keep their level within 0.1 dB, and the residual against the exact sine at the output instants is at most −80 dB; when downsampling, components at or above 24 kHz are at least 80 dB down; a constant stays within 1e-4. The kernel has at most 64 taps per output sample and channel up to 64 000 Hz and at most `ceil(rate / 1 000)` above it. A session that cannot meet these targets within that bound stops and reports." *T1* as now, plus: each rate's passband tones up to RS5's limit; for every rate above 48 000 Hz, stopband tones from 24 kHz to the input's Nyquist; the kernel length per rate as a table against RS5's bound. *RS8* "Speed is measured in Node, stereo 44.1 to 48 kHz (target at least 20 times real time on the development machine) and stereo 192 to 48 kHz (no target), and recorded in *Result*, not asserted. Phones: Phase 9 stage 9.5." *AJ5* "… and the resampler's state, at most one kernel of input frames per channel (64, or `ceil(rate / 1 000)` above 64 kHz), whatever the duration." | 4.1 session C2 (C4 to C7 after it) |
-| Q4.13 | After the first decoded chunk, the preparation job takes the chunks as back to back and reads no later timestamp (stage 4.1 *Result*, G1; *P*). In a track whose timestamps have a gap (a packet dropped by a recorder, an empty edit) the audio after the gap plays early by its length, against the picture; an overlap plays it late; gaps adding up to more than 4 096 frames fail the job `source-unavailable`. AT1 speaks only of the start. Does the job honour every chunk's timestamp? *(2026-12-09, step P, from the Reviewer's finding.)* | **Recommended: (A), as a session C8 of stage 4.1 before its Complete, with G7 in the same session.** Players place audio by its timestamps, so under (B) a recording with a dropped packet plays in sync elsewhere and out of sync here, by more with each gap, in preview and export alike (ADR-0008); the change is local to one function of `prepared-audio-job.ts` and its tests, and keeps AJ5's bound (a gap is fed as silence in slices). The tolerance is the Planner's, inferred from C1's timestamps truncated to whole microseconds (less than one frame at 384 kHz), not measured on a file with a gap: no fixture has one (Q4.9), so T4's fake seam is the only check. `pcm1`'s name and version stay (PF3), since no prepared file exists outside development (as Q4.11). **(A) Honour timestamps:** each chunk's first frame goes at `round(timestamp × rate / 10^6)` input frames; a chunk that starts more than one frame after the frames fed so far is preceded by zeros, one that starts more than one frame before them has its overlapping frames dropped, and within one frame it is contiguous; the 4 096-frame shortfall rule then applies only to the end. One session (code, T4 cases: a gap, an overlap, a 1 µs truncation that is no gap, a gap beyond 4 096 frames now filled), its gate, and a review. **(B) Contiguity as a known limit:** *P* as amended here, with a T4 case pinning it (a gap inserts no silence), in the next change that touches the job; revisited if a device recording shows a gap in Phase 9 stage 9.5. **(C) Detect and fail:** a chunk more than one frame from the contiguous position fails the job `source-unavailable`: never silently out of sync, but refuses files that players play. | 4.1 Complete |
-| Q4.14 | `jobs/locks.ts` turns any failed shared lock request into "no lock", so a prepared-audio reader in a context that has Web Locks reads without one when its request fails for a reason other than an abort (an abort answers `aborted`) (stage 4.1 *Result*, G2). PC3 allows a reader without a lock only where its context has no Web Locks. Ratify the wider rule, or narrow it? *(2026-12-09, step P, from the Reviewer's finding.)* | **Recommended: (a), ratify, with PC3's wording amended and the rule revisited with Phase 3 G51 in [Phase 5](phase-5-playback-and-export.md) stage 5.1, so that readers and writers follow one rule.** Reading unlocked risks only PC5's case, an eviction during the read, after which the reader fails `io-error` and is reopened; it reads no wrong samples, because the file is replaced whole (AP3) and a browser `File` read after its file changed fails rather than giving the new bytes (inferred for OPFS, not tested). When a request for a `moviemaker-pcm1-…` lock fails on a page or in a worker that has Web Locks is not known; none was seen. A refusal would turn that rare failure into silence in preview and a failed export. **(a) Ratify:** any failed request other than an abort reads unlocked, as in a context without Web Locks; PC3 amended, no code change. **(b) Narrow:** such a request fails `open` with `io-error`, so a reader never reads unlocked where Web Locks exist; a small change to `jobs/locks.ts` or `prepared-audio/source.ts` with a test, in Q4.13's session if there is one. | 4.1 Complete |
+| Q4.13 | After the first decoded chunk, the preparation job takes the chunks as back to back and reads no later timestamp (stage 4.1 *Result*, G1; *P*). In a track whose timestamps have a gap (a packet dropped by a recorder, an empty edit) the audio after the gap plays early by its length, against the picture; an overlap plays it late; gaps adding up to more than 4 096 frames fail the job `source-unavailable`. AT1 speaks only of the start. Does the job honour every chunk's timestamp? *(2026-12-09, step P, from the Reviewer's finding.)* | **Resolved 2026-12-09, as recommended: (A), as a session C8 of stage 4.1 before its Complete, with G7 in the same session.** Each chunk's first frame goes at `round(timestamp × rate / 10^6)` input frames; a chunk that starts more than one frame after the frames fed so far is preceded by zeros, one that starts more than one frame before them has its overlapping frames dropped, and within one frame it is contiguous; the 4 096-frame shortfall rule then applies only to the end. Stage 4.1 *Plan* AT1 (with its interaction with `K` and the first chunk stated), AJ5, T4, *M* (sessions C8, R2, P2), *N*, *O*, and *P* amended; *P* adds a known limit, inferred: a container with timestamps coarser than a frame (Matroska, WebM). *(Step P2, 2026-12-09: built in session C8, `ce1c3d3` and `bd1d9f8`; that limit replaced in *P* by the Reviewer's evidence from Mediabunny 1.66.5's source, and the one-frame tolerance kept.)* The recommendation as it stood: **Recommended: (A), as a session C8 of stage 4.1 before its Complete, with G7 in the same session.** Players place audio by its timestamps, so under (B) a recording with a dropped packet plays in sync elsewhere and out of sync here, by more with each gap, in preview and export alike (ADR-0008); the change is local to one function of `prepared-audio-job.ts` and its tests, and keeps AJ5's bound (a gap is fed as silence in slices). The tolerance is the Planner's, inferred from C1's timestamps truncated to whole microseconds (less than one frame at 384 kHz), not measured on a file with a gap: no fixture has one (Q4.9), so T4's fake seam is the only check. `pcm1`'s name and version stay (PF3), since no prepared file exists outside development (as Q4.11). **(A) Honour timestamps:** each chunk's first frame goes at `round(timestamp × rate / 10^6)` input frames; a chunk that starts more than one frame after the frames fed so far is preceded by zeros, one that starts more than one frame before them has its overlapping frames dropped, and within one frame it is contiguous; the 4 096-frame shortfall rule then applies only to the end. One session (code, T4 cases: a gap, an overlap, a 1 µs truncation that is no gap, a gap beyond 4 096 frames now filled), its gate, and a review. **(B) Contiguity as a known limit:** *P* as amended here, with a T4 case pinning it (a gap inserts no silence), in the next change that touches the job; revisited if a device recording shows a gap in Phase 9 stage 9.5. **(C) Detect and fail:** a chunk more than one frame from the contiguous position fails the job `source-unavailable`: never silently out of sync, but refuses files that players play. | 4.1 Complete |
+| Q4.14 | `jobs/locks.ts` turns any failed shared lock request into "no lock", so a prepared-audio reader in a context that has Web Locks reads without one when its request fails for a reason other than an abort (an abort answers `aborted`) (stage 4.1 *Result*, G2). PC3 allows a reader without a lock only where its context has no Web Locks. Ratify the wider rule, or narrow it? *(2026-12-09, step P, from the Reviewer's finding.)* | **Resolved 2026-12-09, as recommended: (a), ratify.** Any failed shared lock request other than an abort reads unlocked, as in a context without Web Locks; an abort answers `aborted`. Stage 4.1 *Plan* PC3's wording and *P* amended; `jobs/locks.ts` and its test unchanged; revisited with Phase 3 G51 in [Phase 5](phase-5-playback-and-export.md) stage 5.1 (its criterion updated). The recommendation as it stood: **Recommended: (a), ratify, with PC3's wording amended and the rule revisited with Phase 3 G51 in [Phase 5](phase-5-playback-and-export.md) stage 5.1, so that readers and writers follow one rule.** Reading unlocked risks only PC5's case, an eviction during the read, after which the reader fails `io-error` and is reopened; it reads no wrong samples, because the file is replaced whole (AP3) and a browser `File` read after its file changed fails rather than giving the new bytes (inferred for OPFS, not tested). When a request for a `moviemaker-pcm1-…` lock fails on a page or in a worker that has Web Locks is not known; none was seen. A refusal would turn that rare failure into silence in preview and a failed export. **(a) Ratify:** any failed request other than an abort reads unlocked, as in a context without Web Locks; PC3 amended, no code change. **(b) Narrow:** such a request fails `open` with `io-error`, so a reader never reads unlocked where Web Locks exist; a small change to `jobs/locks.ts` or `prepared-audio/source.ts` with a test, in Q4.13's session if there is one. | 4.1 Complete |
 
 ## 6. Stage log
 
@@ -875,32 +1077,40 @@ reports; and Q4.13, Q4.14, and the placements below are the user's.
 | 2026-12-09 | Q4.11 and Q4.12 answered by the user, both as recommended: **Q4.11 (A)**, trust the container (only frames before timestamp 0 dropped; the fixtures' 451-frame onset stays; AT2 settled by the answer, not by a 1 ms onset); **Q4.12 (i)**, at most 64 taps up to 64 000 Hz and at most `ceil(rate / 1 000)` above, RS5's passband min(18 kHz, 0.816 × the input's Nyquist). Stage 4.1 *Plan* amended: AT1, AT2, RS5, RS8, AJ5, T1, and with them T4, T8, *O*, the Sessions table (C7 extends C1's module for checks 1 to 3, recorded, not asserted), and *P*; *Result*'s two stops marked resolved, the measurements kept; §4 gains the answers (no ADR). No session waits for a question; C3 under way (HEAD `82241af`, local). |
 | 2026-12-09 | Session C4 stopped before writing, as CP2 told it to: one existing case of `packages/media/src/jobs/cache.test.ts`, `a thumbnail cache: eviction` › `counts files it did not write, and not its own index`, relies on stage 3.5's CA4 (a `thumb0-` file counted and evicted), which CP1 narrows (Q4.10, accepted). The Orchestrator took the Coder's option 1: CP1 kept, and that one case rewritten to the narrowed rule (a `thumb1-` file beside a `thumb0-` file: the `thumb0-` file neither counted nor evicted nor deleted, the `thumb1-` file counted and evicted), which asserts the accepted rule and loosens nothing. Stage 4.1 *Plan* CP2, T3, *M*'s row C4, and *O* amended: every other existing cache case passes unchanged. The other `thumb0-` case (`deletes cut and short entries when it opens, …`) already agrees with CP1. |
 | 2026-12-09 | **Stage 4.1 Implemented, not Complete** (step P). Sessions C2 to C7 committed locally after C1 (`8752072`, `f95b78f`, `a2d634a`, `38537ca`, `b990426`, `e4694ca`), none pushed. The Coder's gate and the Reviewer's fresh clone of `e4694ca` passed: 105 files, 8 356 unit tests; 261 browser tests (90 + 22 + 149), 259 passed and 2 skipped, headless and headed; the Reviewer's 34 mutations killed but one equivalent (M22). Every exit criterion checked on disk by the Planner, all holding but *O*'s CI run of the pushed head. Recorded in *Result*: AT3 in Chrome (1 041 ≤ 1 115, 960 ≤ 1 024), the tones' level and frequency, AT0's checks 1 to 3 (a low-level ramp before frame 451, the tone unshifted, inferred), RS5's taps and margins, RS8 (44.1 kHz 42 to 61 times real time; 192 kHz 17 to 22), deviations D1 to D7, and gaps G1 to G10 with proposed placements. **Q4.13** (honour chunk timestamps; recommended (A), a session C8) and **Q4.14** (a failed lock request reads unlocked; recommended ratify) opened, both blocking Complete. *Plan* AJ5, PC3, and *P* annotated (the resampler's coefficient table, an invalid entry kept without Web Locks, chunk contiguity). Architecture §3, §4, §10.2, §10.4, §12, §13.5, and §14.2, the architecture-docs callout, the glossary (*Prepared audio*), the test instructions, AGENTS.md, the roadmap, [Phase 5](phase-5-playback-and-export.md) stages 5.1 and 5.4, and [Phase 9](phase-9-android-app.md) stage 9.5 updated. The handoff turns to stage 4.2. |
+| 2026-12-09 | **Pushed:** the user committed step P's documents as `5860d30` ("Stage 4.1") on top of `e4694ca` and pushed it, so sessions C1 to C7 and the documents are on `origin/main`; CI's run of `5860d30` is not yet reported. **Finding:** `5860d30` also tracks a stray `apps/playground/src/media-fixtures/audio-measure.ts.new` (the bytes of `audio-measure.ts` with CRLF endings, a Coder's create-then-move leftover, not part of the plan), removed in session C8. **Q4.13 and Q4.14 answered by the user, both as recommended:** Q4.13 (A), every decoded chunk placed at its timestamp, gaps filled with zeros and overlaps dropped, within one frame, with G7 (an unusable duration or timestamp fails `source-unavailable`), in a session C8; Q4.14 (a), the wider lock rule ratified, PC3's wording amended, no code change, revisited with Phase 3 G51 in [Phase 5](phase-5-playback-and-export.md) stage 5.1. Stage 4.1 *Plan* AT1, AJ5, PC3, T4, *N*, *O*, and *P* amended (*P* adds an inferred limit: timestamps coarser than a frame, as in Matroska and WebM); *M* gains sessions C8 (code, tests, the stray file removed, the gate headless and headed), R2 (a fresh clone, at least 8 mutations), and P2. §4 records both answers (no ADR); *Result*'s gap table and remaining work updated; the placements of G1 to G10 and D1 to D7 still await the user (recommended: confirm all as proposed). Stage 4.1 stays Implemented until CI's run of the head carrying C8 is green. Architecture §10.2 and §12 no longer call Q4.13 and Q4.14 open; Phase 5 stage 5.1's criterion records Q4.14's answer; AGENTS.md and the roadmap updated. |
+| 2026-12-09 | **Stage 4.1 session C8, review R2, step P2.** C8 committed locally, not pushed: `ce1c3d3` (every decoded chunk placed at its timestamp within one frame, gaps zero-filled and overlaps dropped within `[0, K)`, the 4 096-frame shortfall rule only at the end; G7, an unusable duration or chunk timestamp failing `source-unavailable`; T4's cases; the stray `audio-measure.ts.new` removed) and `bd1d9f8` (three T4 cases pinning `e` after frames before time 0, the duration's message made truthful, a comment corrected to "truncated"). The Coder's gate on `bd1d9f8`: 105 files, 8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed, none flaky. R2 (fresh clone of `ce1c3d3`): the gate passed (8 384 unit tests; one start-up timeout of `engine-worker.spec.ts`'s `black-16x9` on the first headless run, then 259 passed and 2 skipped, recorded as a flake); 18 mutations, 15 killed, M13 equivalent, M7 and M8 killed by `bd1d9f8`; no hard violation. The one-frame tolerance confirmed from Mediabunny 1.66.5's source (*P*'s inferred Matroska and WebM risk replaced). Exit criteria checked on disk by the Planner: all hold but CI's run of a head carrying C8. *Plan* AT1 (the rounding is the magnitude half up with the sign applied, half away from zero before time 0; the drift sentence), T4 (the drift case as pinned; the `e` cases) corrected; *Result* gains the C8 record; **G1 and G7 closed by C8, G2 by Q4.14 (a)**. Stage 4.1 stays **Implemented**, awaiting the user's confirmation of G3 to G6, G8 to G10, and D1 to D7, the push of `ce1c3d3` and `bd1d9f8`, and CI's green run of that head. Architecture §10.2 rewritten as built; AGENTS.md (*Current phase*) and the roadmap updated. The handoff turns to stage 4.2's plan. |
+| 2026-12-09 | **Stage 4.1's gaps and deviations confirmed by the user** ("confirmed", to the Orchestrator's recommendation): G3, G4, and G6 known limits; G5 in [Phase 9](phase-9-android-app.md) stage 9.5 (AJ5 and *P* amended at step P; stage 9.5's criterion already carries it); G8 in stage 4.2's plan, now one of stage 4.2's exit criteria; G9 and G10 a clean-up in the next change that touches those files; G1, G2, and G7 closed (C8, Q4.14 (a), C8); D1 to D7 accepted as recorded. *Result*, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. Stage 4.1 stays **Implemented**, awaiting only the push of `ce1c3d3` and `bd1d9f8` (still local; `origin/main` is `5860d30`) and CI's green run of that head, as the user reports. |
 
 ## 7. Handoff
 
 *(Rewritten 2026-12-09 at stage 4.1's step P: stage 4.1 is Implemented and waits for the user,
 and the next work is stage 4.2's plan. The handoff it replaces led stage 4.1's sessions C1 to
-C7, all done; §6 keeps its history.)*
+C7, all done; §6 keeps its history. Updated 2026-12-09, later: Q4.13 (A) and Q4.14 (a)
+answered, `5860d30` pushed; stage 4.1's next work is session C8. Updated 2026-12-09, step P2:
+C8, R2, and P2 done; stage 4.1 waits only for the user, and the next work is stage 4.2's
+plan. Updated 2026-12-09, later: the gaps' placements and D1 to D7 confirmed; stage 4.1 waits
+only for the push and CI.)*
 
-- **State of the repository (2026-12-09).** HEAD is `e4694ca` (session C7); stage 4.1's seven
-  commits `82241af` to `e4694ca` are local, on top of `origin/main` `6dee5f0`, and step P's
-  documents are uncommitted (the user commits them). Run `git --no-pager log --oneline -9`.
-  Gate at `e4694ca` (the Coder's, and the Reviewer's in a fresh clone): 105 files, 8 356 unit
-  tests; 261 browser tests (90 + 22 + 149), 259 passed and 2 skipped (the phone cases),
-  headless and headed. The last CI run reported green is that of `86c8980`.
-- **Stage 4.1 first: the user's part.** Answer Q4.13 and Q4.14 (§5); confirm the placements of
-  gaps G1 to G10 and the deviations D1 to D7 (stage 4.1 *Result*, *Implemented*); push the
-  commits `82241af` to `e4694ca` with step P's documents (the user commits the documents); and
-  report CI's run of the pushed head from the repository's *Actions* page. If Q4.13 is answered
-  (A), or Q4.14 (b), the Planner amends the plan (AT1, T4, PC3, *O*) and adds a session C8 to
-  *M*, with G7 in it if its placement there is confirmed; C8 runs its gate, headless and headed;
-  the Reviewer checks a fresh clone; the Planner checks on disk again. A red CI run stops for
-  the user; no assertion is loosened. Stage 4.1 is Complete only when every criterion of the
-  stage and of *O* holds on disk and CI's run of the head carrying it is green.
-- **Then stage 4.2's file-level plan (Planner).** It can be written while stage 4.1 waits; its
+- **State of the repository (2026-12-09).** `origin/main` is `5860d30` ("Stage 4.1", the user's
+  commit of step P's documents, on top of stage 4.1's session commits `82241af` to `e4694ca`).
+  HEAD is `bd1d9f8`, on top of `ce1c3d3`: session C8 and its remediation, local, not pushed.
+  Step P2's documents are uncommitted in the working tree. Run `git --no-pager log --oneline
+  -10` and `git --no-pager status`. Gate at `bd1d9f8` (the Coder's; R2's fresh clone checked
+  `ce1c3d3`): 105 files, 8 387 unit tests; 261 browser tests (90 + 22 + 149), 259 passed and 2
+  skipped (the phone cases), headless and headed. The last CI run reported green is that of
+  `86c8980`; CI's run of `5860d30` has not been reported.
+- **Stage 4.1 waits for the push and CI only** (stage 4.1 *Result*, *Session C8, review R2, and
+  step P2*): the user confirmed the placements of gaps G3 to G6 and G8 to G10 and the
+  deviations D1 to D7 as proposed on 2026-12-09 (G1, G2, and G7 closed); what remains is the
+  push of `ce1c3d3` and `bd1d9f8` (with the uncommitted documents) and the user's report of
+  CI's run of that head. A red CI run stops for the user; no assertion is loosened. Then the
+  Planner checks *O*'s last criterion and marks stage 4.1 Complete, with a §6 line; nothing
+  else is outstanding.
+- **Then stage 4.2's file-level plan (Planner).** It can be written while stage 4.1 waits for
+  the user (nothing it reads changes); its
   sessions start once stage 4.1 is Complete, unless the user decides otherwise. Read, in order:
   [AGENTS.md](../../AGENTS.md) (*Current phase*, *Definition of done*); this document's stage
-  4.2, §4, §5, and stage 4.1's *B* and *Result* (gaps G7 and G8);
+  4.2, §4, §5, and stage 4.1's *B* and *Result* (gap G8);
   [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md) and
   [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md); architecture §7
   (*Audio segments*), §10.1, §10.2, and §10.4; `packages/core/src/edit-plan/types.ts`
@@ -913,7 +1123,9 @@ C7, all done; §6 keeps its history.)*
   `PreparedAudio` whose `read(start, into)` fills interleaved stereo frames from `start`, zeros at
   and past `frames`, and resolves how many came from the file, and whose `close` is idempotent;
   failures are results, `not-prepared`, `invalid`, `aborted`, or `io-error`. Frame `n` is source
-  time `n / 48 000` s, frame 0 the file's timestamp 0 (Q4.11 (A)); one file covers an asset's
+  time `n / 48 000` s, frame 0 the file's timestamp 0 (Q4.11 (A)), and every decoded chunk sits
+  at its own timestamp within one frame, gaps silent (Q4.13 (A); gaps and overlaps shorter than
+  one chunk are hidden by Mediabunny, stage 4.1 *P*); one file covers an asset's
   whole track at speed 1, keyed by its fingerprint (Q4.8). `media`'s `createPreparedAudioSource`
   implements it; connecting it to the mixer is [Phase 5](phase-5-playback-and-export.md) stage
   5.1's. The mixer's tests read through a fake `PreparedAudioSource` of computed samples, since
@@ -923,12 +1135,17 @@ C7, all done; §6 keeps its history.)*
   microseconds, rounding; ADR-0003); how the mixer reads ahead without allocating per chunk
   (stage 4.2's criterion); silence for a segment at a speed other than 1 and at or past the
   probed duration (stage 4.2's criterion, Phase 1 Q1.14); what a reader failure plays and
-  reports; G7 and G8 if the user confirms those placements; and the audio-level test
-  conventions, which the first mixer test establishes (test instructions).
-- **Not decided.** Q4.13 and Q4.14; whether the fixtures' 451-frame onset is the encoder's ramp
+  reports; G8, now one of stage 4.2's exit criteria (its placement confirmed; G7 is closed by
+  session C8); G9 and G10's clean-up in any session that touches their files (stage 4.1
+  *Result*'s gap table; `packages/audio/src/index.test.ts` is G10's); and the
+  audio-level test conventions, which the first mixer test establishes (test instructions).
+- **Not decided.** Whether the
+  fixtures' 451-frame onset is the encoder's ramp
   (checks 1 to 3 point that way; inferred, not established); where time-stretch runs
   ([Phase 8](phase-8-feature-widening.md) Q8.5); how stage 4.3 forces the `MessagePort`
-  fallback; the device numbers ([Phase 9](phase-9-android-app.md) stage 9.5).
+  fallback; the device numbers ([Phase 9](phase-9-android-app.md) stage 9.5). *(The one-frame
+  timestamp tolerance, listed here before, is settled: kept on the Reviewer's evidence at R2,
+  stage 4.1 *P*.)*
 - **Gates.** As in stage 4.1: each session runs `pnpm typecheck`, `pnpm lint`,
   `pnpm format:check`, and its own tests, and commits locally; no session pushes. The plan's last
   session owns the definition-of-done gate, headless and headed, each command reported with what
@@ -949,16 +1166,14 @@ C7, all done; §6 keeps its history.)*
 
 ```text
 Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker). Read AGENTS.md, then
-docs/design/phase-4-audio.md: §7 Handoff, stage 4.1's Result (Implemented), §5 (Q4.13, Q4.14),
-and stage 4.2. Stage 4.1 is Implemented, not Complete: it waits for my answers to Q4.13 and
-Q4.14, my confirmation of its gaps' placements (G1 to G10) and deviations (D1 to D7), the
-push, and CI's run of the pushed head.
-With my answers: if Q4.13 is (A) or Q4.14 is (b), have the Planner amend stage 4.1's plan and
-add session C8, then run C8 (one local commit, its gate headless and headed), the Reviewer's
-fresh clone, and the Planner's check on disk; otherwise have the Planner record the answers.
-The Planner closes stage 4.1 once I report CI green on the pushed head. Then have the Planner
-write stage 4.2's file-level plan (the shared mixer) and stop with its open questions; no
-session of 4.2 starts before stage 4.1 is Complete. Never push. Stop and report to me on any
-change beyond a plan's public interface, any edit to eslint.config.js, a package.json,
-pnpm-lock.yaml, a Playwright configuration or CI, any loosened assertion, and a red CI run.
+docs/design/phase-4-audio.md: §7 Handoff, stage 4.1's Result (its last part, Session C8, review
+R2, and step P2), §4, §5, and stage 4.2. Stage 4.1 is Implemented, not Complete: C8 is in
+ce1c3d3 and bd1d9f8, reviewed, and I confirmed its gaps' placements and deviations D1 to D7; it
+waits only for my push and CI's green run of that head, which I will report; then the
+Planner closes it. Have the Planner write stage 4.2's file-level plan (the shared mixer:
+sessions, files, rules, tests, exit criteria, and its public interface for my acceptance) and
+stop with its open questions; no session of 4.2 starts before stage 4.1 is Complete, unless I
+say so. Never push. Stop and report to me on any change beyond a plan's public interface, any
+edit to eslint.config.js, a package.json, pnpm-lock.yaml, a Playwright configuration or CI, any
+loosened assertion, and a red CI run.
 ```

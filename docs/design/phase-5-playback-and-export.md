@@ -83,9 +83,10 @@ export preset list (Phase 8).
     the reader runs where the mixer is fed (Phase 4 stage 4.3's feeding worker, the export
     worker). The reader answers `not-prepared` for a malformed fingerprint, without taking a
     lock (Phase 4 stage 4.1 D3): the app passes only fingerprints it computed (G56), so that
-    answer never leads it to submit a job that would fail `invalid-input`. If the user ratifies
-    Phase 4 Q4.14 (a prepared-audio reader whose Web Lock request fails reads unlocked), this
-    stage's plan revisits that rule with G51, so readers and writers follow one rule.
+    answer never leads it to submit a job that would fail `invalid-input`. The user ratified
+    Phase 4 Q4.14 (a) on 2026-12-09 (a prepared-audio reader whose Web Lock request fails for a
+    reason other than an abort reads unlocked); this stage's plan revisits that rule with G51,
+    so readers and writers follow one rule.
 
 ### 5.2 Playback controller
 
@@ -181,6 +182,7 @@ export preset list (Phase 8).
 | 2026-12-08 | Phase 3 stage 3.5 implemented: stage 5.1's sweep criterion notes the function as built, and a note records the job worker's start-up and the gaps proposed for this stage. |
 | 2026-12-09 | Phase 3 Complete; the user confirmed the placements of its gaps: stage 5.1 gains G40, G41, G49 to G51, G55, G56, G58, and G62; stage 5.2 G46; stage 5.3 G50; stage 5.4 G37 and G43. |
 | 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 5.1 gains the prepared-audio job and reader's connection to the mixer, Phase 4 D3 (a malformed fingerprint answered `not-prepared`), and Phase 4 Q4.14's revisit with G51 if ratified; stage 5.4 gains export waiting for prepared audio and the job submitted only for assets with audio. |
+| 2026-12-09 | Phase 4 Q4.14 answered (a) by the user: the wider lock rule ratified; stage 5.1's criterion records it, and its plan revisits the rule with G51. |
 
 ## 7. Handoff
 
