@@ -10,6 +10,8 @@ import { MEDIA_PLAN_TABLE, buildMediaPlan } from './media-plan';
 import type { StoredMedia } from './media-plan';
 import { setMediaPlan } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
+import { measureAudio } from './media-fixtures/audio-measure';
+import type { AudioMeasurement } from './media-fixtures/audio-measure';
 import { checkVideoTurn } from './media-fixtures/rotation-check';
 import type { TurnReport } from './media-fixtures/rotation-check';
 
@@ -21,6 +23,8 @@ export interface MediaHook {
   storeMedia(name: string, base64: string, paddedTo?: number): Promise<string>;
   probeMedia(request: ProbeRequest, where: ProbeWhere): Promise<ProbeOutcome>;
   checkVideoTurn(base64: string, rotation: number): Promise<TurnReport>;
+  /** What `AudioSampleSink` decodes from an MP4's primary audio track: timestamps, chunk sizes, duration, and the tone's onset. */
+  measureAudio(base64: string): Promise<AudioMeasurement>;
   /** Whether Chrome says it can decode `codec` at this size. */
   canDecode(codec: string, width: number, height: number): Promise<boolean>;
   /** The media capabilities gathered on the page, to compare with the engine worker's. */
@@ -121,6 +125,7 @@ export function installMediaHook(): void {
     storeMedia,
     probeMedia: (request, where) => (where === 'page' ? runProbe(request) : probeInWorker(request)),
     checkVideoTurn: (base64, rotation) => checkVideoTurn(fromBase64(base64), rotation),
+    measureAudio: (base64) => measureAudio(new Blob([fromBase64(base64)], { type: 'video/mp4' })),
     canDecode,
     probeCapabilities: () => probeMediaCapabilities(),
     probeEngineWorkerCapabilities: () => askMediaCapabilities(),
