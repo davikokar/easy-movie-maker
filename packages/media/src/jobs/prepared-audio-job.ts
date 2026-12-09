@@ -32,6 +32,9 @@ export const PREPARED_AUDIO_JOB_TIMEOUT_MS = 600_000;
 /** A decode that ends this many input frames short of the track's duration is padded with silence; one packet of AAC, MP3, Opus, or FLAC. */
 export const MAX_AUDIO_SHORTFALL_FRAMES = 4_096;
 
+/** A chunk starting this many input frames or fewer from where the frames placed so far end is taken as contiguous. */
+export const CHUNK_TIMESTAMP_TOLERANCE_FRAMES = 1;
+
 /** One second of output: the largest positioned write, 384 000 bytes. */
 const BLOCK_FRAMES = OUTPUT_SAMPLE_RATE;
 
@@ -114,6 +117,20 @@ async function seamCall<T>(signal: AbortSignal, call: () => Promise<T>): Promise
 function framesOf(micros: number, rate: number): number {
   const frames = (2n * BigInt(micros) * BigInt(rate) + 1_000_000n) / 2_000_000n;
   return frames < BigInt(Number.MAX_SAFE_INTEGER) ? Number(frames) : Number.MAX_SAFE_INTEGER;
+}
+
+/** The input frame a timestamp falls on: the magnitude rounded half up, negative before time 0. */
+function frameAt(micros: number, rate: number): number {
+  return micros < 0 ? -framesOf(-micros, rate) : framesOf(micros, rate);
+}
+
+function checkTimestamp(chunk: DecodedAudioChunk): void {
+  if (!Number.isSafeInteger(chunk.timestamp)) {
+    throw jobFailure(
+      'source-unavailable',
+      `A chunk's timestamp, ${chunk.timestamp}, is not a whole number of microseconds`,
+    );
+  }
 }
 
 type Lengths =
@@ -261,6 +278,12 @@ async function prepare(
     throw jobFailure('source-unavailable', `No decoder here can decode the audio codec ${codec}`);
   }
   const duration = await seamCall(signal, () => samples.duration());
+  if (!Number.isSafeInteger(duration) || duration < 0) {
+    throw jobFailure(
+      'source-unavailable',
+      `The audio track's duration, ${duration}, is not a whole number of microseconds`,
+    );
+  }
 
   // The decoder's own rate, which a codec such as HE-AAC makes twice the configured one, is known from the first chunk.
   let chunk = await seamCall(signal, () => samples.next());
@@ -269,6 +292,7 @@ async function prepare(
   const guard = createTrackFormatGuard();
   const firstProblem = guard.check(chunk.sampleRate, chunk.channels);
   if (firstProblem) throw jobFailure('source-unavailable', formatMessage(firstProblem, chunk));
+  checkTimestamp(chunk);
   const rate = chunk.sampleRate;
   const start = chunk.timestamp;
   const lengths = lengthsOf(duration, rate);
@@ -288,28 +312,39 @@ async function prepare(
   const feeder = createFeeder(rate, sink);
   await sink.writeHeader();
 
-  // The window [max(t0, 0), D): frames before time 0 are dropped, and a late start is silence.
-  let toDrop = start < 0 ? framesOf(-start, rate) : 0;
-  const lead = start > 0 ? Math.min(framesOf(start, rate), inputFrames) : 0;
-  let fed = lead;
-  await feeder.feedSilence(lead);
+  // Positions are input frames from source time 0; only [0, inputFrames) is written, in order and without a gap.
+  // `end` is where the chunks seen so far end as placed, before 0 and past the duration included.
+  let end = frameAt(start, rate);
+  await feeder.feedSilence(Math.min(Math.max(end, 0), inputFrames));
 
   while (chunk !== undefined) {
     const problem = guard.check(chunk.sampleRate, chunk.channels);
     if (problem) throw jobFailure('source-unavailable', formatMessage(problem, chunk));
+    checkTimestamp(chunk);
     const stereo = toStereo(chunk.planes);
     if (!stereo.ok) throw jobFailure('source-unavailable', formatMessage(stereo.code, chunk));
     const available = stereo.left.length;
-    const dropped = Math.min(toDrop, available);
-    toDrop -= dropped;
-    const end = Math.min(available, dropped + (inputFrames - fed));
-    if (end > dropped) {
-      await feeder.feed(stereo.left.subarray(dropped, end), stereo.right.subarray(dropped, end));
-      fed += end - dropped;
+
+    const at = frameAt(chunk.timestamp, rate);
+    let skip = 0;
+    if (at - end > CHUNK_TIMESTAMP_TOLERANCE_FRAMES) {
+      await feeder.feedSilence(Math.max(0, Math.min(at, inputFrames) - Math.max(end, 0)));
+      end = at;
+    } else if (end - at > CHUNK_TIMESTAMP_TOLERANCE_FRAMES) {
+      skip = end - at;
     }
+
+    // Frame i of the chunk lies at position end + i - skip.
+    const from = skip + Math.max(0, -end);
+    const to = Math.min(available, skip + inputFrames - end);
+    if (to > from) {
+      await feeder.feed(stereo.left.subarray(from, to), stereo.right.subarray(from, to));
+    }
+    end += Math.max(0, available - skip);
     chunk = await seamCall(signal, () => samples.next());
   }
 
+  const fed = Math.min(Math.max(end, 0), inputFrames);
   const shortfall = inputFrames - fed;
   if (shortfall > MAX_AUDIO_SHORTFALL_FRAMES) {
     throw jobFailure(

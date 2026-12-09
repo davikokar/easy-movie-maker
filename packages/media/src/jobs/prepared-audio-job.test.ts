@@ -13,6 +13,7 @@ import type { CacheResult, EntryWriter } from './cache-area';
 import { openPreparedAudioCache } from './prepared-audio-cache';
 import type { PreparedAudioHit } from './prepared-audio-cache';
 import {
+  CHUNK_TIMESTAMP_TOLERANCE_FRAMES,
   MAX_AUDIO_SHORTFALL_FRAMES,
   PREPARED_AUDIO_JOB_TIMEOUT_MS,
   createPreparedAudioJob,
@@ -487,6 +488,315 @@ describe('a prepared-audio job: trimming (AT1) at 48 kHz, where the output is th
     expect(readEntry(storedOf(r)).frames).toBe(resampledLength(44_321, 44_100));
     expect(readEntry(storedOf(r)).frames).not.toBe(resampledLength(44_320, 44_100));
     expectStoredEquals(r, track, 1_005_000);
+  });
+});
+
+/** A decoded chunk of stereo placed by its timestamp at input frame `at`, holding frames `from` to `from + count` of the signal. */
+interface Placed {
+  readonly at: number;
+  readonly from: number;
+  readonly count: number;
+}
+
+function placedChunk(spec: Placed, rate: number): DecodedAudioChunk {
+  const planes = [0, 1].map((channel) =>
+    Float32Array.from({ length: spec.count }, (_, i) => signal(channel, spec.from + i)),
+  );
+  return {
+    timestamp: Math.round((spec.at * 1_000_000) / rate),
+    sampleRate: rate,
+    channels: 2,
+    frames: spec.count,
+    planes,
+  };
+}
+
+function placedRig(specs: readonly Placed[], duration: Micros, rate = 48_000) {
+  return rig({
+    track: { ...TRACK_48K, rate },
+    duration,
+    chunks: (index) => {
+      const placed = specs[index];
+      return placed === undefined ? undefined : placedChunk(placed, rate);
+    },
+  });
+}
+
+type Piece = { readonly zeros: number } | { readonly from: number; readonly count: number };
+
+const silence = (count: number): Piece => ({ zeros: count });
+const decoded = (from: number, count: number): Piece => ({ from, count });
+
+function expectLayout(r: Rig, pieces: readonly Piece[]): void {
+  const plane = (channel: number): Float32Array =>
+    Float32Array.from(
+      pieces.flatMap((piece) =>
+        'zeros' in piece
+          ? Array.from({ length: piece.zeros }, () => 0)
+          : Array.from({ length: piece.count }, (_, i) => signal(channel, piece.from + i)),
+      ),
+    );
+  const stored = readEntry(storedOf(r));
+  expect(stored.frames).toBe(plane(0).length);
+  expect(firstDifference(stored.left, plane(0))).toBe(-1);
+  expect(firstDifference(stored.right, plane(1))).toBe(-1);
+  expectSettledClean(r);
+}
+
+const DURATION_200_MS = 200_000;
+
+describe('a prepared-audio job: chunks at their timestamps (AT1) at 48 kHz', () => {
+  it('keeps the tolerance at one frame', () => {
+    expect(CHUNK_TIMESTAMP_TOLERANCE_FRAMES).toBe(1);
+  });
+
+  it.each([
+    [
+      'a gap of 2 frames filled with 2 zeros',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_002, from: 1_000, count: 3_798 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 1_000), silence(2), decoded(1_000, 3_798)],
+    ],
+    [
+      'a gap of 4 097 frames filled with 4 097 zeros, not a failure',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 5_097, from: 1_000, count: 4_503 },
+      ],
+      DURATION_200_MS,
+      [decoded(0, 1_000), silence(4_097), decoded(1_000, 4_503)],
+    ],
+    [
+      'an overlap of 2 frames dropped from the later chunk',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 998, from: 1_000, count: 3_802 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 1_000), decoded(1_002, 3_800)],
+    ],
+    [
+      'a chunk wholly inside the frames fed dropped whole',
+      [
+        { at: 0, from: 0, count: 2_000 },
+        { at: 500, from: 2_000, count: 1_000 },
+        { at: 2_000, from: 3_000, count: 2_800 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 2_000), decoded(3_000, 2_800)],
+    ],
+    [
+      'a gap of exactly 1 frame ignored: contiguous, no zero',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_001, from: 1_000, count: 3_800 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 1_000), decoded(1_000, 3_800)],
+    ],
+    [
+      'an overlap of exactly 1 frame ignored: contiguous, no frame dropped',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 999, from: 1_000, count: 3_800 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 1_000), decoded(1_000, 3_800)],
+    ],
+    [
+      'a first chunk one frame before 0: that frame dropped, with no tolerance',
+      [{ at: -1, from: 0, count: 4_801 }],
+      DURATION_100_MS,
+      [decoded(1, 4_800)],
+    ],
+    [
+      'a first chunk one frame after 0: one leading zero, with no tolerance',
+      [{ at: 1, from: 0, count: 4_799 }],
+      DURATION_100_MS,
+      [silence(1), decoded(0, 4_799)],
+    ],
+    [
+      'a drift of one frame per chunk ignored at one frame and corrected once it passes one',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_001, from: 1_000, count: 1_000 },
+        { at: 2_002, from: 2_000, count: 1_000 },
+        { at: 3_003, from: 3_000, count: 1_000 },
+        { at: 4_004, from: 4_000, count: 1_000 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 2_000), silence(2), decoded(2_000, 2_000), silence(2), decoded(4_000, 796)],
+    ],
+    [
+      'a gap reaching past the end: zeros stop at the end, later frames dropped, no failure',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 6_000, from: 1_000, count: 1_000 },
+        { at: 7_000, from: 2_000, count: 1_000 },
+      ],
+      DURATION_100_MS,
+      [decoded(0, 1_000), silence(3_800)],
+    ],
+    [
+      'a second chunk before 0 after a first before 0: its frames before 0 dropped, no zero',
+      [
+        { at: -1_000, from: 0, count: 500 },
+        { at: -500, from: 500, count: 800 },
+        { at: 300, from: 1_300, count: 4_500 },
+      ],
+      DURATION_100_MS,
+      [decoded(1_000, 300), decoded(1_300, 4_500)],
+    ],
+    [
+      'a gap before 0 after a first chunk before 0: no zero written before 0',
+      [
+        { at: -1_000, from: 0, count: 500 },
+        { at: -400, from: 500, count: 700 },
+        { at: 300, from: 1_200, count: 4_500 },
+      ],
+      DURATION_100_MS,
+      [decoded(900, 300), decoded(1_200, 4_500)],
+    ],
+    [
+      'a gap that reaches from before 0 past it: zeros only from 0',
+      [
+        { at: -1_000, from: 0, count: 500 },
+        { at: 100, from: 500, count: 4_700 },
+      ],
+      DURATION_100_MS,
+      [silence(100), decoded(500, 4_700)],
+    ],
+    [
+      'an end short by exactly 4 096 frames after a gap, filled with zeros',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_500, from: 1_000, count: 4_004 },
+      ],
+      DURATION_200_MS,
+      [decoded(0, 1_000), silence(500), decoded(1_000, 4_004), silence(4_096)],
+    ],
+  ] as [string, Placed[], Micros, Piece[]][])('%s', async (_label, specs, duration, pieces) => {
+    const r = placedRig(specs, duration);
+
+    const outcome = await r.run();
+
+    expect(outcome).toMatchObject({ status: 'done', output: { audio: 'prepared' } });
+    expectLayout(r, pieces);
+  });
+
+  it.each([
+    [
+      'an end short by 4 097 frames after a gap',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_500, from: 1_000, count: 4_003 },
+      ],
+    ],
+    [
+      'timestamps that jump back to 0 midway, the rest dropped as overlap',
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 1_000, from: 1_000, count: 1_000 },
+        { at: 0, from: 2_000, count: 1_000 },
+        { at: 1_000, from: 3_000, count: 1_000 },
+      ],
+    ],
+  ] as [string, Placed[]][])(
+    'fails source-unavailable and stores nothing for %s',
+    async (_label, specs) => {
+      const r = placedRig(specs, DURATION_200_MS);
+
+      const outcome = await r.run();
+
+      expect(outcome).toMatchObject({ status: 'failed', code: 'source-unavailable' });
+      expect(r.cache.entries.size).toBe(0);
+      expectSettledClean(r);
+    },
+  );
+
+  it('places the truncated timestamps of 1 024-frame chunks at 44.1 kHz as back to back, inserting nothing', async () => {
+    const track = { rate: 44_100, channels: 2, t0: 0, total: 20_480, chunkFrames: 1_024 };
+    const duration = Math.round((20_480 * 1_000_000) / 44_100);
+    const r = rig({
+      track,
+      duration,
+      chunks: (index) => {
+        const chunk = chunkAt(track, index);
+        return chunk && { ...chunk, timestamp: Math.floor((index * 1_024 * 1_000_000) / 44_100) };
+      },
+    });
+
+    await r.run();
+
+    expectStoredEquals(r, track, duration);
+  });
+
+  it('feeds a gap of more than three seconds in slices that each give at most about one second', async () => {
+    const duration = Math.round((152_000 * 1_000_000) / 44_100);
+    const r = placedRig(
+      [
+        { at: 0, from: 0, count: 1_000 },
+        { at: 151_000, from: 1_000, count: 1_000 },
+      ],
+      duration,
+      44_100,
+    );
+    pushed.largest = 0;
+
+    await r.run();
+
+    const stored = readEntry(storedOf(r));
+    expect(stored.frames).toBe(resampledLength(152_000, 44_100));
+    expect(stored.left.subarray(1_300, 164_000).every((value) => value === 0)).toBe(true);
+    expect(stored.left.subarray(165_000).some((value) => value !== 0)).toBe(true);
+    expect(pushed.largest).toBeGreaterThan(0);
+    expect(pushed.largest).toBeLessThanOrEqual(48_000 + 64);
+  });
+});
+
+describe('a prepared-audio job: a duration or a timestamp that is no whole number of microseconds (G7)', () => {
+  it.each([
+    ['-1', -1],
+    ['NaN', NaN],
+    ['+Infinity', Infinity],
+    ['-Infinity', -Infinity],
+    ['1.5', 1.5],
+  ])('fails source-unavailable for a duration of %s, storing nothing', async (_label, duration) => {
+    const r = rig({ track: TRACK_48K, duration });
+
+    const outcome = await r.run();
+
+    expect(outcome).toMatchObject({ status: 'failed', code: 'source-unavailable' });
+    expect(r.cache.state.begins).toBe(0);
+    expect(r.cache.entries.size).toBe(0);
+    expectSettledClean(r);
+  });
+
+  it.each([
+    ['NaN', NaN],
+    ['+Infinity', Infinity],
+    ['-Infinity', -Infinity],
+    ['1.5', 1.5],
+  ])('fails source-unavailable for a chunk timestamp of %s', async (_label, timestamp) => {
+    for (const bad of [0, 2]) {
+      const r = rig({
+        track: TRACK_48K,
+        duration: DURATION_100_MS,
+        chunks: (index) => {
+          const chunk = chunkAt(TRACK_48K, index);
+          return chunk && index === bad ? { ...chunk, timestamp } : chunk;
+        },
+      });
+
+      const outcome = await r.run();
+
+      expect(outcome).toMatchObject({ status: 'failed', code: 'source-unavailable' });
+      expect(r.cache.entries.size).toBe(0);
+      expectSettledClean(r);
+    }
   });
 });
 
