@@ -2,6 +2,7 @@ import type { Micros } from '@moviemaker/core';
 import type { MediaReader } from '@moviemaker/platform';
 import {
   ADTS,
+  AudioSampleSink,
   CustomSource,
   EncodedPacketSink,
   FLAC,
@@ -15,8 +16,9 @@ import {
   WAVE,
   WEBM,
 } from 'mediabunny';
-import type { InputVideoTrack } from 'mediabunny';
+import type { InputAudioTrack, InputVideoTrack } from 'mediabunny';
 
+import type { AudioSamples, DecodedAudioChunk } from './audio-samples';
 import {
   CONTAINER_READ_MAX_BYTES,
   ContainerReadError,
@@ -148,5 +150,106 @@ export function openVideoFrames(reader: MediaReader, signal: AbortSignal | undef
     },
     cursor,
     dispose,
+  };
+}
+
+/** The part of Mediabunny's `AudioSample` the seam reads. */
+export interface AudioSampleLike {
+  readonly sampleRate: number;
+  readonly numberOfFrames: number;
+  readonly numberOfChannels: number;
+  readonly microsecondTimestamp: number;
+  copyTo(
+    destination: Float32Array,
+    options: { readonly format: 'f32-planar'; readonly planeIndex: number },
+  ): void;
+}
+
+const MAX_COPIED_CHANNELS = 2;
+
+/** Copies out the first two channels of `sample`; the caller closes `sample`. */
+export function chunkOfSample(sample: AudioSampleLike): DecodedAudioChunk {
+  const planes: Float32Array[] = [];
+  for (let plane = 0; plane < Math.min(sample.numberOfChannels, MAX_COPIED_CHANNELS); plane++) {
+    const samples = new Float32Array(sample.numberOfFrames);
+    sample.copyTo(samples, { format: 'f32-planar', planeIndex: plane });
+    planes.push(samples);
+  }
+  return {
+    timestamp: Math.round(sample.microsecondTimestamp),
+    sampleRate: sample.sampleRate,
+    channels: sample.numberOfChannels,
+    frames: sample.numberOfFrames,
+    planes,
+  };
+}
+
+/** The decoding calls over the primary audio track of `reader`'s file; nothing is read until a call needs it. */
+export function openAudioSamples(
+  reader: MediaReader,
+  signal: AbortSignal | undefined,
+): AudioSamples {
+  const { input, dispose } = openInput(reader, signal);
+  let track: Promise<InputAudioTrack | undefined> | undefined;
+  let samples: ReturnType<AudioSampleSink['samples']> | undefined;
+  let closed = false;
+
+  function primaryTrack(): Promise<InputAudioTrack | undefined> {
+    track ??= (async () => {
+      if (!(await input.canRead())) {
+        throw new ContainerUnsupportedError('No reader here knows this file format');
+      }
+      return (await input.getPrimaryAudioTrack()) ?? undefined;
+    })();
+    return track;
+  }
+
+  async function audioTrack(): Promise<InputAudioTrack> {
+    const primary = await primaryTrack();
+    if (!primary) throw new ContainerUnsupportedError('The file has no audio track');
+    return primary;
+  }
+
+  function close(): void {
+    if (closed) return;
+    closed = true;
+    signal?.removeEventListener('abort', close);
+    void samples?.return().catch(() => undefined);
+    dispose();
+  }
+  if (signal?.aborted) close();
+  else signal?.addEventListener('abort', close, { once: true });
+
+  return {
+    async hasAudio() {
+      return (await primaryTrack()) !== undefined;
+    },
+    async codec() {
+      return (await (await audioTrack()).getCodec()) ?? 'unknown';
+    },
+    async canDecode() {
+      return (await audioTrack()).canDecode();
+    },
+    async duration() {
+      return toMicros(await (await audioTrack()).computeDuration());
+    },
+    async next() {
+      if (closed) return undefined;
+      if (!samples) {
+        const primary = await audioTrack();
+        if (closed) return undefined;
+        samples = new AudioSampleSink(primary).samples();
+      }
+      const step = await samples.next();
+      if (step.done) return undefined;
+      const sample = step.value;
+      try {
+        if (closed) return undefined;
+        return chunkOfSample(sample);
+      } finally {
+        sample.close();
+      }
+    },
+    close,
   };
 }
