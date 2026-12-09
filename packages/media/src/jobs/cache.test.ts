@@ -386,13 +386,36 @@ describe('a thumbnail cache: eviction', () => {
 
   it('counts files it did not write, and not its own index', async () => {
     const { platform, clock, open } = setup();
-    seed(platform, `thumb0-${fp(9)}-s96.jpg`, jpeg(60), 10);
+    const other = `thumb0-${fp(9)}-s96.jpg`;
+    seed(platform, other, jpeg(500), 10);
+    seed(platform, nameOf(key(8)), jpeg(60), 20);
     seed(platform, CACHE_INDEX_NAME, new TextEncoder().encode('{}'), 10);
     const cache = await open({ budgetBytes: 100 });
     clock.t += 1000;
     const stored = await putOk(cache, key(1), jpeg(50));
+    // Counted, the older thumb0- file would be evicted first and the pass would go on to the thumb1- file.
     expect(stored).toMatchObject({ evicted: 1, overBudget: false });
-    expect(areaNames(platform)).toEqual([CACHE_INDEX_NAME, nameOf(key(1))].sort());
+    expect(areaNames(platform)).toEqual([CACHE_INDEX_NAME, other, nameOf(key(1))].sort());
+    expect(platform.memory.files.get(AREA_PREFIX + other)!.bytes).toEqual(jpeg(500));
+  });
+
+  it('counts and evicts only thumb1- files: a pcm1- file and a file of no known prefix stay', async () => {
+    const { platform, clock, open } = setup();
+    const strangers = [`pcm1-${fp(9)}.pcm`, 'index-pcm1.json', 'notes.bin', `thumb10-${fp(9)}.jpg`];
+    for (const name of strangers) seed(platform, name, new Uint8Array(400).fill(5), 1);
+    const cache = await open({ budgetBytes: 100 });
+    for (const n of [1, 2]) {
+      clock.t += 1000;
+      expect(await putOk(cache, key(n), jpeg(40))).toMatchObject({ evicted: 0, overBudget: false });
+    }
+    clock.t += 1000;
+    expect(await putOk(cache, key(3), jpeg(40))).toMatchObject({ evicted: 1, overBudget: false });
+    expect(entryNames(platform)).toEqual([...strangers, nameOf(key(2)), nameOf(key(3))].sort());
+    for (const name of strangers) {
+      expect(platform.memory.files.get(AREA_PREFIX + name)!.bytes).toEqual(
+        new Uint8Array(400).fill(5),
+      );
+    }
   });
 
   it('keeps the put when a delete fails, and skips to the next entry', async () => {
@@ -533,6 +556,20 @@ describe('a thumbnail cache: corrupt entries', () => {
     seed(platform, nameOf(key(2)), jpeg(10), 5);
     await open();
     expect(entryNames(platform)).toEqual([nameOf(key(2))]);
+  });
+
+  it('deletes an empty thumb1- file when it opens and leaves an empty file of any other prefix', async () => {
+    const { platform, open } = setup();
+    const strangers = [
+      `pcm1-${fp(9)}.pcm`,
+      `thumb0-${fp(9)}-s96.jpg`,
+      'notes.bin',
+      'index-pcm1.json',
+    ];
+    for (const name of strangers) seed(platform, name, new Uint8Array(0), 5);
+    seed(platform, nameOf(key(1)), new Uint8Array(0), 5);
+    await open();
+    expect(entryNames(platform)).toEqual([...strangers].sort());
   });
 
   it('treats an entry that vanishes between the listing and the read as a miss', async () => {
