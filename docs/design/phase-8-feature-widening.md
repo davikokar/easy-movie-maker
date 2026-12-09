@@ -165,6 +165,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | Q8.2 | Approve Signalsmith Stretch (MIT), OpenCV.js (Apache 2.0), libheif (LGPL, replaceable module), and an LGPL FFmpeg build with OpenH264? | Approve each when its track starts, after the licence check. | 8.8, 8.12, 8.14 |
 | Q8.3 | All specification §9 decisions listed in §2 above. | The Planner drafts a recommendation for each when its track starts; the user decides. | Their tracks |
 | Q8.4 | *(Added 2026-12-08, [Phase 3](phase-3-media-and-platform.md) Q3.26.)* Photos above 100 million pixels or 64 MiB are refused as `photo-too-large` and drawn as the background (Phase 3 stage 3.3, G27), so full-resolution photos from 108 and 200 megapixel phone cameras do not import usefully. Raise the cap, downscale while decoding, or tell the user at import? Does the specification state the limit? | Decide with the feature widening, when the user sets release scope (Q8.1), using Phase 9 stage 9.5's photo decode memory measurements (G27) if they exist by then; until then the cap stays a known limit and the specification is unchanged. The user decides. | Nothing; the track that takes it |
+| Q8.5 | *(Added 2026-12-09, [Phase 4](phase-4-audio.md) Q4.6.)* Where does time-stretch (the `preserve` pitch mode, Signalsmith Stretch) run? The audio preparation job and the resampler are in `media` (Phase 4 Q4.6), and `audio`, where architecture §4 lists time-stretch, never imports `media` (Phase 0 Q0.8). Per-range prepared files, keyed by range, speed, and pitch mode, come with it (Phase 4 Q4.8). | In `media`, as a step of the audio preparation job beside the resampler, with Signalsmith Stretch approved for `media` under Q8.2; architecture §4's tree and §3's diagram follow. Alternative: in `audio`, with the app's job worker joining `media`'s decoding to it through a registration API (the alternative Phase 4 Q4.6 did not take). The user decides when track 8.8 starts. | 8.8 |
 
 ## 6. Stage log
 
@@ -175,6 +176,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | 2026-11-27 | Phase 1 Q1.7 accepted and recorded in ADR-0010: what a schema change means for older apps noted in §4. |
 | 2026-12-02 | Stage 8.6 gains an exit criterion from Phase 2 Q2.21 (G15): a `fill` golden frame for the first Pan & Zoom preset whose framing is not centred. |
 | 2026-12-08 | Q8.4 added from Phase 3 Q3.26: the 100-megapixel photo cap is a known limit, its fate the user's to decide. |
+| 2026-12-09 | Q8.5 added from Phase 4 Q4.6: the audio preparation job and the resampler are in `media`, so where time-stretch runs is open for track 8.8. |
 
 ## 7. Handoff
 

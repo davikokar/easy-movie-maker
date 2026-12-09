@@ -30,19 +30,19 @@ profile. Stage 3.5 closed on 2026-12-09 when the user answered Q3.30 to Q3.32 as
 flat cache names and the additions beyond its planned public shape ratified; no Playwright
 configuration change now) and confirmed the placements of gaps G37 to G44, G46, G47, and G49 to
 G66, each written into its closing stage; the Phase 3 document is archived (2026-12-09). The 26
-commits `6ca3ea5` to `6f88f6e` were pushed on 2026-12-09; CI's run of `6f88f6e`, the first of
-the capability and job specs on Linux Chrome (Phase 3 G47, G66), awaits the user's report,
-carried to Phase 4 stage 4.1. Phase 2 (engine) complete (2026-12-03, archived): the engine
+commits `6ca3ea5` to `6f88f6e` were pushed on 2026-12-09; CI's run of `6f88f6e` failed two
+`jobs.spec.ts` tests on Linux Chrome's software H.264 decode, fixed in `86c8980` (HEAD, pushed
+with `7093e6b` on 2026-12-09), and Phase 3 G47 and G66 stay open in Phase 4 stage 4.1 until
+CI's run of `86c8980` or a later head is reported green. Phase 2 (engine) complete (2026-12-03, archived): the engine
 worker, the frame source interface, the WebGL2 renderer with the preset catalog, Pan & Zoom, and
 transition compositing are in `packages/engine`, and the golden-frame harness, calibrated on an
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). Next: Phase 4 (audio), which may start: Phase 4 Q4.1 (an in-house
-windowed-sinc resampler) and Q4.3 (prepared PCM as raw interleaved 32-bit float with a small
-header) were answered on 2026-12-09 as recommended; stage 4.1's file-level plan waits for the
-questions in the Phase 4 handoff. Then Phase 5 (playback and export) after Phases 3 and 4; and
-the remaining Phase 7 items.**
+on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
+Q4.3 and Q4.6 to Q4.9 answered as recommended; stage 4.1 (audio preparation) is planned, its
+sessions waiting for that CI report and C3 to C7 also for Q4.10. Then Phase 5 (playback and
+export) after Phases 3 and 4; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -249,12 +249,15 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   G37 to G44, G46, G47, and G49 to G66. Every exit criterion re-checked on disk at `6f88f6e`.
   **Stage 3.5 and Phase 3 are Complete (2026-12-09)**, and the Phase 3 document is archived; the
   26 commits `6ca3ea5` to `6f88f6e` were pushed the same day, and CI's run of `6f88f6e` (G47,
-  G66) awaits the user's report, carried to Phase 4 stage 4.1.)*
-- **Phase 4** (audio) is not started. On 2026-12-09 the user answered Q4.1 (an in-house
-  windowed-sinc resampler, no dependency) and Q4.3 (prepared PCM as raw interleaved 32-bit float
-  with a small header) as recommended. Stage 4.1's start conditions (Phase 3 stages 3.2 and 3.5)
-  hold; its file-level plan waits for the questions listed in the Phase 4 handoff, and the user's
-  report of CI's run of `6f88f6e` comes before that plan is accepted.
+  G66) failed on Linux Chrome's software decode, fixed in `86c8980`; Phase 4 bullet.)*
+- **Phase 4** (audio) is in progress since 2026-12-09. The user answered Q4.1 to Q4.3 and Q4.6
+  to Q4.9 as recommended: an in-house windowed-sinc resampler and the audio preparation job in
+  `media`, a third built-in job kind; prepared PCM (`pcm1`: a small header and interleaved
+  32-bit floats) per whole track at speed 1 in `AppPaths.store('cache')` under `pcm1-`, with a
+  budget of its own; the playground cross-origin isolated for stage 4.3. Stage 4.1 (audio
+  preparation) is planned (sessions C1 to C7, R, P); its sessions wait for the user's report of
+  CI's run of `86c8980` or a later head green (G47, G66), and C3 to C7 also for Q4.10 (accept
+  the plan's public additions). The Phase 4 handoff has the Orchestrator's starting prompt.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

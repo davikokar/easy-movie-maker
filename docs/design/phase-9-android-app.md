@@ -131,6 +131,11 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   budget, its sides 96, 192, and 384, the scheduler's concurrency 2, and the probe and thumbnail
   timeouts (30 s, 15 s) are checked, with the time the cache takes to open when full (stage 3.5
   G57, confirmed by the user on 2026-12-09). A different number is a new question for the user.
+  *(Added 2026-12-09, [Phase 4](phase-4-audio.md) Q4.7 and stage 4.1's plan:)* on the matrix
+  devices, the prepared-audio cache's 2 GiB budget (about 90 minutes of prepared audio), the
+  audio preparation timeout (10 minutes), and the resampler's speed (stage 4.1 measures it in
+  Node on the development machine, target at least 20 times real time) are measured, each result
+  naming its device run. A different number is a new question for the user.
 
 ## 4. Decisions already taken
 
@@ -161,6 +166,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.25 and Q3.26 (G27, G29, G32, G36): frame cache and photo decode memory measured on the devices, the photo orientation cases run in the WebView, and a hang reopens G29. |
 | 2026-12-08 | Stage 9.5 gains an exit criterion from Phase 3 Q3.28 (stage 3.5's provisional numbers): three decoders at once with the job worker's, the thumbnail cache's budget and sides, the scheduler's concurrency, and the job timeouts measured on the devices. |
 | 2026-12-09 | Phase 3 Complete; the user confirmed its gaps' placements: stage 9.1 gains G43 (the WebView check asks again what is unknown), and stage 9.5's G57 (the cache's opening time when full) is confirmed. |
+| 2026-12-09 | Stage 9.5 gains an exit criterion from Phase 4 Q4.7 and stage 4.1's plan: the prepared-audio cache's budget, the preparation timeout, and the resampler's speed measured on the devices. |
 
 ## 7. Handoff
 

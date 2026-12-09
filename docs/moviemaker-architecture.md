@@ -116,8 +116,8 @@ easy-movie-maker/
 │  ├─ app-state/    # store, selectors, actions, playback and export controllers
 │  ├─ ui-kit/       # React components shared by both apps (thumbnails, waveforms, preset grids, property controls)
 │  ├─ engine/       # renderer, generic render passes, preset catalog, text layout
-│  ├─ audio/        # shared mixer, AudioWorklet host, envelopes, resampling, time-stretch
-│  ├─ media/        # probing, capability checks, decode and encode pools, muxing, proxies, intermediates, thumbnails, waveforms
+│  ├─ audio/        # shared mixer, AudioWorklet host, envelopes, prepared-audio reader interface, time-stretch
+│  ├─ media/        # probing, capability checks, decode and encode pools, muxing, proxies, intermediates, thumbnails, waveforms, audio preparation and resampling
 │  ├─ platform/     # adapter interfaces and a browser implementation for the playground
 │  └─ fonts/        # bundled open-licensed font files and font catalog
 ├─ apps/
@@ -554,12 +554,12 @@ The edit plan compiler computes the gain envelopes (section 7): volume, fades, a
 
 ### 10.2 Audio preparation, speed, and pitch
 
-Every audio source is decoded and converted to 48 kHz stereo ahead of time in a worker, and cached by asset fingerprint, range, speed, and pitch mode. For a speed change, the user chooses the pitch mode of each video clip:
+Every audio source is decoded and converted to 48 kHz stereo ahead of time by an audio preparation job in `media`'s job worker (section 12). It decodes through Mediabunny, makes stereo (a mono source copied to both channels; of more than two, the first two), and resamples with an in-house windowed-sinc resampler, a pure module of `media` ([Phase 4](design/phase-4-audio.md) Q4.1, Q4.6). At speed 1 one prepared file covers an asset's whole audio track, keyed by its fingerprint alone, with AAC's priming and padding trimmed to the probed duration (Q4.8); a speed or pitch change adds prepared audio keyed by fingerprint, range, speed, and pitch mode. For a speed change, the user chooses the pitch mode of each video clip:
 
 - **`shift`**: resample, so pitch changes with speed.
-- **`preserve`**: time-stretch with Signalsmith Stretch.
+- **`preserve`**: time-stretch with Signalsmith Stretch. Where time-stretch runs is open, because the preparation job is in `media`, which does not import `audio` ([Phase 8](design/phase-8-feature-widening.md) Q8.5).
 
-Cached PCM lives on disk and is read by range. Preview and export read the same prepared audio, so they sound the same, and preview never time-stretches in real time.
+Prepared PCM lives on disk in the `cache` store, under a name prefix (`pcm1-`) and a budget of its own (Q4.7), as a small little-endian header (format version, rate, channels, frames) followed by interleaved 32-bit floats (Q4.3), and is read by range. `audio` declares the reader the mixer needs; `media` implements it without importing `audio`, and `app-state` or the app's worker start-up connects them (section 4). Preview and export read the same prepared audio, so they sound the same, and preview never time-stretches in real time.
 
 ### 10.3 Preview clock
 
@@ -569,7 +569,7 @@ The `AudioContext` clock is the master clock. The playback controller corrects i
 
 One mixer in `audio` reads prepared PCM, applies the gain envelopes, and sums the sources. All sources are already 48 kHz stereo, so the mixer does not resample.
 
-- **Preview:** the mixer runs in an `AudioWorklet`. A worker reads prepared PCM ahead of the playhead and feeds the worklet through a ring buffer: a `SharedArrayBuffer` when the page is cross-origin isolated, otherwise chunks transferred over a `MessagePort`.
+- **Preview:** the mixer runs in an `AudioWorklet`. A worker reads prepared PCM ahead of the playhead and feeds the worklet through a ring buffer: a `SharedArrayBuffer` when the page is cross-origin isolated, otherwise chunks transferred over a `MessagePort`. The playground is served with COOP (`same-origin`) and COEP (`require-corp`) headers, so its pages and workers are cross-origin isolated and the `SharedArrayBuffer` path is exercised; the `MessagePort` path is tested in the same run ([Phase 4](design/phase-4-audio.md) Q4.2).
 - **Export:** the same mixer runs in a worker in chunks of about 10 seconds, so long projects do not need one huge buffer. Ten minutes of stereo float audio is about 230 MB. Each chunk goes to `AudioEncoder`.
 
 `OfflineAudioContext` is not used. It is not available in workers, and it would duplicate the mixing logic.
@@ -619,7 +619,7 @@ A job scheduler in `media` runs work in workers with priorities, cancellation, a
 | Proxy generation | Capability profile requires a proxy for a video, nearest to the playhead first | Fingerprint, proxy profile |
 | Intermediate transcode (desktop) | Video that WebCodecs cannot decode | Fingerprint, intermediate profile |
 | Thumbnails and waveform | Import | Fingerprint; for a thumbnail also its side and, for a video, the tenth of a second |
-| Audio preparation (decode, resample, time-stretch) | Import, speed or pitch change | Fingerprint, range, speed, mode |
+| Audio preparation (decode, make stereo, resample; time-stretch, section 10.2) | Import, speed or pitch change | Fingerprint at speed 1, for the whole track; with a speed or pitch change also range, speed, mode |
 | Stabilization analysis | Stabilization enabled | Fingerprint, range, algorithm version |
 | HEIC conversion | Import of HEIC | Fingerprint |
 
