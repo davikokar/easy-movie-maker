@@ -40,14 +40,15 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
-Q4.3 and Q4.6 to Q4.14 answered as recommended; stage 4.1 (audio preparation) is **Implemented
-(2026-12-09), not Complete**: sessions C1 to C7 (`82241af` to `e4694ca`) and the documents
-pushed in `5860d30`; session C8 for Q4.13 (A) (the job places every decoded chunk at its
-timestamp; G7) committed locally as `ce1c3d3` and `bd1d9f8`, not pushed, its gate passed
-(8 387 unit tests) and reviewed (R2); the user confirmed its gaps' placements (G3 to G6, G8 to
-G10) and deviations (D1 to D7) on 2026-12-09; it awaits only the push of `ce1c3d3` and
-`bd1d9f8` and CI's green run of that head. Then stages 4.2 to 4.4; Phase 5 (playback
-and export) after Phases 3 and 4; and the remaining Phase 7 items.**
+Q4.3 and Q4.6 to Q4.19 answered as recommended; stage 4.1 (audio preparation) is **Complete
+(2026-12-09)**: sessions C1 to C8 (`82241af` to `bd1d9f8`) and the documents pushed (`5860d30`,
+`da78591`), and CI's run of `da78591` green, as the user reported; stage 4.2 (the shared mixer)
+is **Implemented (2026-12-10), not Complete**: sessions C1 to C6 (`861ba66` to `371ade5`)
+committed locally, not pushed, the gate and the Reviewer's R and R2 passed, every exit criterion
+checked on disk; it awaits the user's confirmation of the placements of its gaps G3 to G8, the
+push of the six commits with the documents, and CI's green run of that head. Meanwhile the
+Planner may write stage 4.3's plan. Then stages 4.3 and 4.4; Phase 5 (playback and export) after
+Phases 3 and 4; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -297,7 +298,31 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   and G6 known limits; G5 in Phase 9 stage 9.5; G8 in stage 4.2's criteria; G9 and G10 a
   clean-up in the next change touching their files; D1 to D7 accepted. Stage 4.1 stays
   Implemented, awaiting only the push of `ce1c3d3` and `bd1d9f8` and CI's green run of that
-  head.)*
+  head.)* *(2026-12-09, later still: the user pushed C8 with the documents as `da78591` and
+  reported CI's run of it green; every exit criterion checked on disk. **Stage 4.1 is Complete
+  (2026-12-09).** Stage 4.2 (the shared mixer) is **Planned**: a synchronous mixer that
+  allocates nothing per call, over a `MixSource`, and an asynchronous feed over
+  `PreparedAudioSource` (sessions C1 to C5, R, P); G8 decided (the mixer reads a non-finite
+  sample as 0). Q4.15 to Q4.19 open (its public additions; the line between 4.2 and 4.3; what
+  bounds a segment's source; clipping; how no allocation is proven), each with a
+  recommendation; C1 needs no answer.)* *(2026-12-10: the user answered Q4.15 to Q4.19, all as
+  recommended: the plan and its public additions accepted as written; the mixer and the feed in
+  4.2, the worklet's side in 4.3; a segment's source bounded by the end of the prepared audio,
+  no `core` change; the bus hard-clipped in the mixer; an injected allocator tested not to be
+  called after a plan's first `mix`, and `gainAt`'s `for…of` made an indexed loop in `core`,
+  behaviour unchanged (session C2). **Stage 4.2 is In progress (2026-12-10)**, no session
+  started; C5 owns the gate.)* *(2026-12-10, step P: sessions C1 to C6 committed locally,
+  `861ba66` to `371ade5`, not pushed: `audio`'s frame arithmetic, the synchronous mixer
+  `createAudioMixer` over a `MixSource`, the mix feed `createMixFeed` over
+  `PreparedAudioSource`, their root exports and tests, and `gainAt`'s indexed loop in `core`;
+  C6 bounded the feed's buffers by the segments audible at once (G1) and fixed the tests'
+  imports (G2). The Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests
+  passed and 2 skipped, on the third attempt after two runs under machine load) and on
+  `371ade5`; the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent
+  survivor) and R2 in one of `371ade5` (8 673 unit tests, two failing only by a 5 s timeout
+  in `core`'s compile random walks; no finding). **Stage 4.2 is Implemented, not Complete**:
+  it awaits the user's confirmation of G3 to G8 (G3 and G4 in stage 4.3's criteria; G5 and G7
+  a clean-up; G6 a known limit; G8 the unit-test timeouts under load), the push, and CI.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -339,7 +364,10 @@ windowed-sinc resampler to 48 kHz stereo, the `pcm1` format) with its prepared-a
 files, a provisional 2 GiB budget, and a Web Lock per file being read) and its reader
 `createPreparedAudioSource`, which implements the reader interface in `audio`'s root
 (`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), checked against it by types in
-`app-state` (§4, §10.2, §12), exist as code.
+`app-state` (§4, §10.2, §12), and `audio`'s shared mixer (`createAudioMixer`: synchronous,
+over a `MixSource`, clipping the bus, allocating nothing per call once running) and mix feed
+(`createMixFeed`, over `PreparedAudioSource`), exported from its root and tested in Node; no
+worklet or worker runs them yet (§4, §10.4), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -476,7 +504,10 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too.
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 8 673 tests in
+   109 files since Phase 4 stage 4.2 (`371ade5`; 8 387 in 105 at stage 4.1's `bd1d9f8`). Under
+   the full suite's load a few cases that are fast alone can exceed Vitest's 5 s default (Phase
+   4 stage 4.2 G8, awaiting the user): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
    `media` or its fixture media changed:** golden-frame, platform, media, audio, and export smoke
    tests (architecture §14.2) pass.
@@ -489,7 +520,7 @@ Run each command from the repository root, after `pnpm install`.
    `jobs.spec.ts`, and `prepared-audio.spec.ts` in `apps/playground/tests/media/` (Phase 3
    Q3.18, stages 3.3 to 3.5; Phase 4 stage 4.1), so every
    machine that runs the gate needs Chrome (*Environment*).
-   261 tests since Phase 4 stage 4.1 (`e4694ca`, unchanged at its session C8's `bd1d9f8`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
+   261 tests since Phase 4 stage 4.1 (`e4694ca`, unchanged at its session C8's `bd1d9f8` and at stage 4.2's `371ade5`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
    18 + 50 + 16; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test

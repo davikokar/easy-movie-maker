@@ -30,12 +30,14 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > source router, of FS1's type-level match, of the media plan, and of Play; and the capability
 > profile's tests (stage 3.4): `media`'s `capabilities.test.ts`, `platform`'s
 > `browser/support.test.ts`, and the playground's `src/capability-profile.test.ts` and
-> `src/media-source-open.test.ts`.
+> `src/media-source-open.test.ts`; and the audio-level tests of `packages/audio/src/` (Phase 4
+> stage 4.2): the frame arithmetic, the mixer, the mix feed, and the mix of compiled plans.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, and *Media tests* below are
+> *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, *Media tests*, and *Audio
+> tests* below are
 > what these established. The six
 > browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
 > check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
@@ -50,9 +52,9 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > prepared-audio checks,
 > `generate.spec.ts` is the fixture generator, run only by
 > `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
-> `pnpm benchmark:media` (*Media tests*). Conventions for audio
-> and export smoke tests are added by the change that writes the first test of that level, not
-> invented ahead of it.
+> `pnpm benchmark:media` (*Media tests*). Conventions for export smoke tests are added by the
+> change that writes the first test of that level, not invented ahead of it; those for audio
+> tests are in *Audio tests* (Phase 4 stage 4.2).
 
 ## Layout and commands
 
@@ -807,6 +809,48 @@ capability profile, and §14.2 the level.
   machine that runs the gate needs Chrome (AGENTS.md *Definition of done*, step 4). A headed run
   names the three projects and uses `--workers=2` (*Layout and commands*).
 
+## Audio tests
+
+Established by the mixer and mix feed tests in `packages/audio/src/` (Phase 4 stage 4.2). They
+run in Node with Vitest, in `pnpm test`, like every unit test; what needs a browser (a worklet, a
+ring buffer) is stage 4.3's. The helpers named here are local to each test file.
+
+- **The files.** `mix-frames.test.ts` (the frame arithmetic: tables, and BigInt over seeded
+  values up to `Number.MAX_SAFE_INTEGER` µs, ties included), `mixer.test.ts` (the mixer over
+  plans built by hand), `mix-feed.test.ts` (the feed over a fake reader: opens, closes,
+  failures, aborts, misuse, and its buffers), `mix-plan.test.ts` (plans compiled by `core`'s
+  `createCompiler` from projects built in the test, fed by the feed and mixed end to end), and
+  `index.test.ts` (the root's exports).
+- **Sources are computed, never recorded.** A local fake `PreparedAudioSource` gives frame `n`,
+  channel `c` of each fingerprint a value in [−0.5, 0.5) hashed from the three, has a chosen
+  length with zeros past it, fails or waits on demand, and counts its opens, reads, and closes;
+  a local `MixSource` answers from arrays, and leaves a loud finite value in the part of the
+  scratch a short pull does not fill, so a mixer reading it is seen. No reference audio is
+  committed: every expectation is computed.
+- **The oracle restates the rules in the test.** It recomputes each frame's time, segment
+  coverage, and source frame (in BigInt in `mix-frames.test.ts` and `mixer.test.ts`) and each
+  frame's bus value with `gainAt`, in plan order,
+  then clips and rounds to 32-bit (`Math.fround`; the pulled samples are `Float32Array`
+  values). Outputs are compared bit for bit (`Object.is` per sample), the failing frames
+  collected in an array asserted to equal `[]` (*Unit test style*).
+- **Chunking is tested by seeded divisions:** the same range in one call, in one-frame calls,
+  and in seeded divisions whose boundaries fall on segment and ramp edges and the mixer's
+  4 096-frame block, all bit-identical.
+- **No allocation is tested through an injected allocator.** The mixer's buffers come from an
+  allocator passed to the internal `createAudioMixerWith` (from `./mixer`, not the root); a test
+  counts its calls and asserts none after a plan's first `mix` over 10 000 calls, and that every
+  `pull` gets the same scratch. A heap measurement is not used: `audio`'s tests may import no
+  `node:*` specifier (architecture §4), so garbage collection cannot be forced. A behaviour
+  visible only to the garbage collector, such as `close` dropping the feed's buffers, is checked
+  by reading, not by a test.
+- **Imports follow *Unit test style*:** the root's exports, types included, come from `./index`;
+  internal names (`createAudioMixerWith`, `MixerAllocator`, `MAX_MIX_FRAME_END` and the other
+  `mix-frames` helpers) from their modules.
+- **Timeouts.** A case that is fast alone but slow under the full suite's load (Phase 4 stage
+  4.2 G8, `core`'s compile random walks and one `media` job case) may fail by Vitest's 5 s
+  default; that run is re-run and both are reported, and no assertion is loosened. How those
+  cases get a longer timeout awaits the user (G8).
+
 ## Test levels
 
 The levels and their tools are defined in architecture §14.2. Pick the lowest level that can prove
@@ -818,7 +862,7 @@ the behaviour.
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
 | Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker | Vitest; Playwright in the playground on Google Chrome |
-| Audio | Mixer output at sample level: envelopes, speed mapping, ducking, levels; the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
+| Audio | Mixer output at sample level: envelopes, speed mapping, levels and clipping, non-finite samples, independence from chunking, and the mix feed over a fake reader (ducking once decided); the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |
 

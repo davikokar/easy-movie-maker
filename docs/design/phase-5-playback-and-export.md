@@ -87,6 +87,14 @@ export preset list (Phase 8).
     Phase 4 Q4.14 (a) on 2026-12-09 (a prepared-audio reader whose Web Lock request fails for a
     reason other than an abort reads unlocked); this stage's plan revisits that rule with G51,
     so readers and writers follow one rule.
+  - *Added 2026-12-10 ([Phase 4](phase-4-audio.md) stage 4.2, Implemented):* where the mixer is
+    fed, the worker start-up creates `audio`'s mix feed over that reader,
+    `createMixFeed(createPreparedAudioSource({ access, appPaths }))`, one per feeding worker (Phase
+    4 stage 4.3) and one per export (stage 5.3), and closes it when that worker or export ends.
+    A fill's `issues` (a reader that failed `not-prepared`, `invalid`, or `io-error`; its sound
+    plays as silence) reach the app, which shows them as diagnostics and calls
+    `reopen(fingerprint)` once the `prepared-audio` job it submitted for that asset is done;
+    until then the feed does not open that fingerprint again (Phase 4 stage 4.2 FD4).
 
 ### 5.2 Playback controller
 
@@ -101,6 +109,10 @@ export preset list (Phase 8).
     user):* the controller bounds the frame requests in flight, so a burst against a video the
     device refuses cannot open a reader per request before the frame source blocks it (as Phase 3
     G28).
+  - *Added 2026-12-10 ([Phase 4](phase-4-audio.md) stage 4.2, Implemented):* the controller
+    hands the mixer's side the compiled plan object as the compiler returns it, one per
+    revision, never a copy or a new `audio` array per chunk: the mixer builds a schedule per
+    `audio` array at its first `mix` and allocates nothing after it (Phase 4 stage 4.2 MX7, G3).
 
 ### 5.3 Export controller
 
@@ -124,6 +136,14 @@ export preset list (Phase 8).
     user):* every writer the controller opens is closed or aborted on every path, cancel and
     failure included, since an unfinished writer keeps its lock and staged file until its page
     or worker ends.
+  - *Added 2026-12-10 ([Phase 4](phase-4-audio.md) stage 4.2, Implemented):* the export worker
+    mixes each chunk with `audio`'s mix feed and mixer in step: `fill(plan, start, frames,
+    { signal })` for the chunk (at most the feed's `maxFrames`, 480 000 frames or 10 s by
+    default), then `mix(plan, start, frames, into, feed)` over the same range, with one plan
+    object for the whole export; cancel aborts the fill's signal and closes the feed. `mix`
+    returns the source frames the feed did not hold, which after a completed fill should be 0;
+    this stage's plan decides what a non-zero count or a fill's issue does to an export
+    (silence in the file or a failed export; a behaviour question for the user).
 
 ### 5.4 Export presets and smoke tests
 
@@ -149,7 +169,9 @@ export preset list (Phase 8).
     an export; the app submits the `prepared-audio` job only for assets whose probe found an
     audio track. A preparation can take up to its 10-minute timeout (provisional; longer for a
     long file above 64 kHz, Phase 4 stage 4.1 G5), so the smoke test's fixture projects use the
-    short AAC fixtures.
+    short AAC fixtures. *(2026-12-10, [Phase 4](phase-4-audio.md) stage 4.2: the mix feed turns
+    a `not-prepared` reader into silence and an issue, not a failure, so an export that did not
+    wait would write silence for that sound; stage 5.3's criterion decides what an issue does.)*
 
 ## 4. Decisions already taken
 
@@ -183,6 +205,7 @@ export preset list (Phase 8).
 | 2026-12-09 | Phase 3 Complete; the user confirmed the placements of its gaps: stage 5.1 gains G40, G41, G49 to G51, G55, G56, G58, and G62; stage 5.2 G46; stage 5.3 G50; stage 5.4 G37 and G43. |
 | 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 5.1 gains the prepared-audio job and reader's connection to the mixer, Phase 4 D3 (a malformed fingerprint answered `not-prepared`), and Phase 4 Q4.14's revisit with G51 if ratified; stage 5.4 gains export waiting for prepared audio and the job submitted only for assets with audio. |
 | 2026-12-09 | Phase 4 Q4.14 answered (a) by the user: the wider lock rule ratified; stage 5.1's criterion records it, and its plan revisits the rule with G51. |
+| 2026-12-10 | Phase 4 stage 4.2 Implemented (`audio`'s mixer and mix feed): stage 5.1 gains the feed's creation over `media`'s reader, its issues, and `reopen` after preparation; stage 5.2 one plan object per revision for the mixer; stage 5.3 the export worker's `fill` then `mix` per chunk and the question of what a fill's issue does to an export; stage 5.4 a note on silence for a sound not prepared. (Phase 4 stage 4.2's plan named stage 5.4 for export's chunks; the export controller is stage 5.3.) |
 
 ## 7. Handoff
 
