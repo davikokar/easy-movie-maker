@@ -8,3 +8,14 @@ export type {
   PreparedAudioResult,
   PreparedAudioSource,
 } from './prepared-audio';
+
+export { createAudioMixer } from './mixer';
+export type { AudioMixer, MixPlan, MixSource } from './mixer';
+export { createMixFeed } from './mix-feed';
+export type {
+  MixFeed,
+  MixFeedIssue,
+  MixFeedIssueCode,
+  MixFeedOptions,
+  MixFillResult,
+} from './mix-feed';
