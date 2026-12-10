@@ -19,6 +19,7 @@ function rampGain(ramp: GainRamp, t: Micros): number {
 /** G2: `level` times every ramp's gain at timeline time `t`; the mixer evaluates this same formula. */
 export function gainAt(envelope: GainEnvelope, t: Micros): number {
   let gain = envelope.level;
-  for (const ramp of envelope.ramps) gain *= rampGain(ramp, t);
+  const ramps = envelope.ramps;
+  for (let i = 0; i < ramps.length; i++) gain *= rampGain(ramps[i]!, t);
   return gain;
 }
