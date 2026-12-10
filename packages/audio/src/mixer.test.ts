@@ -3,8 +3,10 @@ import type { AudioSegment, GainRamp } from '@moviemaker/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_MIX_FRAME_END } from './mix-frames';
-import { createAudioMixer, createAudioMixerWith } from './mixer';
-import type { AudioMixer, MixPlan, MixSource, MixerAllocator } from './mixer';
+import { createAudioMixer } from './index';
+import type { AudioMixer, MixPlan, MixSource } from './index';
+import { createAudioMixerWith } from './mixer';
+import type { MixerAllocator } from './mixer';
 
 // ---------------------------------------------------------------------------------------------
 // Builders

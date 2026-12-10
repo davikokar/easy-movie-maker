@@ -55,6 +55,8 @@ interface Need {
   readonly fingerprint: Fingerprint;
   readonly start: number;
   readonly frames: number;
+  /** The first output frame the need serves; it serves `frames` from there. */
+  readonly outputFirst: number;
 }
 
 export function createMixFeed(source: PreparedAudioSource, options?: MixFeedOptions): MixFeed {
@@ -112,10 +114,10 @@ export function createMixFeed(source: PreparedAudioSource, options?: MixFeedOpti
     const stopped = (): boolean => closed || signal?.aborted === true;
 
     const { needs, stillNeeded } = planNeeds(plan.audio, start, frames);
+    const slots = assignBuffers(needs);
     const next: HeldRange[] = [];
-    let buffersUsed = 0;
 
-    for (const need of needs) {
+    for (const [index, need] of needs.entries()) {
       if (stopped()) return aborted();
 
       if (failed.has(need.fingerprint)) {
@@ -141,7 +143,8 @@ export function createMixFeed(source: PreparedAudioSource, options?: MixFeedOpti
         if (stopped()) return aborted();
       }
 
-      const samples = bufferAt(buffersUsed).subarray(0, need.frames * CHANNELS);
+      const offset = (need.outputFirst - start) * CHANNELS;
+      const samples = bufferAt(slots[index]!).subarray(offset, offset + need.frames * CHANNELS);
       let result;
       try {
         result = await reader.read(need.start, samples, { signal });
@@ -157,8 +160,7 @@ export function createMixFeed(source: PreparedAudioSource, options?: MixFeedOpti
         next.push(silentRange(need));
         continue;
       }
-      buffersUsed += 1;
-      next.push({ ...need, samples, silent: false });
+      next.push(heldRange(need, samples, false));
     }
     if (stopped()) return aborted();
 
@@ -218,13 +220,41 @@ export function createMixFeed(source: PreparedAudioSource, options?: MixFeedOpti
       if (closed) return;
       closed = true;
       held = [];
+      buffers.length = 0;
       for (const fingerprint of [...readers.keys()]) closeReader(fingerprint);
     },
   };
 }
 
+function heldRange(need: Need, samples: Float32Array, silent: boolean): HeldRange {
+  return {
+    fingerprint: need.fingerprint,
+    start: need.start,
+    frames: need.frames,
+    samples,
+    silent,
+  };
+}
+
 function silentRange(need: Need): HeldRange {
-  return { ...need, samples: NO_SAMPLES, silent: true };
+  return heldRange(need, NO_SAMPLES, true);
+}
+
+/** A buffer index per need: needs whose output frames never overlap share one, so the count is the most that overlap. */
+function assignBuffers(needs: readonly Need[]): number[] {
+  const byOutput = needs
+    .map((_, index) => index)
+    .sort((a, b) => needs[a]!.outputFirst - needs[b]!.outputFirst);
+  const busyUntil: number[] = [];
+  const slots: number[] = new Array<number>(needs.length);
+  for (const index of byOutput) {
+    const need = needs[index]!;
+    let slot = busyUntil.findIndex((end) => end <= need.outputFirst);
+    if (slot < 0) slot = busyUntil.length;
+    busyUntil[slot] = need.outputFirst + need.frames;
+    slots[index] = slot;
+  }
+  return slots;
 }
 
 function assertRange(start: number, frames: number, maxFrames: number): void {
@@ -270,6 +300,7 @@ function planNeeds(
         fingerprint: segment.fingerprint,
         start: first + covered.sourceShift,
         frames: last - first,
+        outputFirst: first,
       });
     }
   }

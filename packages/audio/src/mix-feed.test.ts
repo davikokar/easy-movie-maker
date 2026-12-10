@@ -2,17 +2,18 @@ import { asAssetId, asClipId } from '@moviemaker/core';
 import type { AudioSegment, GainRamp } from '@moviemaker/core';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_MIX_FRAME_END } from './mix-frames';
-import { createMixFeed } from './mix-feed';
-import type { MixFeed, MixFillResult } from './mix-feed';
-import { createAudioMixer } from './mixer';
-import type { MixPlan, MixSource } from './mixer';
+import { createAudioMixer, createMixFeed } from './index';
 import type {
+  MixFeed,
+  MixFillResult,
+  MixPlan,
+  MixSource,
   PreparedAudio,
   PreparedAudioFailureCode,
   PreparedAudioResult,
   PreparedAudioSource,
-} from './prepared-audio';
+} from './index';
+import { MAX_MIX_FRAME_END } from './mix-frames';
 
 // ---------------------------------------------------------------------------------------------
 // Plan builders: 125 µs is 6 frames, so the specs speak in frames that are multiples of 6
@@ -247,6 +248,10 @@ function openCount(fake: FakeAudio, fingerprint: string): number {
 
 function readCount(fake: FakeAudio, fingerprint: string): number {
   return fake.reads.filter((call) => call.fingerprint === fingerprint).length;
+}
+
+function distinctBuffers(reads: readonly ReadCall[]): number {
+  return new Set(reads.map((call) => call.samples.buffer)).size;
 }
 
 function liveReaders(fake: FakeAudio, fingerprint: string): number {
@@ -1151,6 +1156,139 @@ describe('createMixFeed: misuse and memory (FD6, FD7)', () => {
     expect(buffers[3]).toBe(buffers[1]);
     expect(buffers[4]).toBe(buffers[0]);
     expect(fake.reads.map((call) => call.frames)).toEqual([1000, 1000, 1000, 1000, 500]);
+  });
+
+  it('reads five clips one after another in one fill into one buffer, each at its own offset', async () => {
+    const fake = createFakeAudio();
+    const feed = createMixFeed(fake.source, { maxFrames: 1020 });
+    const clips = [0, 1, 2, 3, 4].map((k) =>
+      seg({ fingerprint: `fp-${k}`, from: 204 * k, to: 204 * (k + 1), src: 600 * k }),
+    );
+
+    await feed.fill(plan(...clips), 0, 1020);
+
+    expect(distinctBuffers(fake.reads)).toBe(1);
+    expect(fake.reads.map((call) => call.samples.buffer.byteLength)).toEqual(Array(5).fill(8160));
+    expect(fake.reads.map((call) => call.samples.byteOffset)).toEqual(
+      [0, 1, 2, 3, 4].map((k) => 204 * k * 2 * 4),
+    );
+    expect(fake.reads.map((call) => [call.fingerprint, call.start, call.frames])).toEqual(
+      [0, 1, 2, 3, 4].map((k) => [`fp-${k}`, 600 * k, 204]),
+    );
+    for (const k of [0, 1, 2, 3, 4]) expectHeld(feed, fake, `fp-${k}`, 600 * k, 204);
+  });
+
+  it.each([
+    ['output order', [0, 1, 2]],
+    ['reverse order', [2, 1, 0]],
+    ['mixed order', [1, 2, 0]],
+  ])(
+    'reads three segments of which at most two overlap into two buffers, plan in %s',
+    async (_label, order) => {
+      const fake = createFakeAudio();
+      const feed = createMixFeed(fake.source, { maxFrames: 1200 });
+      // The first and the third only touch at frame 600; the second overlaps both.
+      const specs = [
+        { fingerprint: 'fp-0', from: 0, to: 600, src: 0 },
+        { fingerprint: 'fp-1', from: 300, to: 900, src: 0 },
+        { fingerprint: 'fp-2', from: 600, to: 1200, src: 0 },
+      ];
+
+      await feed.fill(plan(...order.map((k) => seg(specs[k]!))), 0, 1200);
+
+      expect(fake.reads.map((call) => call.fingerprint)).toEqual(order.map((k) => `fp-${k}`));
+      expect(distinctBuffers(fake.reads)).toBe(2);
+      const bufferOf = (fingerprint: string): ArrayBuffer =>
+        fake.reads.find((call) => call.fingerprint === fingerprint)!.samples.buffer as ArrayBuffer;
+      expect(bufferOf('fp-0')).toBe(bufferOf('fp-2'));
+      expect(bufferOf('fp-1')).not.toBe(bufferOf('fp-0'));
+      expect(
+        fake.reads.map((call) => [call.fingerprint, call.samples.byteOffset / 8]).sort(),
+      ).toEqual([
+        ['fp-0', 0],
+        ['fp-1', 300],
+        ['fp-2', 600],
+      ]);
+      expectHeld(feed, fake, 'fp-0', 0, 600);
+      expectHeld(feed, fake, 'fp-1', 0, 600);
+      expectHeld(feed, fake, 'fp-2', 0, 600);
+    },
+  );
+
+  it('keeps two reads that overlap by one frame in two buffers, the first read intact', async () => {
+    const fake = createFakeAudio();
+    const feed = createMixFeed(fake.source, { maxFrames: 1200 });
+    // 12 470 µs is frame 599: the second segment's first frame is the first segment's last.
+    const second = { ...seg({ fingerprint: 'fp-1', from: 600, to: 1200, src: 0 }), start: 12_470 };
+
+    await feed.fill(plan(seg({ fingerprint: 'fp-0', from: 0, to: 600, src: 0 }), second), 0, 1200);
+
+    expect(distinctBuffers(fake.reads)).toBe(2);
+    expect(fake.reads.map((call) => call.samples.byteOffset / 8)).toEqual([0, 599]);
+    expectHeld(feed, fake, 'fp-0', 0, 600);
+  });
+
+  it('never uses more buffers over many fills than the most segments audible at once in one', async () => {
+    const fake = createFakeAudio();
+    const feed = createMixFeed(fake.source, { maxFrames: 480 });
+    // Four clips one after another, then two more that overlap the last: three at once from 900 to 960.
+    const specs = [
+      { fingerprint: 'fp-0', from: 0, to: 240, src: 0 },
+      { fingerprint: 'fp-1', from: 240, to: 480, src: 0 },
+      { fingerprint: 'fp-2', from: 480, to: 720, src: 0 },
+      { fingerprint: 'fp-3', from: 720, to: 960, src: 0 },
+      { fingerprint: 'fp-4', from: 600, to: 1002, src: 0 },
+      { fingerprint: 'fp-5', from: 900, to: 1200, src: 0 },
+    ];
+    const audible = plan(...specs.map(seg));
+    const depthIn = (start: number, end: number): number => {
+      const points = [start, ...specs.map((spec) => spec.from).filter((p) => p > start && p < end)];
+      return Math.max(
+        ...points.map((p) => specs.filter((spec) => spec.from <= p && p < spec.to).length),
+      );
+    };
+
+    let state = 0x2545f491;
+    const nextInt = (below: number): number => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state % below;
+    };
+    const fills: [number, number][] = [
+      [0, 480],
+      [480, 480],
+      [900, 60],
+      ...Array.from({ length: 80 }, (): [number, number] => [
+        6 * nextInt(190),
+        6 * (1 + nextInt(80)),
+      ]),
+    ];
+
+    const overBound: string[] = [];
+    const wrong: string[] = [];
+    let largest = 0;
+    for (const [start, frames] of fills) {
+      const before = fake.reads.length;
+      await feed.fill(audible, start, frames);
+      const used = distinctBuffers(fake.reads.slice(before));
+      const bound = depthIn(start, start + frames);
+      largest = Math.max(largest, bound);
+      if (used > bound) overBound.push(`fill [${start}, ${start + frames}): ${used} > ${bound}`);
+      for (const spec of specs) {
+        const first = Math.max(start, spec.from);
+        const last = Math.min(start + frames, spec.to);
+        if (first >= last) continue;
+        const got = pulled(feed, spec.fingerprint, first - spec.from, last - first);
+        const expected = expectedSamples(fake, spec.fingerprint, first - spec.from, last - first);
+        if (got.held !== last - first || differences(got.samples, expected).length > 0) {
+          wrong.push(`fill [${start}, ${start + frames}): ${spec.fingerprint}`);
+        }
+      }
+    }
+
+    expect(overBound).toEqual([]);
+    expect(wrong).toEqual([]);
+    expect(largest).toBe(3);
+    expect(distinctBuffers(fake.reads)).toBe(3);
   });
 
   it('bounds one read to the fill, not to the segment, whatever the segment length', async () => {
