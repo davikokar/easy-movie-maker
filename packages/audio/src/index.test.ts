@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as audio from './index';
 import type {
@@ -7,9 +7,21 @@ import type {
   MixFeedIssue,
   MixFeedIssueCode,
   MixFeedOptions,
+  MixFeederOptions,
+  MixFeederScope,
   MixFillResult,
   MixPlan,
+  MixPreviewFailure,
+  MixPreviewFailureCode,
+  MixPreviewHost,
+  MixPreviewHostOptions,
+  MixPreviewResult,
+  MixPreviewStats,
+  MixProcessor,
+  MixProcessorBase,
   MixSource,
+  MixTransport,
+  MixWorkletScope,
   PreparedAudio,
   PreparedAudioFailure,
   PreparedAudioFailureCode,
@@ -24,13 +36,18 @@ describe('audio entry point', () => {
     expect(name).toBe('@moviemaker/audio');
   });
 
-  it('exports its package name, the mix format, the mixer, and the feed, besides its types', () => {
+  it('exports its package name, the mix format, the mixer, the feed, and the preview host parts, besides its types', () => {
     expect(Object.keys(audio).sort()).toEqual([
       'MIX_CHANNELS',
+      'MIX_PROCESSOR_NAME',
       'MIX_SAMPLE_RATE',
       'PACKAGE_NAME',
+      'chooseMixTransport',
       'createAudioMixer',
       'createMixFeed',
+      'createMixPreviewHost',
+      'defineMixProcessor',
+      'startMixFeeder',
     ]);
   });
 
@@ -72,5 +89,91 @@ describe('audio entry point', () => {
     const result: MixFillResult = await feed.fill({ audio: [] }, 0, 100);
 
     expect([issue.code, result]).toEqual(['io-error', { aborted: false, issues: [] }]);
+  });
+
+  it('exports chooseMixTransport: shared only when isolated and SharedArrayBuffer exists', () => {
+    const transports: MixTransport[] = [
+      audio.chooseMixTransport({ crossOriginIsolated: true }),
+      audio.chooseMixTransport({ crossOriginIsolated: false }),
+      audio.chooseMixTransport({}),
+    ];
+
+    expect(transports).toEqual(['shared', 'port', 'port']);
+  });
+
+  it('exports the processor: a class over the base it is given, silent without a plan', () => {
+    class Base implements MixProcessorBase {
+      readonly port = { onmessage: null } as unknown as MessagePort;
+    }
+    const scope: MixWorkletScope = { sampleRate: 48_000, currentFrame: 0 };
+    const Processor = audio.defineMixProcessor(Base, scope);
+    const processor: MixProcessor = new Processor({
+      processorOptions: { transport: 'port', ring: { readAhead: 9_600, lanes: 1 } },
+    });
+    const left = new Float32Array(128).fill(1);
+    const right = new Float32Array(128).fill(1);
+
+    const alive = processor.process([], [[left, right]]);
+
+    expect([audio.MIX_PROCESSOR_NAME, alive, left.every((x) => x === 1)]).toEqual([
+      'moviemaker-mix',
+      true,
+      true,
+    ]);
+  });
+
+  it('exports the feeder: it listens on its scope for one message', () => {
+    const types: string[] = [];
+    const scope: MixFeederScope = { addEventListener: (type) => types.push(type) };
+    const options: MixFeederOptions = {
+      source: { open: () => Promise.reject(new Error('unused')) },
+    };
+
+    audio.startMixFeeder(scope, options);
+
+    expect(types).toEqual(['message']);
+  });
+
+  it('exports the host: a context without a worklet is refused as unsupported', async () => {
+    const options = {
+      context: { sampleRate: 48_000, audioWorklet: undefined },
+      workletUrl: 'mix.worklet.js',
+      feeder: { postMessage: () => undefined },
+    } as unknown as MixPreviewHostOptions;
+
+    const result: MixPreviewResult<MixPreviewHost> = await audio.createMixPreviewHost(options);
+
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.failure.code).toBe('unsupported');
+  });
+
+  it('types the host: its methods, its statistics, and its failures are exactly the plan', () => {
+    expectTypeOf<keyof MixPreviewHost>().toEqualTypeOf<
+      'transport' | 'setPlan' | 'play' | 'pause' | 'seek' | 'reopen' | 'stats' | 'close'
+    >();
+    expectTypeOf<keyof MixPreviewStats>().toEqualTypeOf<
+      | 'transport'
+      | 'playing'
+      | 'primed'
+      | 'position'
+      | 'anchor'
+      | 'quantaMixed'
+      | 'framesMissing'
+      | 'issues'
+      | 'lanesExhausted'
+      | 'failure'
+    >();
+    expectTypeOf<keyof MixPreviewHostOptions>().toEqualTypeOf<
+      'context' | 'workletUrl' | 'feeder' | 'transport' | 'readAhead' | 'lanes'
+    >();
+    expectTypeOf<MixPreviewFailureCode>().toEqualTypeOf<
+      'unsupported' | 'module-failed' | 'processor-failed' | 'feeder-failed'
+    >();
+    expectTypeOf<keyof MixPreviewFailure>().toEqualTypeOf<'code' | 'message'>();
+    expectTypeOf<MixTransport>().toEqualTypeOf<'shared' | 'port'>();
+    expectTypeOf<ReturnType<MixPreviewHost['play']>>().toEqualTypeOf<
+      Promise<MixPreviewResult<void>>
+    >();
+    expectTypeOf<ReturnType<MixPreviewHost['stats']>>().toEqualTypeOf<Promise<MixPreviewStats>>();
   });
 });
