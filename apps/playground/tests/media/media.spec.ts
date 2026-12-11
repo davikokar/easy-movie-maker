@@ -105,6 +105,19 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
     },
     diagnostics: [],
   },
+  'audio-aac-stereo-20s': {
+    media: {
+      kind: 'audio',
+      metadata: {
+        mimeType: 'audio/mp4',
+        duration: expect.any(Number),
+        codec: 'mp4a.40.2',
+        sampleRate: 44100,
+        channels: 2,
+      },
+    },
+    diagnostics: [],
+  },
   ...Object.fromEntries(
     [1, 2, 3, 4, 5, 6, 7, 8].map((orientation) => [
       `photo-orientation-${orientation}`,
@@ -115,7 +128,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
   'photo-png': { media: photo('image/png', 40, 30, 1), diagnostics: [] },
 };
 const FIXTURE_NAMES = Object.keys(EXPECTED);
-const EXPECTED_FIXTURE_COUNT = 15;
+const EXPECTED_FIXTURE_COUNT = 16;
 
 function fixtureBytes(name: string): Buffer {
   const text = readFileSync(resolve(FIXTURE_FOLDER, `${name}${MODULE_SUFFIX}`), 'utf8');
@@ -228,7 +241,7 @@ test.afterAll(async () => {
   await closePage(page as Page | undefined);
 });
 
-test('the fixture folder holds exactly the 15 expected modules, and each was probed on the page and in a worker', () => {
+test('the fixture folder holds exactly the 16 expected modules, and each was probed on the page and in a worker', () => {
   const modules = readdirSync(FIXTURE_FOLDER)
     .filter((file) => file.endsWith(MODULE_SUFFIX))
     .map((file) => file.slice(0, -MODULE_SUFFIX.length))

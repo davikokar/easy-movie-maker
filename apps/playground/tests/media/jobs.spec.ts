@@ -179,6 +179,19 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
     },
     diagnostics: [],
   },
+  'audio-aac-stereo-20s': {
+    media: {
+      kind: 'audio',
+      metadata: {
+        mimeType: 'audio/mp4',
+        duration: expect.any(Number),
+        codec: 'mp4a.40.2',
+        sampleRate: 44100,
+        channels: 2,
+      },
+    },
+    diagnostics: [],
+  },
   ...Object.fromEntries(
     [1, 2, 3, 4, 5, 6, 7, 8].map((orientation) => [
       `photo-orientation-${orientation}`,
@@ -189,7 +202,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
   'photo-png': { media: photo('image/png', 40, 30, 1), diagnostics: [] },
 };
 const FIXTURE_NAMES = Object.keys(EXPECTED);
-const EXPECTED_FIXTURE_COUNT = 15;
+const EXPECTED_FIXTURE_COUNT = 16;
 const ORIENTATIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 interface VideoFixture {
@@ -698,7 +711,7 @@ test.describe('probe jobs', () => {
     await stopSession(lab, delayed);
   });
 
-  test('the fixture folder holds exactly the 15 expected modules, and each was probed by a job', async () => {
+  test('the fixture folder holds exactly the 16 expected modules, and each was probed by a job', async () => {
     expect(FIXTURE_NAMES).toHaveLength(EXPECTED_FIXTURE_COUNT);
     expect(executed.probe).toBe(EXPECTED_FIXTURE_COUNT);
   });
@@ -1399,7 +1412,7 @@ test.describe('scheduling', () => {
 
 test('the groups ran every case, and no page raised an error or a console warning', () => {
   expect(executed).toEqual({
-    probe: 15,
+    probe: 16,
     photoOrientations: 24,
     photoOthers: 5,
     videoFrames: 18,
