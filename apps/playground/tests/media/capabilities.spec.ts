@@ -506,7 +506,7 @@ test('device: the cores, memory, and isolation the browser reports', async () =>
     crossOriginIsolated: facts.isolated,
   });
   expect(profile.device.hardwareConcurrency).toBeGreaterThanOrEqual(1);
-  expect(profile.device.crossOriginIsolated).toBe(false);
+  expect(profile.device.crossOriginIsolated).toBe(true);
 });
 
 test('the profile is plain data: it survives a structured clone and a JSON round trip unchanged', async () => {
