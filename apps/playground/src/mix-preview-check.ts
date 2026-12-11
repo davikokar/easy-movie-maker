@@ -1,4 +1,9 @@
-import { MIX_SAMPLE_RATE, createMixPreviewHost } from '@moviemaker/audio';
+import {
+  MIX_SAMPLE_RATE,
+  createAudioMixer,
+  createMixFeed,
+  createMixPreviewHost,
+} from '@moviemaker/audio';
 import type {
   MixPreviewHost,
   MixPreviewResult,
@@ -23,6 +28,8 @@ import type {
   Project,
 } from '@moviemaker/core';
 import { isKnownPreset } from '@moviemaker/engine/catalog';
+import { createPreparedAudioSource } from '@moviemaker/media';
+import { createBrowserAppPaths, createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
 import { emptyProject } from './fixtures';
 import { runProbe } from './media-check-shared';
@@ -64,12 +71,57 @@ export type MixPreviewStarted =
       /** The context's state right after the click created it: whether the autoplay policy let it run. */
       readonly stateOnCreation: AudioContextState;
       readonly stateAfterPlay: AudioContextState;
+      readonly baseLatency: number;
+      readonly outputLatency: number;
     }
   | { readonly ok: false; readonly failure: { readonly code: string; readonly message: string } };
 
 export interface MixPreviewIsolation {
   readonly page: boolean;
   readonly feeder: boolean;
+}
+
+/** The processor's counters beside the context's own, read as close together as two messages allow. */
+export interface MixPreviewCounters {
+  readonly stats: MixPreviewStats;
+  /** Render quanta the context rendered since the anchor, counted by the tap; 0 before an anchor. */
+  readonly contextQuanta: number;
+  /** The context frame the tap's last quantum began at; -1 before its first. */
+  readonly contextFrame: number;
+}
+
+/** The tap's frames for a window of output frames, compared with the mixer's own for the same frames. */
+export interface TapComparison {
+  readonly output: number;
+  readonly frames: number;
+  /** The context frame the window's first output frame was mixed at. */
+  readonly contextFrame: number;
+  /** False when the tap no longer held the window. */
+  readonly held: boolean;
+  /** The samples compared, both channels. */
+  readonly samples: number;
+  /** The samples whose 32 bits differ, and the index of the first. */
+  readonly mismatches: number;
+  readonly firstMismatch: number | null;
+  /** The largest sample of the tap, so a window of silence cannot pass for a match. */
+  readonly peak: number;
+  /** The source frames the page's own mix did not hold; 0 when its feed was whole. */
+  readonly referenceMissing: number;
+}
+
+export interface ScrubReport {
+  /** Pictures captured, and requests the engine answered as skipped. */
+  readonly captures: number;
+  readonly skipped: number;
+  readonly milliseconds: number;
+}
+
+export interface MixCost {
+  readonly calls: number;
+  readonly quantumFrames: number;
+  /** Microseconds per call over all of them, and over the slowest batch of 100. */
+  readonly meanMicros: number;
+  readonly worstBatchMeanMicros: number;
 }
 
 /** What the Chrome specs call on the page. */
@@ -83,6 +135,15 @@ export interface MixPreviewHook {
   pause(): void;
   seek(frame: number): void;
   stats(): Promise<MixPreviewStats>;
+  /** The stats and the tap's last quantum, asked together. */
+  counters(): Promise<MixPreviewCounters>;
+  /** Waits until the tap has the window, then compares it with the mixer's output for the same frames, mixed on the page. */
+  compareTap(window: { readonly output: number; readonly frames: number }): Promise<TapComparison>;
+  /** Captures pictures at seeded random times of the plan on the page, one request at a time, until `stopScrub`. */
+  startScrub(duration: number, seed: number): void;
+  stopScrub(): Promise<ScrubReport>;
+  /** Times the mixer over the armed plan on the page, 128 frames a call. */
+  measureMixCost(): Promise<MixCost>;
   /** Closes the host, the feeding worker, and the context. */
   close(): Promise<void>;
 }
@@ -97,10 +158,92 @@ interface Session {
   readonly worker: Worker;
   started: Promise<MixPreviewStarted> | undefined;
   host: MixPreviewHost | undefined;
+  tap: Tap | undefined;
 }
 
 let armed: Armed | undefined;
 let session: Session | undefined;
+
+// Restated from mix.worklet.ts, which cannot be imported here.
+const TAP_PROCESSOR_NAME = 'moviemaker-mix-tap';
+const QUANTUM_FRAMES = 128;
+const COST_CALLS = 10_000;
+const COST_BATCH = 100;
+const COMPARE_TIMEOUT_MS = 30_000;
+
+type TapReply =
+  | {
+      readonly type: 'tap-state';
+      readonly id: number;
+      readonly lastQuantumStart: number;
+      readonly lastQuantumFrames: number;
+    }
+  | {
+      readonly type: 'tap-window';
+      readonly id: number;
+      readonly held: boolean;
+      readonly left: Float32Array;
+      readonly right: Float32Array;
+    };
+
+interface Tap {
+  readonly node: AudioWorkletNode;
+  state(): Promise<Extract<TapReply, { type: 'tap-state' }>>;
+  read(from: number, frames: number): Promise<Extract<TapReply, { type: 'tap-window' }>>;
+}
+
+function createTap(context: AudioContext): Tap {
+  const node = new AudioWorkletNode(context, TAP_PROCESSOR_NAME, {
+    numberOfInputs: 1,
+    numberOfOutputs: 1,
+    outputChannelCount: [2],
+    channelCount: 2,
+    channelCountMode: 'explicit',
+  });
+  const waiting = new Map<number, (reply: TapReply) => void>();
+  let nextId = 0;
+  node.port.onmessage = (event: MessageEvent<TapReply>) => {
+    waiting.get(event.data.id)?.(event.data);
+    waiting.delete(event.data.id);
+  };
+  const ask = <Type extends TapReply['type']>(request: {
+    readonly type: 'tap-state' | 'tap-read';
+    readonly from?: number;
+    readonly frames?: number;
+  }): Promise<Extract<TapReply, { type: Type }>> =>
+    new Promise((resolve) => {
+      nextId += 1;
+      waiting.set(nextId, resolve as (reply: TapReply) => void);
+      node.port.postMessage({ ...request, id: nextId });
+    });
+  return {
+    node,
+    state: () => ask<'tap-state'>({ type: 'tap-state' }),
+    read: (from, frames) => ask<'tap-window'>({ type: 'tap-read', from, frames }),
+  };
+}
+
+// The host connects its node to the destination and does not give the node away, so the
+// constructor is wrapped for the one call that creates the host, to take the node.
+async function createHostWithNode(options: Parameters<typeof createMixPreviewHost>[0]): Promise<{
+  readonly created: MixPreviewResult<MixPreviewHost>;
+  readonly node: AudioWorkletNode | undefined;
+}> {
+  const Native = globalThis.AudioWorkletNode;
+  const taken: { node?: AudioWorkletNode } = {};
+  class TakingNode extends Native {
+    constructor(context: BaseAudioContext, name: string, nodeOptions?: AudioWorkletNodeOptions) {
+      super(context, name, nodeOptions);
+      taken.node ??= this;
+    }
+  }
+  globalThis.AudioWorkletNode = TakingNode;
+  try {
+    return { created: await createMixPreviewHost(options), node: taken.node };
+  } finally {
+    globalThis.AudioWorkletNode = Native;
+  }
+}
 
 function applied(result: CommandResult, what: string): CommandApplied {
   if (!result.ok) throw new Error(`${what} was rejected: ${result.rejection.code}`);
@@ -138,7 +281,7 @@ async function tonePlan(locations: MixPreviewArm['locations']): Promise<EditPlan
     kind: 'photo',
     fingerprint: `fp1-1000-${'0'.repeat(64)}`,
     fileName: BACKDROP,
-    locations: {},
+    locations: { windows: BACKDROP },
     metadata: { mimeType: 'image/jpeg', width: 4000, height: 3000, orientation: 1 },
   };
   const context = newIds('mix-tone');
@@ -231,7 +374,7 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
   const { context, worker } = current;
   const stateOnCreation = context.state;
   const { transport } = ready.request;
-  const created = await createMixPreviewHost({
+  const { created, node } = await createHostWithNode({
     context,
     workletUrl,
     feeder: worker,
@@ -239,6 +382,13 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
   });
   if (!created.ok) return created;
   current.host = created.value;
+  if (node === undefined) throw new Error('the host created no AudioWorkletNode');
+  // The tap sits between the mix node and the destination, and changes nothing the user hears.
+  const tap = createTap(context);
+  node.disconnect();
+  node.connect(tap.node);
+  tap.node.connect(context.destination);
+  current.tap = tap;
   created.value.setPlan(ready.plan);
   const played = await created.value.play();
   if (!played.ok) return played;
@@ -248,6 +398,8 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
     sampleRate: context.sampleRate,
     stateOnCreation,
     stateAfterPlay: context.state,
+    baseLatency: context.baseLatency,
+    outputLatency: context.outputLatency,
   };
 }
 
@@ -257,7 +409,7 @@ export function startMixPreview(): void {
   if (ready === undefined || session !== undefined) return;
   const context = new AudioContext({ sampleRate: MIX_SAMPLE_RATE });
   const worker = new Worker(new URL('./mix-feed.worker.ts', import.meta.url), { type: 'module' });
-  const current: Session = { context, worker, started: undefined, host: undefined };
+  const current: Session = { context, worker, started: undefined, host: undefined, tap: undefined };
   current.started = open(current, ready).catch(failure);
   session = current;
 }
@@ -283,12 +435,213 @@ async function isolation(): Promise<MixPreviewIsolation> {
   return { page: crossOriginIsolated, feeder: await feeder };
 }
 
+function tapOf(): Tap {
+  const tap = session?.tap;
+  if (tap === undefined) throw new Error('the mix preview has no tap yet');
+  return tap;
+}
+
+async function counters(): Promise<MixPreviewCounters> {
+  const host = hostOf();
+  const tap = tapOf();
+  // Both requests are posted before either reply is awaited, so they reach the audio thread together.
+  const [stats, state] = await Promise.all([host.stats(), tap.state()]);
+  const { anchor } = stats;
+  const contextQuanta =
+    anchor === null || state.lastQuantumStart < 0
+      ? 0
+      : (state.lastQuantumStart - anchor.contextFrame) / state.lastQuantumFrames + 1;
+  return { stats, contextQuanta, contextFrame: state.lastQuantumStart };
+}
+
+function pageSource() {
+  return createPreparedAudioSource({
+    access: createBrowserMediaAccess(),
+    appPaths: createBrowserAppPaths(),
+  });
+}
+
+function armedPlan(): EditPlan {
+  if (armed === undefined) throw new Error('the mix preview is not armed');
+  return armed.plan;
+}
+
+/** The mixer's output for output frames [start, start + frames) of the plan, from the prepared audio read on the page. */
+async function referenceMix(
+  plan: EditPlan,
+  start: number,
+  frames: number,
+): Promise<{ readonly samples: Float32Array; readonly missing: number }> {
+  const feed = createMixFeed(pageSource(), { maxFrames: frames });
+  try {
+    const filled = await feed.fill(plan, start, frames);
+    if (filled.aborted || filled.issues.length > 0) {
+      throw new Error(`the page's feed was not whole: ${JSON.stringify(filled)}`);
+    }
+    const samples = new Float32Array(frames * 2);
+    return { samples, missing: createAudioMixer().mix(plan, start, frames, samples, feed) };
+  } finally {
+    feed.close();
+  }
+}
+
+async function waitUntil(condition: () => Promise<boolean>, what: string): Promise<void> {
+  const until = performance.now() + COMPARE_TIMEOUT_MS;
+  while (!(await condition())) {
+    if (performance.now() > until) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+async function compareTap(window: {
+  readonly output: number;
+  readonly frames: number;
+}): Promise<TapComparison> {
+  const { output, frames } = window;
+  const plan = armedPlan();
+  const tap = tapOf();
+  const { anchor } = await hostOf().stats();
+  if (anchor === null) throw new Error('the processor has mixed nothing since its last seek');
+  const contextFrame = anchor.contextFrame + (output - anchor.position);
+  await waitUntil(
+    async () => {
+      const state = await tap.state();
+      return state.lastQuantumStart + state.lastQuantumFrames >= contextFrame + frames;
+    },
+    `the context to render frame ${contextFrame + frames}`,
+  );
+  const kept = await tap.read(contextFrame, frames);
+  const reference = await referenceMix(plan, output, frames);
+
+  const base = { output, frames, contextFrame, referenceMissing: reference.missing };
+  if (!kept.held) {
+    return { ...base, held: false, samples: 0, mismatches: 0, firstMismatch: null, peak: 0 };
+  }
+  const channels = [kept.left, kept.right].map(
+    (channel) => new Uint32Array(channel.buffer, channel.byteOffset, channel.length),
+  );
+  const expected = new Uint32Array(reference.samples.buffer);
+  let mismatches = 0;
+  let firstMismatch: number | null = null;
+  let peak = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    for (const [channel, bits] of channels.entries()) {
+      const index = frame * 2 + channel;
+      if (bits[frame] !== expected[index]) {
+        mismatches += 1;
+        firstMismatch ??= index;
+      }
+      peak = Math.max(peak, Math.abs((channel === 0 ? kept.left : kept.right)[frame]!));
+    }
+  }
+  return { ...base, held: true, samples: frames * 2, mismatches, firstMismatch, peak };
+}
+
+let scrubbing: { stopped: boolean; done: Promise<ScrubReport> } | undefined;
+
+// mulberry32, so a spec's scrub is the same sequence of times each run.
+function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+function startScrub(duration: number, seed: number): void {
+  if (scrubbing !== undefined) throw new Error('the picture is already being scrubbed');
+  const random = seeded(seed);
+  const state = {
+    stopped: false,
+    done: Promise.resolve<ScrubReport>({ captures: 0, skipped: 0, milliseconds: 0 }),
+  };
+  state.done = (async () => {
+    const began = performance.now();
+    let captures = 0;
+    let skipped = 0;
+    while (!state.stopped) {
+      const hooks = (
+        globalThis as { moviemakerPlayground?: { capture?(t: number): Promise<unknown> } }
+      ).moviemakerPlayground;
+      if (hooks?.capture === undefined) throw new Error('the playground has no capture hook');
+      try {
+        await hooks.capture(Math.floor(random() * duration));
+        captures += 1;
+      } catch (error) {
+        if (!String(error).includes('capture skipped')) throw error;
+        skipped += 1;
+      }
+    }
+    return { captures, skipped, milliseconds: performance.now() - began };
+  })();
+  scrubbing = state;
+}
+
+async function stopScrub(): Promise<ScrubReport> {
+  const state = scrubbing;
+  if (state === undefined) throw new Error('the picture is not being scrubbed');
+  state.stopped = true;
+  scrubbing = undefined;
+  return state.done;
+}
+
+async function measureMixCost(): Promise<MixCost> {
+  const plan = armedPlan();
+  const frames = Math.ceil((plan.duration * MIX_SAMPLE_RATE) / 1_000_000);
+  const feed = createMixFeed(pageSource(), { maxFrames: frames });
+  try {
+    const filled = await feed.fill(plan, 0, frames);
+    if (filled.aborted || filled.issues.length > 0) {
+      throw new Error(`the page's feed was not whole: ${JSON.stringify(filled)}`);
+    }
+    const mixer = createAudioMixer();
+    const into = new Float32Array(QUANTUM_FRAMES * 2);
+    const quanta = Math.floor(frames / QUANTUM_FRAMES);
+    let call = 0;
+    const batch = (): void => {
+      for (let n = 0; n < COST_BATCH; n++, call++) {
+        const missing = mixer.mix(
+          plan,
+          (call % quanta) * QUANTUM_FRAMES,
+          QUANTUM_FRAMES,
+          into,
+          feed,
+        );
+        if (missing !== 0) throw new Error(`the mix missed ${missing} frames`);
+      }
+    };
+    // The first call builds the plan's schedule, which the worklet does once per edit.
+    batch();
+    let total = 0;
+    let worst = 0;
+    for (let done = 0; done < COST_CALLS; done += COST_BATCH) {
+      const began = performance.now();
+      batch();
+      const took = performance.now() - began;
+      total += took;
+      worst = Math.max(worst, took);
+    }
+    return {
+      calls: COST_CALLS,
+      quantumFrames: QUANTUM_FRAMES,
+      meanMicros: (total * 1000) / COST_CALLS,
+      worstBatchMeanMicros: (worst * 1000) / COST_BATCH,
+    };
+  } finally {
+    feed.close();
+  }
+}
+
 async function close(): Promise<void> {
   const current = session;
   session = undefined;
   armed = undefined;
+  if (scrubbing !== undefined) await stopScrub().catch(() => undefined);
   if (current === undefined) return;
   current.host?.close();
+  current.tap?.node.disconnect();
   current.worker.terminate();
   await current.context.close();
 }
@@ -302,6 +655,11 @@ export function installMixPreviewHook(): void {
     pause: () => hostOf().pause(),
     seek: (frame) => hostOf().seek(frame),
     stats: () => hostOf().stats(),
+    counters,
+    compareTap,
+    startScrub,
+    stopScrub,
+    measureMixCost,
     close,
   };
   const host = globalThis as { moviemakerPlayground?: object };
