@@ -190,6 +190,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@moviemaker/audio':
+        specifier: workspace:*
+        version: link:../../packages/audio
       '@moviemaker/core':
         specifier: workspace:*
         version: link:../../packages/core

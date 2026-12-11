@@ -17,6 +17,7 @@ import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
 import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
+import { installMixPreviewHook, startMixPreview } from './mix-preview-check';
 import { nextPlayTime, startPlayAt } from './play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
@@ -36,6 +37,8 @@ export function App() {
   const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
+
+  useEffect(() => installMixPreviewHook(), []);
 
   useEffect(() => {
     let live = true;
@@ -181,6 +184,9 @@ export function App() {
         </button>{' '}
         <button type="button" onClick={() => setLossToken((token) => token + 1)}>
           Simulate context loss
+        </button>{' '}
+        <button type="button" onClick={() => startMixPreview()}>
+          Play audio
         </button>
       </p>
       <EngineView

@@ -11,10 +11,18 @@ const rangeFixture: Plugin = {
   },
 };
 
+// Cross-origin isolation, so pages and workers may share memory (SharedArrayBuffer).
+const isolationHeaders = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
+
 // dist/ also holds tsc output and build info, so the web build gets its own subfolder.
 // The engine worker is a module worker, so its bundle is an ES module too.
 export default defineConfig({
   build: { outDir: 'dist/web' },
   worker: { format: 'es' },
+  server: { headers: isolationHeaders },
+  preview: { headers: isolationHeaders },
   plugins: [rangeFixture],
 });
