@@ -1,3 +1,6 @@
+import type { Fingerprint } from '@moviemaker/core';
+
+import type { MixFeedIssue } from './mix-feed';
 import type { MixPlan } from './mixer';
 import type { MixRingBlock, MixRingOptions } from './mix-ring';
 
@@ -117,6 +120,44 @@ export interface MixPrimedMessage {
   readonly epoch: number;
 }
 export type MixFeederToProcessor = MixFramesMessage | MixPrimedMessage;
+
+// ---- host to feeder (besides `plan` and `close`, which are the processor's too) ----
+
+/** `port` reaches the processor and `host` carries the feeder's reports; `buffer` is the ring's SharedArrayBuffer, with the 'shared' transport only. */
+export interface MixFeederConnectMessage {
+  readonly type: 'connect';
+  readonly port: MessagePort;
+  readonly host: MessagePort;
+  readonly transport: MixTransport;
+  readonly ring: MixRingOptions;
+  readonly buffer?: SharedArrayBuffer;
+}
+/** Forgets a failed fingerprint, so the feeder opens it again (stage 4.2 FD4). */
+export interface MixReopenMessage {
+  readonly type: 'reopen';
+  readonly fingerprint: Fingerprint;
+}
+export type MixHostToFeeder =
+  MixFeederConnectMessage | MixPlanMessage | MixReopenMessage | MixCloseMessage;
+
+// ---- feeder to host ----
+
+/** The feed's issues, each fingerprint once until `reopen`. */
+export interface MixIssuesMessage {
+  readonly type: 'issues';
+  readonly issues: readonly MixFeedIssue[];
+}
+/** Runs not written for lack of a free lane, counted once per run per epoch, in all since the feeder started. */
+export interface MixLanesMessage {
+  readonly type: 'lanes';
+  readonly exhausted: number;
+}
+/** The feeder stopped; the processor keeps what the ring holds. */
+export interface MixFeederFailed {
+  readonly type: 'failed';
+  readonly message: string;
+}
+export type MixFeederToHost = MixIssuesMessage | MixLanesMessage | MixFeederFailed;
 
 /** The render quanta between two `position` messages. */
 export const MIX_POSITION_QUANTA = 8;
