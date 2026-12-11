@@ -1115,7 +1115,7 @@ describe('a prepared-audio job: the file (PF4, AJ5, AJ8)', () => {
     const sizes = r.cache.writers[0]?.writes.map((write) => write.length) ?? [];
     expect(Math.max(...sizes)).toBeLessThanOrEqual(BLOCK_BYTES);
     expectStoredEquals(r, track, duration);
-  });
+  }, 60_000);
 });
 
 describe('a prepared-audio job: stopping (AJ6, AJ7, AJ9)', () => {

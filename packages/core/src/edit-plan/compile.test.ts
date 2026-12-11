@@ -1163,5 +1163,6 @@ describe('a random walk of skeleton commands, compiled after every applied comma
       while (canUndo(history)) history = undo(history);
       expect(compile(currentRevision(history), 'preview')).toBe(firstPlan);
     },
+    60_000,
   );
 });

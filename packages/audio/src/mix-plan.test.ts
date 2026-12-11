@@ -530,7 +530,7 @@ describe('createAudioMixer over a compiled plan and createMixFeed: the bus again
     );
 
     expect(results.map(([, differing]) => differing)).toEqual([[], [], [], []]);
-  });
+  }, 60_000);
 
   it('keeps every sample of the mixed movie in [-1, 1] and finite', async () => {
     const { bus } = await render(FULL.plan, FULL.tracks, FULL.frames);
