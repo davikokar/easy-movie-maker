@@ -1,6 +1,6 @@
 import type { AudioSegment, Fingerprint } from '@moviemaker/core';
 
-import { MAX_MIX_FRAME_END, segmentFrames } from './mix-frames';
+import { MAX_MIX_FRAME_END, audibleFrames, segmentFrames } from './mix-frames';
 import type { MixPlan, MixSource } from './mixer';
 import type {
   PreparedAudio,
@@ -292,9 +292,7 @@ function planNeeds(
     );
     if (covered.end >= end) stillNeeded.add(segment.fingerprint);
 
-    // The same frames the mixer reads: the segment's, cut by its source window and by this range.
-    const first = Math.max(start, covered.first);
-    const last = Math.min(end, covered.end, covered.sourceEnd - covered.sourceShift);
+    const { first, last } = audibleFrames(covered, start, end);
     if (first < last) {
       needs.push({
         fingerprint: segment.fingerprint,

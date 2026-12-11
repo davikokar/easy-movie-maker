@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MAX_MIX_FRAME_END,
+  audibleFrames,
   firstFrameAtOrAfter,
   frameGainTime,
   nearestFrame,
@@ -467,5 +468,100 @@ describe('segmentFrames', () => {
     const run = () => segmentFrames(start, end, sourceIn, sourceOut);
 
     expect(run).toThrow(RangeError);
+  });
+});
+
+// The two cuts audibleFrames replaced, restated as they were written in the mixer and in the feed.
+function formerMixerCut(frames: ReturnType<typeof segmentFrames>): [number, number] {
+  return [frames.first, Math.min(frames.end, frames.sourceEnd - frames.sourceShift)];
+}
+
+function formerFeedCut(
+  frames: ReturnType<typeof segmentFrames>,
+  start: number,
+  end: number,
+): [number, number] {
+  return [
+    Math.max(start, frames.first),
+    Math.min(end, frames.end, frames.sourceEnd - frames.sourceShift),
+  ];
+}
+
+describe('audibleFrames', () => {
+  // 100 000 µs is 4 800 frames; 20 000 µs is 960.
+  it.each([
+    ['a source as long as the segment', 0, 100_000, 0, 100_000, 0, 4800],
+    ['a source window ending first: 2 400 frames', 0, 100_000, 0, 50_000, 0, 2400],
+    [
+      'a source from 20 000 µs to 70 000 µs: the window ends at 3 360, shift 960',
+      0,
+      100_000,
+      20_000,
+      70_000,
+      0,
+      2400,
+    ],
+    ['a source window ending after the segment', 0, 100_000, 0, 150_000, 0, 4800],
+    ['a segment from 50 000 µs: frames 2 400 to 7 200', 50_000, 150_000, 0, 100_000, 2400, 7200],
+  ])('cuts %s', (_label, start, end, sourceIn, sourceOut, first, last) => {
+    const cut = audibleFrames(segmentFrames(start, end, sourceIn, sourceOut));
+
+    expect([cut.first, cut.last]).toEqual([first, last]);
+  });
+
+  it('cuts to the range at both ends: [100, 200) of 4 800 frames is [100, 200)', () => {
+    const frames = segmentFrames(0, 100_000, 0, 100_000);
+    const cut = audibleFrames(frames, 100, 200);
+
+    expect([cut.first, cut.last]).toEqual([100, 200]);
+  });
+
+  it('leaves a range that holds none of the frames empty: first not before last', () => {
+    const frames = segmentFrames(0, 100_000, 0, 100_000);
+    const after = audibleFrames(frames, 5000, 6000);
+    const before = audibleFrames(segmentFrames(50_000, 100_000, 0, 50_000), 0, 100);
+
+    expect(after.first).toBeGreaterThanOrEqual(after.last);
+    expect(before.first).toBeGreaterThanOrEqual(before.last);
+  });
+
+  it('equals the mixer’s former cut without a range over 2 000 seeded segments', () => {
+    const random = seededRandom(51);
+    const wrong: string[] = [];
+    for (let n = 0; n < 2000; n += 1) {
+      const start = Math.floor(random() * 2_000_000);
+      const length = Math.floor(random() * 500_000);
+      const sourceIn = Math.floor(random() * 2_000_000);
+      const sourceLength = Math.floor(random() * 500_000);
+      const frames = segmentFrames(start, start + length, sourceIn, sourceIn + sourceLength);
+      const cut = audibleFrames(frames);
+      const [first, last] = formerMixerCut(frames);
+      if (cut.first !== first || cut.last !== last) {
+        wrong.push(`${n}: ${cut.first}..${cut.last} not ${first}..${last}`);
+      }
+    }
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('equals the feed’s former cut for a range over 2 000 seeded segments and ranges', () => {
+    const random = seededRandom(52);
+    const wrong: string[] = [];
+    for (let n = 0; n < 2000; n += 1) {
+      const start = Math.floor(random() * 2_000_000);
+      const length = Math.floor(random() * 500_000);
+      const sourceIn = Math.floor(random() * 2_000_000);
+      const sourceLength = Math.floor(random() * 500_000);
+      const frames = segmentFrames(start, start + length, sourceIn, sourceIn + sourceLength);
+      const rangeStart = Math.floor(random() * 120_000);
+      const rangeEnd = rangeStart + Math.floor(random() * 60_000);
+      const cut = audibleFrames(frames, rangeStart, rangeEnd);
+      const [first, last] = formerFeedCut(frames, rangeStart, rangeEnd);
+      if (cut.first !== first || cut.last !== last) {
+        wrong.push(`${n}: ${cut.first}..${cut.last} not ${first}..${last}`);
+      }
+    }
+
+    expect(wrong).toEqual([]);
   });
 });

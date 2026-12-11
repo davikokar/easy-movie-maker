@@ -1,7 +1,6 @@
 import type { Micros } from '@moviemaker/core';
 
-// Output frame k is at k × 125 / 6 µs (1 / 48 000 s). Every function is exact integer arithmetic:
-// a product is split into a quotient and a remainder so that none passes 2^53.
+// Output frame k is at k × 125 / 6 µs (1 / 48 000 s); the arithmetic is exact, no product passing 2^53.
 
 /** The first output frame whose exact time is after `Number.MAX_SAFE_INTEGER` µs: frames are below it. */
 export const MAX_MIX_FRAME_END: number = firstFrameAtOrAfter(Number.MAX_SAFE_INTEGER);
@@ -36,6 +35,19 @@ export interface SegmentFrames {
   /** Source frames outside [sourceFirst, sourceEnd) play silence. */
   readonly sourceFirst: number;
   readonly sourceEnd: number;
+}
+
+/** The output frames [first, last) a speed-1 segment reads within [rangeStart, rangeEnd): its covered frames cut by its source window. */
+export function audibleFrames(
+  frames: SegmentFrames,
+  rangeStart = 0,
+  rangeEnd = Number.POSITIVE_INFINITY,
+): { readonly first: number; readonly last: number } {
+  // The first covered frame never reads before the source window, so only its end bounds the range.
+  return {
+    first: Math.max(rangeStart, frames.first),
+    last: Math.min(rangeEnd, frames.end, frames.sourceEnd - frames.sourceShift),
+  };
 }
 
 function assertMicros(value: number, label: string): void {

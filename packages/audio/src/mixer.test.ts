@@ -756,6 +756,80 @@ describe('createAudioMixer: frames the source does not hold (MX4)', () => {
   });
 });
 
+describe('createAudioMixer: a count pull returns that is not a whole number in [0, frames] (MX9)', () => {
+  /** Fills as the fake does, then reports `count(frames)` as the held frames. */
+  function lyingSource(fake: FakeSource, count: (frames: number) => number): MixSource {
+    return {
+      pull(fingerprint, start, frames, into) {
+        fake.source.pull(fingerprint, start, frames, into);
+        return count(frames);
+      },
+    };
+  }
+
+  it.each([
+    ['-1', () => -1],
+    ['NaN', () => Number.NaN],
+    ['-0.5', () => -0.5],
+    ['-Infinity', () => Number.NEGATIVE_INFINITY],
+  ])('reads %s as 0: the frames are silent and all counted missing', (_label, count) => {
+    const fake = createFakeSource({ 'fp-a': { constant: 0.25 } });
+    const bus = new Float32Array(200).fill(5);
+    const mixer = createAudioMixer();
+
+    const missing = mixer.mix(
+      plan(segment({ start: 0, end: 100_000 })),
+      0,
+      100,
+      bus,
+      lyingSource(fake, count),
+    );
+
+    expect(missing).toBe(100);
+    expect(channel(bus, 0, 0, 100).every((v) => Object.is(v, 0))).toBe(true);
+    expect(channel(bus, 1, 0, 100).every((v) => Object.is(v, 0))).toBe(true);
+  });
+
+  it('reads 1.5 as 1: the first frame plays, the other 99 are silent and counted missing', () => {
+    const fake = createFakeSource({ 'fp-a': { constant: 0.25 } });
+    const bus = new Float32Array(200).fill(5);
+    const mixer = createAudioMixer();
+
+    const missing = mixer.mix(
+      plan(segment({ start: 0, end: 100_000 })),
+      0,
+      100,
+      bus,
+      lyingSource(fake, () => 1.5),
+    );
+
+    expect(missing).toBe(99);
+    expect(channel(bus, 0, 0, 1)).toEqual([0.25]);
+    expect(channel(bus, 1, 0, 1)).toEqual([0.25]);
+    expect(channel(bus, 0, 1, 100).every((v) => Object.is(v, 0))).toBe(true);
+    expect(channel(bus, 1, 1, 100).every((v) => Object.is(v, 0))).toBe(true);
+  });
+
+  it.each([
+    ['frames + 1', 100, (frames: number) => frames + 1],
+    ['frames + 1 for a whole 4 096-frame block', 4096, (frames: number) => frames + 1],
+  ])(
+    'reads %s as the frames asked: none counted missing, the bus as for a true count',
+    (_label, frames, count) => {
+      const fake = createFakeSource({ 'fp-a': {} });
+      const mixedPlan = plan(segment({ start: 0, end: 100_000 }));
+      const bus = new Float32Array(2 * frames).fill(5);
+      const mixer = createAudioMixer();
+
+      const missing = mixer.mix(mixedPlan, 0, frames, bus, lyingSource(fake, count));
+      const expected = oracleMix(mixedPlan, 0, frames, fake);
+
+      expect(missing).toBe(0);
+      expect(differences(bus, expected.bus)).toEqual([]);
+    },
+  );
+});
+
 describe('createAudioMixer: non-finite samples read as 0 (NF1)', () => {
   it.each([
     ['NaN', Number.NaN],

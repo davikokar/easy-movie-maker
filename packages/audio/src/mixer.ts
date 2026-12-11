@@ -1,7 +1,7 @@
 import { gainAt } from '@moviemaker/core';
 import type { AudioSegment, EditPlan, Fingerprint } from '@moviemaker/core';
 
-import { MAX_MIX_FRAME_END, frameGainTime, segmentFrames } from './mix-frames';
+import { MAX_MIX_FRAME_END, audibleFrames, frameGainTime, segmentFrames } from './mix-frames';
 
 /** What the mixer and the feed read: an edit plan, or its audio segments alone. */
 export type MixPlan = Pick<EditPlan, 'audio'>;
@@ -9,8 +9,9 @@ export type MixPlan = Pick<EditPlan, 'audio'>;
 /** A synchronous source of prepared frames; it never waits. */
 export interface MixSource {
   /** Copies interleaved stereo frames [start, start + frames) of `fingerprint`'s prepared audio
-   *  into `into` from index 0 and returns how many it holds, contiguously from `start`; the mixer
-   *  plays the rest as silence and counts them missing. Writes nothing past 2 × frames. */
+   *  into `into` from index 0 and returns how many it holds, contiguously from `start`, a whole
+   *  number in [0, frames] (the mixer clamps any other); the mixer plays the rest as silence and
+   *  counts them missing. Writes nothing past 2 × frames. */
   pull(fingerprint: Fingerprint, start: number, frames: number, into: Float32Array): number;
 }
 
@@ -113,10 +114,10 @@ function buildSchedule(segments: readonly AudioSegment[], allocator: MixerAlloca
       segment.mapping.in,
       segment.mapping.out,
     );
+    const audible = audibleFrames(frames);
     const base = i * SCHEDULE_STRIDE;
-    schedule[base] = frames.first;
-    // The first covered frame never reads before the source window, so only its end bounds the range.
-    schedule[base + 1] = Math.min(frames.end, frames.sourceEnd - frames.sourceShift);
+    schedule[base] = audible.first;
+    schedule[base + 1] = audible.last;
     schedule[base + 2] = frames.sourceShift;
   }
   return schedule;
@@ -139,7 +140,9 @@ function addSegment(
   if (first >= last) return 0;
 
   const wanted = last - first;
-  const held = source.pull(segment.fingerprint, first + shift, wanted, pulled);
+  const reported = source.pull(segment.fingerprint, first + shift, wanted, pulled);
+  // NaN and negative counts fail the comparison and read as 0.
+  const held = reported >= 0 ? Math.min(Math.floor(reported), wanted) : 0;
   const envelope = segment.gain;
   for (let n = 0; n < held; n++) {
     const gain = gainAt(envelope, frameGainTime(first + n));
