@@ -42,6 +42,8 @@ interface AudioSpec {
   readonly sampleRate: number;
   readonly channels: number;
   readonly seconds: number;
+  /** Bits per second; without it the encoder runs at medium quality. */
+  readonly bitrate?: number;
 }
 
 interface VideoSpec {
@@ -95,6 +97,9 @@ const VIDEO_SPECS: readonly VideoSpec[] = [
 
 const AUDIO_ONLY_NAME = 'audio-aac';
 const AUDIO_ONLY: AudioSpec = { sampleRate: 44100, channels: 1, seconds: 1 };
+
+const AUDIO_STEREO_NAME = 'audio-aac-stereo-20s';
+const AUDIO_STEREO: AudioSpec = { sampleRate: 44100, channels: 2, seconds: 20, bitrate: 96000 };
 
 const PHOTO_ORIENTATIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -218,7 +223,11 @@ async function makeMp4(
   }
   let audioSource: AudioSampleSource | null = null;
   if (audio !== null) {
-    audioSource = new AudioSampleSource({ codec: 'aac', quality: QUALITY_MEDIUM });
+    audioSource = new AudioSampleSource(
+      audio.bitrate === undefined
+        ? { codec: 'aac', quality: QUALITY_MEDIUM }
+        : { codec: 'aac', bitrate: audio.bitrate },
+    );
     output.addAudioTrack(audioSource);
   }
 
@@ -264,20 +273,18 @@ async function makeVideoFixture(spec: VideoSpec): Promise<GeneratedFixture> {
   return { name: spec.name, made, base64: toBase64(bytes) };
 }
 
-async function makeAudioFixture(): Promise<GeneratedFixture> {
-  const bytes = await makeMp4(null, AUDIO_ONLY);
-  await checkMp4(AUDIO_ONLY_NAME, bytes, null, AUDIO_ONLY);
-  return {
-    name: AUDIO_ONLY_NAME,
-    made: {
-      container: 'mp4',
-      audioSampleRate: AUDIO_ONLY.sampleRate,
-      audioChannels: AUDIO_ONLY.channels,
-      // The encoder pads to whole 1024-sample frames, so the file is a little longer.
-      audioRequestedSeconds: AUDIO_ONLY.seconds,
-    },
-    base64: toBase64(bytes),
+async function makeAudioFixture(name: string, audio: AudioSpec): Promise<GeneratedFixture> {
+  const bytes = await makeMp4(null, audio);
+  await checkMp4(name, bytes, null, audio);
+  const made: Record<string, MadeValue> = {
+    container: 'mp4',
+    audioSampleRate: audio.sampleRate,
+    audioChannels: audio.channels,
+    // The encoder pads to whole 1024-sample frames, so the file is a little longer.
+    audioRequestedSeconds: audio.seconds,
   };
+  if (audio.bitrate !== undefined) made['audioBitrate'] = audio.bitrate;
+  return { name, made, base64: toBase64(bytes) };
 }
 
 async function encodeImage(
@@ -334,7 +341,7 @@ async function requireEncoders(): Promise<void> {
   });
   if (!h264)
     throw new Error('this browser cannot encode H.264 Baseline; use Chrome on Windows or macOS');
-  for (const audio of [VIDEO_SPECS[0]?.audio, AUDIO_ONLY]) {
+  for (const audio of [VIDEO_SPECS[0]?.audio, AUDIO_ONLY, AUDIO_STEREO]) {
     const accepted =
       audio !== null &&
       audio !== undefined &&
@@ -352,7 +359,8 @@ export async function generateFixtureMedia(): Promise<GeneratedFixture[]> {
   await requireEncoders();
   const fixtures: GeneratedFixture[] = [];
   for (const spec of VIDEO_SPECS) fixtures.push(await makeVideoFixture(spec));
-  fixtures.push(await makeAudioFixture());
+  fixtures.push(await makeAudioFixture(AUDIO_ONLY_NAME, AUDIO_ONLY));
+  fixtures.push(await makeAudioFixture(AUDIO_STEREO_NAME, AUDIO_STEREO));
   fixtures.push(...(await makePhotoFixtures()));
   return fixtures;
 }

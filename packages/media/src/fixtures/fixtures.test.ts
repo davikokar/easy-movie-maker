@@ -1,5 +1,7 @@
+import { createFakeMediaAccess, createMemoryFiles } from '@moviemaker/platform/testing';
 import { describe, expect, it } from 'vitest';
 
+import { probeAsset } from '../index';
 import { FIXTURE_MEDIA, fixtureBytes } from './index';
 
 const MAX_MODULE_CHARACTERS = 990_000;
@@ -11,6 +13,7 @@ const EXPECTED_NAMES = [
   'video-rotated-90',
   'video-mirrored',
   'audio-aac',
+  'audio-aac-stereo-20s',
   'photo-orientation-1',
   'photo-orientation-2',
   'photo-orientation-3',
@@ -26,6 +29,16 @@ const EXPECTED_NAMES = [
 const startsWith = (bytes: Uint8Array, prefix: readonly number[], at = 0): boolean =>
   prefix.every((value, index) => bytes[at + index] === value);
 
+// In chunks: spreading a file of a few hundred kilobytes into one call overflows the stack.
+function toBase64(bytes: Uint8Array): string {
+  const chunk = 0x8000;
+  let text = '';
+  for (let start = 0; start < bytes.length; start += chunk) {
+    text += String.fromCharCode(...bytes.subarray(start, start + chunk));
+  }
+  return btoa(text);
+}
+
 describe('fixture media registry', () => {
   it('lists every fixture once, in the generator order', () => {
     expect(FIXTURE_MEDIA.map((fixture) => fixture.name)).toEqual(EXPECTED_NAMES);
@@ -40,9 +53,7 @@ describe('fixture media registry', () => {
   it('holds canonical base64 that decodes', () => {
     for (const fixture of FIXTURE_MEDIA) {
       expect(fixtureBytes(fixture).length, fixture.name).toBeGreaterThan(0);
-      expect(btoa(String.fromCharCode(...fixtureBytes(fixture))), fixture.name).toBe(
-        fixture.base64,
-      );
+      expect(toBase64(fixtureBytes(fixture)), fixture.name).toBe(fixture.base64);
     }
   });
 
@@ -102,5 +113,52 @@ describe('fixture media registry', () => {
     const bytes = fixtureBytes(fixture);
     expect(bytes[2]).toBe(0xff);
     expect(bytes[3]).not.toBe(0xe1);
+  });
+});
+
+describe('audio-aac-stereo-20s (Phase 4 stage 4.3, FX1)', () => {
+  const fixture = FIXTURE_MEDIA.find((candidate) => candidate.name === 'audio-aac-stereo-20s');
+
+  it('records what the generator was asked to make', () => {
+    expect(fixture?.made).toEqual({
+      container: 'mp4',
+      audioSampleRate: 44100,
+      audioChannels: 2,
+      audioRequestedSeconds: 20,
+      audioBitrate: 96000,
+    });
+  });
+
+  it('is about 240 000 bytes, 20 s at 96 000 bit/s, and far under the 1 MB limit', () => {
+    if (fixture === undefined) throw new Error('no audio-aac-stereo-20s fixture');
+    const asked = (96_000 * 20) / 8;
+    const size = fixtureBytes(fixture).length;
+    expect(size).toBeGreaterThan(asked * 0.9);
+    expect(size).toBeLessThan(asked * 1.1);
+    expect(fixture.base64.length).toBeLessThan(MAX_MODULE_CHARACTERS);
+  });
+
+  it('probes as AAC-LC audio, 44 100 Hz, 2 channels, within 0.1 s of 20 s', async () => {
+    if (fixture === undefined) throw new Error('no audio-aac-stereo-20s fixture');
+    const memory = createMemoryFiles();
+    const bytes = fixtureBytes(fixture) as Uint8Array<ArrayBuffer>;
+    memory.files.set('memory:tone', { bytes, modified: 0 });
+
+    const result = await probeAsset(createFakeMediaAccess(memory), 'memory:tone');
+
+    if (!result.ok) throw new Error(`expected a value, got ${result.failure.code}`);
+    expect(result.value.media).toEqual({
+      kind: 'audio',
+      metadata: {
+        mimeType: 'audio/mp4',
+        duration: expect.any(Number),
+        codec: 'mp4a.40.2',
+        sampleRate: 44100,
+        channels: 2,
+      },
+    });
+    // AAC pads to whole frames, so the duration is only near what was asked.
+    const duration = (result.value.media.metadata as { duration: number }).duration;
+    expect(Math.abs(duration - 20_000_000)).toBeLessThan(100_000);
   });
 });

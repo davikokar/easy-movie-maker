@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { expect, test } from '@playwright/test';
@@ -15,6 +15,12 @@ const FIXTURE_FOLDER = resolve(import.meta.dirname, '../../../../packages/media/
 const MODULE_SUFFIX = '.fixture.ts';
 const GENERATOR = 'apps/playground/src/media-fixtures/generate.ts';
 const COMMAND = 'pnpm fixtures:media';
+
+// A comma-separated list of names writes only those fixtures and leaves every other module as it is.
+const ONLY = (process.env['MOVIEMAKER_FIXTURES'] ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter((name) => name !== '');
 
 const constantName = (name: string): string =>
   name.replace(/-([a-z0-9])/g, (_match, letter: string) => letter.toUpperCase());
@@ -77,16 +83,27 @@ test('generate the fixture media into packages/media/src/fixtures', async ({ pag
 
   mkdirSync(FIXTURE_FOLDER, { recursive: true });
   const names = fixtures.map((fixture) => fixture.name);
-  for (const stale of readdirSync(FIXTURE_FOLDER)) {
-    if (stale.endsWith(MODULE_SUFFIX) && !names.includes(stale.slice(0, -MODULE_SUFFIX.length))) {
-      rmSync(join(FIXTURE_FOLDER, stale));
+  let written = fixtures;
+  if (ONLY.length === 0) {
+    for (const stale of readdirSync(FIXTURE_FOLDER)) {
+      if (stale.endsWith(MODULE_SUFFIX) && !names.includes(stale.slice(0, -MODULE_SUFFIX.length))) {
+        rmSync(join(FIXTURE_FOLDER, stale));
+      }
     }
+  } else {
+    const unknown = ONLY.filter((name) => !names.includes(name));
+    expect(unknown, 'MOVIEMAKER_FIXTURES names no fixture').toEqual([]);
+    written = fixtures.filter((fixture) => ONLY.includes(fixture.name));
   }
-  for (const fixture of fixtures) {
+  for (const fixture of written) {
     writeFileSync(
       join(FIXTURE_FOLDER, `${fixture.name}${MODULE_SUFFIX}`),
       moduleText(fixture, provenance),
     );
   }
-  writeFileSync(join(FIXTURE_FOLDER, 'index.ts'), registryText(names));
+  // With a filter the registry lists every module on disk, in the generator's order.
+  const registered = names.filter((name) =>
+    existsSync(join(FIXTURE_FOLDER, `${name}${MODULE_SUFFIX}`)),
+  );
+  writeFileSync(join(FIXTURE_FOLDER, 'index.ts'), registryText(registered));
 });
