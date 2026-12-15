@@ -93,7 +93,7 @@ const QUANTUM_MICROS = (QUANTUM_FRAMES * 1_000_000) / MIX_RATE;
 const COST_LIMIT_MICROS = QUANTUM_MICROS / 4;
 // Q4.24: the tone plays at least this long, in context time, while the picture is scrubbed.
 const PLAY_SECONDS = 15;
-// The tap's count of quanta may lie this far outside the processor's two readings around it.
+// The tap's increase of quanta may lie this far outside the processor's increases around it.
 const QUANTA_TOLERANCE = 2;
 const WINDOW_FRAMES = 4096;
 // A window of silence or of a failed mix has a peak near 0; the tone is 0.25 and its fade-in is at half at 0.5 s.
@@ -166,17 +166,15 @@ async function withoutIsolationHeaders(route: Route): Promise<void> {
 const contextSeconds = ({ stats, contextFrame }: Counters): number =>
   stats.anchor === null ? 0 : (contextFrame - stats.anchor.contextFrame) / MIX_RATE;
 
-// Both counters only grow, so the tap's reading is bracketed by the processor's readings before and after it.
-function expectQuantaBracketed(reading: Counters): void {
-  const { stats, quantaMixedAfter, contextQuanta } = reading;
-  expect(
-    contextQuanta,
-    `${contextQuanta} quanta rendered by the context, ${stats.quantaMixed} to ${quantaMixedAfter} mixed`,
-  ).toBeGreaterThanOrEqual(stats.quantaMixed - QUANTA_TOLERANCE);
-  expect(
-    contextQuanta,
-    `${contextQuanta} quanta rendered by the context, ${stats.quantaMixed} to ${quantaMixedAfter} mixed`,
-  ).toBeLessThanOrEqual(quantaMixedAfter + QUANTA_TOLERANCE);
+// Both counters only grow, so each tap reading is bracketed by the processor's readings around it;
+// the tap's start offset from the processor is constant and cancels in the increase between two readings.
+function expectQuantaIncreaseBracketed(first: Counters, last: Counters): void {
+  const tapIncrease = last.contextQuanta - first.contextQuanta;
+  const least = last.stats.quantaMixed - first.quantaMixedAfter;
+  const most = last.quantaMixedAfter - first.stats.quantaMixed;
+  const what = `${tapIncrease} quanta more rendered by the context, ${least} to ${most} more mixed`;
+  expect(tapIncrease, what).toBeGreaterThanOrEqual(least - QUANTA_TOLERANCE);
+  expect(tapIncrease, what).toBeLessThanOrEqual(most + QUANTA_TOLERANCE);
 }
 
 function windowProblems(window: Comparison): string[] {
@@ -361,6 +359,7 @@ for (const transport of ['shared', 'port'] as const) {
       test.setTimeout(120_000);
       await start('tone');
       await mixing();
+      const first = await counters();
       await startScrub();
       let scrub: ScrubReport | undefined;
       let reading: Counters | undefined;
@@ -380,7 +379,7 @@ for (const transport of ['shared', 'port'] as const) {
       expect(stats.playing).toBe(true);
       expect(stats.primed).toBe(true);
       expect(stats.framesMissing, 'source frames the ring did not hold').toBe(0);
-      expectQuantaBracketed(last);
+      expectQuantaIncreaseBracketed(first, last);
       // The processor advanced by whole quanta from its anchor, none skipped.
       expect(stats.position - anchor.position).toBe(stats.quantaMixed * QUANTUM_FRAMES);
       expect(scrub.captures, 'pictures captured while the tone played').toBeGreaterThanOrEqual(
@@ -447,7 +446,7 @@ for (const transport of ['shared', 'port'] as const) {
         expect(after.stats.framesMissing).toBe(0);
         expect(after.stats.failure).toBeNull();
         expect(after.stats.position - SEEK_FRAME).toBe(after.stats.quantaMixed * QUANTUM_FRAMES);
-        expectQuantaBracketed(after);
+        expectQuantaIncreaseBracketed(resumed, after);
         test.info().annotations.push({
           type: `seek ${transport}`,
           description: JSON.stringify({
@@ -467,6 +466,7 @@ for (const transport of ['shared', 'port'] as const) {
       test.setTimeout(60_000);
       await start('crossfade');
       await mixing();
+      const first = await counters();
       await startScrub();
       let scrub: ScrubReport;
       let reading: Counters | undefined;
@@ -481,7 +481,7 @@ for (const transport of ['shared', 'port'] as const) {
       expect(stats.issues).toEqual([]);
       expect(stats.lanesExhausted).toBe(0);
       expect(stats.framesMissing, 'source frames the ring did not hold').toBe(0);
-      expectQuantaBracketed(last);
+      expectQuantaIncreaseBracketed(first, last);
       expect(scrub.captures).toBeGreaterThan(0);
 
       const problems: string[] = [];

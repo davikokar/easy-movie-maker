@@ -87,7 +87,7 @@ export interface MixPreviewCounters {
   readonly stats: MixPreviewStats;
   /** The processor's `quantaMixed` in its reading after the tap's. */
   readonly quantaMixedAfter: number;
-  /** Render quanta the context rendered since the anchor, counted by the tap; 0 before an anchor. */
+  /** Render quanta the context rendered since the anchor, counted by the tap; 0 before an anchor. Its start offset from the processor varies, so compare increases. */
   readonly contextQuanta: number;
   /** The context frame the tap's last quantum began at; -1 before its first. */
   readonly contextFrame: number;
