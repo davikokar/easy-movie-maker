@@ -2,10 +2,9 @@ import { asAssetId, asClipId } from '@moviemaker/core';
 import type { AudioSegment } from '@moviemaker/core';
 import { describe, expect, it } from 'vitest';
 
-import { MIX_SAMPLE_RATE } from './index';
-import type { MixPlan } from './index';
-import { MIX_PROCESSOR_NAME, defineMixProcessor, defineMixProcessorWith } from './mix-processor';
-import type { MixProcessor } from './mix-processor';
+import { MIX_PROCESSOR_NAME, MIX_SAMPLE_RATE, defineMixProcessor } from './index';
+import type { MixPlan, MixProcessor } from './index';
+import { defineMixProcessorWith } from './mix-processor';
 import { MIX_POSITION_QUANTA } from './mix-protocol';
 import type { MixProcessorStats, MixTransport } from './mix-protocol';
 import { createMixRingBuffer, createMixRingWriter } from './mix-ring';
@@ -416,6 +415,7 @@ describe('defineMixProcessor (PR1)', () => {
       const bad = differences(output.left, output.right, expectedBus(TRACKS, 0, size), 0);
       if (bad.length > 0) wrong.push(`${size}: frames ${bad.slice(0, 3).join(', ')}`);
       if (stats(rig).position !== size) wrong.push(`${size}: position ${stats(rig).position}`);
+      if (stats(rig).quantaMixed !== 1) wrong.push(`${size}: quanta ${stats(rig).quantaMixed}`);
     }
 
     expect(wrong).toEqual([]);
@@ -1185,6 +1185,26 @@ describe('the port transport (TR3)', () => {
       { type: 'position', epoch: 1, played: 2048 },
     ]);
   });
+
+  it.each(TRANSPORTS)(
+    'counts one render quantum per mixed call whatever its size, so the 8th call posts the position (%s transport)',
+    (transport) => {
+      const rig = readyRig({ transport, frames: 6000 });
+      const sizes = [1, 127, 129, 4097, 1, 127, 129, 1];
+
+      for (const size of sizes.slice(0, 7)) quantum(rig, size);
+      const before = stats(rig);
+      quantum(rig, sizes[7]);
+      const after = stats(rig);
+
+      const total = sizes.reduce((sum, size) => sum + size, 0);
+      expect([before.quantaMixed, before.position]).toEqual([7, total - 1]);
+      expect([after.quantaMixed, after.position]).toEqual([8, total]);
+      expect(rig.feederPort.ofType('position')).toEqual(
+        transport === 'port' ? [{ type: 'position', epoch: 1, played: total }] : [],
+      );
+    },
+  );
 
   it('counts its 8 quanta only for calls that mixed: pausing and waiting for a prime post nothing', () => {
     const rig = readyRig({ transport: 'port', skip: 'prime' });

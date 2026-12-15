@@ -10,13 +10,13 @@ import type {
   MixPreviewResult,
   MixPreviewStats,
   MixSource,
+  MixProcessor,
   MixTransport,
   PreparedAudio,
   PreparedAudioResult,
 } from './index';
 import { startMixFeederWith } from './mix-feeder';
 import { defineMixProcessorWith } from './mix-processor';
-import type { MixProcessor } from './mix-processor';
 import {
   MIX_HOST_MAX_READ_AHEAD,
   MIX_HOST_MIN_READ_AHEAD,

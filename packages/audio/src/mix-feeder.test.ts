@@ -2,24 +2,18 @@ import { asAssetId, asClipId } from '@moviemaker/core';
 import type { AudioSegment } from '@moviemaker/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createAudioMixer } from './index';
+import { createAudioMixer, startMixFeeder } from './index';
 import type {
   MixPlan,
   MixSource,
+  MixTransport,
   PreparedAudio,
   PreparedAudioFailureCode,
   PreparedAudioResult,
   PreparedAudioSource,
 } from './index';
-import {
-  MIX_FEEDER_BLOCKS_PER_LANE,
-  MIX_FEEDER_CHECK_MS,
-  MIX_FEEDER_PRIME_FRAMES,
-  startMixFeeder,
-  startMixFeederWith,
-} from './mix-feeder';
+import { MIX_FEEDER_BLOCKS_PER_LANE, MIX_FEEDER_CHECK_MS, startMixFeederWith } from './mix-feeder';
 import { defineMixProcessorWith } from './mix-processor';
-import type { MixTransport } from './mix-protocol';
 import {
   createMixRingBuffer,
   createMixRingReader,
@@ -588,12 +582,11 @@ function frameMessages(world: World): Record<string, unknown>[] {
   return world.feederEnd.ofType('frames');
 }
 
-// FW2 restated: [from, from + prime) is written first, then chunks while the write frontier is
-// below the play position plus the read-ahead.
+// SK3 and FW2 restated: [from, from + readAhead) is written first, then chunks while the write
+// frontier is below the play position plus the read-ahead.
 function expectedFrontier(from: number, played: number, readAhead: number): number {
-  const prime = Math.min(9_600, readAhead);
   const chunk = Math.floor(readAhead / 2);
-  let frontier = from + prime;
+  let frontier = from + readAhead;
   while (frontier < from + played + readAhead) frontier += chunk;
   return frontier;
 }
@@ -656,7 +649,7 @@ describe('FW1: connect', () => {
     expect(otherFeederEnd.sent).toEqual([]);
     expect(otherHost.sent).toEqual([]);
     expect(world.feederHost.sent).toEqual([]);
-    expect(held(world, 'fp-a', 0).count).toBe(33_600);
+    expect(held(world, 'fp-a', 0).count).toBe(24_000);
   });
 
   it.each([
@@ -693,28 +686,93 @@ describe('FW1: connect', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
-  it('primes frames [48 000, 57 600) of the new epoch, then reads ahead to 24 000 frames past the play position', async () => {
+  it('primes the whole read-ahead [48 000, 72 000) of the new epoch in two fills of 12 000 and reads no further until the play position moves', async () => {
     const world = makeWorld({ transport });
     sendPlan(world, planOf(LONG_A));
 
     seek(world, 48_000);
     await settle(world);
 
-    expect(MIX_FEEDER_PRIME_FRAMES).toBe(9_600);
     expect(world.audio.readsOf('fp-a')).toEqual([
-      [48_000, 9_600],
-      [57_600, 12_000],
-      [69_600, 12_000],
+      [48_000, 12_000],
+      [60_000, 12_000],
     ]);
-    expect(expectedFrontier(48_000, 0, READ_AHEAD)).toBe(81_600);
-    expect(held(world, 'fp-a', 48_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(expectedFrontier(48_000, 0, READ_AHEAD)).toBe(72_000);
+    expect(held(world, 'fp-a', 48_000)).toEqual({ count: 24_000, wrong: [] });
     expect(world.reader.isPrimed()).toBe(true);
     expect(world.audio.opensOf('fp-a')).toBe(1);
     expect(hostMessages(world, 'issues')).toEqual([]);
     // TR2: with 'shared' the feeder writes in place and posts nothing to the processor.
     expect(world.feederEnd.sent.map(({ message }) => message.type)).toEqual(
-      transport === 'shared' ? [] : ['frames', 'primed', 'frames', 'frames'],
+      transport === 'shared' ? [] : ['frames', 'frames', 'primed'],
     );
+    for (let i = 0; i < 5; i++) await settle(world);
+    expect(world.audio.reads).toHaveLength(2);
+  });
+
+  it('starts the first refill as soon as the play position moves, with the whole read-ahead already written', async () => {
+    const world = makeWorld({ transport });
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 48_000);
+    await settle(world);
+
+    advance(world, 1);
+    await settle(world);
+
+    expect(expectedFrontier(48_000, 1, READ_AHEAD)).toBe(84_000);
+    expect(world.audio.readsOf('fp-a').slice(2)).toEqual([[72_000, 12_000]]);
+    expect(held(world, 'fp-a', 48_001)).toEqual({ count: 84_000 - 48_001, wrong: [] });
+  });
+
+  it('announces the epoch primed only once the last fill of the read-ahead has landed', async () => {
+    const world = makeWorld({ transport, manual: true });
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 0);
+    await settle(world);
+    world.audio.release();
+    await settle(world);
+    expect(world.audio.reads).toHaveLength(1);
+    world.audio.release();
+    await settle(world);
+
+    expect(world.audio.reads).toHaveLength(2);
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 12_000, wrong: [] });
+    expect(world.reader.isPrimed()).toBe(false);
+    expect(world.feederEnd.ofType('primed')).toEqual([]);
+
+    world.audio.release();
+    await settle(world);
+
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 24_000, wrong: [] });
+    expect(world.reader.isPrimed()).toBe(true);
+    expect(world.feederEnd.ofType('primed')).toEqual(
+      transport === 'shared' ? [] : [{ type: 'primed', epoch: 1 }],
+    );
+  });
+
+  it('primes an odd read-ahead of 4 801 in fills of 2 400, 2 400, and 1, and announces it after the last', async () => {
+    const world = makeWorld({ transport, readAhead: 4_801, lanes: 2, manual: true });
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 0);
+    await settle(world);
+    world.audio.release();
+    await settle(world);
+    world.audio.release();
+    await settle(world);
+    world.audio.release();
+    await settle(world);
+    expect(world.audio.readsOf('fp-a')).toEqual([
+      [0, 2_400],
+      [2_400, 2_400],
+      [4_800, 1],
+    ]);
+    expect(world.reader.isPrimed()).toBe(false);
+
+    world.audio.release();
+    await settle(world);
+
+    expect(world.reader.isPrimed()).toBe(true);
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 4_801, wrong: [] });
   });
 
   it('writes nothing of a new epoch before the processor says it flushed, and primes only after', async () => {
@@ -728,7 +786,7 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
     expect(held(world, 'fp-a', 12_000).count).toBe(0);
     expect(world.reader.isPrimed()).toBe(false);
     await settle(world);
-    expect(held(world, 'fp-a', 12_000).count).toBe(33_600);
+    expect(held(world, 'fp-a', 12_000).count).toBe(24_000);
     expect(world.reader.isPrimed()).toBe(true);
   });
 
@@ -738,7 +796,7 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
     connect(early);
     seek(early, 0);
     await settle(early);
-    expect(held(early, 'fp-a', 0).count).toBe(33_600);
+    expect(held(early, 'fp-a', 0).count).toBe(24_000);
 
     const late = makeWorld({ transport });
     seek(late, 0);
@@ -747,7 +805,7 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
     expect(late.reader.isPrimed()).toBe(false);
     sendPlan(late, planOf(LONG_A));
     await settle(late);
-    expect(held(late, 'fp-a', 0).count).toBe(33_600);
+    expect(held(late, 'fp-a', 0).count).toBe(24_000);
     expect(late.reader.isPrimed()).toBe(true);
   });
 
@@ -791,18 +849,20 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
 
     await settle(world);
     expect(world.audio.readsOf('fp-a')).toEqual([
-      [0, 9_600],
-      [9_600, 12_000],
-      [21_600, 12_000],
+      [0, 12_000],
+      [12_000, 12_000],
     ]);
     for (let i = 0; i < 5; i++) await settle(world);
-    expect(world.audio.reads).toHaveLength(3);
+    expect(world.audio.reads).toHaveLength(2);
 
     advance(world, 20_000);
     await settle(world);
-    expect(expectedFrontier(0, 0, READ_AHEAD)).toBe(33_600);
-    expect(world.audio.readsOf('fp-a').slice(3)).toEqual([[33_600, 12_000]]);
-    expect(held(world, 'fp-a', 20_000)).toEqual({ count: 45_600 - 20_000, wrong: [] });
+    expect(expectedFrontier(0, 20_000, READ_AHEAD)).toBe(48_000);
+    expect(world.audio.readsOf('fp-a').slice(2)).toEqual([
+      [24_000, 12_000],
+      [36_000, 12_000],
+    ]);
+    expect(held(world, 'fp-a', 20_000)).toEqual({ count: 48_000 - 20_000, wrong: [] });
   });
 
   it('jumps to the play position when the playhead has passed the write frontier, and writes nothing in between', async () => {
@@ -815,7 +875,7 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
     advance(world, 80_000);
     await settle(world);
 
-    expect(world.audio.readsOf('fp-a').slice(3)).toEqual([
+    expect(world.audio.readsOf('fp-a').slice(2)).toEqual([
       [80_000, 12_000],
       [92_000, 12_000],
     ]);
@@ -850,19 +910,22 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
     }
   });
 
-  it('primes min(9 600, readAhead) frames when the read-ahead is 4 800, and reads no further', async () => {
+  it('primes the whole read-ahead when it is 4 800, in fills of 2 400, and reads no further', async () => {
     const world = makeWorld({ transport, readAhead: 4_800, lanes: 2 });
     sendPlan(world, planOf(LONG_A));
 
     seek(world, 0);
     await settle(world);
 
-    expect(world.audio.readsOf('fp-a')).toEqual([[0, 4_800]]);
+    expect(world.audio.readsOf('fp-a')).toEqual([
+      [0, 2_400],
+      [2_400, 2_400],
+    ]);
     expect(held(world, 'fp-a', 0)).toEqual({ count: 4_800, wrong: [] });
     expect(world.reader.isPrimed()).toBe(true);
   });
 
-  it('reads at most the read-ahead in one fill when the read-ahead is 4 800, chunks of 2 400', async () => {
+  it('reads at most half the read-ahead in one fill when the read-ahead is 4 800, chunks of 2 400', async () => {
     const world = makeWorld({ transport, readAhead: 4_800, lanes: 2 });
     sendPlan(world, planOf(LONG_A));
     seek(world, 0);
@@ -873,7 +936,8 @@ describe.each(TRANSPORTS)('SK3 and FW2 over the %s transport', (transport) => {
 
     expect(expectedFrontier(0, 3_000, 4_800)).toBe(9_600);
     expect(world.audio.readsOf('fp-a')).toEqual([
-      [0, 4_800],
+      [0, 2_400],
+      [2_400, 2_400],
       [4_800, 2_400],
       [7_200, 2_400],
     ]);
@@ -886,7 +950,7 @@ describe('TR3: the port transport reads the play position from messages', () => 
     sendPlan(world, planOf(LONG_A));
     seek(world, 0);
     await settle(world);
-    expect(world.audio.reads).toHaveLength(3);
+    expect(world.audio.reads).toHaveLength(2);
 
     world.feederEnd.onmessage?.({ data: { type: 'position', epoch: 99, played: 200_000 } });
     world.feederEnd.onmessage?.({ data: { type: 'position', epoch: 0, played: 200_000 } });
@@ -894,11 +958,14 @@ describe('TR3: the port transport reads the play position from messages', () => 
       world.feederEnd.onmessage?.({ data: { type: 'position', epoch: 1, played } });
     }
     await settle(world);
-    expect(world.audio.reads).toHaveLength(3);
+    expect(world.audio.reads).toHaveLength(2);
 
     world.feederEnd.onmessage?.({ data: { type: 'position', epoch: 1, played: 20_000 } });
     await settle(world);
-    expect(world.audio.readsOf('fp-a').slice(3)).toEqual([[33_600, 12_000]]);
+    expect(world.audio.readsOf('fp-a').slice(2)).toEqual([
+      [24_000, 12_000],
+      [36_000, 12_000],
+    ]);
   });
 
   it('does not take a position message with the shared transport: it reads the ring', async () => {
@@ -910,7 +977,52 @@ describe('TR3: the port transport reads the play position from messages', () => 
     world.feederEnd.onmessage?.({ data: { type: 'position', epoch: 1, played: 20_000 } });
     await settle(world);
 
-    expect(world.audio.reads).toHaveLength(3);
+    expect(world.audio.reads).toHaveLength(2);
+  });
+
+  it('FW2: a position message starts the refill with no timer tick, and a returned buffer starts the one that waited for it', async () => {
+    const world = makeWorld({ transport: 'port', lanes: 1 });
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 0);
+    await settle(world);
+    expect(world.audio.reads).toHaveLength(2);
+
+    // The feeder's own timer never ticks here: only the delivered messages can wake it.
+    const wakeByMessages = async (): Promise<void> => {
+      for (let i = 0; i < 8; i++) {
+        await macrotask();
+        world.feederEnd.deliver();
+      }
+    };
+    world.processorEnd.postMessage({ type: 'position', epoch: 1, played: 1 });
+    await wakeByMessages();
+    expect(world.audio.readsOf('fp-a').slice(2)).toEqual([[24_000, 12_000]]);
+
+    world.returnBuffers = false;
+    world.processorEnd.postMessage({ type: 'position', epoch: 1, played: 30_000 });
+    await wakeByMessages();
+    expect(world.audio.readsOf('fp-a').slice(3)).toEqual([[36_000, 12_000]]);
+    while (world.processorEnd.deliver()) world.delivered += 1;
+    expect(world.unreturned).toHaveLength(2);
+
+    returnBuffers(world);
+    await wakeByMessages();
+    expect(world.audio.readsOf('fp-a').slice(4)).toEqual([[48_000, 12_000]]);
+  });
+
+  it('FW2: with the shared transport a moved play position waits for the timer', async () => {
+    const world = makeWorld({ transport: 'shared' });
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 0);
+    await settle(world);
+
+    advance(world, 20_000);
+    for (let i = 0; i < 8; i++) await macrotask();
+    expect(world.audio.reads).toHaveLength(2);
+
+    world.timer.tick();
+    for (let i = 0; i < 8; i++) await macrotask();
+    expect(world.audio.reads.length).toBeGreaterThan(2);
   });
 });
 
@@ -937,10 +1049,10 @@ describe.each(TRANSPORTS)('FW5, SK3, and SK5 over the %s transport', (transport)
     await settle(world);
 
     expect(inFlight.signal?.aborted).toBe(true);
-    expect(world.audio.readsOf('fp-a')[1]).toEqual([100_000, 9_600]);
+    expect(world.audio.readsOf('fp-a')[1]).toEqual([100_000, 12_000]);
     await settleReleasing(world);
     expect(held(world, 'fp-a', 0).count).toBe(0);
-    expect(held(world, 'fp-a', 100_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 100_000)).toEqual({ count: 24_000, wrong: [] });
     expect(world.reader.isPrimed()).toBe(true);
     expect(world.feederHost.sent).toEqual([]);
   });
@@ -962,9 +1074,9 @@ describe.each(TRANSPORTS)('FW5, SK3, and SK5 over the %s transport', (transport)
     world.audio.release();
     await settleReleasing(world);
 
-    expect(world.audio.readsOf('fp-a')[1]).toEqual([100_000, 9_600]);
+    expect(world.audio.readsOf('fp-a')[1]).toEqual([100_000, 12_000]);
     expect(held(world, 'fp-a', 0).count).toBe(0);
-    expect(held(world, 'fp-a', 100_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 100_000)).toEqual({ count: 24_000, wrong: [] });
     expect(world.feederHost.sent).toEqual([]);
   });
 
@@ -985,7 +1097,7 @@ describe.each(TRANSPORTS)('FW5, SK3, and SK5 over the %s transport', (transport)
 
     expect(world.audio.reads).toHaveLength(reads);
     expect(laneVersions(world)).toEqual(versions);
-    expect(held(world, 'fp-a', 100_000).count).toBe(33_600);
+    expect(held(world, 'fp-a', 100_000).count).toBe(24_000);
   });
 
   it('SK5: a seek before the first epoch is primed drops the older epoch, and only the newer one is primed', async () => {
@@ -995,9 +1107,9 @@ describe.each(TRANSPORTS)('FW5, SK3, and SK5 over the %s transport', (transport)
     seek(world, 50_000);
     await settleReleasing(world);
 
-    expect(world.audio.readsOf('fp-a')[0]).toEqual([50_000, 9_600]);
+    expect(world.audio.readsOf('fp-a')[0]).toEqual([50_000, 12_000]);
     expect(held(world, 'fp-a', 0).count).toBe(0);
-    expect(held(world, 'fp-a', 50_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 50_000)).toEqual({ count: 24_000, wrong: [] });
     expect(world.reader.isPrimed()).toBe(true);
     if (transport === 'port') {
       expect(world.feederEnd.ofType('primed')).toEqual([{ type: 'primed', epoch: 2 }]);
@@ -1015,12 +1127,12 @@ describe.each(TRANSPORTS)('FW5, SK3, and SK5 over the %s transport', (transport)
     seek(world, 5_000);
     await settle(world);
 
-    expect(world.audio.readsOf('fp-a').slice(-3)).toEqual([
-      [5_000, 9_600],
-      [14_600, 12_000],
-      [26_600, 12_000],
+    expect(world.audio.readsOf('fp-a').slice(-2)).toEqual([
+      [5_000, 12_000],
+      [17_000, 12_000],
     ]);
-    expect(held(world, 'fp-a', 5_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 5_000)).toEqual({ count: 24_000, wrong: [] });
+    expect(world.reader.isPrimed()).toBe(true);
   });
 });
 
@@ -1043,8 +1155,8 @@ describe.each(TRANSPORTS)('PL2 over the %s transport', (transport) => {
     await settle(world);
 
     expect(laneVersions(world)).toEqual([2, 2, 0, 0]);
-    expect(held(world, 'fp-a', 0)).toEqual({ count: 33_600, wrong: [] });
-    expect(held(world, 'fp-b', 12_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 24_000, wrong: [] });
+    expect(held(world, 'fp-b', 12_000)).toEqual({ count: 24_000, wrong: [] });
     expect(world.feederHost.sent).toEqual([]);
   });
 
@@ -1070,10 +1182,10 @@ describe.each(TRANSPORTS)('PL2 over the %s transport', (transport) => {
 
   it('keeps a run whose segment is extended at the same shift and goes on writing it', async () => {
     const world = makeWorld({ transport });
-    sendPlan(world, planOf({ fingerprint: 'fp-a', from: 0, to: 30_000, src: 0 }));
+    sendPlan(world, planOf({ fingerprint: 'fp-a', from: 0, to: 18_000, src: 0 }));
     seek(world, 0);
     await settle(world);
-    expect(held(world, 'fp-a', 0).count).toBe(30_000);
+    expect(held(world, 'fp-a', 0).count).toBe(18_000);
 
     sendPlan(world, planOf({ fingerprint: 'fp-a', from: 0, to: 60_000, src: 0 }));
     advance(world, 10_000);
@@ -1100,7 +1212,7 @@ describe.each(TRANSPORTS)('PL2 over the %s transport', (transport) => {
 
     expect(laneVersions(world)).toEqual([2, 0, 0, 0]);
     expect(held(world, 'fp-a', 0).count).toBe(0);
-    expect(held(world, 'fp-b', 0)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-b', 0)).toEqual({ count: 24_000, wrong: [] });
     expect(world.audio.readers.find((reader) => reader.fingerprint === 'fp-a')?.closeCalls).toBe(1);
   });
 
@@ -1161,10 +1273,10 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
     await settle(world);
 
     expect(laneVersions(world)).toEqual([2, 2, 2, 0]);
-    // The shift-0 run holds [0, 33 600) and the shift-6 000 run [6 000, 39 600): a pull from 0 goes on from one into the other.
-    expect(held(world, 'fp-a', 0)).toEqual({ count: 39_600, wrong: [] });
-    expect(held(world, 'fp-a', 6_000)).toEqual({ count: 33_600, wrong: [] });
-    expect(held(world, 'fp-b', 0)).toEqual({ count: 33_600, wrong: [] });
+    // The shift-0 run holds [0, 24 000) and the shift-6 000 run [6 000, 30 000): a pull from 0 goes on from one into the other.
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 30_000, wrong: [] });
+    expect(held(world, 'fp-a', 6_000)).toEqual({ count: 24_000, wrong: [] });
+    expect(held(world, 'fp-b', 0)).toEqual({ count: 24_000, wrong: [] });
     expect(hostMessages(world, 'lanes')).toEqual([]);
   });
 
@@ -1174,7 +1286,7 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
       world,
       planOf(
         { fingerprint: 'fp-a', from: 0, to: 12_000, src: 0 },
-        { fingerprint: 'fp-a', from: 24_000, to: 36_000, src: 24_000 },
+        { fingerprint: 'fp-a', from: 18_000, to: 30_000, src: 18_000 },
       ),
     );
 
@@ -1183,7 +1295,7 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
 
     expect(laneVersions(world)).toEqual([2, 2, 0, 0]);
     expect(held(world, 'fp-a', 0).count).toBe(12_000);
-    expect(held(world, 'fp-a', 24_000).count).toBe(9_600);
+    expect(held(world, 'fp-a', 18_000).count).toBe(6_000);
   });
 
   it('merges two runs that a later segment joins into one', async () => {
@@ -1199,9 +1311,11 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
 
     seek(world, 0);
     await settle(world);
+    advance(world, 12_000);
+    await settle(world);
 
     expect(laneVersions(world)).toEqual([2, 0, 0, 0]);
-    expect(held(world, 'fp-a', 0)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 12_000)).toEqual({ count: 24_000, wrong: [] });
   });
 
   it('counts a run with no free lane once, writes it silently, gives it the first lane that frees, and goes on', async () => {
@@ -1221,16 +1335,16 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
 
     expect(hostMessages(world, 'lanes')).toEqual([{ type: 'lanes', exhausted: 1 }]);
     expect(held(world, 'fp-a', 0)).toEqual({ count: 18_000, wrong: [] });
-    expect(held(world, 'fp-b', 0)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-b', 0)).toEqual({ count: 24_000, wrong: [] });
     expect(held(world, 'fp-c', 0).count).toBe(0);
 
-    advance(world, 30_000);
+    advance(world, 18_000);
     await settle(world);
 
     expect(hostMessages(world, 'lanes')).toEqual([{ type: 'lanes', exhausted: 1 }]);
-    expect(held(world, 'fp-c', 33_600)).toEqual({ count: 57_600 - 33_600, wrong: [] });
+    expect(held(world, 'fp-c', 24_000)).toEqual({ count: 48_000 - 24_000, wrong: [] });
     expect(held(world, 'fp-c', 0).count).toBe(0);
-    expect(held(world, 'fp-b', 30_000)).toEqual({ count: 57_600 - 30_000, wrong: [] });
+    expect(held(world, 'fp-b', 18_000)).toEqual({ count: 48_000 - 18_000, wrong: [] });
   });
 
   it('does not ask for a lane for a run that starts after the fill, so one lane serves runs in turn without a refusal', async () => {
@@ -1269,7 +1383,7 @@ describe.each(TRANSPORTS)('FW3 over the %s transport', (transport) => {
     advance(world, 12_000);
     await settle(world);
 
-    expect(held(world, 'fp-b', 33_600)).toEqual({ count: 12_000, wrong: [] });
+    expect(held(world, 'fp-b', 24_000)).toEqual({ count: 12_000, wrong: [] });
     expect(hostMessages(world, 'lanes')).toEqual([{ type: 'lanes', exhausted: 1 }]);
   });
 
@@ -1314,7 +1428,7 @@ describe.each(TRANSPORTS)('FW4 over the %s transport', (transport) => {
     await settle(world);
     seek(world, 50_000);
     await settle(world);
-    advance(world, 30_000);
+    advance(world, 20_000);
     await settle(world);
 
     expect(hostMessages(world, 'issues')).toEqual([
@@ -1330,9 +1444,9 @@ describe.each(TRANSPORTS)('FW4 over the %s transport', (transport) => {
       },
     ]);
     expect(world.audio.opensOf('fp-b')).toBe(1);
-    expect(expectedFrontier(50_000, 30_000, READ_AHEAD)).toBe(107_600);
-    expect(held(world, 'fp-b', 80_000, true)).toEqual({ count: 107_600 - 80_000, wrong: [] });
-    expect(held(world, 'fp-a', 80_000)).toEqual({ count: 107_600 - 80_000, wrong: [] });
+    expect(expectedFrontier(50_000, 20_000, READ_AHEAD)).toBe(98_000);
+    expect(held(world, 'fp-b', 70_000, true)).toEqual({ count: 98_000 - 70_000, wrong: [] });
+    expect(held(world, 'fp-a', 70_000)).toEqual({ count: 98_000 - 70_000, wrong: [] });
     expect(world.reader.isPrimed()).toBe(true);
   });
 
@@ -1350,8 +1464,8 @@ describe.each(TRANSPORTS)('FW4 over the %s transport', (transport) => {
         issues: [{ code: 'io-error', fingerprint: 'fp-b', message: 'read of fp-b: io-error' }],
       },
     ]);
-    expect(held(world, 'fp-b', 0, true)).toEqual({ count: 33_600, wrong: [] });
-    expect(held(world, 'fp-a', 0)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-b', 0, true)).toEqual({ count: 24_000, wrong: [] });
+    expect(held(world, 'fp-a', 0)).toEqual({ count: 24_000, wrong: [] });
   });
 
   it('forwards an issue a fill found before a seek aborted it', async () => {
@@ -1378,8 +1492,8 @@ describe.each(TRANSPORTS)('FW4 over the %s transport', (transport) => {
     expect(hostMessages(world, 'issues')[0]!.issues).toEqual([
       { code: 'not-prepared', fingerprint: 'fp-b', message: 'open of fp-b: not-prepared' },
     ]);
-    expect(held(world, 'fp-b', 70_000, true).count).toBe(33_600);
-    expect(held(world, 'fp-a', 70_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-b', 70_000, true).count).toBe(24_000);
+    expect(held(world, 'fp-a', 70_000)).toEqual({ count: 24_000, wrong: [] });
   });
 
   it('opens a reopened fingerprint again, rewrites its run from the play position with real samples, and keeps the others', async () => {
@@ -1463,8 +1577,8 @@ describe.each(TRANSPORTS)('FW6 over the %s transport', (transport) => {
     expect(world.audio.readers.map((reader) => reader.closeCalls)).toEqual([1, 1]);
     expect(world.feederEnd.closeCalls).toBe(0);
     expect(world.feederEnd.onmessage).toBeTypeOf('function');
-    expect(before).toEqual({ count: 33_600, wrong: [] });
-    expect(held(world, 'fp-a', 20_000)).toEqual({ count: 33_600 - 20_000, wrong: [] });
+    expect(before).toEqual({ count: 24_000, wrong: [] });
+    expect(held(world, 'fp-a', 20_000)).toEqual({ count: 24_000 - 20_000, wrong: [] });
   });
 
   it('ignores every message after a failure: no read, no second report', async () => {
@@ -1498,7 +1612,7 @@ describe.each(TRANSPORTS)('FW6 over the %s transport', (transport) => {
     expect(hostMessages(world, 'failed')).toHaveLength(1);
     const versions = laneVersions(world);
     const kept = held(world, 'fp-a', 20_000);
-    expect(kept).toEqual({ count: 33_600 - 20_000, wrong: [] });
+    expect(kept).toEqual({ count: 24_000 - 20_000, wrong: [] });
 
     sendPlan(world, planOf({ fingerprint: 'fp-c', from: 0, to: 240_000, src: 0 }));
     world.scope.send({ type: 'reopen', fingerprint: 'fp-a' });
@@ -1605,7 +1719,7 @@ describe.each(TRANSPORTS)('close over the %s transport', (transport) => {
     await settle(world);
 
     expect(world.audio.readers.map((reader) => reader.closeCalls)).toEqual([1]);
-    expect(world.audio.reads).toHaveLength(3);
+    expect(world.audio.reads).toHaveLength(2);
   });
 
   it('does nothing for a connect after a close', async () => {
@@ -1643,15 +1757,6 @@ describe('TR3: blocks over the port', () => {
         first: 42_000,
         shift: 12_000,
         at: 0,
-        frames: 9_600,
-      },
-      {
-        lane: 0,
-        epoch: 1,
-        fingerprint: 'fp-a',
-        first: 42_000,
-        shift: 12_000,
-        at: 9_600,
         frames: 12_000,
       },
       {
@@ -1660,7 +1765,7 @@ describe('TR3: blocks over the port', () => {
         fingerprint: 'fp-a',
         first: 42_000,
         shift: 12_000,
-        at: 21_600,
+        at: 12_000,
         frames: 12_000,
       },
     ]);
@@ -1671,11 +1776,10 @@ describe('TR3: blocks over the port', () => {
     }
     expect(world.feederEnd.sent.map((entry) => entry.message.type)).toEqual([
       'frames',
+      'frames',
       'primed',
-      'frames',
-      'frames',
     ]);
-    expect(held(world, 'fp-a', 42_000)).toEqual({ count: 33_600, wrong: [] });
+    expect(held(world, 'fp-a', 42_000)).toEqual({ count: 24_000, wrong: [] });
   });
 
   it('allocates at most two buffers per lane however many blocks it posts, each within the read-ahead', async () => {
@@ -1743,7 +1847,7 @@ describe('TR3: blocks over the port', () => {
       const block = sent.message.block as MixRingBlock;
       expect(sent.samplesLength).toBe(block.frames * 2);
     }
-    expect(held(world, 'fp-a', 12_000)).toEqual({ count: 21_600, wrong: [] });
+    expect(held(world, 'fp-a', 12_000)).toEqual({ count: 24_000, wrong: [] });
   });
 
   it('stops in the middle of a fill when the buffers run out: three runs and eight buffers leave exactly eight blocks', async () => {

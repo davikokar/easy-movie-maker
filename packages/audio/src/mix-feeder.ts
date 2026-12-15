@@ -37,8 +37,6 @@ export interface MixFeederInternals {
 
 /** The feeder checks whether it has to write every 10 ms, and after each fill. */
 export const MIX_FEEDER_CHECK_MS = 10;
-/** Output frames (200 ms) written before the processor is told the epoch is primed, at most the read-ahead. */
-export const MIX_FEEDER_PRIME_FRAMES = 9_600;
 /** With 'port', the blocks in flight per lane: the buffers lent to the processor and not yet returned. */
 export const MIX_FEEDER_BLOCKS_PER_LANE = 2;
 
@@ -68,7 +66,6 @@ interface Connection {
   readonly transport: MixTransport;
   readonly readAhead: number;
   readonly chunkFrames: number;
-  readonly primeFrames: number;
   readonly blockBytes: number;
   readonly blockLimit: number;
   readonly writer: MixRingWriter;
@@ -338,9 +335,10 @@ export function startMixFeederWith(
       const played = epochStart + playedFrames(c);
       if (frontier < played) resync(c, played);
 
-      const primeEnd = epochStart + c.primeFrames;
+      // The epoch is primed once the whole read-ahead is written, in fills of at most a chunk.
+      const primeEnd = epochStart + c.readAhead;
       let length: number;
-      if (!primed) length = primeEnd - frontier;
+      if (!primed) length = Math.min(c.chunkFrames, primeEnd - frontier);
       else if (frontier < played + c.readAhead) length = c.chunkFrames;
       else return;
 
@@ -399,21 +397,18 @@ export function startMixFeederWith(
     }
 
     const chunkFrames = Math.max(1, Math.floor(ring.readAhead / 2));
-    const primeFrames = Math.min(MIX_FEEDER_PRIME_FRAMES, ring.readAhead);
-    const largest = Math.max(chunkFrames, primeFrames);
     conn = {
       processor: port,
       host,
       transport,
       readAhead: ring.readAhead,
       chunkFrames,
-      primeFrames,
-      blockBytes: largest * CHANNELS * Float32Array.BYTES_PER_ELEMENT,
+      blockBytes: chunkFrames * CHANNELS * Float32Array.BYTES_PER_ELEMENT,
       blockLimit: MIX_FEEDER_BLOCKS_PER_LANE * lanes,
       writer,
       control,
       feed: createMixFeed(options.source, { maxFrames: ring.readAhead }),
-      scratch: new Float32Array(largest * CHANNELS),
+      scratch: new Float32Array(chunkFrames * CHANNELS),
     };
     port.onmessage = onProcessorMessage;
     stopTimer = every(MIX_FEEDER_CHECK_MS, pump);
