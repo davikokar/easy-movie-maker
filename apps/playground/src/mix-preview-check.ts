@@ -99,6 +99,8 @@ export interface TapComparison {
   readonly frames: number;
   /** The context frame the window's first output frame was mixed at. */
   readonly contextFrame: number;
+  /** Whole render quanta the context ran without the processor between the anchor's mapping and the window. */
+  readonly gapQuanta: number;
   /** False when the tap no longer held the window. */
   readonly held: boolean;
   /** The samples compared, both channels. */
@@ -141,7 +143,11 @@ export interface MixPreviewHook {
   /** The stats, the tap's last quantum, and the stats again, asked one after the other. */
   counters(): Promise<MixPreviewCounters>;
   /** Waits until the tap has the window, then compares it with the mixer's output for the same frames, mixed on the page. */
-  compareTap(window: { readonly output: number; readonly frames: number }): Promise<TapComparison>;
+  compareTap(window: {
+    readonly output: number;
+    readonly frames: number;
+    readonly quantaTolerance: number;
+  }): Promise<TapComparison>;
   /** Captures pictures at seeded random times of the plan on the page, one request at a time, until `stopScrub`. */
   startScrub(duration: number, seed: number): void;
   stopScrub(): Promise<ScrubReport>;
@@ -506,45 +512,88 @@ async function waitUntil(condition: () => Promise<boolean>, what: string): Promi
 async function compareTap(window: {
   readonly output: number;
   readonly frames: number;
+  readonly quantaTolerance: number;
 }): Promise<TapComparison> {
-  const { output, frames } = window;
+  const { output, frames, quantaTolerance } = window;
   const plan = armedPlan();
   const tap = tapOf();
-  const { anchor } = await hostOf().stats();
+  const reading = await counters();
+  const { anchor } = reading.stats;
   if (anchor === null) throw new Error('the processor has mixed nothing since its last seek');
-  const contextFrame = anchor.contextFrame + (output - anchor.position);
+  const nominal = anchor.contextFrame + (output - anchor.position);
+  // The context can run quanta the processor is never called for (Chrome's clock jumps at the start of a context),
+  // so the window lies `gap` whole quanta after the anchor's mapping; the counters bound the gap.
+  const gapLeast = Math.max(0, reading.contextQuanta - reading.quantaMixedAfter - quantaTolerance);
+  const gapMost = Math.max(
+    gapLeast,
+    reading.contextQuanta - reading.stats.quantaMixed + quantaTolerance,
+  );
+  const first = nominal + gapLeast * QUANTUM_FRAMES;
+  const length = frames + (gapMost - gapLeast) * QUANTUM_FRAMES;
   await waitUntil(
     async () => {
       const state = await tap.state();
-      return state.lastQuantumStart + state.lastQuantumFrames >= contextFrame + frames;
+      return state.lastQuantumStart + state.lastQuantumFrames >= first + length;
     },
-    `the context to render frame ${contextFrame + frames}`,
+    `the context to render frame ${first + length}`,
   );
-  const kept = await tap.read(contextFrame, frames);
+  const kept = await tap.read(first, length);
   const reference = await referenceMix(plan, output, frames);
 
-  const base = { output, frames, contextFrame, referenceMissing: reference.missing };
+  const base = { output, frames, referenceMissing: reference.missing };
   if (!kept.held) {
-    return { ...base, held: false, samples: 0, mismatches: 0, firstMismatch: null, peak: 0 };
+    const none = { held: false, samples: 0, mismatches: 0, firstMismatch: null, peak: 0 };
+    return { ...base, ...none, contextFrame: nominal, gapQuanta: 0 };
   }
-  const channels = [kept.left, kept.right].map(
+  const channels = [kept.left, kept.right];
+  const expected = new Uint32Array(reference.samples.buffer);
+  // The first gap at which the window equals the mixer's samples bit for bit, else the closest.
+  let found = { gap: gapLeast, ...differences(channels, 0, expected, frames) };
+  for (let gap = gapLeast + 1; gap <= gapMost && found.mismatches !== 0; gap++) {
+    const next = differences(channels, (gap - gapLeast) * QUANTUM_FRAMES, expected, frames);
+    if (next.mismatches < found.mismatches) found = { gap, ...next };
+  }
+  const shift = (found.gap - gapLeast) * QUANTUM_FRAMES;
+  let peak = 0;
+  for (const channel of channels) {
+    for (let frame = 0; frame < frames; frame++) {
+      peak = Math.max(peak, Math.abs(channel[shift + frame]!));
+    }
+  }
+  return {
+    ...base,
+    contextFrame: nominal + found.gap * QUANTUM_FRAMES,
+    gapQuanta: found.gap,
+    held: true,
+    samples: frames * 2,
+    mismatches: found.mismatches,
+    firstMismatch: found.firstMismatch,
+    peak,
+  };
+}
+
+/** The samples of `channels` from frame `shift` on whose 32 bits differ from `expected` (interleaved), and the index of the first. */
+function differences(
+  channels: readonly Float32Array[],
+  shift: number,
+  expected: Uint32Array,
+  frames: number,
+): { mismatches: number; firstMismatch: number | null } {
+  const bits = channels.map(
     (channel) => new Uint32Array(channel.buffer, channel.byteOffset, channel.length),
   );
-  const expected = new Uint32Array(reference.samples.buffer);
   let mismatches = 0;
   let firstMismatch: number | null = null;
-  let peak = 0;
   for (let frame = 0; frame < frames; frame++) {
-    for (const [channel, bits] of channels.entries()) {
+    for (const [channel, samples] of bits.entries()) {
       const index = frame * 2 + channel;
-      if (bits[frame] !== expected[index]) {
+      if (samples[shift + frame] !== expected[index]) {
         mismatches += 1;
         firstMismatch ??= index;
       }
-      peak = Math.max(peak, Math.abs((channel === 0 ? kept.left : kept.right)[frame]!));
     }
   }
-  return { ...base, held: true, samples: frames * 2, mismatches, firstMismatch, peak };
+  return { mismatches, firstMismatch };
 }
 
 let scrubbing: { stopped: boolean; done: Promise<ScrubReport> } | undefined;

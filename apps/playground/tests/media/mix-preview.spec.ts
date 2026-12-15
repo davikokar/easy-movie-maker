@@ -37,6 +37,7 @@ interface Comparison {
   output: number;
   frames: number;
   contextFrame: number;
+  gapQuanta: number;
   held: boolean;
   samples: number;
   mismatches: number;
@@ -175,6 +176,16 @@ function expectQuantaIncreaseBracketed(first: Counters, last: Counters): void {
   const what = `${tapIncrease} quanta more rendered by the context, ${least} to ${most} more mixed`;
   expect(tapIncrease, what).toBeGreaterThanOrEqual(least - QUANTA_TOLERANCE);
   expect(tapIncrease, what).toBeLessThanOrEqual(most + QUANTA_TOLERANCE);
+}
+
+// Chrome's clock may jump at the start of a context, after which the processor lags it by whole quanta: the same for every window of a run.
+function expectOneGap(windows: Comparison[]): number {
+  const gaps = windows.map((window) => window.gapQuanta);
+  expect(
+    new Set(gaps).size,
+    `quanta between the anchor's mapping and each window: ${gaps.join(', ')}`,
+  ).toBe(1);
+  return gaps[0] as number;
 }
 
 function windowProblems(window: Comparison): string[] {
@@ -389,11 +400,16 @@ for (const transport of ['shared', 'port'] as const) {
       const problems: string[] = [];
       const windows: Comparison[] = [];
       for (const output of TONE_WINDOWS) {
-        const window = await mix<Comparison>('compareTap', { output, frames: WINDOW_FRAMES });
+        const window = await mix<Comparison>('compareTap', {
+          output,
+          frames: WINDOW_FRAMES,
+          quantaTolerance: QUANTA_TOLERANCE,
+        });
         windows.push(window);
         problems.push(...windowProblems(window));
       }
       expect(problems).toEqual([]);
+      const gapQuanta = expectOneGap(windows);
 
       test.info().annotations.push({
         type: `tone ${transport}`,
@@ -401,6 +417,7 @@ for (const transport of ['shared', 'port'] as const) {
           contextSeconds: contextSeconds(last),
           quantaMixed: stats.quantaMixed,
           contextQuanta: last.contextQuanta,
+          gapQuanta,
           framesMissing: stats.framesMissing,
           scrub,
           windows: windows.map(({ output, mismatches, peak }) => ({ output, mismatches, peak })),
@@ -438,6 +455,7 @@ for (const transport of ['shared', 'port'] as const) {
         const window = await mix<Comparison>('compareTap', {
           output: SEEK_FRAME,
           frames: WINDOW_FRAMES,
+          quantaTolerance: QUANTA_TOLERANCE,
         });
         expect(windowProblems(window)).toEqual([]);
 
@@ -453,6 +471,7 @@ for (const transport of ['shared', 'port'] as const) {
             positionBefore: before.stats.position,
             anchor,
             quantaMixedAfter: after.stats.quantaMixed,
+            gapQuanta: window.gapQuanta,
             peak: window.peak,
           }),
         });
@@ -487,11 +506,16 @@ for (const transport of ['shared', 'port'] as const) {
       const problems: string[] = [];
       const windows: Comparison[] = [];
       for (const output of CROSSFADE_WINDOWS) {
-        const window = await mix<Comparison>('compareTap', { output, frames: WINDOW_FRAMES });
+        const window = await mix<Comparison>('compareTap', {
+          output,
+          frames: WINDOW_FRAMES,
+          quantaTolerance: QUANTA_TOLERANCE,
+        });
         windows.push(window);
         problems.push(...windowProblems(window));
       }
       expect(problems).toEqual([]);
+      const gapQuanta = expectOneGap(windows);
 
       const cost = await mix<MixCost>('measureMixCost');
       test.info().annotations.push({
@@ -499,6 +523,7 @@ for (const transport of ['shared', 'port'] as const) {
         description: JSON.stringify({
           quantaMixed: stats.quantaMixed,
           contextQuanta: last.contextQuanta,
+          gapQuanta,
           framesMissing: stats.framesMissing,
           scrub,
           windows: windows.map(({ output, mismatches, peak }) => ({ output, mismatches, peak })),
