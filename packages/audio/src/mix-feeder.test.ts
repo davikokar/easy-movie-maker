@@ -1871,6 +1871,76 @@ describe('TR3: blocks over the port', () => {
     expect(frameMessages(world)).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * 4);
     expect(world.allocated).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * 4);
   });
+
+  it('sizes every buffer for a chunk, half the read-ahead, and the pool for two chunks per lane', async () => {
+    const lanes = 2;
+    const world = makeWorld({ transport: 'port', lanes });
+    world.returnBuffers = false;
+    sendPlan(world, planOf(LONG_A));
+    seek(world, 0);
+    await settle(world);
+    for (let step = 0; step < 4; step++) {
+      advance(world, 12_000);
+      await settle(world);
+    }
+
+    const chunkBytes = (READ_AHEAD / 2) * 2 * Float32Array.BYTES_PER_ELEMENT;
+    const posted = world.feederEnd.sent.filter((entry) => entry.message.type === 'frames');
+    expect(posted).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * lanes);
+    for (const sent of posted) {
+      expect(sent.transferBytes).toHaveLength(1);
+      expect(sent.transferBytes[0]).toBeLessThanOrEqual(chunkBytes);
+    }
+    expect(world.allocated).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * lanes);
+    for (const bytes of world.allocated) expect(bytes).toBeLessThanOrEqual(chunkBytes);
+    const pool = world.allocated.reduce((sum, bytes) => sum + bytes, 0);
+    expect(pool).toBeLessThanOrEqual(lanes * MIX_FEEDER_BLOCKS_PER_LANE * chunkBytes);
+  });
+
+  it('does not announce the epoch primed while a fill cut short by the buffers leaves the frontier before the read-ahead', async () => {
+    const world = makeWorld({ transport: 'port', lanes: 2 });
+    world.returnBuffers = false;
+    sendPlan(
+      world,
+      planOf(
+        { fingerprint: 'fp-a', from: 0, to: 240_000, src: 0 },
+        { fingerprint: 'fp-b', from: 0, to: 240_000, src: 0 },
+      ),
+    );
+    seek(world, 0);
+    await settle(world);
+    expect(frameMessages(world)).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * 2);
+    expect(world.unreturned).toHaveLength(MIX_FEEDER_BLOCKS_PER_LANE * 2);
+
+    // Three of the four buffers come back, so the second epoch's second fill gets a buffer for one run and not the other.
+    for (const buffer of world.unreturned.splice(0, 3)) {
+      world.processorEnd.postMessage({ type: 'returned', buffer }, { transfer: [buffer] });
+    }
+    seek(world, 60_000);
+    await settle(world);
+
+    const inSecondEpoch = (): Record<string, unknown>[] =>
+      frameMessages(world).filter((message) => (message.block as MixRingBlock).epoch === 2);
+    expect(inSecondEpoch()).toHaveLength(3);
+    expect(world.feederEnd.ofType('primed').map((message) => message.epoch)).toEqual([1]);
+
+    // The cut fill ends the pass: nothing is read again while no buffer is free.
+    const readsWhileCut = world.audio.reads.length;
+    expect(readsWhileCut).toBe(8);
+    world.timer.tick();
+    await settle(world);
+    expect(world.audio.reads).toHaveLength(readsWhileCut);
+
+    // The buffers' return lets the cut run write its half, and only then is the epoch primed.
+    returnBuffers(world);
+    await settle(world);
+    expect(inSecondEpoch()).toHaveLength(4);
+    const types = world.feederEnd.sent.map((entry) => entry.message.type);
+    expect(world.feederEnd.ofType('primed').map((message) => message.epoch)).toEqual([1, 2]);
+    expect(types[types.length - 1]).toBe('primed');
+    expect(held(world, 'fp-a', 60_000)).toEqual({ count: 24_000, wrong: [] });
+    expect(held(world, 'fp-b', 60_000)).toEqual({ count: 24_000, wrong: [] });
+  });
 });
 
 // ---------------------------------------------------------------------------------------------

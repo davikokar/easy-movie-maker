@@ -81,9 +81,12 @@ export interface MixPreviewIsolation {
   readonly feeder: boolean;
 }
 
-/** The processor's counters beside the context's own, read as close together as two messages allow. */
+/** The processor's counters beside the context's own: the tap's reading lies between two readings of the processor's. */
 export interface MixPreviewCounters {
+  /** The processor's reading before the tap's. */
   readonly stats: MixPreviewStats;
+  /** The processor's `quantaMixed` in its reading after the tap's. */
+  readonly quantaMixedAfter: number;
   /** Render quanta the context rendered since the anchor, counted by the tap; 0 before an anchor. */
   readonly contextQuanta: number;
   /** The context frame the tap's last quantum began at; -1 before its first. */
@@ -135,7 +138,7 @@ export interface MixPreviewHook {
   pause(): void;
   seek(frame: number): void;
   stats(): Promise<MixPreviewStats>;
-  /** The stats and the tap's last quantum, asked together. */
+  /** The stats, the tap's last quantum, and the stats again, asked one after the other. */
   counters(): Promise<MixPreviewCounters>;
   /** Waits until the tap has the window, then compares it with the mixer's output for the same frames, mixed on the page. */
   compareTap(window: { readonly output: number; readonly frames: number }): Promise<TapComparison>;
@@ -444,14 +447,21 @@ function tapOf(): Tap {
 async function counters(): Promise<MixPreviewCounters> {
   const host = hostOf();
   const tap = tapOf();
-  // Both requests are posted before either reply is awaited, so they reach the audio thread together.
-  const [stats, state] = await Promise.all([host.stats(), tap.state()]);
+  // Each reply is awaited before the next request goes out, so the tap is read after the first stats and before the second.
+  const stats = await host.stats();
+  const state = await tap.state();
+  const after = await host.stats();
   const { anchor } = stats;
   const contextQuanta =
     anchor === null || state.lastQuantumStart < 0
       ? 0
       : (state.lastQuantumStart - anchor.contextFrame) / state.lastQuantumFrames + 1;
-  return { stats, contextQuanta, contextFrame: state.lastQuantumStart };
+  return {
+    stats,
+    quantaMixedAfter: after.quantaMixed,
+    contextQuanta,
+    contextFrame: state.lastQuantumStart,
+  };
 }
 
 function pageSource() {

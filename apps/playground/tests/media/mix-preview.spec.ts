@@ -28,6 +28,7 @@ interface Stats {
 
 interface Counters {
   stats: Stats;
+  quantaMixedAfter: number;
   contextQuanta: number;
   contextFrame: number;
 }
@@ -92,8 +93,7 @@ const QUANTUM_MICROS = (QUANTUM_FRAMES * 1_000_000) / MIX_RATE;
 const COST_LIMIT_MICROS = QUANTUM_MICROS / 4;
 // Q4.24: the tone plays at least this long, in context time, while the picture is scrubbed.
 const PLAY_SECONDS = 15;
-// The processor's count of quanta may differ from the context's by this many, for the two replies
-// are handled in different quanta.
+// The tap's count of quanta may lie this far outside the processor's two readings around it.
 const QUANTA_TOLERANCE = 2;
 const WINDOW_FRAMES = 4096;
 // A window of silence or of a failed mix has a peak near 0; the tone is 0.25 and its fade-in is at half at 0.5 s.
@@ -165,6 +165,19 @@ async function withoutIsolationHeaders(route: Route): Promise<void> {
 
 const contextSeconds = ({ stats, contextFrame }: Counters): number =>
   stats.anchor === null ? 0 : (contextFrame - stats.anchor.contextFrame) / MIX_RATE;
+
+// Both counters only grow, so the tap's reading is bracketed by the processor's readings before and after it.
+function expectQuantaBracketed(reading: Counters): void {
+  const { stats, quantaMixedAfter, contextQuanta } = reading;
+  expect(
+    contextQuanta,
+    `${contextQuanta} quanta rendered by the context, ${stats.quantaMixed} to ${quantaMixedAfter} mixed`,
+  ).toBeGreaterThanOrEqual(stats.quantaMixed - QUANTA_TOLERANCE);
+  expect(
+    contextQuanta,
+    `${contextQuanta} quanta rendered by the context, ${stats.quantaMixed} to ${quantaMixedAfter} mixed`,
+  ).toBeLessThanOrEqual(quantaMixedAfter + QUANTA_TOLERANCE);
+}
 
 function windowProblems(window: Comparison): string[] {
   const label = `output frames from ${window.output}`;
@@ -367,10 +380,7 @@ for (const transport of ['shared', 'port'] as const) {
       expect(stats.playing).toBe(true);
       expect(stats.primed).toBe(true);
       expect(stats.framesMissing, 'source frames the ring did not hold').toBe(0);
-      expect(
-        Math.abs(stats.quantaMixed - last.contextQuanta),
-        `${stats.quantaMixed} quanta mixed, ${last.contextQuanta} rendered by the context`,
-      ).toBeLessThanOrEqual(QUANTA_TOLERANCE);
+      expectQuantaBracketed(last);
       // The processor advanced by whole quanta from its anchor, none skipped.
       expect(stats.position - anchor.position).toBe(stats.quantaMixed * QUANTUM_FRAMES);
       expect(scrub.captures, 'pictures captured while the tone played').toBeGreaterThanOrEqual(
@@ -437,10 +447,7 @@ for (const transport of ['shared', 'port'] as const) {
         expect(after.stats.framesMissing).toBe(0);
         expect(after.stats.failure).toBeNull();
         expect(after.stats.position - SEEK_FRAME).toBe(after.stats.quantaMixed * QUANTUM_FRAMES);
-        expect(
-          Math.abs(after.stats.quantaMixed - after.contextQuanta),
-          `${after.stats.quantaMixed} quanta mixed, ${after.contextQuanta} rendered`,
-        ).toBeLessThanOrEqual(QUANTA_TOLERANCE);
+        expectQuantaBracketed(after);
         test.info().annotations.push({
           type: `seek ${transport}`,
           description: JSON.stringify({
@@ -474,10 +481,7 @@ for (const transport of ['shared', 'port'] as const) {
       expect(stats.issues).toEqual([]);
       expect(stats.lanesExhausted).toBe(0);
       expect(stats.framesMissing, 'source frames the ring did not hold').toBe(0);
-      expect(
-        Math.abs(stats.quantaMixed - last.contextQuanta),
-        `${stats.quantaMixed} quanta mixed, ${last.contextQuanta} rendered by the context`,
-      ).toBeLessThanOrEqual(QUANTA_TOLERANCE);
+      expectQuantaBracketed(last);
       expect(scrub.captures).toBeGreaterThan(0);
 
       const problems: string[] = [];
