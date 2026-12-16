@@ -149,7 +149,7 @@ describe('audio entry point', () => {
 
   it('types the host: its methods, its statistics, and its failures are exactly the plan', () => {
     expectTypeOf<keyof MixPreviewHost>().toEqualTypeOf<
-      'transport' | 'setPlan' | 'play' | 'pause' | 'seek' | 'reopen' | 'stats' | 'close'
+      'transport' | 'setPlan' | 'play' | 'pause' | 'seek' | 'anchors' | 'reopen' | 'stats' | 'close'
     >();
     expectTypeOf<keyof MixPreviewStats>().toEqualTypeOf<
       | 'transport'
@@ -159,6 +159,7 @@ describe('audio entry point', () => {
       | 'anchor'
       | 'quantaMixed'
       | 'framesMissing'
+      | 'anchorJumps'
       | 'issues'
       | 'lanesExhausted'
       | 'failure'

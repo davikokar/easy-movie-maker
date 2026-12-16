@@ -6,6 +6,7 @@ import type {
   MixFeederToHost,
   MixHostToFeeder,
   MixHostToProcessor,
+  MixPreviewAnchor,
   MixProcessorOptions,
   MixProcessorStats,
   MixProcessorToHost,
@@ -41,6 +42,8 @@ export interface MixPreviewStats {
   /** Since the last seek: render quanta mixed, and source frames the ring did not hold. */
   readonly quantaMixed: number;
   readonly framesMissing: number;
+  /** Anchors taken because the context clock jumped, since the last seek. */
+  readonly anchorJumps: number;
   /** The feed's issues, each once until `reopen`. */
   readonly issues: readonly MixFeedIssue[];
   /** Runs not written because every lane was in use. */
@@ -57,6 +60,8 @@ export interface MixPreviewHost {
   pause(): void;
   /** Flushes the ring and resumes at output frame `frame` once the feeder has refilled it. */
   seek(frame: number): void;
+  /** The current epoch's anchors in the order taken, its 'start' anchor first: at most 16 (the first and the 15 latest); empty from `seek` until the processor mixes. The same array is returned until it changes. */
+  anchors(): readonly MixPreviewAnchor[];
   /** Forgets a failed fingerprint, so the feeder opens it again. */
   reopen(fingerprint: Fingerprint): void;
   stats(): Promise<MixPreviewStats>;
@@ -128,6 +133,10 @@ export const MIX_HOST_DEFAULT_LANES = 8;
 export const MIX_HOST_MAX_LANES = 32;
 /** How long `play` waits for a resumed context to run. */
 export const MIX_HOST_RESUME_TIMEOUT_MS = 1_000;
+/** The anchors `anchors()` keeps: the first and the latest 15. */
+export const MIX_HOST_MAX_ANCHORS = 16;
+
+const NO_ANCHORS: readonly MixPreviewAnchor[] = Object.freeze([]);
 
 export function createMixPreviewHost(
   options: MixPreviewHostOptions,
@@ -234,6 +243,7 @@ export async function createMixPreviewHostWith(
 
   let closed = false;
   let epoch = 0;
+  let anchors: readonly MixPreviewAnchor[] = NO_ANCHORS;
   let failure: MixPreviewFailure | null = null;
   let processorFailure: MixPreviewFailure | null = null;
   let processorGone = false;
@@ -259,10 +269,26 @@ export async function createMixPreviewHostWith(
       anchor: last === null ? null : last.anchor,
       quantaMixed: last === null ? 0 : last.quantaMixed,
       framesMissing: last === null ? 0 : last.framesMissing,
+      anchorJumps: last === null ? 0 : last.anchorJumps,
       issues: [...issues],
       lanesExhausted,
       failure,
     };
+  }
+
+  function takeAnchor(anchor: MixPreviewAnchor): void {
+    if (anchor.epoch < epoch) return;
+    if (anchor.epoch > epoch) {
+      // The processor's own rollover started a new epoch.
+      epoch = anchor.epoch;
+      anchors = Object.freeze([anchor]);
+      return;
+    }
+    const kept =
+      anchors.length < MIX_HOST_MAX_ANCHORS
+        ? anchors
+        : [anchors[0]!, ...anchors.slice(anchors.length - (MIX_HOST_MAX_ANCHORS - 2))];
+    anchors = Object.freeze([...kept, anchor]);
   }
 
   function answerWaiting(): void {
@@ -288,6 +314,8 @@ export async function createMixPreviewHostWith(
       answer?.();
     } else if (message.type === 'failed') {
       fail('processor-failed', message.message);
+    } else if (message.type === 'anchor') {
+      takeAnchor(message.anchor);
     }
   }
 
@@ -379,6 +407,7 @@ export async function createMixPreviewHostWith(
     }
     if (closed) return;
     epoch += 1;
+    anchors = NO_ANCHORS;
     toProcessor({ type: 'seek', epoch, frame });
   }
 
@@ -452,6 +481,7 @@ export async function createMixPreviewHostWith(
       toProcessor({ type: 'pause' });
     },
     seek,
+    anchors: () => anchors,
     reopen(fingerprint) {
       if (closed) return;
       issues = issues.filter((issue) => issue.fingerprint !== fingerprint);

@@ -30,6 +30,7 @@ import type {
   MixPreviewHostInternals,
 } from './mix-preview-host';
 import { mixRingLayout } from './mix-ring';
+import type { MixPreviewAnchor } from './mix-protocol';
 
 // The host runs against a fake audio context, node, ports, worker, and timer that record what they
 // are given and answer by hand. The end-to-end tests put the real feeder and the real processor
@@ -324,6 +325,7 @@ function processorStats(over: Partial<Record<string, unknown>> = {}): Record<str
     anchor: null,
     quantaMixed: 0,
     framesMissing: 0,
+    anchorJumps: 0,
     ...over,
   };
 }
@@ -940,6 +942,7 @@ describe('HO4: stats', () => {
       anchor,
       quantaMixed: 31,
       framesMissing: 5,
+      anchorJumps: 0,
       issues: [issue],
       lanesExhausted: 2,
       failure: null,
@@ -1085,11 +1088,152 @@ describe('HO4: stats', () => {
       anchor: null,
       quantaMixed: 0,
       framesMissing: 0,
+      anchorJumps: 0,
       issues: [],
       lanesExhausted: 0,
       failure: null,
     });
     expect(rig.node.fake.ofType('stats')).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The anchors
+// ---------------------------------------------------------------------------------------------
+
+function anchorOf(
+  epoch: number,
+  position: number,
+  reason: MixPreviewAnchor['reason'] = 'jump',
+): MixPreviewAnchor {
+  return { epoch, position, contextFrame: position + 1_000, reason };
+}
+
+function postAnchor(rig: Rig, anchor: MixPreviewAnchor): void {
+  rig.node.fake.receive({ type: 'anchor', anchor });
+}
+
+describe('the anchors (AN4)', () => {
+  it('is empty until the processor posts one, and the array is frozen', async () => {
+    const rig = await bootRig();
+
+    const anchors = rig.host.anchors();
+
+    expect(anchors).toEqual([]);
+    expect(Object.isFrozen(anchors)).toBe(true);
+  });
+
+  it('keeps the current epoch’s anchors in the order taken, the start anchor first', async () => {
+    const rig = await bootRig();
+    const start = anchorOf(1, 0, 'start');
+    const jump = anchorOf(1, 640);
+    const later = anchorOf(1, 1_920);
+
+    for (const anchor of [start, jump, later]) postAnchor(rig, anchor);
+
+    expect(rig.host.anchors()).toEqual([start, jump, later]);
+  });
+
+  it('returns the same array until the list changes, and a new frozen one then', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+    const first = rig.host.anchors();
+
+    const again = rig.host.anchors();
+    postAnchor(rig, anchorOf(1, 640));
+    const changed = rig.host.anchors();
+
+    expect(again).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(first).toEqual([anchorOf(1, 0, 'start')]);
+    expect(Object.isFrozen(changed)).toBe(true);
+    expect(rig.host.anchors()).toBe(changed);
+  });
+
+  it('empties the list at a seek, which also starts the next epoch', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+    postAnchor(rig, anchorOf(1, 640));
+
+    rig.host.seek(5_000);
+
+    expect(rig.host.anchors()).toEqual([]);
+    expect(rig.node.fake.ofType('seek').at(-1)).toMatchObject({ epoch: 2, frame: 5_000 });
+  });
+
+  it('leaves the list as it is when a seek is refused', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+
+    expect(() => rig.host.seek(-1)).toThrow(RangeError);
+
+    expect(rig.host.anchors()).toEqual([anchorOf(1, 0, 'start')]);
+  });
+
+  it('drops an anchor of an earlier epoch, such as one in flight at a seek, and takes the new epoch’s', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+    rig.host.seek(5_000);
+
+    postAnchor(rig, anchorOf(1, 640));
+    const dropped = rig.host.anchors();
+    postAnchor(rig, anchorOf(2, 5_000, 'start'));
+
+    expect(dropped).toEqual([]);
+    expect(rig.host.anchors()).toEqual([anchorOf(2, 5_000, 'start')]);
+  });
+
+  it('adopts a later epoch from the processor, such as its rollover, with a new list, and seeks on from it', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+    postAnchor(rig, anchorOf(1, 640));
+
+    postAnchor(rig, anchorOf(4, 1_000_000, 'start'));
+    postAnchor(rig, anchorOf(3, 1_000_128));
+    postAnchor(rig, anchorOf(4, 1_000_256));
+    rig.host.seek(0);
+
+    expect(rig.node.fake.ofType('seek').at(-1)).toMatchObject({ epoch: 5 });
+    expect(rig.host.anchors()).toEqual([]);
+
+    postAnchor(rig, anchorOf(5, 0, 'start'));
+    expect(rig.host.anchors()).toEqual([anchorOf(5, 0, 'start')]);
+  });
+
+  it('keeps the list of an adopted epoch: its start anchor, then the later ones of that epoch', async () => {
+    const rig = await bootRig();
+
+    postAnchor(rig, anchorOf(4, 1_000_000, 'start'));
+    postAnchor(rig, anchorOf(3, 1_000_128));
+    postAnchor(rig, anchorOf(4, 1_000_256));
+
+    expect(rig.host.anchors()).toEqual([anchorOf(4, 1_000_000, 'start'), anchorOf(4, 1_000_256)]);
+  });
+
+  it('keeps at most 16 anchors: the first and the 15 latest', async () => {
+    const rig = await bootRig();
+    const start = anchorOf(1, 0, 'start');
+    const jumps = Array.from({ length: 30 }, (_unused, k) => anchorOf(1, 128 * (k + 1)));
+    postAnchor(rig, start);
+
+    for (const jump of jumps.slice(0, 15)) postAnchor(rig, jump);
+    const full = rig.host.anchors();
+    postAnchor(rig, jumps[15]!);
+    const afterOne = rig.host.anchors();
+    for (const jump of jumps.slice(16)) postAnchor(rig, jump);
+
+    expect(full).toEqual([start, ...jumps.slice(0, 15)]);
+    expect(afterOne).toEqual([start, ...jumps.slice(1, 16)]);
+    expect(rig.host.anchors()).toEqual([start, ...jumps.slice(15)]);
+    expect(rig.host.anchors()).toHaveLength(16);
+  });
+
+  it('reports the processor’s count of jump anchors in the stats', async () => {
+    const rig = await bootRig();
+
+    const stats = await statsAfter(rig, processorStats({ anchorJumps: 3 }));
+
+    expect(stats.anchorJumps).toBe(3);
   });
 });
 
@@ -1651,6 +1795,41 @@ describe.each(['shared', 'port'] as const)(
       expect(reported.framesMissing).toBe(0);
       expect(forgotten.issues).toEqual([]);
       expect(mismatches(afterReopen, directMix(withX, position, 2_560), position)).toEqual([]);
+    });
+
+    it('learns the processor’s anchors: the start anchor, a jump of 4 quanta, and a new list after a seek', async () => {
+      const e2e = await makeE2E(transport);
+      e2e.host.setPlan(E2E_PLAN);
+      await settle(e2e);
+      await e2e.host.play();
+      deliverHostProcessor(e2e);
+
+      for (const frame of [4_096, 4_224, 4_352, 4_992, 5_120, 5_248]) {
+        e2e.scopeState.currentFrame = frame;
+        e2e.processor.process([], [[new Float32Array(128), new Float32Array(128)]]);
+        await settle(e2e);
+      }
+      const stats = await e2eStats(e2e);
+      const learned = e2e.host.anchors();
+      e2e.host.seek(15_000);
+      deliverHostProcessor(e2e);
+      const emptied = e2e.host.anchors();
+      await settle(e2e);
+      e2e.scopeState.currentFrame = 9_000;
+      e2e.processor.process([], [[new Float32Array(128), new Float32Array(128)]]);
+      await settle(e2e);
+      const afterSeek = await e2eStats(e2e);
+
+      expect(learned).toEqual([
+        { epoch: 1, position: 0, contextFrame: 4_096, reason: 'start' },
+        { epoch: 1, position: 384, contextFrame: 4_992, reason: 'jump' },
+      ]);
+      expect(stats).toMatchObject({ anchorJumps: 1, anchor: { position: 0, contextFrame: 4_096 } });
+      expect(emptied).toEqual([]);
+      expect(e2e.host.anchors()).toEqual([
+        { epoch: 2, position: 15_000, contextFrame: 9_000, reason: 'start' },
+      ]);
+      expect(afterSeek).toMatchObject({ anchorJumps: 0, anchor: { position: 15_000 } });
     });
 
     it('closes both sides: the processor stops, the feeder stops checking, and the host reports its last counters', async () => {

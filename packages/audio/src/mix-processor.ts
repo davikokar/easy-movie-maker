@@ -131,6 +131,9 @@ function createProcessorMachine(
   let anchorSet = false;
   let anchorPosition = 0;
   let anchorContextFrame = 0;
+  let anchorJumps = 0;
+  // The context frame after the previous mixed call's frames.
+  let mixedEndFrame = 0;
 
   function fail(message: string): void {
     if (failed) return;
@@ -146,8 +149,16 @@ function createProcessorMachine(
     quantaMixed = 0;
     anchorPending = true;
     anchorSet = false;
+    anchorJumps = 0;
     if (reader !== null) reader.seek(next, frame);
     if (feeder !== null) feeder.postMessage({ type: 'flushed', epoch: next, frame });
+  }
+
+  function postAnchor(reason: 'start' | 'jump'): void {
+    hostPort.postMessage({
+      type: 'anchor',
+      anchor: { epoch, position, contextFrame: scope.currentFrame, reason },
+    });
   }
 
   function handleSeek(message: MixSeekMessage): void {
@@ -198,6 +209,7 @@ function createProcessorMachine(
         anchor: anchorSet ? { position: anchorPosition, contextFrame: anchorContextFrame } : null,
         quantaMixed,
         framesMissing: reader === null ? 0 : reader.missing(),
+        anchorJumps,
       },
     });
   }
@@ -306,7 +318,12 @@ function createProcessorMachine(
           anchorSet = true;
           anchorPosition = position;
           anchorContextFrame = scope.currentFrame;
+          postAnchor('start');
+        } else if (scope.currentFrame !== mixedEndFrame) {
+          anchorJumps += 1;
+          postAnchor('jump');
         }
+        mixedEndFrame = scope.currentFrame + frames;
         const missing = mixer.mix(plan, position, frames, scratch, reader);
         for (let n = 0; n < frames; n++) {
           left[n] = scratch[n * CHANNELS]!;

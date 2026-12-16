@@ -4,9 +4,7 @@ import type { MixFeedIssue } from './mix-feed';
 import type { MixPlan } from './mixer';
 import type { MixRingBlock, MixRingOptions } from './mix-ring';
 
-// The messages of the preview host's parts, shared by the processor, the feeder, and the host.
-// The host talks to the processor on the node's port; the processor and the feeder talk on a
-// MessageChannel the host connects them with. A message is a plain object with a `type`.
+// Messages between the host, the processor, and the feeder: plain objects with a `type`.
 
 /** How the feeding worker's frames reach the processor (architecture §10.4). */
 export type MixTransport = 'shared' | 'port';
@@ -60,6 +58,18 @@ export type MixHostToProcessor =
 
 // ---- processor to host ----
 
+/** A pairing of the processor's play position with the context's frames, taken while mixing. */
+export interface MixPreviewAnchor {
+  /** The epoch it was taken in; a seek, or the rollover after 2^30 frames of play, starts a new one. */
+  readonly epoch: number;
+  /** The output frame mixed first in the render quantum it was taken at. */
+  readonly position: number;
+  /** That quantum's first context frame: the worklet scope's `currentFrame`. */
+  readonly contextFrame: number;
+  /** 'start': the first quantum mixed after a seek or a play; 'jump': the context ran quanta without the processor. */
+  readonly reason: 'start' | 'jump';
+}
+
 export interface MixProcessorStats {
   readonly transport: MixTransport;
   readonly playing: boolean;
@@ -73,6 +83,8 @@ export interface MixProcessorStats {
   /** Since the last seek. */
   readonly quantaMixed: number;
   readonly framesMissing: number;
+  /** The 'jump' anchors taken since the last seek. */
+  readonly anchorJumps: number;
 }
 export interface MixStatsReply {
   readonly type: 'stats';
@@ -83,7 +95,12 @@ export interface MixProcessorFailed {
   readonly type: 'failed';
   readonly message: string;
 }
-export type MixProcessorToHost = MixStatsReply | MixProcessorFailed;
+/** Posted once per anchor, when it is taken. */
+export interface MixAnchorMessage {
+  readonly type: 'anchor';
+  readonly anchor: MixPreviewAnchor;
+}
+export type MixProcessorToHost = MixStatsReply | MixProcessorFailed | MixAnchorMessage;
 
 // ---- processor to feeder ----
 

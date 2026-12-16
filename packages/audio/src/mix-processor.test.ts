@@ -445,7 +445,7 @@ describe.each(TRANSPORTS)('the bus with the %s transport (PR2)', (transport) => 
   it('returns the played position in the stats and counts the quanta mixed', () => {
     const rig = readyRig({ transport });
 
-    for (let q = 0; q < 3; q++) quantum(rig);
+    for (let q = 0; q < 3; q++) mixAt(rig, q * 128);
 
     expect(stats(rig)).toEqual({
       transport,
@@ -456,6 +456,7 @@ describe.each(TRANSPORTS)('the bus with the %s transport (PR2)', (transport) => 
       anchor: { position: 0, contextFrame: 0 },
       quantaMixed: 3,
       framesMissing: 0,
+      anchorJumps: 0,
     });
   });
 
@@ -886,6 +887,297 @@ describe('the anchor (PR6)', () => {
     expect(stats(rig).anchor).toEqual({ position: 0, contextFrame: 300 });
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// The jump anchors
+// ---------------------------------------------------------------------------------------------
+
+interface PostedAnchor {
+  readonly epoch: number;
+  readonly position: number;
+  readonly contextFrame: number;
+  readonly reason: string;
+}
+
+function anchorsPosted(rig: Rig): PostedAnchor[] {
+  return rig.hostPort.ofType('anchor').map((message) => message.anchor as PostedAnchor);
+}
+
+// One call mixing `frames` frames with the context at `currentFrame`.
+function mixAt(rig: Rig, currentFrame: number, frames = 128): void {
+  rig.scope.currentFrame = currentFrame;
+  quantum(rig, frames);
+}
+
+// A call that mixes nothing: its output has no frames.
+function emptyCallAt(rig: Rig, currentFrame: number): void {
+  rig.scope.currentFrame = currentFrame;
+  rig.processor.process([], [[new Float32Array(0)]]);
+}
+
+describe.each(TRANSPORTS)(
+  'the jump anchors over the %s transport (AN1 to AN3, AN5)',
+  (transport) => {
+    it.each([
+      ['4 quanta', 4],
+      ['8 quanta', 8],
+    ])(
+      'takes a jump anchor when the context ran %s ahead of the frames mixed',
+      (_label, quanta) => {
+        const rig = readyRig({ transport });
+        const jumped = 128 + quanta * 128;
+
+        mixAt(rig, 0);
+        mixAt(rig, jumped);
+        mixAt(rig, jumped + 128);
+        mixAt(rig, jumped + 256);
+
+        expect(anchorsPosted(rig)).toEqual([
+          { epoch: rig.epoch, position: 0, contextFrame: 0, reason: 'start' },
+          { epoch: rig.epoch, position: 128, contextFrame: jumped, reason: 'jump' },
+        ]);
+        expect(stats(rig)).toMatchObject({
+          anchorJumps: 1,
+          anchor: { position: 0, contextFrame: 0 },
+        });
+      },
+    );
+
+    it('takes the start anchor at the first mixed call and posts it once, whatever the context frame', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 5_000);
+      mixAt(rig, 5_128);
+
+      expect(anchorsPosted(rig)).toEqual([
+        { epoch: rig.epoch, position: 0, contextFrame: 5_000, reason: 'start' },
+      ]);
+      expect(stats(rig).anchorJumps).toBe(0);
+    });
+
+    it('takes none while every call starts where the previous one ended, of 128 frames or of 127 then 129', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 1_000);
+      mixAt(rig, 1_128);
+      mixAt(rig, 1_256, 127);
+      mixAt(rig, 1_383, 129);
+      mixAt(rig, 1_512);
+
+      expect(anchorsPosted(rig).map((anchor) => anchor.reason)).toEqual(['start']);
+      expect(stats(rig).anchorJumps).toBe(0);
+    });
+
+    it('judges a jump by the previous call’s own frame count, not by 128', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 100, 64);
+      mixAt(rig, 164, 64);
+      mixAt(rig, 228, 300);
+      mixAt(rig, 528);
+      mixAt(rig, 657);
+
+      expect(anchorsPosted(rig)).toEqual([
+        { epoch: rig.epoch, position: 0, contextFrame: 100, reason: 'start' },
+        { epoch: rig.epoch, position: 556, contextFrame: 657, reason: 'jump' },
+      ]);
+    });
+
+    it('takes a jump for one frame too many and for one frame too few', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 1_000);
+      mixAt(rig, 1_129);
+      mixAt(rig, 1_256);
+
+      const taken = anchorsPosted(rig).map(({ position, contextFrame }) => [
+        position,
+        contextFrame,
+      ]);
+      expect(taken).toEqual([
+        [0, 1_000],
+        [128, 1_129],
+        [256, 1_256],
+      ]);
+      expect(stats(rig).anchorJumps).toBe(2);
+    });
+
+    it('takes one anchor for each jump, in the order of the calls, and counts them', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 0);
+      mixAt(rig, 640);
+      mixAt(rig, 768);
+      mixAt(rig, 1_792);
+      mixAt(rig, 1_920);
+
+      expect(
+        anchorsPosted(rig).map(({ position, contextFrame, reason }) => [
+          position,
+          contextFrame,
+          reason,
+        ]),
+      ).toEqual([
+        [0, 0, 'start'],
+        [128, 640, 'jump'],
+        [384, 1_792, 'jump'],
+      ]);
+      expect(stats(rig)).toMatchObject({
+        anchorJumps: 2,
+        anchor: { position: 0, contextFrame: 0 },
+      });
+    });
+
+    it('judges against the previous mixed call: a call that mixed nothing in between neither breaks nor moves the chain', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 0);
+      emptyCallAt(rig, 256);
+      mixAt(rig, 128);
+      emptyCallAt(rig, 256);
+      mixAt(rig, 640);
+
+      expect(
+        anchorsPosted(rig).map(({ position, contextFrame, reason }) => [
+          position,
+          contextFrame,
+          reason,
+        ]),
+      ).toEqual([
+        [0, 0, 'start'],
+        [256, 640, 'jump'],
+      ]);
+    });
+
+    it('takes no anchor at a call without output while playing, and the next mixed call sees the frames it spanned as a jump', () => {
+      const rig = readyRig({ transport });
+
+      mixAt(rig, 0);
+      const before = rig.hostPort.sent.length;
+      emptyCallAt(rig, 128);
+      rig.processor.process([], []);
+      const during = rig.hostPort.sent.length;
+      mixAt(rig, 384);
+
+      expect([before, during]).toEqual([1, 1]);
+      expect(anchorsPosted(rig).at(-1)).toEqual({
+        epoch: rig.epoch,
+        position: 128,
+        contextFrame: 384,
+        reason: 'jump',
+      });
+    });
+
+    it('takes none while paused or not primed, and the first mixed call after a play or a prime is a start anchor', () => {
+      const rig = readyRig({ transport });
+      mixAt(rig, 1_000);
+      mixAt(rig, 1_128);
+
+      send(rig, { type: 'pause' });
+      mixAt(rig, 9_000);
+      mixAt(rig, 20_000);
+      const paused = anchorsPosted(rig).length;
+      send(rig, { type: 'play' });
+      mixAt(rig, 30_000);
+      mixAt(rig, 30_128);
+
+      expect(paused).toBe(1);
+      expect(
+        anchorsPosted(rig).map(({ position, contextFrame, reason }) => [
+          position,
+          contextFrame,
+          reason,
+        ]),
+      ).toEqual([
+        [0, 1_000, 'start'],
+        [256, 30_000, 'start'],
+      ]);
+      expect(stats(rig)).toMatchObject({
+        anchorJumps: 0,
+        anchor: { position: 256, contextFrame: 30_000 },
+      });
+
+      const waiting = readyRig({ transport, skip: 'prime' });
+      mixAt(waiting, 100);
+      mixAt(waiting, 5_000);
+      const unprimed = anchorsPosted(waiting).length;
+      prime(waiting);
+      mixAt(waiting, 7_000);
+      mixAt(waiting, 7_128);
+
+      expect(unprimed).toBe(0);
+      expect(anchorsPosted(waiting)).toEqual([
+        { epoch: waiting.epoch, position: 0, contextFrame: 7_000, reason: 'start' },
+      ]);
+    });
+
+    it('starts a new epoch at a seek: the next mixed call is a start anchor of that epoch and the jump count is zero', () => {
+      const rig = readyRig({ transport });
+      mixAt(rig, 0);
+      mixAt(rig, 640);
+      const firstEpoch = rig.epoch;
+      expect(stats(rig).anchorJumps).toBe(1);
+
+      seek(rig, 2_000);
+      openTracks(rig, TRACKS, 2_000, 500);
+      prime(rig);
+      const reset = stats(rig).anchorJumps;
+      mixAt(rig, 50_000);
+      mixAt(rig, 50_128);
+
+      expect(reset).toBe(0);
+      expect(anchorsPosted(rig).at(-1)).toEqual({
+        epoch: rig.epoch,
+        position: 2_000,
+        contextFrame: 50_000,
+        reason: 'start',
+      });
+      expect(rig.epoch).toBe(firstEpoch + 1);
+      expect(anchorsPosted(rig)).toHaveLength(3);
+      expect(stats(rig)).toMatchObject({ anchorJumps: 0, anchor: { position: 2_000 } });
+    });
+
+    it('takes a start anchor of the next epoch when a long play rolls over, whatever the context frame then', () => {
+      const rig = readyRig({ transport, rolloverFrames: 1_024, frames: 3_000 });
+      const firstEpoch = rig.epoch;
+
+      for (let q = 0; q < 8; q++) mixAt(rig, 10_000 + q * 128);
+      followFlush(rig);
+      openTracks(rig, TRACKS, 1_024, 500);
+      prime(rig);
+      mixAt(rig, 90_000);
+      mixAt(rig, 90_128);
+
+      expect(
+        anchorsPosted(rig).map(({ epoch, position, contextFrame, reason }) => [
+          epoch,
+          position,
+          contextFrame,
+          reason,
+        ]),
+      ).toEqual([
+        [firstEpoch, 0, 10_000, 'start'],
+        [firstEpoch + 1, 1_024, 90_000, 'start'],
+      ]);
+      expect(stats(rig).anchorJumps).toBe(0);
+    });
+
+    it('posts nothing after the start anchor over 10 000 calls without a jump', () => {
+      const rig = readyRig({ transport, frames: 2_000 });
+      const lanes = [0, 1];
+      mixAt(rig, 4_096);
+
+      for (let call = 1; call <= 10_000; call++) {
+        for (const lane of lanes) extend(rig, lane, 128);
+        rig.scope.currentFrame = 4_096 + call * 128;
+        if (!quantum(rig).result) throw new Error(`call ${call} returned false`);
+      }
+
+      expect(rig.hostPort.sent.map(({ message }) => message.type)).toEqual(['anchor']);
+      expect(stats(rig)).toMatchObject({ quantaMixed: 10_001, anchorJumps: 0 });
+    });
+  },
+);
 
 // ---------------------------------------------------------------------------------------------
 // No allocation
