@@ -158,7 +158,9 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   by session C9, so the margin to measure against is the priming, the whole read-ahead (48 000
   frames, 1 s, at the default) written before the processor starts; the 700 ms above was the
   level after the first refill, and before C9 the smallest margin was 200 ms. G1 closes on CI's
-  green run of the pushed head; the device runs here can reopen it.)* *(Added 2026-12-16, the
+  green run of the pushed head; the device runs here can reopen it.)* *(2026-12-16, Phase 4
+  stage 4.3's closing: G1 closed on CI's green run of the pushed head `779f143`; the device
+  runs here can reopen it.)* *(Added 2026-12-16, the
   same step:)* the silence of a seek, one priming of the whole read-ahead (on the development
   machine two fills of 24 000 frames, inferred at a few milliseconds each and up to about
   120 ms under load), is measured on the devices with the port transport, from `seek` to the
@@ -199,6 +201,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-09 | The user confirmed Phase 4 stage 4.1 G5's placement in stage 9.5 (a long file above 64 kHz against the timeout); the criterion already carries it. |
 | 2026-12-15 | Stage 9.5 gains an exit criterion from Phase 4 stage 4.3's G1 (a known limit by the user's choice (c)): the preview host's feeder margin and missing frames measured on the devices over the `MessagePort` transport. |
 | 2026-12-16 | Phase 4 stage 4.3 Implemented: stage 9.5's G1 criterion corrected (G1 reopened and fixed by C9; the margin is the priming of the whole read-ahead, 1 s, not the 700 ms level) and extended: a seek's silence (one priming) measured on the devices over the port transport. |
+| 2026-12-16 | Phase 4 stage 4.3 Complete: stage 9.5's G1 note records G1 closed on CI's green run of `779f143`; the device runs can reopen it. |
 
 ## 7. Handoff
 

@@ -71,7 +71,7 @@ flowchart LR
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Complete (2026-12-09); archived 2026-12-09 | Walking skeleton |
-| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 Complete 2026-12-09: every commit pushed, CI's run of `da78591` green, as the user reports; stage 4.2 Complete 2026-12-10: sessions C1 to C6 (`861ba66` to `371ade5`) pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, its gaps' placements confirmed; stage 4.3 In progress 2026-12-14, resumed after an interruption: Phase 4 Q4.20 to Q4.24 answered as recommended, its plan accepted as written, sessions C1 to C8 committed locally on 2026-12-11 (eleven commits `642c4aa` to `588a3e0`, not pushed; `origin/main` `69b7b07`), review R, session U, and step P not done, its G1 (the shared transport missed frames once under load) a known limit by the user's choice of 2026-12-15, the test's thresholds kept, no code change; *2026-12-15, later:* review R done, G1 recurred in R's fresh clone and was reopened by the user, who approved session C9 (the feeder's priming raised to the whole read-ahead); *2026-12-15, latest:* C9 committed locally as `a23906a`, its gate passed (9 094 unit tests; 270 browser tests passed and 2 skipped); review R2 done (G1's symptom absent, watched in CI; G2, a load-sensitive quanta comparison, and three surviving mutants found); session C10 (tests only), approved by the user, being implemented; next C10's gate, U, P; *2026-12-15, C12:* sessions C10 to C12 (tests only) committed locally (`790cbee`, `c7e1b91`, `322b47a`; fourteen unpushed commits), C12's gate passed (9 096 unit tests; 270 browser tests passed and 2 skipped); G2 resolved; G3 (Chrome's context clock jumping at a context's start) allowed for by the test, its anchor finding proposed for stage 4.4's plan; next session U, step P, the push; *2026-12-16, step P:* stage 4.3 **Implemented, not Complete**: session U done (the user listened by hand, the shared transport, heard as expected), every exit criterion checked on disk at `322b47a` but CI's run of the pushed head; G1's closing rule and G3's placement confirmed by the user; next the user's commit of the documents, the push of the fourteen commits, and CI) | Walking skeleton |
+| 4 | [Audio](phase-4-audio.md) | In progress (since 2026-12-09; stage 4.1 Complete 2026-12-09: every commit pushed, CI's run of `da78591` green, as the user reports; stage 4.2 Complete 2026-12-10: sessions C1 to C6 (`861ba66` to `371ade5`) pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, its gaps' placements confirmed; stage 4.3 Complete 2026-12-16: its fifteen commits (`642c4aa` to `322b47a`) pushed with the documents as `779f143`, CI's run of that head green, as the user reports, closing its G1; session U (the user listened by hand) and step P done; its G3 (Chrome's context clock jumping at a context's start) placed in stage 4.4's plan; stage 4.4 In progress 2026-12-16: its plan accepted, Q4.25 to Q4.34 answered as recommended, no session started, C1 and C2 next) | Walking skeleton |
 | 5 | [Playback and export](phase-5-playback-and-export.md) | Not started | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
 | 7 | [Platform prototypes](phase-7-platform-prototypes.md) | In progress | Android decision gate (passed 2026-11-26) |
@@ -230,55 +230,20 @@ blocking open question.
 | 2026-12-15 | Phase 4 stage 4.3's session C9 committed locally (`a23906a`; the feeder primes the whole read-ahead); the Coder's gate passed (113 files, 9 094 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). Review R2 in a fresh clone of it: the same gate; under 12 CPU burners the shared tone passed (G1's symptom absent; G1 watched in CI) and the port tone failed a quanta comparison racy by construction (**G2**, no frame missing); 26 mutations, 5 survived (two equivalent; N5, N11, N18 test gaps); 15 attacks passed. The user approved session C10, tests only (the three mutants killed; the comparison bracketed, its tolerance kept at 2), being implemented; next C10's gate, U, P. AGENTS.md updated. No milestone reached. |
 | 2026-12-15 | Phase 4 stage 4.3's sessions C10, C11, and C12 committed locally, tests only (`790cbee`, `c7e1b91`, `322b47a`; fourteen commits on `69b7b07`, not pushed): R2's survivors N5 and N11 killed, N18 judged equivalent; G2's quanta comparison bracketed over increments (resolved); **G3**, Chrome's context clock jumping 4 or 8 quanta right after a context's first quantum, so the processor's anchor lags the context time by whole quanta: the test's windows placed at one whole-quanta gap; the anchor finding proposed for stage 4.4's plan. C12's gate (the Coder's): 113 files, 9 096 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped. G1's closing rule and G3's placement await the user. Next: session U, step P, the push. AGENTS.md updated. No milestone reached. |
 | 2026-12-16 | Phase 4 stage 4.3's session U done (the user's report: Google Chrome 158 on the laptop's speakers, the dev server, the shared transport; the 20 s tone heard as expected while the picture was scrubbed and after seeks; the port transport and the crossfade not tried by hand) and step P done: every exit criterion checked on disk at `322b47a`, all holding but CI's run of the pushed head. The user confirmed G1's closing rule (closed on CI's green run of the pushed head) and G3's placement (stage 4.4's plan). **Stage 4.3 Implemented, not Complete**; next the user's commit of the documents, the push of the fourteen commits, and CI. The architecture (§3, §4, §10.3, §10.4, §13.5, §14.2), the glossary, the test instructions, AGENTS.md, and Phases 5, 6, and 9 updated. No milestone reached. |
+| 2026-12-16 | The user pushed Phase 4 stage 4.3's fifteen commits (`642c4aa` to `322b47a`; the "fourteen" of earlier entries miscounted) with step P's documents as `779f143` and reported CI's run of that head green. **Phase 4 stage 4.3 Complete (2026-12-16)**: `779f143` changes documents only, so CI ran the code of C12's gate; every exit criterion holds on disk; G1 closed by that run under the user's rule; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user (a clean-up and known limits). Next: stage 4.4's plan (the preview clock). AGENTS.md and Phase 9 updated. No milestone reached. |
+| 2026-12-16 | **Phase 4 stage 4.4 (the preview clock) Planned** with its file-level plan (the clock in `audio` over `getOutputTimestamp()` and the processor's anchors, re-taken at every context clock jump, G3; drawing at the clock in the playground; a sync test pattern built on the page; the offset measured by the user), awaiting the user's answers to Phase 4 Q4.25 to Q4.34; no session started. The glossary gains *Preview clock* and *Output latency*. No milestone reached. |
+| 2026-12-16 | The user answered Phase 4 Q4.25 to Q4.34, all as recommended: the plan and its public additions accepted; the clock in `audio`; an anchor at every context clock jump (G3); the latency from `getOutputTimestamp()` alone, standing with MS3's stop (if U1 shows `contextTime` leaving out the latency, the question returns); the stepper kept; one render in flight, late past 45 ms; the sync pattern built on the page; the offset by the spec and by the user (U1, U2); resume as a seek; hold, then the system clock after 2 s. No ADR. **Phase 4 stage 4.4 In progress**, no session started; next C1, then C2, then the user's U1. AGENTS.md updated. No milestone reached. |
 
 ## 9. Handoff
 
-- **Do next (2026-12-16, stage 4.3's step P done):** Phase 4 stage 4.3 (the preview host) is
-  Implemented, not Complete: sessions C1 to C12 committed locally (`642c4aa` to `322b47a`,
-  fourteen commits, not pushed), session U reported, step P done. Next: the user commits the
-  documents, pushes the fourteen commits, and reports CI's run of that head; green closes G1
-  and the stage, which the Planner then records, and the Planner writes stage 4.4's plan (the
-  preview clock; it carries G3). Read the Phase 4 handoff. Phase 7 is under way as before.
-- **Do next (2026-12-15, C12, stage 4.3's session U; superseded above):** Phase 4 stage 4.3 (the preview host)
-  is In progress: sessions C1 to C12 are committed locally (`642c4aa` to `322b47a`, fourteen
-  commits, not pushed); reviews R and R2 are done; C12's gate passed. Next, in order:
-  **session U** (the user listens by hand, as the Phase 4 document's stage 4.3 *Plan* *K*,
-  *Session U's procedure*, says), step P, the push (the user's), and CI. G1's closing rule
-  and G3's placement (stage 4.4's plan) await the user. Read the Phase 4 handoff. Phase 7 is
-  under way as before.
-- **Do next (2026-12-15, latest-but-one, stage 4.3's C10; superseded above):** Phase 4 stage 4.3 (the preview host) is
-  In progress: sessions C1 to C9 are committed locally (`642c4aa` to `a23906a`, twelve
-  commits, not pushed); reviews R and R2 are done; G1's fix (C9) is in place, watched in CI.
-  Session C10 (tests only: R2's mutants N5, N11, N18 killed; G2's quanta comparison
-  bracketed), approved by the user, is being implemented. Next, in order: C10's commit, the
-  gate on it (three full headless runs and the headed run), session U, step P. Pushing is the
-  user's. Read the Phase 4 handoff. Phase 7 is under way as before.
-- **Do next (2026-12-15, later, stage 4.3's G1 reopened; superseded above):** Phase 4 stage 4.3 (the preview
-  host) is In progress: sessions C1 to C8 are committed locally (`642c4aa` to `588a3e0`, not
-  pushed) and review R is done; G1 recurred in R's fresh clone and the user reopened it.
-  Next, in order: session C9 (the feeder primes the whole read-ahead; tests killing P3 and F6;
-  the test imports; C9 owns the gate), R2 in a fresh clone, session U, step P. Pushing is the
-  user's. Read the Phase 4 handoff. Phase 7 is under way as before. *(The next* Do next
-  *bullets are as they stood before.)*
-- **Do next (2026-12-15, stage 4.3's G1 decided):** Phase 4 stage 4.3 (the preview host) is In
-  progress: sessions C1 to C8 are committed locally (`642c4aa` to `588a3e0`, not pushed); its
-  G1 is a known limit by the user's choice (c), no session. Next, in order: review R in a fresh
-  clone (at least 20 mutations; it still judges G1); session U, the user listening; step P.
-  Pushing is the user's. Read the Phase 4 handoff. Phase 7 is under way as before. *(The
-  next* Do next *bullets are as they stood before.)*
-- **Do next (2026-12-14, stage 4.3 resumed):** Phase 4 stage 4.3 (the preview host) is In
-  progress: sessions C1 to C8 are committed locally (`642c4aa` to `588a3e0`, not pushed). Next,
-  in order: the user's decision on its G1 (the shared transport missed frames once under load;
-  recommended: a Coder session measuring the feeder under a CPU burner, no threshold change),
-  then any session it calls for; review R in a fresh clone; session U, the user listening; step
-  P. Pushing is the user's. Read the Phase 4 handoff. Phase 7 is under way as before. *(The
-  next eleven* Do next *bullets are as they stood before.)*
-- **Do next (2026-12-11, Q4.20 to Q4.24 answered):** Phase 4 stage 4.3 (the preview host) is
-  In progress: the user answered Q4.20 to Q4.24, all as recommended, so its sessions C1 to C8,
-  R, U (the user listening), and P run as its *Plan* *K* orders them, none waiting for a
-  question; session C8 owns the gate. Read the Phase 4 handoff, which has the Orchestrator's
-  starting prompt. Phase 7 is under way as before. *(The next ten* Do next *bullets are as
-  they stood before.)*
+- **Do next (2026-12-16, stage 4.4 In progress):** Phase 4 stages 4.1 to 4.3 are Complete;
+  stage 4.4 (the preview clock) is In progress: the user answered Phase 4 Q4.25 to Q4.34, all
+  as recommended, and no session has started. Next: sessions C1 then C2, each its own local
+  commit, then U1, the user's hand run. Read the Phase 4 handoff, which has the Orchestrator's
+  starting prompt. Phase 7 is under way as before. *(The superseded* Do next *bullets of stage
+  4.3, 2026-12-11 to 2026-12-16, were removed at its closing, and those for stage 4.4's plan
+  when it was written and answered; §8 keeps each step. The next bullets are as they stood
+  before.)*
 - **Do next (2026-12-10, stage 4.2 Complete):** Phase 4 stage 4.2 (the shared mixer) is
   Complete. Stage 4.3 (the preview host) is Planned: the user answers Phase 4 Q4.20 to Q4.24,
   each with a recommendation; its session C1 (stage 4.2's G4, G5, and G7, inside `audio`) may
