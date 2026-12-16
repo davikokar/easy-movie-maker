@@ -11,13 +11,14 @@ import {
   summarizeCapabilityProfile,
 } from './capability-profile';
 import type { CapabilityProfile, RendererCapabilities } from './capability-profile';
+import { installClockProbeHook } from './clock-probe';
 import { EngineView } from './engine-view';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
 import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
-import { installMixPreviewHook, startMixPreview } from './mix-preview-check';
+import { installMixPreviewHook, mixPreviewSession, startMixPreview } from './mix-preview-check';
 import { nextPlayTime, startPlayAt } from './play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
@@ -39,6 +40,7 @@ export function App() {
   const mediaDiagnostics = useMediaPlanDiagnostics();
 
   useEffect(() => installMixPreviewHook(), []);
+  useEffect(() => installClockProbeHook(mixPreviewSession), []);
 
   useEffect(() => {
     let live = true;

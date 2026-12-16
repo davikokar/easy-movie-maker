@@ -423,6 +423,12 @@ export function startMixPreview(): void {
   session = current;
 }
 
+/** The page's context and, once created, its host; undefined before *Play audio* is clicked. */
+export function mixPreviewSession():
+  { readonly context: AudioContext; readonly host: MixPreviewHost | undefined } | undefined {
+  return session === undefined ? undefined : { context: session.context, host: session.host };
+}
+
 function hostOf(): MixPreviewHost {
   const host = session?.host;
   if (host === undefined) throw new Error('the mix preview has not started');
