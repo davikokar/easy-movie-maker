@@ -48,8 +48,11 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > in the `cache` store) and its reader `createPreparedAudioSource`, which implements the reader
 > interface `audio` declares (`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), and
 > `audio`'s shared mixer (`createAudioMixer`, synchronous, over a `MixSource`) and mix feed
-> (`createMixFeed`, over a `PreparedAudioSource`), tested in Node and not yet run in a worklet
-> or a worker, exist as code (AGENTS.md *Current phase*).
+> (`createMixFeed`, over a `PreparedAudioSource`), and `audio`'s preview host (the mix ring,
+> the processor `defineMixProcessor`, the feeder `startMixFeeder`, and the host
+> `createMixPreviewHost` with `chooseMixTransport`), run by the playground's worklet module and
+> feeding worker, the playground cross-origin isolated by its COOP and COEP headers, exist as
+> code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 

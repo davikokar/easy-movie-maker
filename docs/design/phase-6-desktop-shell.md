@@ -48,6 +48,14 @@ not in the skeleton.
   - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G9, Q3.14):* the
     desktop app's source does not import `@moviemaker/platform/testing`. Lint lets apps import
     every entry point, so the review of each change to `apps/desktop` checks it.
+  - *Noted 2026-12-16 ([Phase 4](phase-4-audio.md) stage 4.3, Implemented):* the renderer's
+    protocol handler sends COOP `same-origin` and COEP `require-corp` on every response, the
+    workers' and the worklet module's included, as the playground's `vite.config.ts` does, so
+    the preview host chooses its shared transport; without them it falls back to the port
+    transport, which works but posts a message per block on the audio thread. The worklet
+    module is bundled, so it satisfies the strict CSP (unbundled, `core`'s root would load its
+    project-file module and Zod in the worklet; Phase 4 stage 4.3 *N*). The app creates the
+    host as Phase 5 stage 5.1 says.
 
 ### 6.2 Desktop adapters
 
@@ -168,6 +176,7 @@ not in the skeleton.
 | 2026-12-03 | Stage 6.2 notes, from Phase 3 stage 3.1's approved signatures, that Q6.3's "app paths" channels are `AppPaths`' store operations, that `media://` must serve the app's own areas, and that workers need their own route to `MediaAccess` and `AppPaths`. |
 | 2026-12-06 | Stage 6.1 gains an exit criterion from Phase 3 Q3.14 (G9): the desktop app's source does not import the platform test fakes, checked by review. |
 | 2026-12-09 | Stage 6.3 gains an exit criterion from Phase 3 stage 3.5's G54, confirmed by the user: the scheduler's lack of aging is revisited where the UI submits many thumbnails. |
+| 2026-12-16 | Stage 6.1 notes, from Phase 4 stage 4.3 (Implemented), the isolation headers the renderer's protocol handler sends so the preview host uses its shared transport, and the bundled worklet module under the CSP. |
 
 ## 7. Handoff
 

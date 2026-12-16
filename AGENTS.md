@@ -40,14 +40,37 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
-Q4.3 and Q4.6 to Q4.19 answered as recommended; stage 4.1 (audio preparation) is **Complete
+Q4.3 and Q4.6 to Q4.24 answered as recommended; stage 4.1 (audio preparation) is **Complete
 (2026-12-09)**: sessions C1 to C8 (`82241af` to `bd1d9f8`) and the documents pushed (`5860d30`,
 `da78591`), and CI's run of `da78591` green, as the user reported; stage 4.2 (the shared mixer)
-is **Implemented (2026-12-10), not Complete**: sessions C1 to C6 (`861ba66` to `371ade5`)
-committed locally, not pushed, the gate and the Reviewer's R and R2 passed, every exit criterion
-checked on disk; it awaits the user's confirmation of the placements of its gaps G3 to G8, the
-push of the six commits with the documents, and CI's green run of that head. Meanwhile the
-Planner may write stage 4.3's plan. Then stages 4.3 and 4.4; Phase 5 (playback and export) after
+is **Complete (2026-12-10)**: sessions C1 to C6 (`861ba66` to `371ade5`) pushed with the
+documents as `69b7b07`, CI's run of that head green, as the user reported, and the placements of
+its gaps G3 to G8 confirmed by the user; stage 4.3 (the preview host) is **Implemented (2026-12-16), not
+Complete**: session U done (the user listened by hand on the dev server, the shared transport:
+heard as expected) and step P done (every exit criterion checked on disk at `322b47a`, the
+listening one as far as this stage can; CI's run of the pushed head pending); G1's closing rule
+(closed on CI's green run of the pushed head) and G3's placement (stage 4.4's plan) confirmed
+by the user on 2026-12-16; next the user's commit of the documents, the push of the fourteen
+commits, and CI's run of that head, as the user reports; then the Planner closes it. *(History:)*
+In progress (2026-12-14, resumed after an interruption): Q4.20 to Q4.24 answered as recommended, its
+plan accepted as written; sessions C1 to C8 committed locally on 2026-12-11, eleven commits
+`642c4aa` to `588a3e0` not pushed (`origin/main` `69b7b07`), `d4a5ca6` and `d0afabc` among
+them approved by the user; review R done on 2026-12-15 (no hard violation; two surviving
+mutants); **G1** (the shared transport missed frames under machine load), a known limit by
+the user's choice of 2026-12-15, **reopened** the same day when it recurred in R's fresh
+clone, the user approving session **C9** (the feeder's priming raised from 9 600 frames to
+the whole read-ahead; tests for the survivors; the thresholds unchanged); C9 committed as
+`a23906a` (twelve local commits, not pushed), its gate passed; R2 done on 2026-12-15 (no
+regression; G1's symptom absent in seven full runs, one under CPU burners, G1 watched in CI;
+**G2**, a load-sensitive quanta comparison in `mix-preview.spec.ts`, and three surviving
+mutants found); sessions **C10**, **C11**, and **C12** (tests only: the mutants killed or
+judged equivalent, the comparison bracketed over increments, the tap's windows placed at a
+whole-quanta gap) committed as `790cbee`, `c7e1b91`, and `322b47a` (HEAD; fourteen local
+commits, not pushed), C12's gate passed; G2 resolved; **G3** (Chrome's context clock jumping
+4 or 8 quanta at a context's start, so the processor's anchor lags the context time) allowed
+for by the test, its anchor finding proposed for stage 4.4's plan; then session U, step P,
+and the push were next.
+Then stage 4.4; Phase 5 (playback and export) after
 Phases 3 and 4; and the remaining Phase 7 items.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -191,7 +214,7 @@ Phase 7, architecture §15).
   Chrome. Stage 3.2's code landed on 2026-12-07 (`7caea6e` to `031f658`, review remediation
   `6b6e628`): `media`'s `probeAsset` (Mediabunny 1.66.5 for containers, an in-house JPEG and PNG
   header reader for photos) and the `fp1` fingerprint, fifteen fixture media made in house and
-  committed as modules, and the Playwright project `media` on Google Chrome. Phase 2 G8 is
+  committed as modules (sixteen since Phase 4 stage 4.3's C7), and the Playwright project `media` on Google Chrome. Phase 2 G8 is
   confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s. The Coder's gate at
   `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115
   unit tests; 132 browser tests, 1 skipped: the phone case). On 2026-12-07 the user ran the
@@ -323,6 +346,89 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   in `core`'s compile random walks; no finding). **Stage 4.2 is Implemented, not Complete**:
   it awaits the user's confirmation of G3 to G8 (G3 and G4 in stage 4.3's criteria; G5 and G7
   a clean-up; G6 a known limit; G8 the unit-test timeouts under load), the push, and CI.)*
+  *(2026-12-10, closing: the user confirmed G3 to G8's placements as proposed, pushed the six
+  sessions with the documents as `69b7b07`, and reported CI's run of it green; every exit
+  criterion checked on disk at `69b7b07`. **Stage 4.2 is Complete (2026-12-10).** Stage 4.3
+  (the preview host) is **Planned**: the mixer in an `AudioWorklet` over a ring buffer the
+  feeding worker fills through a mix feed, a `SharedArrayBuffer` when cross-origin isolated and
+  a `MessagePort` otherwise, the fallback tested by stripping the isolation headers in the
+  spec; sessions C1 to C8, R, U (the user listens), P. Q4.20 (the plan and its public
+  additions), Q4.21 (the COOP and COEP headers in the playground's Vite configuration), Q4.22
+  (the playground declaring `audio`, and the worklet module bundled through Vite's
+  `?worker&url`), Q4.23 (the 20 s tone fixture, made alone by the generator), and Q4.24 (how
+  "without dropouts" is shown) open; C1 needs none.)* *(2026-12-11: the user answered Q4.20
+  to Q4.24, all as recommended: the plan and its public additions accepted as written (Q4.20
+  (a)); COOP `same-origin` and COEP `require-corp` on every response of `vite` and `vite
+  preview`, the fallback tested by stripping them with `page.route`, no Playwright
+  configuration change (Q4.21 (a)); the playground declaring `@moviemaker/audio` and loading
+  the worklet through `?worker&url` (Q4.22 (a)); `audio-aac-stereo-20s` made alone, every
+  committed fixture unchanged (Q4.23 (A)); automated checks on both transports plus session U
+  (Q4.24 (a)). **Stage 4.3 is In progress (2026-12-11)**, no session started; C8 owns the
+  gate.)* *(2026-12-14, resumed after an interruption: sessions C1 to C8 committed locally on
+  2026-12-11, not pushed: C1 `642c4aa` (MX9, G5, G7), C2 `3982125` (the mix ring), C3
+  `1a5f93a` (the processor and its protocol), C4 `c2a5049` (the feeder), C5 `af4e96e` (the
+  host and the root's exports), C6 `3b84cfd` (the playground's worklet, feeding worker, check
+  hook, and the approved configuration: the COOP and COEP headers, the `audio` declaration);
+  `d4a5ca6` (`capabilities.spec.ts` expects the isolated playground) and `d0afabc` (stage 4.2
+  G8's explicit timeouts), both approved by the user; C7 `18ffa49` and `5a4f228` (the 20 s
+  tone fixture, the sixteenth); C8 `588a3e0` (the test tap and `mix-preview.spec.ts`). The
+  Coder's gate on `588a3e0` failed the shared transport's 15 s tone once under load (33 216
+  frames missing), passing on a re-run; three full headless runs on 2026-12-14 passed (113
+  files, 9 084 unit tests; 272 browser tests, 270 passed and 2 skipped). **G1** open, awaiting
+  the user (recommended: a Coder session measuring the feeder under a CPU burner before any
+  fix, no threshold change); R, U, and P not done; deviations D1 to D6 for R and P to judge.)*
+  *(2026-12-15: the user chose (c) for G1: a known limit of a loaded machine, the test's
+  thresholds kept, no code change, after an investigation outside the repository in which 115
+  valid runs under CPU load missed no frame and the worst feeder stall, 125 ms, stayed far
+  inside the ring's level of at least 700 ms; it reopens on a recurrence on a quiet machine or
+  a recorded feeder stall longer than the ring's margin (Phase 4 stage 4.3 *Result*). Next: R
+  in a fresh clone, at least 20 mutations, still judging G1; U; P. Pushing is the user's.)*
+  *(2026-12-15, later: R done in a fresh clone of `588a3e0`: no hard violation; 51 mutations,
+  49 killed, P3 and F6 surviving; three test files importing root exports from their
+  modules; G1 recurred in its full headless run (16 384 frames missing on the shared
+  transport, the nine tests passing on a re-run). R corrected the margin: the smallest is the
+  priming, 9 600 frames (200 ms), not the 700 ms above, so the worst measured stall is about
+  0.6 of it. The user reopened G1 and approved session C9: the priming raised to the whole
+  read-ahead (48 000 frames, 1 s), the refill's wake unchanged (stage 4.3 *Plan* FW2, SK3,
+  SK4 amended), tests killing P3 and F6, the test imports fixed, `mix-preview.spec.ts`'s
+  thresholds unchanged; C9 owns the gate (three full headless runs). Next: C9, R2 (a fresh
+  clone, at least 10 mutations, R's attacks, a CPU-burner stress if feasible), U, P.)*
+  *(2026-12-15, latest: C9 committed locally as `a23906a` (the feeder primes the whole
+  read-ahead); the Coder's gate on it passed (113 files, 9 094 unit tests; three full headless
+  runs and one headed, each 270 passed and 2 skipped). R2 in a fresh clone of it: the same
+  gate, two full headless runs passing; under 12 CPU burners the shared tone passed (G1's
+  symptom absent; G1 stays open, watched in CI) but the port tone failed the quanta
+  comparison, 30 quanta against a tolerance of 2 with no frame missing: **G2**, two
+  audio-thread replies racing under load; 26 mutations, 19 killed, 2 timed out, 5 survived
+  (two equivalent; N5, N11, N18 test gaps); F6 equivalent; 15 attacks passed. The user
+  approved session C10, tests only (`mix-feeder.test.ts` killing N5, N11, N18;
+  `mix-preview-check.ts` and `mix-preview.spec.ts` bracketing the quanta comparison, the
+  tolerance kept at 2), since committed. Next then: C10's gate (three headless runs and the
+  headed run), U, P.)* *(2026-12-15, C12: C10 `790cbee` (tests for N5 and N11; N18 judged
+  equivalent; the comparison bracketed), C11 `c7e1b91` (bracketed increments), and C12
+  `322b47a` (a line of work the user approved: **G3**, Chrome's context clock jumping 4 or 8
+  quanta right after a context's first quantum, so the processor's `position` lags the
+  context time by whole quanta from the anchor on; the tap's windows placed at one
+  whole-quanta gap, bit-exact) committed locally, tests only; HEAD `322b47a`, fourteen
+  commits not pushed. C12's gate (the Coder's): 113 files, 9 096 unit tests; three full
+  headless runs and one headed, each 270 passed and 2 skipped. G2 resolved; G1's symptom
+  absent since C9, its closing rule (closed on CI's green run of the pushed head) awaiting
+  the user; G3's anchor finding proposed for stage 4.4's plan, PR6 unchanged. Next: session
+  U (stage 4.3 *Plan* *K*, *Session U's procedure*), step P, the push.)* *(2026-12-16, step P:
+  session U done, the user's report: Google Chrome 158.0.8127.109 on the laptop's speakers,
+  the dev server, the shared transport; the 20 s tone continuous and faded in and out, no
+  click, gap, or crackle reported; dragging *Time* did not affect the sound; seeks to 12 s and
+  0 resumed cleanly after a short silence; the port transport and the crossfade not tried by
+  hand; the worklet loaded on the dev server. The user confirmed G1's closing rule (closed on
+  CI's green run of the pushed head, provided no full run has missed a frame; fix in place)
+  and G3's placement (stage 4.4's plan re-takes the anchor and amends PR6). Step P checked
+  every exit criterion on disk at `322b47a` (stage 4.3 *Result*, *Step P*): all hold, the
+  listening one shown by U and the automated checks on both transports, but CI's run of the
+  pushed head; the cost of `mix` recorded (8.8 to 18.5 µs mean per 128-frame call against
+  667 µs); N18 judged equivalent. **Stage 4.3 is Implemented (2026-12-16), not Complete**:
+  next the user commits the documents and pushes the fourteen commits, then reports CI; R's
+  and R2's code-quality notes await the user's confirmation of their placements, none
+  blocking.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -366,8 +472,13 @@ files, a provisional 2 GiB budget, and a Web Lock per file being read) and its r
 (`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), checked against it by types in
 `app-state` (§4, §10.2, §12), and `audio`'s shared mixer (`createAudioMixer`: synchronous,
 over a `MixSource`, clipping the bus, allocating nothing per call once running) and mix feed
-(`createMixFeed`, over `PreparedAudioSource`), exported from its root and tested in Node; no
-worklet or worker runs them yet (§4, §10.4), exist as code.
+(`createMixFeed`, over `PreparedAudioSource`), exported from its root and tested in Node, and
+`audio`'s preview host (stage 4.3 Implemented, committed locally, not pushed): the internal mix ring over a
+`SharedArrayBuffer` or a `MessagePort`, the processor (`defineMixProcessor`), the feeder
+(`startMixFeeder`), and the host (`createMixPreviewHost`, `chooseMixTransport`), run by the
+playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.worker.ts`), the
+playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
+fixture `audio-aac-stereo-20s` (§4, §10.4), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -504,10 +615,12 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 8 673 tests in
-   109 files since Phase 4 stage 4.2 (`371ade5`; 8 387 in 105 at stage 4.1's `bd1d9f8`). Under
-   the full suite's load a few cases that are fast alone can exceed Vitest's 5 s default (Phase
-   4 stage 4.2 G8, awaiting the user): re-run, and report both runs; never loosen an assertion.
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 096 tests in
+   113 files at Phase 4 stage 4.3's C12, `322b47a` (the Coder's gate, 2026-12-15; 9 094 at C9's
+   `a23906a`; 9 084 at
+   `588a3e0`; 8 673 in 109 at stage 4.2's `371ade5`). Under the full suite's load a few cases that are fast alone can
+   exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
+   timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
    `media` or its fixture media changed:** golden-frame, platform, media, audio, and export smoke
    tests (architecture §14.2) pass.
@@ -517,11 +630,20 @@ Run each command from the repository root, after `pnpm install`.
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
    `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`,
-   `jobs.spec.ts`, and `prepared-audio.spec.ts` in `apps/playground/tests/media/` (Phase 3
-   Q3.18, stages 3.3 to 3.5; Phase 4 stage 4.1), so every
-   machine that runs the gate needs Chrome (*Environment*).
-   261 tests since Phase 4 stage 4.1 (`e4694ca`, unchanged at its session C8's `bd1d9f8` and at stage 4.2's `371ade5`; 90 + 22 + 149, the 149 being 24 + 34 + 7 +
-   18 + 50 + 16; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
+   `jobs.spec.ts`, `prepared-audio.spec.ts`, and `mix-preview.spec.ts` in
+   `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to 3.5; Phase 4 stages 4.1 and
+   4.3), so every machine that runs the gate needs Chrome (*Environment*). Since Phase 4 stage
+   4.3 (Q4.21 (a)) the playground is cross-origin isolated: its `vite.config.ts` sends COOP
+   `same-origin` and COEP `require-corp` on every response of `vite` and `vite preview`, so
+   every spec runs isolated, and `mix-preview.spec.ts` strips the two headers with
+   `page.route` for its `MessagePort` cases. Playwright launches Chrome with `--mute-audio`, so
+   no run is audible: the preview host is heard only by hand, on the dev server (test
+   instructions, *Media tests*).
+   272 tests at Phase 4 stage 4.3's `588a3e0`, at C9's `a23906a`, and at C12's `322b47a` (the Coder's three headless runs, 2026-12-14 and 2026-12-15;
+   90 + 22 + 160, the 160 being 25 + 34 + 7 + 18 + 51 + 16 + 9 for `media.spec.ts`,
+   `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`,
+   `prepared-audio.spec.ts`, and `mix-preview.spec.ts`, by `playwright test --list`; 261 at
+   stage 4.1's `e4694ca` and stage 4.2's `371ade5`; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
    which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). A headed run
@@ -549,7 +671,8 @@ Run each command from the repository root, after `pnpm install`.
    `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
    `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
    frames*). Audio
-   tests are part of `pnpm test`. Export smoke tests have no command yet; the change that adds the
+   tests are part of `pnpm test`, except the preview host's in Chrome, `mix-preview.spec.ts`.
+   Export smoke tests have no command yet; the change that adds the
    first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.
 

@@ -95,6 +95,19 @@ export preset list (Phase 8).
     plays as silence) reach the app, which shows them as diagnostics and calls
     `reopen(fingerprint)` once the `prepared-audio` job it submitted for that asset is done;
     until then the feed does not open that fingerprint again (Phase 4 stage 4.2 FD4).
+  - *Added 2026-12-16 ([Phase 4](phase-4-audio.md) stage 4.3, Implemented):* the app creates
+    the preview host as the playground does: its own worklet module, which registers
+    `defineMixProcessor(AudioWorkletProcessor, globalThis)` as `MIX_PROCESSOR_NAME` and is
+    bundled (the playground loads it through Vite's `?worker&url`); its own feeding worker,
+    which makes the platform's `MediaAccess` and `AppPaths` there and runs
+    `startMixFeeder(self, { source: createPreparedAudioSource({ access, appPaths }) })`, so the
+    feed is the feeder's own; an `AudioContext` at `{ sampleRate: 48 000 }`, resumed from a user
+    gesture; and `createMixPreviewHost({ context, workletUrl, feeder })`, which chooses the
+    transport at runtime. The context and the worker are the app's: the host's `close` leaves
+    both. The host's `stats()` carries the feed's issues once each; the app shows them and calls
+    the host's `reopen(fingerprint)` once that asset's `prepared-audio` job is done; a
+    `failure` (`processor-failed`, `feeder-failed`) is the app's to report and recover from with
+    a new host. Phase 4 stage 4.3 *Plan* *B* is the host's public surface.
 
 ### 5.2 Playback controller
 
@@ -113,6 +126,13 @@ export preset list (Phase 8).
     hands the mixer's side the compiled plan object as the compiler returns it, one per
     revision, never a copy or a new `audio` array per chunk: the mixer builds a schedule per
     `audio` array at its first `mix` and allocates nothing after it (Phase 4 stage 4.2 MX7, G3).
+  - *Added 2026-12-16 ([Phase 4](phase-4-audio.md) stage 4.3, Implemented):* the controller
+    calls the preview host's `setPlan` once per revision with that plan object (the processor
+    keeps one plan per message, PR4). The host's `seek` flushes the ring and is silent until the
+    feeder has primed the whole read-ahead from the new frame (1 s by default, two fills; SK3),
+    so this stage's plan decides when a scrub seeks the audio (at its end, or on each step); an
+    edit during playback that changes a segment's source frames may be heard as a gap of up to
+    one fill (PL2), and one that keeps them (a volume or a fade) loses nothing.
 
 ### 5.3 Export controller
 
@@ -206,6 +226,7 @@ export preset list (Phase 8).
 | 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 5.1 gains the prepared-audio job and reader's connection to the mixer, Phase 4 D3 (a malformed fingerprint answered `not-prepared`), and Phase 4 Q4.14's revisit with G51 if ratified; stage 5.4 gains export waiting for prepared audio and the job submitted only for assets with audio. |
 | 2026-12-09 | Phase 4 Q4.14 answered (a) by the user: the wider lock rule ratified; stage 5.1's criterion records it, and its plan revisits the rule with G51. |
 | 2026-12-10 | Phase 4 stage 4.2 Implemented (`audio`'s mixer and mix feed): stage 5.1 gains the feed's creation over `media`'s reader, its issues, and `reopen` after preparation; stage 5.2 one plan object per revision for the mixer; stage 5.3 the export worker's `fill` then `mix` per chunk and the question of what a fill's issue does to an export; stage 5.4 a note on silence for a sound not prepared. (Phase 4 stage 4.2's plan named stage 5.4 for export's chunks; the export controller is stage 5.3.) |
+| 2026-12-16 | Phase 4 stage 4.3 Implemented (`audio`'s preview host): stage 5.1 gains how the app creates the host, its worklet module, and its feeding worker, and the host's issues, `reopen`, and failures; stage 5.2 `setPlan` once per revision, a seek's silence for one priming, and an edit's gap during playback. Stages 5.3 and 5.4 unchanged: export mixes in its own worker, without the host. |
 
 ## 7. Handoff
 

@@ -1,6 +1,6 @@
 # Phase 4 — Audio
 
-**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Implemented (2026-12-10), not Complete**: sessions C1 to C6 committed locally, `861ba66` to `371ade5`, not pushed; the gate passed and the Reviewer's R and R2 found nothing left open; it awaits the user's confirmation of the placements of G3 to G8, the push of the six commits with the documents, and CI's green run of that head) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Implemented (2026-12-16), not Complete**: session U done (the user listened by hand on 2026-12-16, the shared transport, the dev server) and step P done (every exit criterion checked on disk at `322b47a`, or shown as far as this stage can); it awaits the user's commit of the documents, the push of the fourteen commits `642c4aa` to `322b47a`, and CI's green run of that head, as the user reports, which also closes G1 by the rule the user confirmed on 2026-12-16; G3's anchor finding placed in stage 4.4's plan, confirmed by the user. *(History:)* In progress (2026-12-14, resumed after an interruption): its plan accepted as written (Q4.20 to Q4.24 answered as recommended, 2026-12-11); sessions C1 to C8 committed locally on 2026-12-11 (`642c4aa` to `588a3e0`, with `d4a5ca6` and `d0afabc` approved by the user), not pushed; review R done on 2026-12-15 (no hard violation; two mutants survived); G1 (the shared transport missing frames under machine load), a known limit by the user's choice (c) earlier on 2026-12-15, reopened the same day when it recurred in R's fresh clone, the user approving session C9 (the priming raised to the whole read-ahead); C9 committed locally as `a23906a` on 2026-12-15, its gate passed; review R2 done the same day (no regression; G1's symptom absent under a CPU-burner stress; G2, a quanta comparison racy under load, and three surviving mutants found); sessions C10, C11, and C12, tests only, committed locally (`790cbee`, `c7e1b91`, `322b47a`; HEAD `322b47a`, fourteen unpushed commits), C12's gate passed; G2 resolved; G3 (Chrome's context clock jumping whole quanta at a context's start) allowed for by the test, its consequence for the anchor proposed for stage 4.4's plan; then session U, step P, and the push were next) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -21,8 +21,8 @@ plays silence for a segment it cannot prepare yet.)
 | Stage | Title | Status |
 |---|---|---|
 | 4.1 | Audio preparation | **Complete (2026-12-09)** (*Result*, *Closing*): the user pushed the stage's commits (`82241af` to `bd1d9f8`, with the documents in `5860d30` and `da78591`) and reported CI's run of the pushed head `da78591` green on 2026-12-09 (no run id given); every exit criterion of the stage and of *O* checked on disk at `da78591` by the Planner. *(History, step P2 and the confirmations:)* **Implemented (2026-12-09), awaiting the user** (*Result*, *Session C8, review R2, and step P2*): session C8 (Q4.13 (A), G7) committed locally as `ce1c3d3` and its remediation `bd1d9f8`, not pushed; the Coder's gate on `bd1d9f8` passed (8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed), the Reviewer's R2 in a fresh clone of `ce1c3d3` found no hard violation (18 mutations, the two survivors killed by `bd1d9f8`, one equivalent), and step P2 checked the exit criteria on disk. G1 and G7 closed by C8, G2 by Q4.14 (a). *2026-12-09, later:* the user confirmed the placements of G3 to G6 and G8 to G10 and deviations D1 to D7 as proposed. Awaiting only: the push of `ce1c3d3` and `bd1d9f8`, and CI's run of that head green on Linux Chrome, as the user reports; Complete on those. *(History, Q4.13's answer:)* **Implemented (2026-12-09), awaiting session C8**: sessions C1 to C7 (`82241af` to `e4694ca`) and step P's documents pushed in the user's commit `5860d30` (2026-12-09), whose CI run is not yet reported. The user answered **Q4.13 (A)** (the job honours every decoded chunk's timestamp, with G7, in a session C8) and **Q4.14 (a)** (the wider lock rule ratified, PC3 amended, no code change) on 2026-12-09. Next: C8 (code, tests, the stray `audio-measure.ts.new` removed, the gate), then the Reviewer's R2, then the Planner's P2; Complete when every criterion holds on disk and CI's run of the head carrying C8 is green, as the user reports. Also awaiting: the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7 (recommended: confirm all as proposed). *(History, step P:)* **Implemented (2026-12-09), awaiting the user** (step P; *Result*, *Implemented*): sessions C1 to C7 committed locally, `82241af` to `e4694ca`, not pushed; the gate passed for the Coder and in the Reviewer's fresh clone of `e4694ca`; every exit criterion holds on disk except the last of *O*, CI's run of the pushed head, which needs the push. Also awaiting: **Q4.13** (chunk timestamp gaps and overlaps), **Q4.14** (a failed lock request read unlocked), and the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7. *(History:)* **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). *(2026-12-09, later:)* C1 committed (`82241af`), its AT0 numbers in *Result*: **AT2 does not hold** (onset 9.4 and 10.2 ms, not within 1 ms), so **C5 waits for Q4.11**. C2 stopped before writing: RS5's targets are out of reach with 64 taps at 88 200 Hz and above, so **C2 waits for Q4.12** (and C4 after it). *(2026-12-09, later still:)* the user answered **Q4.11 (A)** and **Q4.12 (i)**, both as recommended; *Plan* AT1, AT2, RS5, RS8, AJ5, and T1 (with T4, T8, and *O*) amended, so no session waits for a question. C3 under way; next C2, then C4, C5, C6, C7 |
-| 4.2 | Shared mixer | **Implemented (2026-12-10), not Complete** (*Result*): sessions C1 to C6 committed locally (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`), not pushed; the Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests passed and 2 skipped) and on `371ade5`, the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent survivor) and R2 in a fresh clone of `371ade5` (no finding); every exit criterion checked on disk by the Planner, three of them shown only as far as this stage can (*Result*). G1 and G2 closed by C6. Awaiting: the user's confirmation of the placements of G3 to G8 (*Plan*, *K*), the push of the six commits with the documents, and CI's run of that head green, as the user reports; Complete on those. *(History:)* **In progress (2026-12-10)**: the user answered Q4.15 to Q4.19 on 2026-12-10, all as recommended, so stage 4.2 *Plan* is accepted as written (Q4.15) and amended where it conditioned on the answers; sessions C1 to C5, R, and P as its *Sessions* table orders them, none started, none waiting for a question; session C2 runs (Q4.19 (a)). *(History:)* **Planned (2026-12-09)**: file-level plan in stage 4.2 *Plan* (sessions C1 to C5, R, P); C1 needed no answer; C2 to C5 waited for Q4.15 to Q4.19. |
-| 4.3 | Preview host | Not started |
+| 4.2 | Shared mixer | **Complete (2026-12-10)** (*Result*, *Closing*): the user pushed the six sessions (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`) with the documents as `69b7b07` (`origin/main` = HEAD) and reported CI's run of that head green on 2026-12-10 (no run id given); the user's "ok" to the Orchestrator's recommendation confirmed the placements of G3 to G8 as proposed (*Plan*, *K*); every exit criterion checked on disk at `69b7b07` by the Planner, three of them shown only as far as this stage can, as *Result* records. *(History, step P:)* **Implemented (2026-12-10), not Complete** (*Result*): sessions C1 to C6 committed locally (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`), not pushed; the Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests passed and 2 skipped) and on `371ade5`, the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent survivor) and R2 in a fresh clone of `371ade5` (no finding); every exit criterion checked on disk by the Planner, three of them shown only as far as this stage can (*Result*). G1 and G2 closed by C6. It then awaited the user's confirmation of the placements of G3 to G8 (*Plan*, *K*), the push of the six commits with the documents, and CI's run of that head green, as the user reports; all three came on 2026-12-10 (above). *(History:)* **In progress (2026-12-10)**: the user answered Q4.15 to Q4.19 on 2026-12-10, all as recommended, so stage 4.2 *Plan* is accepted as written (Q4.15) and amended where it conditioned on the answers; sessions C1 to C5, R, and P as its *Sessions* table orders them, none started, none waiting for a question; session C2 runs (Q4.19 (a)). *(History:)* **Planned (2026-12-09)**: file-level plan in stage 4.2 *Plan* (sessions C1 to C5, R, P); C1 needed no answer; C2 to C5 waited for Q4.15 to Q4.19. |
+| 4.3 | Preview host | **Implemented (2026-12-16), not Complete** (*Result*, *Session U*, *Step P*): **session U done** on 2026-12-16 (the user listened by hand in Google Chrome 158.0.8127.109 on the laptop's speakers, the dev server, the shared transport: the 20 s tone continuous and faded in and out, no click, gap, or crackle reported; dragging *Time* did not affect the sound; the seeks to 12 s and to 0 resumed cleanly after a short silence; the port transport and the crossfade not tried by hand; no console error reported); **step P done** the same day: every exit criterion of the stage and of *M* checked on disk at `322b47a`, the listening criterion shown by U on the shared transport and by the automated checks on both, the CI criterion pending. The user confirmed **G1's closing rule** (closed on CI's green run of the pushed head, provided no full run has missed a frame; fix in place since C9) and **G3's placement** (stage 4.4's plan re-takes the anchor and amends PR6). Awaiting: the user's commit of the documents, the push of the fourteen commits (`642c4aa` to `322b47a`, on `69b7b07`), and CI's run of that head green, as the user reports; then the Planner closes the stage. *(History, C12:)* **In progress (2026-12-14, resumed after an interruption)**: *2026-12-15, latest:* **sessions C10, C11, and C12 committed** locally, tests only (`790cbee`: tests for N5 and N11, N18 judged equivalent, the quanta comparison bracketed; `c7e1b91`: the comparison over bracketed increments; `322b47a`: the tap's windows placed at a whole-quanta gap), not pushed; HEAD `322b47a`, fourteen commits on `69b7b07`. **G2 resolved** (C10, C11). **G3** found by C12: Chrome's context clock sometimes jumps 4 or 8 render quanta right after a context's first quantum, so the processor's anchor (PR6) lags the context time by whole quanta from then on; the test allows for it; the anchor finding goes to stage 4.4's plan, for the user's confirmation. The Coder's gate on `322b47a` passed (113 files, 9 096 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). Next: **session U**, then step P, then the push (the user's). *2026-12-15, C9 and R2:* **C9 committed** locally as `a23906a` (the feeder primes the whole read-ahead; four files of `audio`), not pushed; the Coder's gate on it passed (113 files, 9 094 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). **Review R2 done** in a fresh clone of `a23906a`: the gate again, two full headless runs passing; under 12 CPU burners the shared tone passed (G1's symptom absent) but the port tone failed the quanta comparison (30 quanta apart against a tolerance of 2, `framesMissing` 0), a measurement racy by construction (**G2**); 26 mutations, 19 killed, 2 timed out, 5 survived (N2 and N25 equivalent; **N5, N11, N18** test gaps); F6 equivalent, accepted; 15 attacks passed. The user approved **session C10** (tests only: N5, N11, and N18 killed; the quanta comparison bracketed, the tolerance kept at 2), since committed (above). *(Earlier:)* sessions C1 to C8 committed locally on 2026-12-11 (`642c4aa`, `3982125`, `1a5f93a`, `c2a5049`, `af4e96e`, `3b84cfd`, `d4a5ca6`, `d0afabc`, `18ffa49`, `5a4f228`, `588a3e0`), not pushed; `d4a5ca6` (the capabilities spec expecting the isolated playground) and `d0afabc` (stage 4.2 G8's timeouts) approved by the user. *2026-12-15, later:* **review R done** in a fresh clone of `588a3e0`: no hard violation; 51 mutations, 49 killed, P3 and F6 surviving; three test files importing root exports from their modules; **G1 recurred** in its full headless run (16 384 frames missing on the shared transport, the nine tests passing on a re-run). **G1 reopened** by the user, who approved **session C9** ("C9 full": the feeder's priming raised from 9 600 frames to the whole read-ahead, SK3 and SK4 amended; the refill's wake stated in FW2, no protocol change; tests for P3 and F6; the test imports). Next: C9 (owns the gate), R2, U, P; the push is the user's. *(History, 2026-12-15:)* **G1 resolved by the user's choice (c)**: a known limit of a loaded machine, the test's thresholds kept, no code change, after an investigation in which 115 valid runs under load missed no frame (*Result*). *(History, 2026-12-14:)* The Coder's gate on `588a3e0` failed the shared transport's 15 s tone once under load (33 216 frames missing), passing on a re-run; three full headless runs on 2026-12-14 passed (9 084 unit tests; 270 browser tests passed and 2 skipped). **Open: G1** (*Result*), the user's decision; review R, session U, and step P not done. *(History:)* **In progress (2026-12-11)**: the user answered Q4.20 to Q4.24 on 2026-12-11, all as recommended, so stage 4.3 *Plan* is accepted as written (Q4.20 (a)) and amended where it conditioned on the answers (Q4.21 (a), Q4.22 (a), Q4.23 (A), Q4.24 (a)); sessions C1 to C8, R, U, and P as its *Sessions* table (*K*) orders them, none started, none waiting for a question. The configuration files the answers approve are edited by session C6 alone: the playground's `vite.config.ts` (the two headers), `package.json` and `tsconfig.json` (declaring `audio`), and `pnpm-lock.yaml` (the workspace link only); any other configuration change stops for the user. *(History:)* **Planned (2026-12-10)**: file-level plan in stage 4.3 *Plan* (sessions C1 to C8, R, U, P); C1 needed no answer; C2 to C5 waited for Q4.20, C6 for Q4.20 to Q4.22, C7 for Q4.23, C8 for all of them and Q4.24. |
 | 4.4 | Preview clock | Not started |
 
 ## 3. Stages
@@ -1007,7 +1007,7 @@ touches its files (none in stage 4.2's plan).
   - *Added 2026-12-09 with the plan below:* the criteria of *J. Exit criteria added by the
     plan*.
 
-#### Plan (2026-12-09): accepted as written (Q4.15, 2026-12-10); Q4.16 (a), Q4.17 (A), Q4.18 (a), and Q4.19 (a) answered as recommended (2026-12-10); *A*, *B*'s heading, MX4, MX7, ML1, *H* (session C2 runs; no session waits for a question), *I*, *J*, *K*, and *L* amended for them (2026-12-10); from R's findings on `2823fc8`, FD7 found not held and remediated by session C6, MX7's and *K*'s schedule key corrected to `plan.audio`, and *H* (C6, R2), *I*, and *K* (G1 to G6) amended (2026-12-10)
+#### Plan (2026-12-09): accepted as written (Q4.15, 2026-12-10); Q4.16 (a), Q4.17 (A), Q4.18 (a), and Q4.19 (a) answered as recommended (2026-12-10); *A*, *B*'s heading, MX4, MX7, ML1, *H* (session C2 runs; no session waits for a question), *I*, *J*, *K*, and *L* amended for them (2026-12-10); from R's findings on `2823fc8`, FD7 found not held and remediated by session C6, MX7's and *K*'s schedule key corrected to `plan.audio`, and *H* (C6, R2), *I*, and *K* (G1 to G6) amended (2026-12-10); the placements of G3 to G8 confirmed by the user, *K* annotated (2026-12-10, closing)
 
 Drafted by the Planner on 2026-12-09 from ADR-0002 and ADR-0008; architecture §4, §7 (*Audio
 segments*, *Gain envelopes*, *Time mapping*), §10.1, §10.2, and §10.4; `core`'s
@@ -1288,7 +1288,9 @@ it is green, as the user reports. *(2026-12-10: C1 to C5 committed locally, `861
 and owns the gate** over the integrated change; R2 re-runs it in a fresh clone of C6's commit;
 P follows R2. The placements of G1 to G6 await the user.)* *(2026-12-10, step P: C6 committed
 (`371ade5`), R2 and P done; G1 and G2 closed by C6; G7 and G8 added from R and the gate runs
-(*K*); the stage is Implemented (*Result*).)*
+(*K*); the stage is Implemented (*Result*).)* *(2026-12-10, closing: the user confirmed the
+placements of G3 to G8, pushed the six sessions with the documents as `69b7b07`, and reported
+CI's run of it green; the stage is Complete (*Result*, *Closing*).)*
 
 ##### I. Shared files (hotspots)
 
@@ -1337,8 +1339,8 @@ then C6's imports only).
   `sideEffects: false` lets a bundler drop it, but a worklet module loaded unbundled (the Vite
   dev server) would evaluate it, and Zod probes `new Function` (Phase 6 Q6.5). `AbortSignal` is
   not assumed in an `AudioWorkletGlobalScope`; only the feed uses it.
-- *2026-12-10, R's findings on `2823fc8` (C1 to C5), with proposed placements, **awaiting the
-  user**:*
+- *2026-12-10, R's findings on `2823fc8` (C1 to C5), with proposed placements, **confirmed by
+  the user on 2026-12-10** (G3 to G6; G1 and G2 closed by C6):*
   - **G1** FD7 not held: `mix-feed.ts` takes a new buffer index for every read of a fill
     (`bufferAt(buffersUsed)`), so sequential clips in one fill each cost `2 × maxFrames` floats
     (3.84 MB at the default) and the buffers stay until the feed is dropped; FD7 and this list
@@ -1364,7 +1366,7 @@ then C6's imports only).
     fill's end (its last covered frame is the fill's last frame, and its end is after that
     frame, as FD3 is worded); a test pins it. A known limit: the next fill closes it.
 - *2026-12-10, step P, from R's reading and the gate runs, with proposed placements,
-  **awaiting the user**:*
+  **confirmed by the user on 2026-12-10** (G8 as proposed, not an alternative):*
   - **G7** `mix-frames.ts` opens with a two-line comment where the repository's comments are
     one short line. A clean-up with G5's, which moves code into the same file.
   - **G8** The default Vitest timeout of 5 s per test (`vitest.config.ts` sets one only for
@@ -1495,9 +1497,33 @@ to G8 (*K*) are the user's.
   - *The outcome's "runs unchanged in a worklet and in a worker"* is not demonstrated by this
     stage: the mixer is written for it (ML2, MX7) and tested in Node; stage 4.3 runs it in an
     `AudioWorklet` and Phase 5 stage 5.3 in the export worker.
-- **Remaining for Complete:** the user's confirmation of the placements of G3 to G8 (*K*;
-  recommended as proposed), the push of `861ba66` to `371ade5` with the documents, and CI's
-  green run of that head, as the user reports.
+- **Remaining for Complete** (at step P): the user's confirmation of the placements of G3 to G8
+  (*K*; recommended as proposed), the push of `861ba66` to `371ade5` with the documents, and
+  CI's green run of that head, as the user reports. *(All three done on 2026-12-10: *Closing*.)*
+
+**Closing (2026-12-10).** The user answered "ok" to the Orchestrator's recommendation, which
+confirms the placements of G3 to G8 as *K* proposes them: G3 and G4 in stage 4.3's criteria (G4
+at the latest there); G5 and G7 one clean-up in the next change that touches both `mixer.ts`
+and `mix-feed.ts`; G6 a known limit; G8 an explicit timeout in the next change that touches
+`compile.test.ts` or `prepared-audio-job.test.ts`, a gate failing only by those timeouts being
+re-run and both runs reported meanwhile. The user pushed the six sessions with the documents as
+`69b7b07` ("documents updates"), so `origin/main` and HEAD are `69b7b07`, and reported CI's run
+of that head green (no run id given). Checked on disk by the Planner at `69b7b07`; the Planner
+ran no build or test.
+
+- `git --no-pager merge-base --is-ancestor 371ade5 69b7b07` holds, and `git --no-pager diff
+  --numstat 371ade5 69b7b07` lists documents only (`AGENTS.md`, the architecture-docs and test
+  instructions, the architecture, the glossary, the roadmap, this document, and Phase 5), so the
+  code CI ran is the code of C6's gate and R2's review.
+- *J, CI's run of the head that carries this stage, green, as the user reports:* holds
+  (`69b7b07`, the user's report of 2026-12-10).
+- The stage's own criteria and *J*'s others: as checked at step P (above), on code unchanged
+  since `371ade5`. Hold, three of them as far as this stage can show them (above); the worklet
+  and the worker runs belong to stage 4.3 and Phase 5 stage 5.3.
+
+**Stage 4.2 is Complete (2026-12-10).** Carried: G3 and G4 in stage 4.3 (its criteria and
+*Plan*); G5 and G7 in stage 4.3's session C1, which touches both files; G6 a known limit; G8 in
+the next change that touches its test files (none in stage 4.3's plan).
 
 ### 4.3 Preview host
 
@@ -1517,7 +1543,8 @@ to G8 (*K*) are the user's.
   - *Added 2026-12-09 (Q4.9, answered as recommended):* "plays music without dropouts" uses one
     in-house stereo 44.1 kHz AAC tone of about 20 s (about 0.3 MB), made by `pnpm fixtures:media`
     within Phase 3 Q3.4's limits; no MP3 fixture.
-  - *Carried 2026-12-10 from stage 4.2 (G3 and G4, placements awaiting the user):* the ring
+  - *Carried 2026-12-10 from stage 4.2 (G3 and G4, placements confirmed by the user on
+    2026-12-10):* the ring
     buffer, the worklet's `MixSource`, answers `pull` for each fingerprint with a contiguous run
     of source frames from the requested start, so the bus does not depend on how render quanta
     fall (stage 4.2 MX5 holds only over such a source); the worklet keeps one `MixPlan` object,
@@ -1525,7 +1552,1258 @@ to G8 (*K*) are the user's.
     quantum (stage 4.2 MX7); and `pull`'s return is a whole number in `[0, frames]`, by a clamp
     in the mixer or by the ring buffer's contract and a test (G4, if no earlier change to
     `mixer.ts` closes it). The cost of `gainAt` per frame in a worklet is measured here (stage
-    4.2 *K*).
+    4.2 *K*). *(Wording, 2026-12-15, from R's finding: PT6 measures the cost of `mix` per
+    128-frame call over the crossfade plan on the page's main thread with `performance.now()`,
+    a proxy for the worklet, not a measurement in it.)*
+  - *Added 2026-12-10 with the plan below:* the criteria of *M. Exit criteria added by the
+    plan*.
+
+#### Plan (2026-12-10): accepted as written (Q4.20 (a), 2026-12-11); Q4.21 (a), Q4.22 (a), Q4.23 (A), and Q4.24 (a) answered as recommended (2026-12-11); the "Not checked" paragraph, *A*, *B*'s heading, PG1 to PG3, FX1, FX2, LR2, *K* (no session waits for a question; the configuration C6 alone edits), and *M* amended for them (2026-12-11)
+
+Drafted by the Planner on 2026-12-10 from ADR-0002 and ADR-0008; architecture §3, §4 (`audio`'s
+tree line "shared mixer, AudioWorklet host", its one entry point, the lint tables), §10.3,
+§10.4, §13.1, and §13.5; the answers Q4.2, Q4.9, and Q4.16 (a); stage 4.2's *B*, MX, FD, *K*,
+and *Closing* (G3 to G8 placed); stage 4.1's D7 (the reader has run in a worker only in Node);
+the code at `69b7b07`: `audio`'s `src/mixer.ts` (`createAudioMixerWith`, the schedule kept in a
+`WeakMap` keyed on `plan.audio`, `addSegment` trusting `pull`'s count), `src/mix-feed.ts`
+(`planNeeds`, the window cut written a second time, G5), `src/mix-frames.ts`, and `index.ts`;
+`media`'s `createPreparedAudioSource` (`src/prepared-audio/source.ts`: Web Locks through
+`jobs/locks.ts`, a reader per open), `startMediaJobWorker`; the playground's `vite.config.ts`
+(no headers; `worker.format: 'es'`), its workers (`new Worker(new URL('./x.worker.ts',
+import.meta.url), { type: 'module' })`), `media-jobs.worker.ts` and `media-jobs-check.ts` (the
+page hook `moviemakerPlayground`, sessions, `prepareAudio`, page readers), `engine-view.tsx`
+(the `capture(t)` hook), `package.json` (declares `core`, `engine`, `media`, `platform`; not
+`audio`) and `tsconfig.json` (references the same four; no `vite/client` types),
+`playwright.config.ts` (projects `chromium`, `platform`, `media` on Google Chrome),
+`playwright.fixtures.config.ts`, `src/media-fixtures/generate.ts` (one `makeMp4` per fixture at
+`QUALITY_MEDIUM`, tones 440 Hz and 880 Hz at 0.25) and `tests/media/generate.spec.ts` (rewrites
+every module and the registry); `media`'s `src/fixtures/fixtures.test.ts` (its budget: 990 000
+base64 characters a module, 4 950 000 in all, and the list of names); `eslint.config.js` (an
+app may import every entry point; `tests/media/` allows `@playwright/test`, `node:fs`, and
+`node:path`); CI (`.github/workflows/`: Chromium and Chrome installed with `--with-deps`).
+
+**Checked on 2026-12-10 against current documentation:**
+- MDN, `AudioWorkletProcessor.process()`: called on the audio rendering thread once per render
+  quantum, today 128 frames, but "you must always check the size of the sample array rather
+  than assuming a particular size", which may change over time; outputs are zero-filled;
+  returning `true` keeps a source node alive; an uncaught exception fires `processorerror` and
+  the node outputs silence for the rest of its life.
+- MDN, `AudioWorkletGlobalScope`: `currentFrame`, `currentTime`, `sampleRate`, and
+  `registerProcessor` (Chrome 66, WebView Android 66); the scope's own `port` is not in Chrome,
+  so the plan uses the processor's `port`, the counterpart of `AudioWorkletNode.port`.
+- MDN, `AudioWorkletNode()`: `numberOfInputs`, `numberOfOutputs`, `outputChannelCount`, and
+  `processorOptions`, structured-cloned into the processor's constructor; secure contexts only
+  (the playground is served from `http://127.0.0.1`).
+- MDN, `SharedArrayBuffer`: shared memory needs a secure context that is cross-origin isolated;
+  otherwise `postMessage` throws for it and the global constructor is hidden; `Atomics` is always
+  there. Its compatibility table gives **WebView Android: no support** (Chrome Android 89).
+- MDN, `Cross-Origin-Embedder-Policy` and `crossOriginIsolated`: COOP `same-origin` with COEP
+  `require-corp` (or `credentialless`) isolates a document; `require-corp` blocks only
+  cross-origin `no-cors` loads without a CORP header; `WorkerGlobalScope.crossOriginIsolated`
+  answers for a worker.
+- MDN, `AudioContext()`: `sampleRate` from 3 000 to 768 000 Hz (Chrome 74, WebView Android 74),
+  `NotSupportedError` when not supported; `latencyHint` defaults to `interactive`.
+- MDN, *Autoplay guide*: Web Audio started outside a user's interaction is subject to autoplay
+  blocking.
+- Vite's guide (vite.dev, *Features* and *Static Asset Handling*): `?worker&url` gives the URL
+  of the bundled worker script, emitted as its own chunk; `new URL('./x', import.meta.url)`
+  outside `new Worker(…)` is a static asset, copied without transformation, so it cannot load a
+  TypeScript module with imports; `server.headers` and `preview.headers` set response headers.
+- Mediabunny's guide, *Media sources*: `AudioSampleSource({ codec: 'aac', quality: new
+  Quality({ bitrate }) })` encodes at a given bitrate.
+
+**Not checked; each is a recorded check in a session, not an assumption:** that a
+`SharedArrayBuffer` posted to an `AudioWorkletNode`'s port arrives in the processor and is
+shared with `Atomics` there (inferred from the Web Audio design and common practice; C6 checks
+it in Chrome); that Vite 8's `?worker&url` chunk evaluates in an `AudioWorkletGlobalScope`,
+which has no `self`, `location`, or `importScripts` (C6 checks the built chunk; the dev server
+is checked by hand only); whether a dedicated worker of an isolated page is isolated by
+inheritance or by its own response headers (the spec asserts `crossOriginIsolated` in each
+worker; the headers are on every response either way); whether headless Chrome on CI's Linux,
+which has no audio device, runs an `AudioContext` in real time (C8 records it on Windows; CI's
+run is the check, and a failure stops for the user); whether Playwright launches Chrome with a
+relaxed autoplay policy (the spec clicks, a real gesture, either way); whether Chrome exposes
+output underruns to the page (not looked for: Q4.24 was answered (a), not (c)); whether TypeScript's libraries declare the worklet
+globals (the plan declares the three it uses locally, PG3). Rule tags (RB, PR, FW, SK, PL, TR,
+HO, PG, FX, PT, LR) are for this plan and its tests' titles; new code comments carry none.
+
+##### A. Summary
+
+`audio` gains the preview host, in three parts joined by one internal **mix ring**. **The
+feeding worker** runs `startMixFeeder` over a `PreparedAudioSource` (in the playground, `media`'s
+`createPreparedAudioSource`, the first reader in a worker in Chrome, stage 4.1 D7): it keeps a
+mix feed filled ahead of the play position and copies each audible segment's source frames into
+a *lane* of the ring, one contiguous run of source frames per lane (RB, FW). **The processor**,
+an `AudioWorkletProcessor` defined by `defineMixProcessor` over the base class the worklet
+scope passes in, holds one plan object per edit and calls stage 4.2's mixer once per render
+quantum with the ring as its `MixSource` (PR; G3). **The host**, `createMixPreviewHost` on the
+page, loads the app's worklet module, creates the node, chooses the transport, connects the
+feeder and the processor over a `MessageChannel`, and offers `setPlan`, `play`, `pause`,
+`seek`, `reopen`, `stats`, and `close` (HO). The ring's bytes live in one `SharedArrayBuffer`
+shared by the feeder and the processor when the page is cross-origin isolated; otherwise the
+feeder transfers each written block over the port and the processor copies it into a private
+ring of the same layout, so one reader serves both transports (TR). A seek flushes the ring
+under a new epoch and the processor resumes at exactly the new frame once the feeder has
+refilled it (SK). The mixer reads `pull`'s count clamped to `[0, frames]` (G4, MX9, session C1),
+and the window cut is written once in `mix-frames.ts` (G5, G7). The playground is served with
+COOP and COEP headers (Q4.2, Q4.21); the `MessagePort` fallback is exercised in the same run by
+pages whose responses the spec strips of the two headers, so the runtime choice itself is
+tested (TR1, PT6). A 20 s stereo AAC tone is added to the fixtures, made alone (Q4.9, Q4.23).
+No dependency, schema, adapter interface, preset, entry point, lint table, Playwright
+configuration, CI, Electron IPC channel, or Android permission changes; the playground's Vite
+configuration (headers), its manifest and tsconfig (declaring `audio`), and its fixture
+generator change, each approved by the user on 2026-12-11 (Q4.21 (a), Q4.22 (a), Q4.23 (A)).
+No ADR: ADR-0008 and architecture §10.4 already decide the worklet, the ring buffer, and the
+two transports; the injected base class is a pattern of this plan, accepted with *B* (Q4.20
+(a), 2026-12-11).
+
+##### B. Public interface (accepted as written, Q4.20 (a), 2026-12-11)
+
+```ts
+// ===== @moviemaker/audio root, stage 4.3 additions =====
+import type { Fingerprint } from '@moviemaker/core';
+
+/** How the feeding worker's frames reach the processor (architecture §10.4). */
+export type MixTransport = 'shared' | 'port';
+/** 'shared' when `scope` is cross-origin isolated and has SharedArrayBuffer, else 'port'. */
+export function chooseMixTransport(scope: { readonly crossOriginIsolated?: boolean }): MixTransport;
+
+/** The name the app's worklet module registers the processor under. */
+export const MIX_PROCESSOR_NAME = 'moviemaker-mix';
+/** What the processor reads of the AudioWorkletGlobalScope. */
+export interface MixWorkletScope {
+  readonly sampleRate: number;
+  readonly currentFrame: number;
+}
+/** What the processor needs of AudioWorkletProcessor. */
+export interface MixProcessorBase {
+  readonly port: MessagePort;
+}
+export interface MixProcessor extends MixProcessorBase {
+  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
+}
+/** The preview processor over the worklet scope's AudioWorkletProcessor; evaluates no worklet
+ *  global itself, so the root stays importable anywhere. */
+export function defineMixProcessor(
+  base: new (options?: unknown) => MixProcessorBase,
+  scope: MixWorkletScope,
+): new (options?: { readonly processorOptions?: unknown }) => MixProcessor;
+
+/** The feeding worker's side: answers the host's connect message on `scope`. */
+export interface MixFeederScope {
+  addEventListener(type: 'message', listener: (event: MessageEvent<unknown>) => void): void;
+}
+export interface MixFeederOptions {
+  readonly source: PreparedAudioSource;
+}
+export function startMixFeeder(scope: MixFeederScope, options: MixFeederOptions): void;
+
+export type MixPreviewFailureCode =
+  | 'unsupported'        // no AudioWorklet, a context not at 48 kHz or not running (HO3),
+                         // 'shared' where it cannot be, or an option out of range (HO1)
+  | 'module-failed'      // the worklet module did not load or did not register the processor
+  | 'processor-failed'   // the processor stopped; its message says why
+  | 'feeder-failed';     // the feeding worker failed or ended
+export interface MixPreviewFailure {
+  readonly code: MixPreviewFailureCode;
+  readonly message: string;            // for logs, never UI text
+}
+export type MixPreviewResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly failure: MixPreviewFailure };
+
+export interface MixPreviewStats {
+  readonly transport: MixTransport;
+  readonly playing: boolean;
+  /** False from a seek until the feeder has written the frames from it (SK3). */
+  readonly primed: boolean;
+  /** The next output frame the processor mixes. */
+  readonly position: number;
+  /** The output frame mixed first after the last seek or play, and the context frame it was
+   *  mixed at; null before. */
+  readonly anchor: { readonly position: number; readonly contextFrame: number } | null;
+  /** Since the last seek: render quanta mixed, and source frames the ring did not hold. */
+  readonly quantaMixed: number;
+  readonly framesMissing: number;
+  /** The feed's issues, each once until `reopen` (stage 4.2 FD4). */
+  readonly issues: readonly MixFeedIssue[];
+  /** Runs not written because every lane was in use (FW3). */
+  readonly lanesExhausted: number;
+  readonly failure: MixPreviewFailure | null;
+}
+
+export interface MixPreviewHost {
+  readonly transport: MixTransport;
+  /** Sends the plan to the processor and the feeder; call it once per edit, with the
+   *  compiler's plan, which is one object per edit (G3). */
+  setPlan(plan: MixPlan): void;
+  /** Resumes the context if suspended (call it from a user gesture) and plays from `position`. */
+  play(): Promise<MixPreviewResult<void>>;
+  pause(): void;
+  /** Flushes the ring and resumes at output frame `frame` once the feeder has refilled it. */
+  seek(frame: number): void;
+  /** Forgets a failed fingerprint, so the feeder opens it again (stage 4.2 FD4). */
+  reopen(fingerprint: Fingerprint): void;
+  stats(): Promise<MixPreviewStats>;
+  /** Idempotent; disconnects the node and stops the feeder; leaves the context to the app. */
+  close(): void;
+}
+export interface MixPreviewHostOptions {
+  /** Created by the app with { sampleRate: MIX_SAMPLE_RATE }. */
+  readonly context: AudioContext;
+  /** The app's worklet module, which registers MIX_PROCESSOR_NAME. */
+  readonly workletUrl: string | URL;
+  /** The feeding worker, running startMixFeeder. */
+  readonly feeder: Pick<Worker, 'postMessage' | 'addEventListener' | 'removeEventListener'>;
+  /** Default: chooseMixTransport(globalThis). */
+  readonly transport?: MixTransport;
+  /** Frames kept written ahead of the play position: an integer in [9 600, 480 000];
+   *  default 48 000 (1 s). */
+  readonly readAhead?: number;
+  /** Runs of source frames held at once: an integer in [1, 32]; default 8. */
+  readonly lanes?: number;
+}
+export function createMixPreviewHost(
+  options: MixPreviewHostOptions,
+): Promise<MixPreviewResult<MixPreviewHost>>;
+```
+
+The existing exports are unchanged. The ring, the message protocol, and the host's parts
+(`createMixPreviewHostWith`, which takes the node constructor and `MessageChannel`, for Node
+tests) are internal to `audio`, exported from their modules and not from the root, as
+`createAudioMixerWith` is. `MixFeedIssue` gains no code: a run beyond the lanes is counted in
+`lanesExhausted`, not reported as an issue.
+
+##### C. The mix ring (RB)
+
+- **RB1** One buffer holds a control area of 32-bit integer words and `lanes` lanes. A lane is
+  one run of contiguous source frames of one fingerprint: its header names the fingerprint by
+  its ASCII characters (at most 96; an `fp1-` fingerprint has at most 85, `core`'s model M9),
+  the epoch it belongs to, its first source frame (a 64-bit float, exact for every safe
+  integer), and the count of frames written; its data is a circular block of `2 × readAhead`
+  stereo frames of 32-bit floats. At the defaults, 8 lanes of 96 000 frames, the buffer is
+  about 6.1 MB (6 144 000 bytes of samples and the headers). Its size and offsets come from one internal function used by the host, the
+  feeder, and the processor.
+- **RB2** One writer (the feeder) and one reader (the processor). The writer writes a block's
+  samples and the lane's header, then publishes them with an `Atomics.store` of the lane's
+  written count; the reader reads that count with `Atomics.load` before reading the samples, so
+  it never reads a sample that was not published (the JavaScript memory model: atomics are
+  sequentially consistent and order the plain writes before them). The reader writes only the
+  control words of RB5.
+- **RB3** `pull(fingerprint, start, frames, into)` (the ring as the processor's `MixSource`)
+  looks among the lanes of the processor's current epoch for those of `fingerprint` that hold
+  frame `start`, takes the one holding the most frames from `start` (the lowest index on a
+  tie), and copies `min(frames, held)` frames contiguously from `start`, wrapping inside the
+  circular block, and returns that count. A lane holds `[first + released, first + written)`;
+  it never answers across a frame it does not hold, so what it returns is contiguous from
+  `start` (G3). Two lanes of one fingerprint hold the same samples for the same source frame,
+  since both are copies of one prepared file, so which one answers changes only the count. The
+  fingerprint is compared character by character; `pull` allocates nothing and calls no
+  function that allocates.
+- **RB4** A frame is released, and its slot may be overwritten, when the processor's published
+  play position has passed every output frame that reads it: for a lane serving shift `Δ`
+  (stage 4.2 MF3), source frames below `played + Δ`. The writer never overwrites an unreleased
+  frame; a lane whose writer would have to waits (FW3).
+- **RB5** Control words: the processor's epoch, its play position relative to the epoch's start,
+  the epoch the feeder has primed, and the frames missing since the epoch began. Positions in
+  shared words are relative to the epoch's start frame, which both sides hold as a number, so
+  32-bit words cover 2^31 − 1 frames (12 h 25 min) of play from one seek; at 2^30 frames the
+  processor starts a new epoch at its position (SK5).
+- **RB6** The layout and RB1 to RB5 are identical whatever the transport; with `'port'` only
+  where the bytes live and how they get there differs (TR3).
+
+##### D. The processor (PR)
+
+- **PR1** `defineMixProcessor(base, scope)` returns a class extending `base`. Its constructor
+  reads `processorOptions` (the ring's options and the transport), creates its mixer
+  (`createAudioMixer`) and a scratch block of 2 × 128 interleaved floats, and listens on
+  `this.port` for the host's and the feeder's messages. The host creates the node with
+  `numberOfInputs: 0`, `numberOfOutputs: 1`, and `outputChannelCount: [2]`.
+- **PR2** `process(inputs, outputs)` reads `n` from `outputs[0][0].length` on every call
+  (MDN: not always 128). While playing, primed, and holding a plan, it mixes output frames
+  `[position, position + n)` with `mix(plan, position, n, scratch, ring)`, writes the left and
+  right samples into `outputs[0][0]` and `outputs[0][1]`, adds the missing count to RB5's word,
+  advances `position` by `n`, and publishes it. Otherwise it leaves the outputs as zeros and
+  `position` unchanged. It returns `true` until `close`.
+- **PR3** No allocation in `process` once running: the scratch block is allocated in the
+  constructor and grown once if a call is larger than it holds; the mixer allocates a plan's
+  schedule at that plan's first `mix` only (stage 4.2 MX7). The message handler, which runs on
+  the same thread between calls of `process`, may allocate (a plan, a port block, a stats
+  reply). *(Wording corrected 2026-12-15 from R's finding, no rule changed: besides these,
+  `process` itself posts, with `'port'`, a `position` message every 8 mixed quanta (TR3) and,
+  with either transport, a `flushed` message at the 2^30 rollover (SK5), each an allocation on
+  the audio thread, as *N* records; with `'shared'` it allocates nothing else once running.)*
+- **PR4** One plan object per edit (G3): a `plan` message's `audio` array, structured-cloned
+  once when it arrives, is kept and passed to every `mix` until the next `plan` message, so the
+  mixer builds one schedule per edit.
+- **PR5** `process` never throws. If `mix` throws (a programming error, stage 4.2 MX8), the
+  processor posts one `failed` message with its text, outputs silence from then on, and returns
+  `false`; the host reports `processor-failed`. If `scope.sampleRate` is not 48 000 when the
+  processor is constructed, it reports `failed` and stays silent: the host checks the context's
+  rate first (HO1), so this guards only against a module registered elsewhere.
+- **PR6** The anchor (*B*, `MixPreviewStats.anchor`): at the first mixed call after a seek or a
+  `play`, the processor records `position` and `scope.currentFrame`. Stage 4.4's clock builds on
+  this pair. *(Annotated 2026-12-15 from C12's finding, G3 in *Result*; the rule unchanged, as
+  built and pinned by PT2: the pair is right for the quantum it is taken at, but Chrome's
+  context clock may jump 4 or 8 quanta right after a context's first quantum, after which
+  `position` lags the context time by that many quanta, so the pair alone is not a mapping
+  between play position and context time. Stage 4.4's plan re-takes the anchor (for example
+  at a later quantum, or when the context advanced more than one quantum between two calls of
+  `process`) and amends PR6 then; placement confirmed by the user on 2026-12-16.)*
+- **PR7** `mixer.ts`, `mix-frames.ts`, and the ring's reader are the only `audio` modules the
+  processor evaluates beyond its own and the protocol's; none uses a promise, timer,
+  `AbortSignal`, or DOM global (a review convention, as stage 4.2 ML2).
+
+##### E. The feeder (FW)
+
+- **FW1** `startMixFeeder(scope, { source })` waits for the host's `connect` message on `scope`,
+  which carries the port to the processor, the transport, the ring's options, and, with
+  `'shared'`, the `SharedArrayBuffer`; it then creates one mix feed (`createMixFeed(source, {
+  maxFrames: readAhead })`, stage 4.2) and works on that port. A second `connect` is refused
+  (logged, ignored).
+- **FW2** One written output frame `W` per epoch: every audible run is written up to `W`.
+  Whenever `W` is less than `readAhead` past the play position, the feeder fills
+  `[W, W + readAhead / 2)` with one `fill` (one at a time, stage 4.2 FD6), then copies each
+  audible segment's source frames for that range from the feed into its run's lane (the feed's
+  `pull`), publishes them (RB2), and advances `W`. It checks every 10 ms (a timer), after each
+  fill, and, with `'port'`, on each `position` and `returned` message from the processor (TR3;
+  so C4 built it). With `'shared'` the processor posts nothing after start (PR3), so during play
+  the 10 ms timer is the only wake (besides a `plan`, `reopen`, or `flushed` message) and its
+  period the only lever; it stays 10 ms. A wake by message would
+  run in the same event loop as the timer and be starved alike (G1's timer gaps, *Result*), and
+  posting from `process` with `'shared'` would allocate on the audio thread (PR3) or need
+  `Atomics.notify` with `Atomics.waitAsync`, which the protocol does not have; the margin is
+  raised instead (SK3). *(Amended 2026-12-15 for session C9, the user's decision on G1; the
+  wake decided by the Planner from `mix-feeder.ts` at `588a3e0`, no code change to it. Before:
+  "It checks every 10 ms (a timer) and after each fill.")*
+- **FW3** Runs: segments at speed 1 that share a fingerprint and a shift `Δ` share one run (the
+  same source frames); others get a run each, assigned a free lane in plan order. More runs
+  audible at once than lanes: the extra ones are not written, so they are silent and counted
+  missing, and `lanesExhausted` counts them (once per run per epoch). A lane is free once its
+  run has no audible segment ahead of the play position. A copy that would overwrite an
+  unreleased frame (RB4) waits for the next check.
+- **FW4** The feed's issues (`not-prepared`, `invalid`, `io-error`) go to the host once each,
+  as the feed reports them (stage 4.2 FD4); their segments are silent, written as zeros, not
+  missing. `reopen` from the host calls the feed's `reopen`.
+- **FW5** A seek (SK2) aborts the fill in flight through its signal (stage 4.2 FD5: nothing
+  marked failed) before the new epoch's first fill starts.
+- **FW6** The feeder never throws out of a message handler: an unexpected error is posted to the
+  host as `feeder-failed` and the feeder stops; the processor keeps playing what the ring holds,
+  then silence, counted missing.
+
+##### F. Seek (SK) and plan changes (PL)
+
+- **SK1** `host.seek(frame)` posts `seek` with a new epoch and `frame` to the processor only.
+- **SK2** The processor handles it between two calls of `process`: it sets its epoch and
+  `position = frame`, marks itself not primed, publishes the epoch (RB5), resets its missing
+  count, and posts `flushed` (epoch, frame) to the feeder. From then on `pull` ignores every
+  lane of an earlier epoch, so no sample from before the seek is mixed after it (the ring is
+  flushed).
+- **SK3** On `flushed`, the feeder aborts its fill (FW5), frees every lane, sets `W = frame`,
+  fills `[frame, frame + readAhead)` (the whole read-ahead: 48 000 frames, 1 s, at the
+  default) in fills of at most half the read-ahead, as FW2's, publishes them under the new
+  epoch, and marks the epoch primed (RB5 with `'shared'`, a `primed` message with `'port'`)
+  once `W` reaches `frame + readAhead`; then FW2 runs as usual. So the first refill after
+  priming, due as soon as the play position moves, has about the whole read-ahead (1 s at the
+  default) to land before a frame is missing. Fills of at most half the read-ahead keep the
+  scratch block and the `'port'` buffers at half the read-ahead each, as today (the Planner's
+  choice: one fill of the whole read-ahead would double them, to 384 000 bytes a buffer at the
+  default and up to 64 buffers of 3.84 MB at 32 lanes and 480 000 frames). *(Amended
+  2026-12-15 for session C9, the user's decision on G1. Before: "fills `[frame, frame + 9 600)`
+  (200 ms), publishes it under the new epoch, and marks the epoch primed (RB5 with `'shared'`,
+  a `primed` message with `'port'`); then FW2 runs as usual." At 9 600 frames the first refill
+  had 200 ms, the smallest margin of the design, *Result*, G1.)*
+- **SK4** The processor stays silent and does not advance while not primed; its first mixed
+  call after priming mixes output frame `frame` (the anchor's position, PR6), with the whole
+  read-ahead written from it (SK3): the seek resumes at exactly the new position. *(Amended
+  2026-12-15 for session C9: "with the whole read-ahead written from it" added; before, 9 600
+  frames, 200 ms, were written from it.)*
+- **SK5** A seek while not primed starts another epoch; the feeder drops the older one's work.
+  After 2^30 frames of play from one seek, the processor seeks to its own position (RB5), a
+  refill gap of one priming (a known limit, *N*).
+- **PL1** `host.setPlan(plan)` posts the same `plan` message to the processor (PR4) and the
+  feeder. The processor uses it from its next call of `process`.
+- **PL2** The feeder keeps each run that a segment at speed 1 of the new plan still reads with
+  the same fingerprint and shift, and frees the others; frames the new plan needs that are not
+  yet written are filled from the play position. Until then they are missing and counted: an
+  edit during playback may be heard as a gap of at most one fill (a known limit, *N*); an edit
+  that keeps every segment's source frames (a volume or a fade) loses nothing, since the runs
+  stay.
+
+##### G. The host (HO) and the transports (TR)
+
+- **HO1** `createMixPreviewHost(options)` resolves `unsupported` when the context has no
+  `audioWorklet`, when `context.sampleRate` is not 48 000, when `transport` is `'shared'` but
+  `chooseMixTransport(globalThis)` is `'port'`, or when `readAhead` or `lanes` is out of range
+  (*B*); `module-failed` when `addModule(workletUrl)` rejects or the node cannot be created with
+  `MIX_PROCESSOR_NAME`. It never rejects.
+- **HO2** On success it creates the node (PR1), connects it to `context.destination`, creates a
+  `MessageChannel`, and sends `connect` with one port to the processor (through the node's port)
+  and with the other to the feeder; with `'shared'` both messages carry the one
+  `SharedArrayBuffer` of RB1's size.
+- **HO3** `play()` resumes a suspended context and resolves `ok` once it runs; called outside a
+  user gesture the context may stay suspended under the autoplay policy (whether Chrome then
+  settles or holds `resume()`'s promise is not checked), and if it is not running 1 s after
+  `resume()` was called, `play` resolves `unsupported` with that reason rather than waiting.
+  `pause()` stops the processor advancing;
+  the feeder keeps the ring as it is.
+- **HO4** `stats()` asks the processor and resolves its counters with the feeder's issues and
+  lane counts the host has received; a failure reported by either side, or the feeder worker's
+  `error` event, sets `failure`.
+- **HO5** `close()` posts `close` to both sides, disconnects the node, and removes its
+  listeners; it does not close the context or terminate the worker, which are the app's.
+- **TR1** `chooseMixTransport(scope)` is `'shared'` exactly when `scope.crossOriginIsolated` is
+  `true` and `SharedArrayBuffer` is a function in the calling realm; otherwise `'port'`. The
+  host calls it with `globalThis` unless told otherwise, so the choice is made at runtime.
+- **TR2** `'shared'`: the feeder writes lanes in place in the shared buffer; the processor reads
+  them there; the control words are shared too.
+- **TR3** `'port'`: the processor keeps the ring in a private `ArrayBuffer` of RB1's layout and
+  posts its play position to the feeder every 8 render quanta (about 21 ms). The feeder keeps
+  the same bookkeeping, and for each block it would have written posts a `frames` message (lane,
+  epoch, fingerprint, first source frame, the samples) with the samples' buffer transferred; the
+  processor's handler copies the block into its ring where the shared writer would have put it,
+  publishes it (RB2), and transfers the buffer back for reuse. `primed` and `flushed` are
+  messages.
+- **TR4** For the same plan, prepared audio, and play positions, both transports leave the same
+  samples in the ring for every published frame, so the processor's bus is the same (the reader
+  is one code path, RB6).
+
+##### H. The playground (PG) and the fixture (FX)
+
+- **PG1** (Q4.21 (a), approved 2026-12-11) `vite.config.ts` sets `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp` in `server.headers` and `preview.headers`, so
+  every page, worker script, and asset is served with them by `vite` and `vite preview`; every
+  existing browser spec then runs cross-origin isolated (the playground loads nothing
+  cross-origin).
+- **PG2** (Q4.22 (a), approved 2026-12-11) The playground declares `@moviemaker/audio` (`workspace:*`) and references
+  `packages/audio` in its `tsconfig.json`; `pnpm install` changes the lockfile's workspace link
+  only.
+- **PG3** (Q4.22 (a), approved 2026-12-11) The worklet module `src/mix.worklet.ts` declares the three worklet globals it
+  uses (`AudioWorkletProcessor`, `registerProcessor`, and the scope as `MixWorkletScope`) in the
+  file itself and registers `defineMixProcessor(AudioWorkletProcessor, globalThis)` as
+  `MIX_PROCESSOR_NAME`; it also registers the playground's test tap (PG6). The page imports its
+  URL as `./mix.worklet.ts?worker&url`, typed by a local `declare module '*?worker&url'` (no
+  `vite/client` types). C6 first checks in Chrome, on the built playground, that the chunk loads
+  in the worklet and registers both processors; if it does not, C6 stops and reports.
+- **PG4** The feeding worker `src/mix-feed.worker.ts` creates the browser `MediaAccess` and
+  `AppPaths` (adapters never cross a message, as the job worker), `media`'s
+  `createPreparedAudioSource`, and `startMixFeeder(self, { source })` (architecture §3: the
+  app's worker start-up connects `audio` and `media`; `app-state` already checks their shapes).
+- **PG5** A page hook `moviemakerPlayground.mixPreview` (in `src/mix-preview-check.ts`, as
+  `media-jobs-check.ts`): it arms a *Play audio* button; the click creates the `AudioContext`
+  with `{ sampleRate: 48 000 }`, the feeder, and the host, and plays; the hook sets plans,
+  seeks, pauses, reads stats, reads the tap (PG6), and closes. Plans are compiled by `core`'s
+  compiler from projects made on the page: the tone (FX1) as one music clip over `[0, 20 s)`
+  with Medium fades; and the same with two clips of `video-h264-aac` and a 1 s transition, so a
+  crossfade of embedded audio and a fingerprint used by two segments at once are played.
+- **PG6** A test tap, playground code only: a second processor in the same module, connected
+  after the mix node with `channelCountMode: 'explicit'` and 2 channels, keeps the frames of
+  chosen context-frame windows and answers them to the page; with the anchor (PR6) the spec
+  maps them to output frames. *(2026-12-15, C12: with the anchor and one whole-quanta gap per
+  test, G3.)*
+- **PG7** "While scrubbing the picture": the spec drives the existing `capture(t)` hook of the
+  engine view at random `t` over a fixture media plan, one request at a time, for the whole
+  measured play, as `playback.spec.ts` drives the engine worker.
+- **FX1** (Q4.23 (A), approved 2026-12-11) `audio-aac-stereo-20s`: MP4, AAC-LC, 44 100 Hz, 2 channels, 20 s requested,
+  440 Hz on the first channel and 880 Hz on the second at amplitude 0.25 from sample 0 (the
+  generator's tone), encoded at 96 000 bit/s; `made` records the rate, channels, seconds, and
+  bitrate. About 240 KB, about 320 000 base64 characters (inferred: 20 s at 96 kbit/s plus the
+  container), inside Phase 3 Q3.4's limits and `fixtures.test.ts`'s budget; C7 records the
+  real size. Q4.9's "about 0.3 MB" holds only with an explicit bitrate: at the generator's
+  medium quality the 1 s mono `audio-aac` takes about 17 KB, so 20 s of stereo could take
+  0.6 MB or more (inferred).
+- **FX2** (Q4.23 (A), approved 2026-12-11) Made alone: `generate.spec.ts` writes only the fixtures named in
+  `MOVIEMAKER_FIXTURES` (comma-separated) when it is set, and rewrites the registry from every
+  module on disk; `MOVIEMAKER_FIXTURES=audio-aac-stereo-20s pnpm fixtures:media` on Windows in
+  Chrome leaves every existing module byte for byte as it is. The generator checks the file as
+  it checks the others (`checkMp4`). `fixtures.test.ts` lists the new name after `audio-aac`.
+
+##### I. Tests (PT)
+
+Node and Vitest in `packages/audio/src/` (the test instructions' *Unit test style*; root
+exports imported from `./index`, internals from their modules), and one Chrome spec. Fakes are
+local to each file: a `PreparedAudioSource` of computed samples with delays and failures on
+demand (as stage 4.2's MT), a port pair that delivers messages in order on a manual queue, a
+fake base class with a `port`, a fake `AudioContext` and node constructor. Every expectation is
+computed; no reference audio is committed (stage 4.2 MT6).
+
+- **PT1** `mix-ring.test.ts`: RB1's sizes and offsets; writes and pulls across the wrap; RB3's
+  contiguity (never across an unwritten or released frame), lane choice, and the equal samples
+  of two lanes of one fingerprint; RB4 (no overwrite of an unreleased frame); an old epoch
+  ignored; fingerprints of 85 and 96 characters, and a 97-character one refused by the writer
+  with a `RangeError`; `pull` allocation-free (the reader's buffers from an injected allocator,
+  as stage 4.2 MX7's test); the mixer over the ring in random quantum sizes (1, 127, 128, 129,
+  4 097) bit-identical to the mixer over the feed (G3: stage 4.2 MX5 holds over the ring).
+- **PT2** `mix-processor.test.ts`: PR1 to PR7 with the fake base: `n` of 128 and of other sizes;
+  silence while paused, not primed, or without a plan; SK2 and SK4 (the first mixed frame after
+  a seek is exactly the new frame; no lane of the old epoch read after the seek message); PR4
+  (one mixer schedule per `plan` message, through `createAudioMixerWith`'s injected allocator,
+  over 10 000 calls); PR5 (a throwing mix reported once, then silence and `false`; a wrong
+  sample rate); PR6's anchor.
+- **PT3** `mix-feeder.test.ts`: FW1 to FW6, SK3, SK5, PL2 with fake ports and timers: the
+  read-ahead kept; RB4 honoured under a slow source; a seek during a fill aborts it, and nothing
+  of the new epoch is written before `flushed`; a volume edit keeps every run, a trim frees and
+  refills; lanes exhausted counted once per run; issues forwarded once, and `reopen`; TR3's
+  messages and buffer reuse; TR4, the private ring after `'port'` byte-identical to the shared
+  ring after `'shared'` for one schedule of play positions.
+- **PT4** `mix-preview-host.test.ts`: HO1's failures, one per cause; HO2's messages and node
+  options; TR1's table (isolated or not, with or without `SharedArrayBuffer`); HO3 to HO5;
+  `close` idempotent.
+- **PT5** `index.test.ts`: the root exports exactly *B*'s additions besides the existing ones.
+- **PT6** `apps/playground/tests/media/mix-preview.spec.ts`, in the `media` project (Google
+  Chrome: it decodes AAC), the tone prepared by the job worker first (`prepareAudio`):
+  - *isolated*: `crossOriginIsolated` is true on the page, in the feeding worker, and in the job
+    worker; the host's transport is `'shared'`;
+  - *not isolated*: a page whose every response the spec strips of the two headers through
+    Playwright's `page.route` (the request fetched and fulfilled without them):
+    `crossOriginIsolated` is false and the host, given no `transport`, chooses `'port'` (TR1 at
+    runtime, not forced by an option);
+  - on each transport, Q4.24 (a): the tone plan played for at least 15 s of context time while
+    PG7 scrubs; after priming, `framesMissing` is 0 and `quantaMixed` is within 2 of the quanta
+    the context rendered; the tap's frames at three windows equal, bit for bit, the mixer's
+    output for the same output frames computed on the page by `createAudioMixer` over
+    `createMixFeed` and a page reader;
+  - on each transport, a seek to 12 s during play: the epoch changes, `primed` goes false then
+    true, the anchor's position is exactly 576 000, and the tap's frames from the anchor equal
+    the mixer's output from 576 000; *(wording, 2026-12-16, step P, from R's point: the epoch
+    is not in *B*'s stats, so the spec shows the flush by `primed` false, `quantaMixed` 0, and
+    no anchor right after the seek, then the anchor at exactly 576 000; no rule changed)*
+  - the crossfade plan on each transport: no missing frame, the tap equal to the mixer;
+  - the cost of `mix` per 128-frame call over the crossfade plan, measured on the page with
+    `performance.now()` over 10 000 calls: recorded in the test's annotations, asserted below a
+    quarter of a quantum's 2 667 µs; above it, C8 stops and reports (stage 4.2 *K*);
+  - the context's state before the click recorded (whether Playwright's Chrome relaxed the
+    autoplay policy).
+- **PT7** `packages/media/src/fixtures/fixtures.test.ts`: the name list (FX2); the budget
+  unchanged.
+
+##### J. Lint and registration (LR)
+
+- **LR1** `audio`: no new entry point, no change to `eslint.config.js`, `tools/lint/`, its
+  manifest, or its tsconfigs: its new files import only `@moviemaker/core`, `audio`'s own
+  modules, and, in tests, `vitest`. The processor's modules use no DOM global and no promise
+  (PR7); `mix-preview-host.ts` uses `AudioWorkletNode`, `MessageChannel`, and
+  `SharedArrayBuffer`, typed by the DOM library `audio` already has, and reaches them through
+  its parts so Node tests inject fakes.
+- **LR2** The playground: PG1 (Q4.21 (a)) and PG2 (Q4.22 (a)), approved on 2026-12-11; `apps.playground.source` already allows
+  every entry point, so no lint table changes; `tools/lint`'s check of declared dependencies
+  against the tables runs in C6, and if it requires a table change, C6 stops and reports. The
+  `?worker&url` specifier is relative; if `moviemaker/package-boundary` refuses it, C6 stops and
+  reports.
+- **LR3** No Playwright configuration or CI change: the spec is in `tests/media/`, whose lint
+  group allows what it imports (`@playwright/test`), and runs in the `media` project; the
+  header stripping is in the spec. `generate.spec.ts` stays outside the gate
+  (`playwright.fixtures.config.ts` alone runs it).
+- **LR4** A session that finds it must change anything else listed in AGENTS.md *What to ask
+  before doing* stops and reports.
+
+##### K. Sessions
+
+As stages 4.1 and 4.2: one local commit per session (`Phase 4 stage 4.3 Cn: …`), never pushed
+by a session; `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` in each; no rule tags in
+comments; a long session commits what holds and reports. Run every command from
+`/c/git/easy-movie-maker` in Git Bash.
+
+| Session | Content | Files | Checks | Needs |
+|---|---|---|---|---|
+| C1 (`642c4aa`, done 2026-12-11) | Stage 4.2's G4, G5, and G7, inside `audio`, no public change. **MX9 (G4):** `pull`'s return is read as a whole number in `[0, frames asked]`: NaN or below 0 as 0, above as the frames asked, a fraction as its floor; the frames beyond it are silent and counted missing; behaviour over a correct source unchanged. **G5:** the cut of a segment's audible output frames and source window, now in `mixer.ts`'s `buildSchedule` and `mix-feed.ts`'s `planNeeds`, becomes one function of `mix-frames.ts` that both call, results unchanged. **G7:** `mix-frames.ts`'s opening comment one line. Tests: MX9's cases (−1, NaN, 1.5, `frames + 1`) in `mixer.test.ts`; the new function in `mix-frames.test.ts` against both former cuts over seeded segments; every existing case unchanged | `packages/audio/src/mixer.ts`, `mixer.test.ts`, `mix-feed.ts`, `mix-frames.ts`, `mix-frames.test.ts` | `pnpm exec vitest run --project audio`; `git --no-pager diff --stat HEAD~1` lists only those files; `index.ts` unchanged | — *(Done: MX9's clamp in `mixer.ts`'s `addSegment`; the cut one function, `audibleFrames` in `mix-frames.ts`, called by `buildSchedule` and `planNeeds`; the comment one line; the five listed files only.)* |
+| C2 (`3982125`, done 2026-12-11) | RB: the ring's layout, writer, and reader (internal) | new `packages/audio/src/mix-ring.ts`, `mix-ring.test.ts` | `--project audio` | C1 (Q4.20 answered) *(Done: the ring's layout, buffer, writer, and reader, and their tests; the two files only.)* |
+| C3 (`1a5f93a`, done 2026-12-11) | PR, SK2, SK4, PL1: the processor and the message protocol | new `packages/audio/src/mix-processor.ts`, `mix-processor.test.ts`, `mix-protocol.ts` | `--project audio` | C2 *(Done: `defineMixProcessor` over an internal `defineMixProcessorWith`, the protocol's messages, and the tests; the three files only.)* |
+| C4 (`c2a5049`, done 2026-12-11) | FW, SK3, SK5, PL2, TR2 to TR4: the feeder | new `packages/audio/src/mix-feeder.ts`, `mix-feeder.test.ts`; `mix-protocol.ts` | `--project audio` | C3 *(Done: `startMixFeeder` over an internal `startMixFeederWith` (a check every 10 ms, priming 9 600 frames, fills of half the read-ahead), the protocol's feeder messages, and the tests; the three files only. 2026-12-15: C9 raises the priming to the whole read-ahead, SK3 as amended.)* |
+| C5 (`af4e96e`, done 2026-12-11) | HO, TR1: the host; the root's exports | new `packages/audio/src/mix-preview-host.ts`, `mix-preview-host.test.ts`; `index.ts`, `index.test.ts`; `mix-protocol.ts` | `--project audio`; `pnpm test` (every project, since the root changed) | C4 *(Done: `createMixPreviewHost` and `chooseMixTransport` over an internal `createMixPreviewHostWith` (read-ahead 48 000 frames, 8 lanes by default), the root's additions (*B*), and the tests; `mix-protocol.ts` not changed.)* |
+| C6 (`3b84cfd`, done 2026-12-11; then `d4a5ca6` and `d0afabc`, approved by the user) | PG1 to PG5, without the tap: headers, manifest, worklet module, feeding worker, hook, *Play audio* button; PG3's check in Chrome first (headed or headless, on the built playground): the worklet chunk loads, both processors register, a `SharedArrayBuffer` reaches the processor and `Atomics` works on it; `crossOriginIsolated` on the page and in both workers | `apps/playground/vite.config.ts`, `package.json`, `tsconfig.json`, `pnpm-lock.yaml`; new `apps/playground/src/mix.worklet.ts`, `mix-feed.worker.ts`, `mix-preview-check.ts`, `worker-url.d.ts`; `src/app.tsx` (the button and the hook's start) | `pnpm install`; `pnpm exec vitest run --project lint-rules`; the PG3 check, its result recorded; the dev server's worklet by hand (`pnpm --filter @moviemaker/playground dev`), recorded, not a stop | C5 (Q4.21 and Q4.22 answered) *(Done: the files listed plus `src/mix-preview-shared.ts` (two message names shared by the page and the feeding worker); the configuration exactly as approved (*Result*); PG3's check passed in Chrome 158, as the Coder reports. The Coder stopped on an existing spec failing under the headers (`capabilities.spec.ts`'s isolation assertion); the user approved changing it to `true` (`d4a5ca6`) and approved `d0afabc` (stage 4.2 G8's explicit timeouts). *Result*.)* |
+| C7 (`18ffa49`, `5a4f228`, done 2026-12-11) | FX1, FX2: the generator's filter and the tone | `apps/playground/src/media-fixtures/generate.ts`, `apps/playground/tests/media/generate.spec.ts`; new `packages/media/src/fixtures/audio-aac-stereo-20s.fixture.ts` (generated); `packages/media/src/fixtures/index.ts` (generated), `fixtures.test.ts` | `MOVIEMAKER_FIXTURES=audio-aac-stereo-20s pnpm fixtures:media` on Windows in Chrome; `git --no-pager diff --stat` lists only those files (every existing module unchanged); `pnpm exec vitest run --project media`; the module's size recorded | — (Q4.23 answered); not while C6 or C8 has uncommitted playground changes (both build it) *(Done: the filter, the tone module (326 927 bytes), the registry, and `fixtures.test.ts` in `18ffa49`; `5a4f228` makes `media.spec.ts` and `jobs.spec.ts` count the sixteenth fixture, two files outside this row. *Result*.)* |
+| C8 (`588a3e0`, done 2026-12-11) | PG6, PG7, PT6, and **the gate** | `apps/playground/src/mix.worklet.ts`, `mix-preview-check.ts`; new `apps/playground/tests/media/mix-preview.spec.ts` | the gate (AGENTS.md *Definition of done*, step 4: the mixer, `media`'s fixture media, and browser code changed): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm test:golden` headless, and the headed run (*Environment*), each with what it printed and its counts; a failure of an existing spec under the headers stops for the user, never loosened (Q4.21) | C1 to C7 (Q4.24 answered) *(Done: the tap processor in `mix.worklet.ts`, the hook's play, seek, stats, scrub, and tap comparison, and `mix-preview.spec.ts`, 9 tests. The gate's headless run failed the shared transport's 15 s tone once (33 216 frames missing) and the dependent group check, the nine passing on a re-run; three full runs on 2026-12-14 passed. **G1** (*Result*): a known limit by the user's choice (c), 2026-12-15; reopened the same day when it recurred in R's fresh clone, and remediated by C9.)* |
+| R | Reviewer: a fresh clone of C8's commit | — | `pnpm install` and the gate, headless; PR3, PR7, and LR1 by reading; at least 20 mutations, each killed: RB2's publication before the samples; RB3 answering across a gap, and preferring the fewest frames; RB4's release by `played` without `Δ`; an old epoch read after SK2; SK4 mixing before primed, and resuming at `frame + 128`; SK3 filling before `flushed`; PR4 cloning the plan per call; PR2 assuming 128; PR5 rethrowing; MX9 removed; FW3 one run per segment; FW5's abort removed; PL2 freeing every run on a volume edit; TR1 ignoring `crossOriginIsolated`; TR3 not returning buffers; HO1's rate check removed; HO3 waiting for a gesture; PR6's anchor taken at the seek message rather than at the first mixed call. FX2's filter is outside the gate (`generate.spec.ts`), so R checks it by reading and against C7's recorded diff | C8 *(2026-12-14: after the user's decision on G1; R also judges G1, *Result*. 2026-12-15: decided, (c), a known limit; R may run and still judges G1 and the investigation's evidence. 2026-12-15, later: **done** in a fresh clone of `588a3e0`: no hard violation; G1 recurred in its headless run; 51 mutations, 49 killed, P3 and F6 survived; the attacks written but not run (*Result*, *Review R*))* |
+| C9 (approved by the user on 2026-12-15, "C9 full": G1 reopened) | **G1's remediation**, inside `audio`, no public change. (1) **SK3 as amended:** the priming is the whole read-ahead (48 000 frames, 1 s, at the default), written in fills of at most half the read-ahead, and the epoch announced primed once `W` reaches `frame + readAhead`; the internal `MIX_FEEDER_PRIME_FRAMES` (9 600, not in *B*) goes; *B*, the host's read-ahead range [9 600, 480 000], and its default are unchanged. (2) **FW2 as amended:** with `'port'` the refill already wakes on `position` and `returned` (C4); with `'shared'` the 10 ms timer stays the only wake during play; no protocol message, no change to `mix-processor.ts`. (3) **Tests:** every expectation that pins 9 600 frames of priming updated to the amended rule (an expectation following an amended rule, not a loosening); new cases that kill R's surviving mutants **P3** (`quantaMixed` counts one render quantum per mixed call whatever `n`: calls of 1, 127, 129, and 4 097 frames) and **F6** (a fill that finishes after `close` or a failure writes nothing to the ring and posts nothing; if C9 finds F6 equivalent, because a stop always aborts the fill in flight and closes the feed, which then answers `aborted` (stage 4.2 FD5; R's X3 killed), it gives that argument in its report, adds no test seam, and R2 judges it); a case that the ring holds the whole read-ahead when the epoch is announced primed and that the first refill starts once the play position moves, on both transports; the `'port'` wake on `position` kept pinned. (4) `mix-processor.test.ts`, `mix-feeder.test.ts`, and `mix-preview-host.test.ts` import the root's exports from `./index` and internals from their modules (*I*; R's standards finding). `mix-preview.spec.ts` and its thresholds unchanged | `packages/audio/src/mix-feeder.ts`, `mix-feeder.test.ts`, `mix-processor.test.ts`, `mix-preview-host.test.ts` (`mix-processor.ts` not needed: (2) changes no code) | `pnpm exec vitest run --project audio`; `git --no-pager diff --stat HEAD~1` lists only those files; then **the gate** (AGENTS.md *Definition of done*, step 4: the mixer's feeder changed): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, and three full `pnpm test:golden` headless runs, `mix-preview.spec.ts` included, each with what it printed and its counts; a failure under load is re-run and both runs reported, never loosened | C8, R *(Done: `a23906a`, 2026-12-15, the four files only; F6 argued equivalent, accepted by R2; the gate passed (*Result*).)* |
+| R2 | Reviewer: a fresh clone of C9's commit | — | `pnpm install` and the gate, headless (`mix-preview.spec.ts` included); at least 10 mutations of C9's priming and wake logic, each killed (for example: the priming back to 9 600 frames; the priming in one fill of the whole read-ahead; `primed` announced before `W` reaches `frame + readAhead`; the first refill not started when the play position moves; the `'port'` wake on `position` or `returned` removed; the check period changed), and P3 and F6 again (F6 judged if C9 calls it equivalent); the attacks R wrote and did not run; if feasible, the full parallel `pnpm test:golden` under CPU burners, recorded as evidence on G1, not as the gate | C9 *(**Done** 2026-12-15, a fresh clone of `a23906a`: no regression; 26 mutations, 19 killed, 2 timed out, 5 survived (N5, N11, N18 to C10); F6 equivalent; 15 attacks passed; the stress run found G2 (*Result*, *Review R2*).)* |
+| C10 (`790cbee`, done 2026-12-15; approved by the user, "C10 yes") | **Tests only, no source change.** (1) `mix-feeder.test.ts`: cases that kill R2's surviving mutants **N5** (the epoch announced primed on the planned end of the priming rather than on the write frontier: a `'port'` fill cut short by the block limit must not announce primed until the frontier reaches `frame + readAhead`), **N11** (a `'port'` block's buffer bounded by one fill's chunk, `chunk × 8` bytes, not by the whole read-ahead), and **N18** (the feeder's stop on a stall during priming removed, so it loops; a case in which priming cannot advance and the feeder waits for a wake). (2) **G2:** the quanta comparison becomes **bracketing**: `mix-preview-check.ts`'s `counters()` reads the processor's stats before and after the tap's state, and `mix-preview.spec.ts` checks the tap's count of context quanta within `[stats₁.quantaMixed − QUANTA_TOLERANCE, stats₂.quantaMixed + QUANTA_TOLERANCE]`, `QUANTA_TOLERANCE` still 2; every other assertion unchanged (`framesMissing` 0 after priming, the position by whole quanta from the anchor, the tap's windows); the comment saying the two replies are "handled in different quanta" corrected | `packages/audio/src/mix-feeder.test.ts`, `apps/playground/src/mix-preview-check.ts`, `apps/playground/tests/media/mix-preview.spec.ts` | `pnpm exec vitest run --project audio`; N5, N11, and N18 each re-applied and killed; `git --no-pager diff --stat HEAD~1` lists only those files; then **the gate**, a separate step after C10's commit (AGENTS.md *Definition of done*, step 4): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, three full `pnpm test:golden` headless runs and the headed run, each with what it printed and its counts; a failure under load is re-run and both runs reported, never loosened | C9, R2 *(Done: `790cbee`, the three files only: tests for N5 and N11; N18 judged equivalent by the Coder rather than tested (for step P); the quanta comparison brackets the processor's readings. *Result*.)* |
+| C11 (`c7e1b91`, done 2026-12-15) | **Tests only.** The quanta comparison uses the increases of the bracketed counts between two readings, so the tap's constant start offset from the processor cancels; `QUANTA_TOLERANCE` still 2 | `apps/playground/src/mix-preview-check.ts`, `apps/playground/tests/media/mix-preview.spec.ts` | `git --no-pager show --stat` lists the two files | C10 *(Done. Its gate showed tap-window failures, later found to be G3, not a regression of C11; *Result*.)* |
+| C12 (`322b47a`, done 2026-12-15; a line of work approved by the user) | **Tests only.** G3: `compareTap` places a window at the whole-quanta gap (at least 0) that a `counters()` reading allows (within `QUANTA_TOLERANCE`, 2) and requires a bit-exact match with the mixer's own samples at one candidate gap; the spec requires the same gap for every window of a test and records `gapQuanta` in its annotations; non-vacuity shown by the Coder (a shift of one frame fails; a forced gap of 0 fails under an injected lag; one sample off by 10⁻³ fails) | `apps/playground/src/mix-preview-check.ts`, `apps/playground/tests/media/mix-preview.spec.ts` | the gate (AGENTS.md *Definition of done*, step 4): typecheck, lint, format, `pnpm test`, three full `pnpm test:golden` headless runs and the headed run; 12 standalone runs of `mix-preview.spec.ts` | C11 *(Done; its gate passed, *Result*. The gate of record for the stage's head.)* |
+| U | The user, by hand, as *Session U's procedure* below: Google Chrome on Windows, speakers or headphones, the playground's dev server; the 20 s tone played with *Play audio* while the picture is scrubbed and after seeks, on the shared transport and on the port transport (forced by `transport: 'port'`), and optionally the crossfade plan; reported as heard or not, with the device and Chrome's version | — | — | C12's gate *(**Done 2026-12-16**, the user's report (*Result*, *Session U*): steps 1 to 5 on the shared transport on the dev server, Google Chrome 158.0.8127.109, the laptop's speakers; heard as expected; steps 6 (the port transport) and 7 (the crossfade) not tried. 2026-12-15, latest: C12's gate passed, so U is next; before: after C10's gate, as the user ordered; before that: after C9, possibly beside R2; before that: C8)* |
+| P | Planner: the exit criteria on disk; documents | architecture §4 (`audio`'s entry point bullet), §10.4 as built, §13.5 (Web Audio and `SharedArrayBuffer` facts, WebView Android); the architecture-docs instructions' callout; the test instructions (*Audio tests*, *Media tests*: the new spec, the headers, the stripped-header pages, the fixture's filter); the glossary (*Preview host*, *Mix ring*, if the documents need them); `AGENTS.md` (*Current phase*, its list of what exists as code, *Definition of done* step 4's counts and spec list, *Environment*: the headers); the roadmap; [Phase 5](phase-5-playback-and-export.md) stage 5.1 (the host in the playback controller, `reopen`), [Phase 6](phase-6-desktop-shell.md) and [Phase 9](phase-9-android-app.md) (the headers in Electron and the WebView; the port transport on Android); this document; the commits of C10 to C12 in *Result*, N18's equivalence judged, and G1's closing rule and G3's placement as the user confirms them | C12's gate, U *(**Done 2026-12-16** (*Result*, *Step P*): the exit criteria checked on disk at `322b47a`, N18's equivalence judged by reading, the user's answers on G1 and G3 recorded, the documents of this row updated; no build run. 2026-12-15, latest; before: C10's gate, U; before that: R2, U; before 2026-12-15: R, U)* |
+
+No session waits for a question (Q4.20 to Q4.24 answered on 2026-12-11, all as recommended).
+C1 may run now; C2 to C5 follow it in order; C6 needs C5; C7 may run at any point before C8,
+not while C6 or C8 has uncommitted playground changes; C8 needs every session. **The
+configuration files the answers approve are edited by C6 alone:** `apps/playground/vite.config.ts`
+(COOP `same-origin` and COEP `require-corp` in `server.headers` and `preview.headers`, nothing
+else; Q4.21 (a)); `apps/playground/package.json` (`@moviemaker/audio`: `workspace:*`) and
+`apps/playground/tsconfig.json` (a reference to `packages/audio`) (Q4.22 (a)); and
+`pnpm-lock.yaml` (the playground's workspace link only, written by `pnpm install`). C7's
+generator filter (Q4.23 (A)) is the fixture generator's code, not configuration. Any other change to a manifest,
+tsconfig, lockfile, `eslint.config.js`, `tools/`, a Playwright configuration, CI, or
+`vite.config.ts` beyond the two headers, in any session, stops for the user (LR4). **C8 owns
+the stage's definition-of-done gate**; R re-runs it in a fresh clone; U is the user's; P runs
+no build. Stage 4.3 is Complete when every criterion holds on disk, U is reported, and CI's
+run of a pushed head carrying the stage is green, as the user reports. *(Before 2026-12-11: C1
+needed no answer; C2 to C5 waited for Q4.20, C6 for Q4.21 and Q4.22, C7 for Q4.23, and C8 for
+Q4.24.)* *(2026-12-14, resumed after an interruption: C1 to C8 committed locally on
+2026-12-11, `642c4aa` to `588a3e0` with `d4a5ca6` and `d0afabc`, not pushed; R, U, and P not
+done; G1, the shared transport's missing frames under load, awaits the user (*Result*).)*
+*(2026-12-15: G1 a known limit by the user's choice (c), the thresholds kept, no code change;
+R, U, and P next, in that order, U possibly beside R.)* *(2026-12-15, later: R done; G1 recurred
+in R's fresh clone, so the user reopened it and approved session C9 ("C9 full"). Next: C9,
+then R2, then U (possibly beside R2), then P. **C9 owns the definition-of-done gate** for the
+stage's head (three full headless runs); R2 re-runs it in a fresh clone. C9 changes no
+configuration: an edit to `eslint.config.js`, any `package.json`, `pnpm-lock.yaml`, a
+Playwright configuration, CI, or `vite.config.ts` stops for the user, as does any public
+interface or protocol message beyond *B* (LR4).)* *(2026-12-15, C10 approved: C9 done (`a23906a`)
+and R2 done; the user approved session C10 ("C10 yes"), tests only, three files, no source
+or configuration change. Next then: C10's commit, then **the gate** on it as a
+separate step (three full headless runs and the headed run), then U, then P. A change to
+`QUANTA_TOLERANCE` or to any other assertion of `mix-preview.spec.ts` than the bracketing
+stops for the user.)* *(2026-12-15, latest: C10, C11, and C12 committed, tests only
+(`790cbee`, `c7e1b91`, `322b47a`); C12 changed the tap-window assertion, a line of work the
+user approved; **C12's gate is the gate of record** for the stage's head. Next: **U**, then
+**P**, then the push, which is the user's.)* *(2026-12-16: U done (the user's report) and P done
+(*Result*); stage 4.3 Implemented, not Complete. Next: the user commits the documents and
+pushes the fourteen commits; CI's run of that head, green as the user reports, completes the
+stage, which the Planner then closes.)*
+
+**Session U's procedure** (2026-12-15; written by the Planner from `app.tsx`,
+`mix-preview-check.ts`, `media-check.ts`, `media-jobs-check.ts`, and `vite.config.ts` at
+`322b47a`; not run by the Planner). Not through Playwright: it starts Chrome with
+`--mute-audio` (a default argument of `playwright-core` 1.65.1), so a headed run of the spec is
+silent; and the spec's stored media live in its own browser profile.
+
+1. Start the dev server, which sends the isolation headers (PG1):
+   `cd /c/git/easy-movie-maker && pnpm --filter @moviemaker/playground dev`. Open the URL it
+   prints (by default `http://localhost:5173/`) in Google Chrome (Chromium has no AAC
+   decoder). Turn the volume down first: the tone's amplitude is 0.25 (about −12 dBFS).
+2. DevTools (F12), *Console* (type `allow pasting` if Chrome asks), paste and run:
+
+   ```js
+   const pg = globalThis.moviemakerPlayground;
+   const { FIXTURE_MEDIA } = await import('/@fs/C:/git/easy-movie-maker/packages/media/src/fixtures/index.ts');
+   const loc = {};
+   for (const n of ['audio-aac-stereo-20s', 'video-h264-aac', 'photo-orientation-6', 'video-rotated-90', 'photo-png'])
+     loc[n] = await pg.media.storeMedia(`${n}.bin`, FIXTURE_MEDIA.find((f) => f.name === n).base64);
+   const jobs = await pg.jobs.start({});
+   for (const n of ['audio-aac-stereo-20s', 'video-h264-aac'])
+     console.log(n, (await pg.jobs.outcome(jobs, (await pg.jobs.prepareAudio(jobs, loc[n])).job)).status);
+   await pg.media.loadMediaPlan(loc);
+   await pg.mixPreview.arm({ plan: 'tone', locations: loc });
+   ```
+
+   It logs `done` twice. An error here is a finding: stop and report it.
+3. Choose *Fixture* `media-plan` (listed once step 2 has run) and click **Play audio**.
+   Expected: the 20 s tone, 440 Hz in the left channel and 880 Hz in the right, fading in over
+   the first second and out over the last, otherwise steady: no click, gap, crackle, or change
+   of pitch.
+4. While it plays, drag the *Time* slider back and forth (the picture redraws; the audio must
+   not react), or press the picture's *Play*.
+5. Seek during play, in the console: `pg.mixPreview.seek(12 * 48000)` (to 12 s) and
+   `pg.mixPreview.seek(0)` (to the start; this also replays the tone after it ends). Expected:
+   a short silence (the priming, *N*), then the tone from that point, clean.
+6. The port transport: `await pg.mixPreview.close(); await pg.mixPreview.arm({ plan: 'tone',
+   locations: loc, transport: 'port' });`, click **Play audio**, and repeat 3 to 5;
+   `(await pg.mixPreview.stats()).transport` shows `'port'`. The page stays isolated, so the
+   transport is forced; the runtime choice on a page without the headers is PT6's, automated.
+7. Optional, the crossfade: `await pg.mixPreview.close(); await pg.mixPreview.arm({ plan:
+   'crossfade', locations: loc });`, click **Play audio**: about 3 s of `video-h264-aac`'s
+   tone, a second copy crossfading over the first for 1 s in the middle, where the level may
+   swell or dip smoothly (one tone at two phases). Each clip's audio (1.9 s) stops abruptly,
+   which may click; judge the rest.
+8. Report: heard as expected, or what was heard, when, and on which transport; the output
+   device (speakers or headphones, and which); Chrome's version (`chrome://version`); and
+   whether step 2 or the worklet failed on the dev server (this also records C6's dev-server
+   check, which R found unrecorded).
+
+*(Run by the user on 2026-12-16: steps 1 to 5 on the shared transport, as expected; steps 6
+and 7 not tried; *Result*, *Session U*.)*
+
+##### L. Shared files (hotspots)
+
+`packages/audio/src/mixer.ts`, `mix-feed.ts`, `mix-frames.ts` (C1 only); `mix-protocol.ts`
+(C3, then C4, then C5); `packages/audio/src/index.ts` and `index.test.ts` (C5 only);
+`apps/playground/src/mix.worklet.ts` and `mix-preview-check.ts` (C6, then C8);
+`apps/playground/package.json`, `tsconfig.json`, `vite.config.ts`, and `pnpm-lock.yaml` (C6
+only); `packages/media/src/fixtures/index.ts` and `fixtures.test.ts` (C7 only; the registry is
+generated). C6, C7, and C8 all build the playground, so they do not run at once.
+*(2026-12-15:)* `packages/audio/src/mix-feeder.ts` and the three test files of C9's row: C9
+only. *(2026-12-15, R2:)* `mix-feeder.test.ts` (C9, then C10);
+`apps/playground/src/mix-preview-check.ts` (C6, C8, then C10) and
+`apps/playground/tests/media/mix-preview.spec.ts` (C8, then C10). *(2026-12-15, latest:)*
+the same two playground files: C10, then C11, then C12.
+
+##### M. Exit criteria added by the plan
+
+- RB1 to RB6, PR1 to PR7, FW1 to FW6, SK1 to SK5, PL1, PL2, HO1 to HO5, TR1 to TR4, and MX9 are
+  pinned by PT1 to PT5 and C1's tests, and R's mutations are killed.
+- `audio`'s root adds exactly *B*; `core`, `engine`, `platform`, and `app-state` are unchanged;
+  `media` changes only in its fixtures (FX1, FX2, PT7); stage 4.2's G4, G5, and G7 are closed
+  by C1.
+- No change to `eslint.config.js`, `tools/`, a Playwright configuration, CI, or any manifest or
+  tsconfig but the playground's (LR1 to LR3); the playground's changes are those Q4.21 (a) and
+  Q4.22 (a) approved on 2026-12-11 (*K*).
+- PT6 passes in Google Chrome headless and headed on Windows, with both transports and the
+  stripped-header pages, and in CI; the gate is reported; U is reported by the user; CI's run
+  of the head that carries this stage is green, as the user reports.
+- G3 holds (RB3, PR4, PT1, PT2); G4 holds (MX9); the cost of `mix` per quantum is recorded.
+- *(Added 2026-12-15, G1 reopened:)* SK3 and FW2 as amended hold and are pinned (C9), R2's
+  mutations of them are killed, and R's survivors P3 and F6 are killed or, for F6, judged
+  equivalent by R2; PT6's thresholds unchanged (`framesMissing` 0 after priming).
+- *(Added 2026-12-15, R2:)* R2's surviving mutants N5, N11, and N18 are killed by C10's tests
+  (N2 and N25 equivalent, F6 equivalent, as R2 judged); PT6's quanta comparison brackets the
+  tap's count between two readings of the processor's stats (G2), `QUANTA_TOLERANCE` still 2,
+  every other assertion unchanged.
+- *(Added 2026-12-15, C10 to C12:)* N5 and N11 killed by C10's tests and N18 judged
+  equivalent by C10, which step P checks; the quanta comparison over bracketed increments
+  (C11); every tap window of a test bit-exact to the mixer at one whole-quanta gap from the
+  anchor, the gap at least 0 and within `QUANTA_TOLERANCE` of a `counters()` reading (C12,
+  G3).
+
+##### N. Edge cases and known limits
+
+- A fingerprint read by two segments at once at different shifts (a split clip with a
+  transition) takes two lanes holding the same file's frames; at the same shift, one.
+- More runs audible at once than lanes (8 by default) leaves the extra ones silent, counted in
+  `lanesExhausted`; the skeleton's plans have at most three.
+- A seek past the plan's last segment, or a plan with no audio, plays silence and still primes
+  (nothing to write); the processor still runs, so stage 4.4's clock has a context to follow.
+- A segment not prepared is silent and reported once (FW4); the playground prepares first, and
+  connecting preparation to `reopen` is [Phase 5](phase-5-playback-and-export.md) stage 5.1's.
+- An edit during playback may leave a gap of up to one fill for the segments whose source frames
+  changed (PL2); a volume or fade edit loses nothing.
+- Every 2^30 frames (6 h 12 min) of play from one seek, a refill gap of one priming (SK5).
+- With `'port'`, the processor's message handler allocates a message per block on the audio
+  thread (about two a second per run at the defaults) and once per 8 quanta for the play
+  position; with `'shared'`, nothing after start. PT6 measures both for missing frames; neither
+  can show a glitch of the output device itself (Q4.24).
+- Per MDN's compatibility data, Android's WebView has no `SharedArrayBuffer`, so the Android app
+  would use the port transport whatever its headers; [Phase 9](phase-9-android-app.md) stage
+  9.5 checks it on a device. Electron's pages need the two headers from its protocol handler
+  ([Phase 6](phase-6-desktop-shell.md)).
+- No latency correction and no tie to the picture: the processor's position advances by quanta
+  from the anchor; stage 4.4 adds the clock.
+- The dev server's worklet is checked by hand only (C6); the gate runs the built playground.
+  *(2026-12-16: checked by the user in session U: on the dev server the worklet loaded
+  unbundled and the host played on the shared transport, which it chooses only on a
+  cross-origin isolated page, TR1.)*
+  Unbundled, `core`'s root evaluates its project-file module and Zod (stage 4.2 *K*); the
+  playground has no CSP, so this works, but an app with one must bundle the worklet.
+- Under the headers, every page of the playground is cross-origin isolated, which changes what
+  it may load cross-origin (nothing today) and makes `performance.now()` finer.
+- Stage 4.2's G6 (a reader kept one fill longer) and G8 (unit-test timeouts under load) stay
+  as placed.
+- *(Added 2026-12-15, G1; rewritten the same day when G1 was reopened:)* on a loaded machine
+  the shared transport has missed frames twice, each in a full parallel gate run: 33 216
+  frames (0.69 s) in C8's and 16 384 (0.34 s) in R's fresh clone; 115 standalone runs under
+  artificial load missed none. Until C9, the smallest margin was the priming: 9 600 frames
+  (200 ms) written when the processor starts, against which the worst measured fill (117 ms)
+  and read (111 ms) are about 0.6 (*Result*, G1; the earlier "about an eighth of at least
+  700 ms" measured after the first refill, the wrong baseline). C9 primes the whole read-ahead
+  (SK3), so the first refill has about 1 s at the default. The test's thresholds stay
+  (`framesMissing` 0 after priming). The devices are measured in
+  [Phase 9](phase-9-android-app.md) stage 9.5. *(Before the rewrite: one miss, "a known limit",
+  the worst stall "about an eighth of the ring's smallest level", reopening "on a recurrence
+  on a quiet machine, or on a recorded feeder stall longer than the ring's margin".)*
+- *(Added 2026-12-15, with SK3 as amended:)* a seek, and the 2^30 rollover (SK5), stays
+  silent until the whole read-ahead is written: at the defaults two fills of 24 000 frames
+  rather than one of 9 600, so the silence grows by about one fill's time (3 to 6 ms at the
+  median, up to 117 ms under load in G1's investigation; inferred, not measured on the new
+  code). A larger `readAhead` lengthens it in proportion.
+- *(Added 2026-12-15, G2:)* PT6 cannot read the processor's count and the context's at one
+  instant: each is answered by its own node's handler on the audio thread, and under load the
+  thread renders catch-up bursts between the two. Until C10 the spec compared one reading of
+  each (30 quanta, 80 ms, apart in R2's stress run); C10 brackets the context's count between
+  two readings of the processor's. A failure of the bracketed check is a real miscount.
+  *(2026-12-15, latest: C11 compares the increases between two bracketed readings, so the
+  tap's start offset cancels; part of what was read as this race was G3, below.)*
+- *(Added 2026-12-15, G3, C12:)* Chrome's context clock sometimes jumps 4 or 8 render quanta
+  right after a context's first quantum (on the port transport in 3 of 12 standalone runs;
+  neither the mix processor nor the tap is called for the skipped frames). The audio stays
+  contiguous and correct, but from then on the processor's `position` lags the context time
+  by those quanta (512 or 1 024 frames, up to about 21 ms), constant afterwards, so the
+  anchor pair (PR6) is not a mapping between play position and context time. PT6 allows for
+  it (C12: one gap per test, at least 0); stage 4.4's clock must not rely on the pair as
+  taken (*Result*, G3; stage 4.4).
+
+##### O. Not in stage 4.3
+
+The preview clock, `getOutputTimestamp()` and `outputLatency`, and the picture following the
+audio (4.4); the playback controller and connecting preparation and `reopen` in `app-state`
+([Phase 5](phase-5-playback-and-export.md) stage 5.1); export's mixing (Phase 5 stage 5.3); the
+headers and the worklet in Electron (Phase 6) and Android's WebView (Phase 9); speed, pitch,
+time-stretch, ducking, and a limiter (Phase 8); stage 4.2's G6 and G8. *(2026-12-14: G8 was
+done in this stage after all, by `d0afabc`, approved by the user; *Result*, D5.)*
+
+#### Result
+
+**Implemented (2026-12-16), not Complete (step P).** Session U was reported by the user and
+step P checked every exit criterion on disk at `322b47a` on 2026-12-16 (*Session U* and *Step
+P*, at the end of this *Result*); what remains is the user's commit of the documents, the push
+of the fourteen commits, and CI's run of that head green, as the user reports. *(History, the
+paragraph as written before step P:)* In progress (2026-12-14, resumed after an
+interruption); not step P. Written by the
+Planner on 2026-12-14 from `git --no-pager log` and `git show --stat` of the eleven commits and
+from the code at `588a3e0`; the gate numbers, PG3's check, and the load investigation are the
+Coder's reports, marked as such. No exit criterion has been checked on disk yet (step P).
+Sessions C1 to C8 are committed locally on top of `origin/main` `69b7b07`, all dated
+2026-12-11, none pushed: C1 `642c4aa`, C2 `3982125`, C3 `1a5f93a`, C4 `c2a5049`, C5
+`af4e96e`, C6 `3b84cfd`, then `d4a5ca6` and `d0afabc` (both approved by the user), C7
+`18ffa49` and `5a4f228`, C8 `588a3e0` (HEAD). Review R, session U, and step P are not done.
+**G1** was open until 2026-12-15, when the user chose (c): a known limit, the test's
+thresholds kept, no code change (below). *(2026-12-15, later: review R done; G1 recurred in
+R's fresh clone, so the user reopened it and approved session C9, "C9 full"; C9, R2, U, and
+P remain.)* *(2026-12-15, latest: C9 committed as `a23906a` (HEAD), its gate passed; R2 done
+in a fresh clone of it; G2 opened and, with R2's three test gaps, given to session C10, tests
+only, approved by the user (since committed, below); C10's gate, U, and P remained then. The C9 and R2
+numbers below are the Coder's and the Reviewer's reports (the Reviewer's notes outside the
+repository), marked as such.)* *(2026-12-15, latest: C10, C11, and C12 committed, tests
+only (HEAD `322b47a`, fourteen commits on `69b7b07`, none pushed); C12's gate passed; G2
+resolved; G3 found and allowed for; U, P, the push, and CI remain. The C10 to C12 numbers are
+the Coder's reports; the commits' files are from `git show --stat`.)*
+
+- **What landed, by session** (from the commits and the code).
+  - **C1** (`642c4aa`; five files, as *K* lists): MX9, `mixer.ts`'s `addSegment` reads
+    `pull`'s count as `min(floor(n), wanted)` when `n >= 0` and as 0 otherwise (NaN included);
+    G5, the cut of a segment's audible frames one function, `audibleFrames` in `mix-frames.ts`,
+    called by `buildSchedule` and `planNeeds`; G7, `mix-frames.ts`'s comment one line;
+    `MixSource.pull`'s comment states the clamp. Tests in `mixer.test.ts` and
+    `mix-frames.test.ts`.
+  - **C2** (`3982125`; two files): `mix-ring.ts` (`mixRingLayout`, `createMixRingBuffer`,
+    `createMixRingWriter`, `createMixRingReader`; fingerprints of at most 96 characters) and
+    `mix-ring.test.ts`; internal.
+  - **C3** (`1a5f93a`; three files): `mix-processor.ts` (`MIX_PROCESSOR_NAME`
+    `'moviemaker-mix'`, `defineMixProcessor` over an internal `defineMixProcessorWith`, its
+    mixer from `createAudioMixerWith`), `mix-protocol.ts`, `mix-processor.test.ts`.
+  - **C4** (`c2a5049`; three files): `mix-feeder.ts` (`startMixFeeder` over an internal
+    `startMixFeederWith`; a check every 10 ms, priming of 9 600 frames, fills of half the
+    read-ahead, two blocks in flight per lane with `'port'`), the feeder's messages in
+    `mix-protocol.ts`, `mix-feeder.test.ts`. *(2026-12-15: C9 raises the priming to the whole
+    read-ahead, SK3 as amended.)*
+  - **C5** (`af4e96e`; four files, `mix-protocol.ts` unchanged): `mix-preview-host.ts`
+    (`createMixPreviewHost` and `chooseMixTransport` over an internal
+    `createMixPreviewHostWith`; read-ahead 48 000 frames by default, 9 600 to 480 000; 8 lanes
+    by default, at most 32; a resume timeout of 1 000 ms), `mix-preview-host.test.ts`; the
+    root's additions, as *B*: `MixTransport`, `MIX_PROCESSOR_NAME`, `defineMixProcessor`,
+    `MixProcessor`, `MixProcessorBase`, `MixWorkletScope`, `startMixFeeder`, `MixFeederOptions`,
+    `MixFeederScope`, `chooseMixTransport`, `createMixPreviewHost`, `MixPreviewFailure`,
+    `MixPreviewFailureCode`, `MixPreviewHost`, `MixPreviewHostOptions`, `MixPreviewResult`, and
+    `MixPreviewStats`; `index.test.ts`.
+  - **C6** (`3b84cfd`; ten files): the configuration below; `src/mix.worklet.ts` (the three
+    worklet globals declared locally, `defineMixProcessor` registered as `MIX_PROCESSOR_NAME`);
+    `src/mix-feed.worker.ts` (the browser `MediaAccess` and `AppPaths`,
+    `createPreparedAudioSource`, `startMixFeeder(self, { source })`, and an answer to the page's
+    isolation question); `src/mix-preview-check.ts` (the hook); `src/worker-url.d.ts` (the
+    local `declare module '*?worker&url'`); `src/mix-preview-shared.ts` (D1); `src/app.tsx`
+    (the hook installed in an effect and the *Play audio* button calling `startMixPreview`, as
+    PG5 plans). **PG3's check** (the Coder's, Chrome 158, the built playground): the worklet
+    chunk refers to no `self`, `location`, or `importScripts`; a `SharedArrayBuffer` posted on
+    the processor's port arrived shared and `Atomics` worked on it. The dev server's worklet by
+    hand: no record reached this document (not established).
+  - **`d4a5ca6`** (after C6's stop, approved by the user): D4.
+  - **`d0afabc`** (approved by the user): D5.
+  - **C7** (`18ffa49`; five files, as *K* lists): the generator's `MOVIEMAKER_FIXTURES` filter
+    (`generate.ts`, `generate.spec.ts`); `audio-aac-stereo-20s.fixture.ts`, 326 927 bytes
+    (`git show --stat`); the registry and `fixtures.test.ts`. `5a4f228` (two files): D6.
+  - **C8** (`588a3e0`; three files): the test tap, a second processor in `mix.worklet.ts`
+    (`moviemaker-mix-tap`, the last 2^20 context frames kept for the page); the hook's play,
+    seek, stats, scrub, and tap comparison in `mix-preview-check.ts`;
+    `tests/media/mix-preview.spec.ts`, 9 tests: on each transport, isolation and the runtime
+    choice, the tone for 15 s while the picture is scrubbed, a seek to 12 s, and the crossfade
+    plan with the cost of `mix`; then one check that every group ran.
+  - **C9** (`a23906a`, 2026-12-15; four files, as *K* lists: `mix-feeder.ts`, 15 lines
+    changed, and `mix-feeder.test.ts`, `mix-processor.test.ts`, `mix-preview-host.test.ts`):
+    the priming is the whole read-ahead, written in fills of at most half of it, and the epoch
+    announced primed once the write frontier reaches `frame + readAhead` (SK3 as amended);
+    `MIX_FEEDER_PRIME_FRAMES` gone; the tests that pinned 9 600 frames follow the amended rule;
+    new cases for P3 and for the whole read-ahead at `primed` and the first refill on a move,
+    on both transports; the three test files import the root's exports from `./index`. F6
+    argued equivalent rather than tested (a stop aborts the fill in flight and closes the feed,
+    which answers `aborted`).
+  - **C10** (`790cbee`, 2026-12-15; three files, as *K* lists: `mix-feeder.test.ts`,
+    `mix-preview-check.ts`, `mix-preview.spec.ts`; tests only): cases killing N5 and N11;
+    N18 judged equivalent by the Coder rather than tested (step P judges it); the quanta
+    comparison brackets the tap's count between two readings of the processor's stats.
+  - **C11** (`c7e1b91`, 2026-12-15; two files, `mix-preview-check.ts` and
+    `mix-preview.spec.ts`; tests only): the comparison uses the increases of the bracketed
+    counts between two readings, so the tap's constant start offset cancels;
+    `QUANTA_TOLERANCE` still 2.
+  - **C12** (`322b47a`, 2026-12-15; the same two files, 92 lines added and 18 removed; tests
+    only; a line of work the user approved): G3's allowance. `compareTap` places a window at
+    the whole-quanta gap (at least 0) a `counters()` reading allows, within
+    `QUANTA_TOLERANCE` (2), and requires a bit-exact match with the mixer's own samples at
+    one candidate gap; the spec requires the same gap for every window of a test and records
+    `gapQuanta`. Non-vacuity (the Coder's): a shift of one frame fails; a forced gap of 0
+    fails under an injected lag; one sample off by 10⁻³ fails.
+- **Configuration (C6 only, as Q4.21 (a) and Q4.22 (a) approved; read in `git show
+  3b84cfd`).** `apps/playground/vite.config.ts`: one object with `Cross-Origin-Opener-Policy:
+  same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on `server.headers` and
+  `preview.headers`, nothing else; `apps/playground/package.json`: `@moviemaker/audio`:
+  `workspace:*`; `apps/playground/tsconfig.json`: a reference to `../../packages/audio`;
+  `pnpm-lock.yaml`: three lines, the playground's link to `packages/audio`. `git --no-pager
+  diff --name-only 69b7b07 HEAD` lists no `eslint.config.js`, `tools/`, Playwright
+  configuration, CI file, or other manifest or tsconfig, and nothing in `engine`, `platform`,
+  or `app-state`.
+- **Gate (C8, the Coder's, run g10, on `588a3e0`).** `pnpm test`: 113 files, 9 084 tests
+  passed. `pnpm test:golden` headless: 268 passed, 2 skipped, 2 failed: `mix-preview.spec.ts:347`
+  on the shared transport (the 15 s tone: "source frames the ring did not hold", expected 0,
+  received 33 216, about 0.69 s; the port variant passed) and the dependent check that every
+  group ran (`:514`); a re-run of the nine `mix-preview.spec.ts` tests passed. Headed run: 270
+  passed and 2 skipped.
+- **Gate again (the Coder's, 2026-12-14, at `588a3e0`; the machine not quiet: CPU at 80 to
+  85 % from VS Code, a pyright node process, and adb).** `pnpm typecheck`, `pnpm lint`, and
+  `pnpm format:check` exit 0; `pnpm test` 113 files, 9 084 tests passed; `pnpm test:golden`
+  headless three full runs, the same counts each: `chromium` 90, `platform` 22, `media` 160
+  (158 passed and 2 skipped), 270 passed and 2 skipped, none unexpected, none flaky;
+  `mix-preview.spec.ts` passed in every run (264 s, 163 s, 160 s). The headed run was not
+  repeated. Browser tests: 272, 11 more than stage 4.2's 261: the 9 of `mix-preview.spec.ts`
+  and, inferred, one each in `media.spec.ts` and `jobs.spec.ts` for the sixteenth fixture.
+  Two untracked diagnostic files were removed from the working tree (copies outside it).
+- **Gate (C9, the Coder's, on `a23906a`, 2026-12-15).** `pnpm typecheck`, `pnpm lint`, and
+  `pnpm format:check` exit 0; `pnpm test` 113 files, 9 094 tests passed (10 more than at
+  `588a3e0`); `pnpm test:golden` three full headless runs and one headed run, each 270 passed
+  and 2 skipped (`chromium` 90, `platform` 22, `media` 160 with the 2 skipped). Browser tests
+  still 272.
+- **Gate (C12, the Coder's, on `322b47a`, 2026-12-15; the gate of record for the stage's
+  head).** `pnpm typecheck`, `pnpm lint`, and `pnpm format:check` exit 0; `pnpm test` 113
+  files, 9 096 tests passed; `pnpm test:golden` three full headless runs and one headed run,
+  each 270 passed and 2 skipped (`chromium` 90, `platform` 22, `media` 160 with the 2
+  skipped), none failed. The first third run was disrupted by a machine suspend
+  (`net::ERR_NETWORK_IO_SUSPENDED`, a test timed out after 40.9 min, seven failures in
+  consequence) and re-run in full (3b), clean. A nonzero `gapQuanta` in run 1 (the port
+  crossfade, 4); the shared tone passed in every run. C12's own 12 standalone runs of
+  `mix-preview.spec.ts`: no failure, three with a nonzero gap (4, 8, 4); three runs under 6
+  CPU burners passed. C10's and C11's gates are superseded by it: C11's showed tap-window
+  failures, which were G3, not a regression of C11. Browser tests still 272.
+- **Deviations** (for R and P to judge; D4 and D5 approved by the user):
+  - **D1** `apps/playground/src/mix-preview-shared.ts`, not in C6's file list: the two message
+    names of the page's isolation question to the feeding worker, shared by both.
+  - **D2** The internal factories `defineMixProcessorWith` and `startMixFeederWith`, besides
+    the planned `createMixPreviewHostWith` (*B*): exported from their modules, not from the
+    root, as `createAudioMixerWith` is.
+  - **D3** The tone plan has a 20 s photo clip (`tone-backdrop.jpg`) under the music clip, not
+    in PG5: a movie with no pictures has duration 0 (the Coder's finding), so the music alone
+    would not play.
+  - **D4** `d4a5ca6`: `capabilities.spec.ts`'s device test (line 509) expected
+    `crossOriginIsolated` false and failed under the headers; C6 stopped as *K* says, and the
+    user approved expecting `true`, which Q4.21 (a) makes the truth; nothing loosened.
+  - **D5** `d0afabc`: stage 4.2 G8's explicit timeouts, 60 s, in `core`'s `compile.test.ts`,
+    `media`'s `prepared-audio-job.test.ts`, and `audio`'s `mix-plan.test.ts` (four tests by the
+    commit's subject); `mix-plan.test.ts` was not among G8's files. So `core` and `media` each
+    change by one test's timeout beyond what *M* lists (`core` unchanged; `media` only in its
+    fixtures), and stage 4.2's G8 is done.
+  - **D6** `5a4f228`: `media.spec.ts` and `jobs.spec.ts`, outside C7's file list, now expect
+    16 fixture modules instead of 15.
+  - *Not a deviation:* the *Play audio* button is PG5's and C6's (*K*).
+- **G1, reopened (2026-12-15, later), to be remediated by session C9; a known limit from the
+  user's choice (c) earlier that day until then; opened 2026-12-14; the stage's own
+  numbering, the first gap of stage 4.3.** The shared
+  transport's 15 s tone missed 33 216 source frames (about 0.69 s) once, in C8's full headless
+  run; the port variant passed in the same run, the nine tests passed on a re-run, and three
+  later full runs on a busy machine passed. An investigation afterwards under artificial CPU
+  load (the Coder's, an instrumented feeding worker in a scratch copy outside the repository,
+  since removed) saw the worker's timer fire with gaps of 50 to 170 ms and
+  `Blob.arrayBuffer` calls taking up to 143 ms: the feeder can starve on a busy machine. Its
+  conclusion was not recorded and no fix is in the tree. At the defaults the ring holds at
+  most 1 s ahead (48 000 frames), refilled in fills of 0.5 s, after a priming of 0.2 s
+  (inferred from the code: a fill delayed past the frames ahead leaves the processor reading
+  unwritten frames, counted missing). *(2026-12-15: C9 makes the priming the whole read-ahead,
+  1 s, SK3 as amended.)* The user's options (as put on 2026-12-14):
+  - **(a)** raise the feeder's priming or read-ahead (SK3's 9 600 frames; the host's default
+    48 000), trading memory and seek latency for slack;
+  - **(b)** reduce what blocks the feeder on its path: the reader's slow `Blob.arrayBuffer`
+    reads and lock waits, measured, not inferred from timer gaps alone;
+  - **(c)** accept it as a known limit of a loaded machine and keep the test's thresholds
+    (`framesMissing` 0 after priming).
+  - **Recommended:** investigate first: a Coder session that reproduces the failure under a CPU
+  burner and measures where the feeder's time goes (fill duration, reads, lock waits, timer
+  lateness) before choosing (a), (b), or (c); no threshold changes, and none in the meantime
+  (AGENTS.md *Environment*). The Reviewer's R also judges G1.
+  - **The investigation (2026-12-14 to 2026-12-15; the Coder's, in a scratch copy outside the
+    repository; its report, `C:/tmp/g1/REPORT.md`, factual; no fix prototyped; the burner
+    processes stopped; the repository unchanged).** 115 valid runs, **none with a missing
+    frame**: a diagnostic spec with no burner 10, with 14 CPU burners 10, with 14 burners and
+    the gate's other specs looping 8, with 28 burners 10, with 14 burners headed 9; the
+    repository's own `mix-preview.spec.ts` in sets m1 11, m2 53 (both transports at 0, 8, and
+    14 burners, 5 of them on the shared transport at 20 burners), and chk2 4. 10 runs invalid
+    or unfinished, as the report counts them, from these causes: in m1, nine timeouts waiting
+    for 15 s of context time, the `AudioContext` clock stalling for about 8 minutes while
+    nothing changed and running again once the loop stopped (likely an audio-device or session
+    window; it did not recur in m2); two runs at a 4-minute `page.goto` timeout, not audio; one
+    headed run interrupted. *(The causes listed number 12 against the count of 10; the report
+    does not reconcile them.)*
+  - **Stalls measured** (the worst per set): the feeding worker's timer gap 84 to 125 ms,
+    `Blob.arrayBuffer` up to 111 ms, a fill up to 117 ms; the page's main-thread lag up to
+    5.6 s, which does not hold the feeder (it runs in its own worker). Medians:
+    `Blob.arrayBuffer` 1.7 to 3.2 ms, a fill 3 to 6 ms. The ring's level stayed at 700 ms or
+    more after priming in every run (read-ahead 48 000 frames, 1.0 s; fills of 24 000; the
+    level between 1.0 and 1.5 s): the worst stall is about an eighth of the smallest level.
+    *(Corrected 2026-12-15 from R's analysis: 700 ms is the level after the first refill
+    (9 600 + 24 000 frames), not the smallest margin. When the epoch is announced primed the
+    ring holds 9 600 frames (200 ms) and the processor starts at once, so the first refill
+    must land within 200 ms; the worst measured fill (117 ms) and `Blob.arrayBuffer` (111 ms)
+    are about 0.6 of that, not an eighth.)*
+  - **The gate's failure unexplained.** 33 216 frames are 0.692 s; the feeder would have had
+    to deliver nothing for about 1.7 to 2.2 s, which no measurement comes near. A stall of the
+    whole Chrome process or of the audio clock is not ruled out. It happened once, in a full
+    run on the machine at its busiest (Photomatix and Docker running); four later full runs
+    passed, as the report counts them (the three of 2026-12-14 and a fresh gate).
+  - **Decision (the user, 2026-12-15): (c).** *(Superseded later that day by the reopening
+    below; kept as taken.)* A known limit of a loaded machine (*Plan* *N*);
+    the test's thresholds kept (`framesMissing` 0 after priming); no code change; options (a)
+    and (b) not taken. **Reopens on** a recurrence on a quiet machine, or a recorded stall of
+    the feeder longer than the ring's margin (the frames ahead at that moment, at least 700 ms
+    in every measured run). A gate failure of this kind under load is re-run and both runs
+    reported, never loosened (AGENTS.md *Environment*). The devices are measured in
+    [Phase 9](phase-9-android-app.md) stage 9.5 (the port transport, which the WebView uses).
+    **R still judges G1** and this evidence.
+  - **Recurrence (review R, 2026-12-15; the Reviewer's notes).** In R's fresh clone of
+    `588a3e0`, the full headless `pnpm test:golden` run (CPU at about 45 %: the Docker
+    backend about 1.1 cores and VS Code about 0.9, nothing else above 0.15; not a quiet
+    machine, not a burner load) failed `mix-preview.spec.ts:347` on the shared transport ("source
+    frames the ring did not hold", expected 0, received **16 384**, exactly 128 quanta of 128
+    frames, about 0.34 s) and the dependent group check (`:514`); 268 passed, 2 skipped. A
+    re-run of the nine `mix-preview.spec.ts` tests passed. Both failures so far came in full
+    parallel runs; the 115 standalone runs under artificial load never failed. This is the
+    reopen condition the user set with (c).
+  - **The margin, corrected (R's analysis).** The smallest margin of the design is the
+    priming: at `primed` the ring holds 9 600 frames (200 ms), the processor starts at once,
+    and the first fill after priming, `[9 600, 33 600)`, must land within those 200 ms; with
+    `'shared'` that fill is started only by the 10 ms timer (FW2). The worst measured fill
+    (117 ms) and read (111 ms) use about 0.6 of 200 ms; the "about an eighth" above used the
+    700 ms level after that fill. The *Plan*'s *N* and AGENTS.md are corrected to match.
+  - **Hypothesis, unproven (R's arithmetic, not a measurement).** 33 216 = 33 600 − 384 (three
+    quanta), consistent with frames `[384, 33 600)` missing, a run present only from the
+    second fill after priming; and 33 216 + 33 600 = 66 816 = 522 × 128, consistent with a gap
+    from the frontier 33 600 to a resynchronisation at a quantum boundary. Neither is
+    established, and R offers no such reading of 16 384 (128 × 128). A recurrence after C9
+    should record the stats at the anchor.
+  - **Decision (the user, 2026-12-15, later): reopen G1, "C9 full".** Session C9 (*Plan* *K*):
+    the priming raised to the whole read-ahead (SK3, SK4 as amended); the refill's wake stated
+    (FW2 as amended: with `'port'` already on `position` and `returned`, with `'shared'` the
+    10 ms timer, unchanged; no new protocol message, so no question for the user); the tests
+    that pin the old priming updated, new tests killing R's survivors P3 and F6; the three
+    test files importing the root's exports from `./index`; `mix-preview.spec.ts`'s thresholds
+    unchanged. C9 owns the gate (three full headless runs); then R2 (a fresh clone, the gate,
+    at least 10 mutations of the new priming and wake logic, R's unrun attacks, a CPU-burner
+    stress of the full parallel suite if feasible), U, and P. No change to `eslint.config.js`,
+    any `package.json`, `pnpm-lock.yaml`, a Playwright configuration, CI, or `vite.config.ts`.
+  - **Status after C9 (2026-12-15, latest).** The fix is in place (`a23906a`, SK3 as amended:
+    the first refill has about 1 s at the default, not 200 ms). G1's symptom has not recurred:
+    absent in the Coder's three headless runs and one headed run and in R2's two headless runs
+    (five full headless runs and one headed at `a23906a`), and in R2's stress run under 12 CPU
+    burners (CPU 81 to 96 %), where the shared tone passed: seven full runs in all. G1 stays
+    open, **to be watched in CI** on the pushed head (proposed, for the user to confirm:
+    closed on CI's green run of it if no full run has missed a frame); a recurrence after C9
+    records the stats at the anchor (above) and stops for the user.
+  - **Status after C12 (2026-12-15, latest).** The symptom (the ring missing frames on the
+    shared tone) has not recurred in any run since C9, about fifteen full or standalone runs
+    with R2's stress run (the Coder's and the Reviewer's counts). G1 stays open, watched in CI;
+    **the closing rule above awaits the user's confirmation** (*§7*).
+  - **Closing rule confirmed (the user, 2026-12-16).** G1 is closed on CI's green run of the
+    pushed head, provided no full run has missed a frame. **Status at step P: fix in place
+    (C9, `a23906a`), to be closed on CI's green run of the pushed head.** No run since C9 has
+    missed a frame (the C12 gate's four full runs, read in the Coder's reports at step P,
+    `framesMissing` 0 in every tone, seek, and crossfade case), and the user heard no gap on
+    the shared transport in session U. A recurrence before then stops for the user, with the
+    stats at the anchor recorded.
+- **G2, opened 2026-12-15 by R2; resolved by sessions C10 and C11 (tests only; C10 approved
+  by the user, "C10 yes").** PT6's quanta comparison is load-sensitive, racy by
+  construction: `counters()` (`mix-preview-check.ts`) posts `host.stats()` and `tap.state()`
+  together, but each is answered by a different node's handler on the audio thread, and nothing
+  makes both run in the same quantum; under load the thread renders catch-up bursts between the
+  two message tasks. In R2's stress run `mix-preview.spec.ts:347`, the **port** tone, failed:
+  "5603 quanta mixed, 5633 rendered by the context", expected at most 2, received 30 (about
+  80 ms), with `framesMissing` 0 and the failure, issues, lanes, and primed checks passing;
+  `:514` (every group ran) failed in consequence. Not a missed frame and unrelated to the
+  priming (R2's reading: a node in the graph cannot skip `process` calls while another
+  renders). The spec's comment, that the two replies are "handled in different quanta" and so
+  differ by at most 2, assumed what does not hold. **Resolution (C10):** a bracketing check,
+  the processor's stats read before and after the tap's state and the tap's count within
+  `[stats₁ − 2, stats₂ + 2]`, `QUANTA_TOLERANCE` kept at 2, every other assertion unchanged,
+  the comment corrected (*Plan* *K*, *M*, *N*). *(2026-12-15, latest: done in `790cbee`; C11,
+  `c7e1b91`, compares the increases between two bracketed readings, so the tap's start offset
+  cancels. By C12's reading, R2's 30 quanta and a later 1 062 against 1 058 were G3 as well,
+  hidden by the order of the assertions; the bracketing stays, since the race it removes is
+  real by construction.)*
+- **G3, found 2026-12-15 by C12 (the Coder's; the stage's own numbering, not stage 4.2's G3
+  of *M*): Chrome's context clock jumps at a context's start.** In 3 of 12 standalone runs, on
+  the port transport, the clock jumped 4 or 8 render quanta right after the first quantum:
+  neither the mix processor nor the tap was called for frames 128 to 639, and the
+  processor's log of `currentFrame` read 0, 640, … rather than 0, 128, 256, …. The anchor
+  pair {position 0, context frame 0} (PR6, taken at the first mixed call) is right for
+  quantum 0, but from then on `position` lags the context time by a whole number of quanta
+  (512 or 1 024 frames, at most about 21 ms), constant afterwards. The audio is contiguous
+  and correct, and the exact-position checks (the anchor's position after a seek) are
+  unaffected. The old window placement, `anchor.contextFrame + (output − anchor.position)`,
+  assumed no gap, so every sample of a window differed (best shift +512, no sample wrong at
+  that shift). **In 4.3: allowed for by C12** (*K*), not a defect of the host.
+  **For stage 4.4 (placement confirmed by the user on 2026-12-16):** the anchor pair is not
+  a valid mapping between play position and context time after such a jump, and stage 4.4's
+  clock builds on it with `getOutputTimestamp()`; its plan re-takes the anchor (at a later
+  quantum, or when the context advanced more than one quantum between two calls of
+  `process`) and amends PR6 then. **PR6 as written needs no amendment now:** it describes
+  what is recorded, as built and pinned by PT2; it is annotated with this finding. The stage
+  4.4 section carries it as an input.
+- **Review R (2026-12-15; the Reviewer, a fresh clone of `588a3e0`; notes outside the
+  repository).** `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` exit 0;
+  `pnpm test` 113 files, 9 084 tests passed; `pnpm test:golden` headless 268 passed, 2
+  skipped, 2 failed (G1's recurrence, above), the nine `mix-preview.spec.ts` tests passing on
+  a re-run. **No hard violation.** The configuration is as approved (`git diff --stat
+  69b7b07..588a3e0`); D4 to D6 weaken nothing; RB2's publication, RB3, RB4, PR2, PR4 to PR6,
+  SK2, SK4, FW5's race, HO1, TR1, LR1, and PR7 hold by reading.
+  - **Mutations:** 51 run, 49 killed, **2 survived**: **P3** (the processor's quanta count
+    wrong for render sizes other than 128) and **F6** (a feeder fill finishing after a stop
+    is written). Both go to C9 (F6 possibly equivalent: a stop aborts the fill in flight and
+    closes the feed, which then answers `aborted`; C9 shows it or kills it, R2 judges).
+  - **Standards:** `mix-processor.test.ts`, `mix-feeder.test.ts`, and
+    `mix-preview-host.test.ts` import root exports (`MIX_PROCESSOR_NAME`,
+    `defineMixProcessor`, `MixProcessor`, `startMixFeeder`, `MixTransport`) from their
+    modules, not from `./index` (test instructions, *Unit test style*; *Plan* *I*): C9.
+  - **Documents, fixed in the *Plan* text on 2026-12-15 without changing a rule:** PR3's
+    wording (with `'port'` `process` posts a position every 8 quanta, and a `flushed` at the
+    rollover); the carried criterion's "in a worklet" (PT6 measures on the page); G1's margin
+    (200 ms, above; *N*).
+  - **Judgement items, not fixed; proposed for step P and the user:** the dev server's
+    worklet and headers check by hand (C6's row) has no record (not established; P records
+    it so unless U or C9 does it); multi-line comments in `mix-ring.ts` (lines 5 to 14),
+    `mix-protocol.ts` (7 to 9), and `mix.worklet.ts` (16 to 18), a clean-up in the next
+    change touching those files (C9 touches none of them); the playground's
+    `createHostWithNode` swaps `globalThis.AudioWorkletNode` to capture the host's node,
+    fragile but test-only and commented, a known limit; `mix-preview.spec.ts` assumes
+    128-frame quanta (`position` advancing by `quantaMixed × 128`), true in Chrome today,
+    while `audio` itself reads `n` per call (PR2, pinned by PT2), a known limit; PT6's "the
+    epoch changes" is not observable through *B* (the spec shows the seek by `primed`,
+    `quantaMixed` 0, and the anchor), a wording point for P.
+  - **Attacks:** written by R, not run; R2 runs them.
+- **Review R2 (2026-12-15; the Reviewer, a fresh clone of `a23906a`; notes outside the
+  repository).** `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` exit 0;
+  `pnpm test` 113 files, 9 094 tests passed; two full `pnpm test:golden` headless runs, each
+  270 passed and 2 skipped (`chromium` 90, `platform` 22, `media` 160 with the 2 skipped),
+  `mix-preview.spec.ts` 9 of 9 in both; C9's diff the four files only, no configuration
+  change. **Stress run** (12 CPU burners, CPU 81 to 96 %, median 85 %; evidence, not the
+  gate): 268 passed, 2 skipped, 2 failed, G2 (above); the shared tone passed.
+  - **End of the range** (by reading and a throwaway test of 31 cases, all passing, not
+    kept): a plan or clip shorter than the read-ahead, a seek near the end, a prepared file
+    shorter than needed, a last segment ending inside the ring, and only segments at a speed
+    other than 1: the frontier advances to the end of each fill, so `primed` is always
+    announced; no hang, no regression from `588a3e0`. No finding.
+  - **Test diff:** every changed expectation follows the amended priming rule, all exact
+    equalities; none loosened.
+  - **F6:** equivalent (a stop aborts the fill in flight and closes the feed, which answers
+    `aborted`, so a stopped feeder never writes a fill's result); accepted.
+  - **Mutations:** 26 run, 19 killed, 2 timed out (N14 and N21, which never terminate:
+    killed in effect), **5 survived**: **N2** and **N25** (the priming's target and length
+    taken from the play position: equivalent while priming, since the processor does not
+    advance before `primed`); **N5** (primed on the planned end, not the frontier: differs
+    when a `'port'` fill is cut by the block limit mid-fill; a test gap); **N11** (`'port'`
+    buffers of the whole read-ahead: no test bounds a block's buffer by the chunk; a gap);
+    **N18** (no stop on a stall during priming: a gap). N5, N11, and N18 go to C10.
+  - **Attacks:** R's 15, run: all passed.
+- **Not yet recorded:** CI's run of the pushed head, which only the user can report.
+  *(Before step P: the cost of `mix` per 128-frame call (PT6's annotation; *M*), the
+  context's state before the click, U, and the exit criteria on disk (P); all recorded on
+  2026-12-16, below. R's mutations recorded 2026-12-15, above.)*
+- **Remaining for Complete:** *(2026-12-16, step P done:)* the user's commit of the
+  documents; the push of the fourteen commits `642c4aa` to `322b47a` with them; and CI's run
+  of that head green, as the user reports, which also closes G1 by its confirmed rule; then
+  the Planner closes the stage. *(Before, 2026-12-15, latest: C10 to C12 and C12's gate done)*
+  **session U**, reported by the user (*Plan* *K*, *Session U's procedure*); P (C10 to C12
+  recorded, N18's equivalence judged, the exit criteria on disk, G1's closing rule and G3's
+  placement as the user confirms them); the push, which is the user's; and CI's run of a
+  pushed head carrying the stage, green, as the user reports. *(Before, 2026-12-15, C10
+  approved: session C10 and its gate; U; P; the push; CI.)* *(Before that, 2026-12-15, later: session C9 and its gate; R2 in a fresh clone of C9's commit;
+  U; P; the push; CI. Before that: R in a fresh clone of the head, U, P, the push, and CI.)*
+
+**Session U (2026-12-16; the user's report to the Orchestrator).** The listening is the user's;
+the Planner heard nothing and records what the user reported. By hand, as *Plan* *K*'s
+*Session U's procedure* says, in Google Chrome 158.0.8127.109 on Windows, on the laptop's
+speakers, through the dev server (`pnpm --filter @moviemaker/playground dev`), on the shared
+transport (the host's own choice; no `transport` given).
+
+- **Step 2** (the console's set-up) ran on the dev server and the worklet module loaded there,
+  unbundled; no console error was reported. This records C6's dev-server check, which R found
+  unrecorded. That the dev server's responses carry the isolation headers is inferred from the
+  report: the host chose `'shared'`, which it does only on a cross-origin isolated page (TR1).
+- **Step 3:** the 20 s tone was continuous and faded in and out; no click, gap, or crackle was
+  reported.
+- **Step 4:** dragging the *Time* slider had no effect on the sound, as intended (the picture
+  does not drive the audio before stage 4.4, *N*).
+- **Step 5:** the seeks during play, `pg.mixPreview.seek(12 * 48000)` and `seek(0)`, worked as
+  expected: the tone resumed cleanly after a short silence (the priming, *N*).
+- **Steps 6 and 7** (the port transport and the crossfade, by hand): not tried. Both are
+  covered by PT6's automated cases only, so the port transport has not been heard; a glitch
+  of an output device on it would show only by ear or on a device
+  ([Phase 9](phase-9-android-app.md) stage 9.5, where the WebView uses it).
+
+**Recorded at step P from C12's gate.** The Coder's Playwright JSON reports of the gate's four
+full runs (`C:/tmp/c12g-golden-1.json`, `-2.json`, `-3b.json`, `-4h.json`, outside the
+repository; each 270 expected, 2 skipped, 0 unexpected, 0 flaky), read by the Planner:
+
+- **The cost of `mix`** per 128-frame call over the crossfade plan, 10 000 calls on the page's
+  main thread with `performance.now()` (PT6; a proxy for the worklet, as the carried criterion's
+  wording says): a mean of 14.2 to 18.5 µs on the isolated page and 8.8 to 14.7 µs on the
+  stripped one, the worst batch's mean 76 µs, against the limit of 667 µs (a quarter of a
+  quantum's 2 667 µs).
+- **The context:** `running` on creation and after `play` in every run and on both pages;
+  `sampleRate` 48 000; `baseLatency` 0.01 s; `outputLatency` 0 (headless and headed alike in
+  these runs). The context is created in the click's handler, a user gesture (PG5), so this does
+  not show whether Playwright's Chrome relaxes the autoplay policy.
+- **G3's gap:** `gapQuanta` 0 in every case of every run but the port crossfade of run 1 (4).
+
+**Step P (2026-12-16; the Planner, on disk at `322b47a`; no build or package script run).** How
+each exit criterion of the stage and of *M* is shown. "The gate" is C12's, the Coder's (*Gate
+(C12)* above); the files are read at `322b47a` and the diffs are `git --no-pager diff 69b7b07
+HEAD`.
+
+| Criterion | How it is shown | Holds |
+|---|---|---|
+| Plays music without dropouts while scrubbing the picture | PT6 on both transports: the tone for 15 s of context time while the engine view captures random times (at least 15 captures); `framesMissing` 0 after priming; the tap's increase of quanta within the processor's bracketed increases ± 2 (C11); the position advanced by whole quanta from the anchor; three tap windows bit-exact to the mixer's samples computed on the page, at one whole-quanta gap (C12). Passed in the gate's three headless runs and its headed run, and in R2's two headless runs at `a23906a`. Heard by the user on the shared transport while *Time* was dragged (U). | Yes, as far as this stage can: the port transport not heard; CI pending |
+| Both transports work, selected at runtime | `chooseMixTransport` (`mix-preview-host.ts`): `'shared'` exactly when `crossOriginIsolated` is true and `SharedArrayBuffer` is a function, the host defaulting to it over `globalThis`; PT4's table in Node; PT6: the isolated page gets `'shared'` and the page stripped of the two headers by `page.route` gets `'port'`, the host given no `transport`, with the page and the engine, job, and feeding workers asserted isolated or not; every PT6 case runs on both | Yes |
+| Seek flushes the ring and resumes at the new position | SK2 and SK4 pinned by `mix-processor.test.ts` and `mix-feeder.test.ts`; PT6 on both transports: right after `seek(576 000)` `primed` false, `quantaMixed` 0, and no anchor; then the anchor at exactly 576 000, at a later context frame, and the tap's window from 576 000 bit-exact to the mixer; U's step 5 by ear | Yes |
+| COOP `same-origin` and COEP `require-corp` on `vite` and `vite preview`; the fallback tested in the same run | `vite.config.ts`: one `isolationHeaders` object on `server.headers` and `preview.headers`, nothing else changed; PT6 asserts both headers on `vite preview`'s response; every spec runs isolated (`capabilities.spec.ts` expects `crossOriginIsolated` true, D4); the stripped pages in the same `media` project; the dev server by U (inferred from `'shared'`) | Yes |
+| The 20 s stereo AAC tone within Phase 3 Q3.4's limits | `audio-aac-stereo-20s.fixture.ts`, 326 927 bytes (at most 1 MB a module; `fixtures.test.ts` checks its base64 against 990 000 characters); its `made`: MP4, 44 100 Hz, 2 channels, 20 s requested, 96 000 bit/s, Chrome 158.0.8127.109, 2026-12-11; the sixteen modules 510 860 bytes in all (5 MB; 4 950 000 characters); no other module changed since `69b7b07`; no MP3 | Yes |
+| Carried stage 4.2 G3: a contiguous `pull`; one plan object per edit | The ring's reader (`mix-ring.ts`) answers from the one lane of the epoch holding `start` with the most frames, never across a frame it does not hold (RB3); `mix-ring.test.ts`'s "G3 and RB3" cases: the mixer over the ring bit-identical to the mixer over the feed in quanta of 1, 127, 128, 129, and 4 097 frames and seeded mixes of them. The processor keeps each `plan` message's `audio` (PR4); `mix-processor.test.ts`: one schedule per plan message over 10 000 calls, a second for the next message | Yes |
+| Carried stage 4.2 G4: `pull`'s count a whole number in `[0, frames]` | `mixer.ts`'s `addSegment`: `reported >= 0 ? Math.min(Math.floor(reported), wanted) : 0` (MX9, C1); `mixer.test.ts`'s MX9 cases (−1, NaN, 1.5, `frames + 1`) | Yes |
+| Carried: the cost of `gainAt` (of `mix`) per quantum measured | Above: 8.8 to 18.5 µs mean per call, on the page, a proxy, as the criterion's wording says | Yes |
+| *M*: RB, PR, FW, SK, PL, HO, TR, and MX9 pinned by PT1 to PT5 and C1's tests; R's mutations killed | The five test files of `audio` (`mix-ring`, `mix-processor`, `mix-feeder`, `mix-preview-host`, `index`) and C1's cases; R: 51 mutations, 49 killed, P3 killed by C9's tests, F6 equivalent (R2) | Yes |
+| *M*: the root adds exactly *B*; `core`, `engine`, `platform`, `app-state` unchanged; `media` only in its fixtures; stage 4.2 G4, G5, G7 closed by C1 | `index.ts`'s diff adds the seventeen names of *B* and nothing else; `index.test.ts` asserts the root's runtime keys exactly and the host's types. No source change in `core`, `engine`, `platform`, or `app-state`; `core`'s `compile.test.ts` and `media`'s `prepared-audio-job.test.ts` each gain one 60 s timeout (D5, approved), and `media` otherwise changes only in its fixtures. G5: `audibleFrames` in `mix-frames.ts`, called by `mixer.ts`'s `buildSchedule` and `mix-feed.ts`'s `planNeeds`; G7: `mix-frames.ts`'s opening comment one line | Yes, with D5 |
+| *M*: no configuration change beyond Q4.21 (a) and Q4.22 (a) | The diff lists no `eslint.config.js`, `tools/`, Playwright configuration, `.github/` file, root configuration, or manifest or tsconfig but the playground's; those are `@moviemaker/audio` in `package.json`, the reference in `tsconfig.json`, the two headers in `vite.config.ts`, and `pnpm-lock.yaml`'s three lines of the workspace link; `audio`'s manifest unchanged | Yes |
+| *M*: PT6 passes in Chrome headless and headed on Windows, on both transports and the stripped pages, and in CI; the gate reported; U reported; CI's run green | The gate (three headless, one headed, 270 passed and 2 skipped each); U reported on 2026-12-16; CI's run of the pushed head not yet: the push is the user's | All but CI |
+| *M*: stage 4.2's G3 and G4 hold; the cost recorded | The rows above | Yes |
+| *M* (G1 reopened): SK3 and FW2 as amended, pinned; R2's mutations killed; P3 killed, F6 equivalent; PT6's thresholds unchanged | `mix-feeder.ts`'s `work`: the priming ends at `epochStart + readAhead`, in fills of at most half the read-ahead, the epoch announced primed once the frontier reaches it; the check every 10 ms (`MIX_FEEDER_CHECK_MS`); with `'port'`, `position` and `returned` messages wake it. C9's cases pin both (the Coder's). R2: 26 mutations, 19 killed, 2 timed out (killed in effect), N2 and N25 equivalent, N5, N11, N18 below. `git diff 588a3e0 HEAD` of the spec changes neither `QUANTA_TOLERANCE` (2) nor the `framesMissing` 0 assertions | Yes |
+| *M* (R2, C10 to C12): N5 and N11 killed; N18 judged equivalent; bracketed increments; every tap window of a test at one gap, at least 0 and within 2 | C10's cases in `mix-feeder.test.ts` (among them "does not announce the epoch primed while a fill cut short by the buffers leaves the frontier before the read-ahead", N5); N5 and N11 re-applied and killed by the Coder, not re-run by the Planner; N18 below; `expectQuantaIncreaseBracketed` and `expectOneGap` in the spec, `compareTap`'s `quantaTolerance` in `mix-preview-check.ts` | Yes |
+
+- **N18, judged by reading (step P).** The mutant removes the feeder's stop when a pass of
+  priming writes nothing (`if (frontier === start) return;` in `work`), so the loop would
+  repeat. During priming that stop is never what ends the loop: with `'shared'` a priming write
+  cannot be refused, since each run's lane is fresh in the new epoch, holds `2 × readAhead`
+  frames, and the priming writes at most `readAhead` of them (RB4 refuses only an unreleased
+  frame), and a run refused a lane (FW3) does not hold the frontier back; with `'port'` the only
+  way a pass writes nothing is that no buffer is free (`acquire` returns null at
+  `inFlight >= blockLimit`), and the loop's first statement returns on exactly that condition.
+  So the mutant is **equivalent**, as the Coder judged; no test is owed. Judged from
+  `mix-feeder.ts` at `322b47a`, not run.
+- **The plan's "Not checked" points, as they stand.** A `SharedArrayBuffer` posted to the
+  processor arrives shared and `Atomics` works there: checked by C6 (PG3) and by every PT6
+  shared case. The `?worker&url` chunk in the worklet scope: built, every gate run; on the dev
+  server, U. Workers isolated: PT6 asserts each of the three on both pages. Headless Chrome on
+  CI's Linux running a context in real time: shown only by CI's run of the pushed head
+  (pending; a failure stops for the user). Playwright's autoplay policy: not shown (above).
+  Output underruns: not looked for (Q4.24 (a)). The worklet globals: declared in
+  `mix.worklet.ts` (PG3).
+- **Code-quality notes for the user, from R and R2, with proposed placements** (none blocks
+  Complete; all await the user's confirmation):
+  - **Multi-line comments** against the one-short-line convention: `mix-ring.ts` lines 5 to 14
+    (the byte layout, now also in architecture §10.4), `mix-protocol.ts` 7 to 9, and
+    `mix.worklet.ts` 16 to 18 (the tap). Proposed: shortened in the next change that touches
+    each file (stage 4.4 is likely to touch `mix-protocol.ts`).
+  - **`createHostWithNode`** (`mix-preview-check.ts`, the playground's test hook) replaces
+    `globalThis.AudioWorkletNode` with a subclass for the one `createMixPreviewHost` call, to
+    take the node the host does not give away, and restores it in a `finally`; another node
+    created on the page meanwhile would be the subclass. Test code only, commented. Proposed:
+    a known limit; no hook is added to the host for it.
+  - **The spec assumes 128-frame quanta** (`QUANTUM_FRAMES`: the position advanced by
+    `quantaMixed × 128`), true in Chrome 158, while `audio` reads `n` on every call (PR2,
+    pinned by PT2). Proposed: a known limit; a Chrome with another render quantum fails the
+    spec rather than passing it.
+  - **N18:** equivalent (above), no test.
+  - **PT6's "the epoch changes":** not observable through *B*; the wording amended at step P,
+    no rule changed (*Plan* *I*).
 
 ### 4.4 Preview clock
 
@@ -1538,6 +2816,18 @@ to G8 (*K*) are the user's.
   - A sync test pattern (flash and beep) plays in the playground with the offset measured on the
     development machine and recorded in the stage log.
   - A project with no audio plays at the right speed.
+- **Input from stage 4.3 (G3, 2026-12-15; placement confirmed by the user on 2026-12-16):**
+  Chrome's context clock may jump 4 or 8 render quanta right after a context's first quantum,
+  after which the processor's anchor pair {position, `currentFrame` at the first mixed call}
+  (stage 4.3 PR6) lags the context time by those quanta (up to about 21 ms), constant
+  afterwards. The pair is then not a mapping between play position and context time. This
+  stage's plan, which maps play position to output time through `getOutputTimestamp()`, must
+  re-take the anchor (for example at a later quantum, or when the context advanced more than
+  one quantum between two calls of `process`) and amend PR6; its tests include a start with
+  such a jump (stage 4.3 *Result*, G3). Also from stage 4.3's step P: in every run of C12's
+  gate Chrome reported `baseLatency` 0.01 s and `outputLatency` 0, headless and headed
+  (Playwright launches Chrome with `--mute-audio`), so the sync pattern's offset is measured
+  with a real output device, by hand (stage 4.3 *Result*, *Recorded at step P*).
 
 ## 4. Decisions already taken
 
@@ -1581,6 +2871,18 @@ to G8 (*K*) are the user's.
   becomes an indexed loop in `core`, its behaviour unchanged (Q4.19 (a), MX7, session C2). No
   ADR: each keeps ADR-0008 and architecture §10.4 (one mixer in the worklet and the export
   worker) and is a rule of one stage's plan.
+- *2026-12-11, the user's answers (§5), each as recommended:* stage 4.3's plan and its public
+  additions to `audio`'s root accepted as written, the ring and the message protocol internal
+  (Q4.20 (a), *B*); the playground served with COOP `same-origin` and COEP `require-corp` on
+  every response of `vite` and `vite preview`, the `MessagePort` fallback exercised by pages
+  the spec strips of the headers, no Playwright configuration change (Q4.21 (a), PG1, PT6); the
+  playground declaring `@moviemaker/audio` and loading the worklet module through Vite's
+  `?worker&url` with a local module declaration (Q4.22 (a), PG2, PG3); the 20 s stereo tone
+  `audio-aac-stereo-20s` at 96 kbit/s, made alone through the generator's filter, every
+  committed fixture unchanged (Q4.23 (A), FX1, FX2); "without dropouts" shown by automated
+  checks on both transports and by the user listening (Q4.24 (a), PT6, session U). No ADR:
+  ADR-0008 and architecture §10.4 already decide the worklet, the ring buffer, and the two
+  transports, and each answer is a rule of one stage's plan or the playground's configuration.
 
 ## 5. Open questions
 
@@ -1605,6 +2907,11 @@ to G8 (*K*) are the user's.
 | Q4.17 | Stage 4.2's criterion says "source times at or past the asset's probed duration play silence". An `AudioSegment` carries no probed duration (`core`'s `types.ts`); the prepared file covers `[0, D)`, `D` being the audio track's own `computeDuration()`, which for an audio asset is its probed duration and for a video asset may differ from it (a video asset's probed duration is its video track's; `media`'s `container.ts`). What bounds a segment's source? *(2026-12-09, the plan.)* | **Resolved 2026-12-10, as recommended: (A).** A segment's source is bounded by its mapping's `out` (MF3) and the end of the asset's prepared audio (the reader's zeros, MX4); no change to `core`. The stage's criterion reworded to "at or past the end of the asset's prepared audio, which for an audio asset is its probed duration"; *Plan* *A*, MX4, *H* (C2 changes `gain.ts` alone), *I*, *J*, *K*, and P's row amended. The recommendation as it stood: **Recommended: (A).** It meets the criterion exactly for music and narration, needs no change to `core`, and agrees with the picture: the renderer's video layer carries no probed duration either and draws from what the decoded stream holds, so "no media" means the media's own end for both (Phase 1 D4). Its only difference from (B) is in a clip whose stored range already goes beyond its video's probed duration, which the compiler reports as `beyond-source`, and only by what the audio track outlasts the video track. **(A) The prepared audio's end:** a segment plays silence at or past its mapping's `out` (MF3) and past the prepared file's end (the reader's zeros, MX4); the criterion is reworded to "at or past the end of the asset's prepared audio, which for an audio asset is its probed duration". **(B) The probed duration in the plan:** `AudioSegment` gains `sourceDuration` (the asset's probed duration), filled by the compiler, and the mixer also plays silence at or past it: a change to `core`'s public edit plan types (not to the schema: the plan is never stored) and to the expectations of `core`'s compiler tests, in session C2, and architecture §7. | 4.2 C2 (under (B)), C3 |
 | Q4.18 | What does the mixer do with a bus sample beyond [−1, 1]? Levels go up to 4 (a clip at 2 on a track at 2) and sources add; the specification says nothing of clipping (§7 and §8: volume "from silent to twice its original level"). *(2026-12-09, the plan.)* | **Resolved 2026-12-10, as recommended: (a).** The mixer clips each bus sample to [−1, 1] after the sum (MX6), the same in preview and export; no plan change. The recommendation as it stood: **Recommended: (a).** Preview and export must sound the same (ADR-0008), and only the mixer is shared: left to the output stage, preview's audio output clamps while each platform's AAC encoder in export does what it does with values beyond 1, which is not documented and may differ. **(a) Clip each bus sample to [−1, 1] in the mixer, after the sum** (MX6): the same in preview and export; a loud mix distorts as hard clipping. **(b) No clipping in the mixer:** the bus passes values beyond 1 and the output stage decides, so preview and export may differ. **(c) A limiter** (gain reduction with attack and release): a feature beyond the skeleton, whose parameters would be a behaviour decision; Phase 8 if wanted. | 4.2 C3 |
 | Q4.19 | How is "the mixer allocates nothing per chunk once running" proven, and may `core`'s `gainAt` change for it? JavaScript has no allocation-free guarantee; Node's tests can measure the heap only with a forced garbage collection, which needs `--expose-gc` or `node:v8`. `gainAt` iterates its ramps with `for…of`, which creates an iterator object in unoptimised code. *(2026-12-09, the plan.)* | **Resolved 2026-12-10, as recommended: (a).** The mixer's allocator is injected through `createAudioMixerWith`, and a test asserts it is not called after a plan's first `mix` (MX7, MT2); the Reviewer checks the coding rule by reading; `gainAt`'s `for…of` over the ramps becomes an indexed loop in `core`, its behaviour and tests unchanged, so **session C2 runs**, changing `packages/core/src/edit-plan/gain.ts` alone. No configuration change (ML1). *Plan* MX7, ML1, *H* (C2's row, R's reading), *I*, *J*, and *K* amended. The recommendation as it stood: **Recommended: (a).** It needs no configuration change and keeps the gain formula in one place (`core`, as architecture §7 says); a heap measurement in Node would be noisy, and what matters is the worklet, which stage 4.3 runs in Chrome. **(a) By construction and by test:** the mixer gets its buffers from an injected allocator, and a test asserts that 10 000 calls after a plan's first allocate nothing and pass the same scratch to the source (MX7, MT2); the mixer's code uses indexed loops and no literal, closure, spread, or iterator, checked by the Reviewer by reading; and `gainAt`'s loop becomes an indexed loop, its behaviour unchanged and its tests unchanged (session C2, a change to `core`'s source). **(b) As (a), plus a heap test in Node:** `vitest.config.ts` gives the `audio` project `--expose-gc`, or `audio`'s tests may import `node:v8` and `node:vm` (an `eslint.config.js` allowlist change, ML1); the test runs a million calls and asserts the heap did not grow. **(c) As (a) without changing `core`:** `gainAt` keeps its `for…of`, accepted as engine-optimised in practice, and the criterion is read as "allocates no buffer". | 4.2 C2, C3 |
+| Q4.20 | Accept stage 4.3's plan as written, with its public additions to `audio`'s root (*Plan*, *B*): `MixTransport` and `chooseMixTransport`; `MIX_PROCESSOR_NAME`, `MixWorkletScope`, `MixProcessorBase`, `MixProcessor`, and `defineMixProcessor`, which defines the processor over the `AudioWorkletProcessor` the app's worklet module passes in; `MixFeederScope`, `MixFeederOptions`, and `startMixFeeder`; `MixPreviewHost`, `MixPreviewHostOptions`, `MixPreviewStats`, `MixPreviewFailure`, `MixPreviewFailureCode`, `MixPreviewResult`, and `createMixPreviewHost`? The ring and the message protocol stay internal. *(2026-12-10, the plan.)* | **Resolved 2026-12-11, as recommended: (a).** Stage 4.3's plan and its *B* accepted as written; the ring and the message protocol stay internal, no new entry point; *Plan*'s heading, *A*, and *B*'s heading amended; no session started, every session unblocked. The recommendation as it stood: **Recommended: (a), accept as written.** It keeps architecture §4's single entry point for `audio` and its tree ("AudioWorklet host" in `audio`), and changes no lint table: the root evaluates no worklet global, so it stays importable on the page, in workers, and in Node tests, and the app's two-line worklet module does the registration. The host in `audio` means Phase 6 and Phase 9 reuse it rather than each writing one. **(a) As written.** **(b) A second entry point `@moviemaker/audio/worklet`** whose module registers the processor itself: the app imports it as the worklet module; a change to `audio`'s `exports`, `eslint.config.js`'s `entryPoints` and `entryIsolation` tables, and architecture §4, and a module with a side effect in a package marked `sideEffects: false`. **(c) The host in the playground**, `audio` exporting only the processor definer and the feeder: a smaller *B*, but the desktop and Android apps would each write the host again. | 4.3 C2 to C8 |
+| Q4.21 | May the playground's `vite.config.ts` set `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on every response of both `vite` (`server.headers`) and `vite preview` (`preview.headers`)? Q4.2 approved the isolation; this is the Vite configuration change that carries it (stage 4.3 *Plan* PG1). Every existing browser spec then runs cross-origin isolated. The `MessagePort` fallback is exercised in the same run by pages whose responses the spec strips of the two headers with Playwright's `page.route`, with no Playwright configuration change. *(2026-12-10, the plan.)* | **Resolved 2026-12-11, as recommended: (a).** COOP `same-origin` and COEP `require-corp` on every response of `vite` (`server.headers`) and `vite preview` (`preview.headers`), set by session C6 alone in the playground's `vite.config.ts` and nothing else there (PG1); the `MessagePort` fallback exercised by pages the spec strips of the two headers through `page.route` (PT6), no Playwright configuration change (LR3); an existing spec failing under the headers stops C8 for the user. The recommendation as it stood: **Recommended: (a).** It is the smallest change that isolates pages and workers alike; the playground loads nothing cross-origin, so `require-corp` blocks nothing it uses (MDN: only cross-origin `no-cors` loads without a CORP header); and stripping the headers per page tests the runtime choice itself rather than an override. A failure of an existing spec under the headers stops C8 for the user; no assertion is loosened. **(a) Both servers, every response.** **(b) Only a second page** (`mix.html`, a second build input) served with the headers: the other specs stay as they run today, but the audio spec no longer runs on the page the others test, and the build gains an entry. **(c) COEP `credentialless`** (Chrome 96): looser for cross-origin loads, which the playground has none of; Q4.2 named `require-corp`. | 4.3 C6, C8 |
+| Q4.22 | May the playground declare `@moviemaker/audio` (`workspace:*` in `apps/playground/package.json`, a project reference in its `tsconfig.json`, the lockfile's workspace link) and load its worklet module through Vite's `?worker&url` import, typed by a local `declare module '*?worker&url'`, with the three worklet globals it uses declared in the module itself (stage 4.3 *Plan* PG2, PG3)? *(2026-12-10, the plan.)* | **Resolved 2026-12-11, as recommended: (a).** The playground declares `@moviemaker/audio` (`workspace:*` in its `package.json`, a reference to `packages/audio` in its `tsconfig.json`, the lockfile's workspace link only), edited by session C6 alone (PG2); the worklet module loaded through `?worker&url`, typed by the local `declare module '*?worker&url'`, its three worklet globals declared in the module (PG3); C6 still checks first that the chunk runs in the worklet, and stops if not. The recommendation as it stood: **Recommended: (a).** Vite's guide documents `?worker&url` as giving the bundled worker chunk's URL, which `audioWorklet.addModule` can load; `new URL('./mix.worklet.ts', import.meta.url)` is not an option, since outside `new Worker(…)` Vite treats it as a static asset and copies it untranspiled. Local declarations add no dependency and no global types. That the chunk evaluates in an `AudioWorkletGlobalScope` is not documented; C6 checks it first and stops if not. **(a) As described.** **(b) As (a), but with `vite/client` in the playground's `compilerOptions.types`** instead of the local module declaration: every Vite client shim becomes global in the playground. **(c) A Vite plugin** that emits the worklet as its own build input and gives its URL: more configuration, the same result. `@types/audioworklet` (a dependency) is not proposed. | 4.3 C6, C8 |
+| Q4.23 | The 20 s tone fixture (Q4.9): may it be `audio-aac-stereo-20s` (MP4, AAC-LC, 44 100 Hz, stereo, 20 s, the generator's 440 Hz and 880 Hz at 0.25), encoded at an explicit 96 000 bit/s, and made alone by a filter for the generator (`MOVIEMAKER_FIXTURES`), leaving every committed fixture byte for byte as it is (stage 4.3 *Plan* FX1, FX2)? *(2026-12-10, the plan.)* | **Resolved 2026-12-11, as recommended: (A).** `audio-aac-stereo-20s` (MP4, AAC-LC, 44 100 Hz, stereo, 20 s, 440 Hz and 880 Hz at 0.25) at 96 000 bit/s, made alone through the generator's `MOVIEMAKER_FIXTURES` filter, every committed fixture byte for byte unchanged (FX1, FX2; session C7). The recommendation as it stood: **Recommended: (A).** Regenerating every fixture in today's Chrome may change bytes that existing tests were measured against (stage 4.1's 451-frame onset, the thumbnails' quadrants) and changes every module's provenance line; the filter avoids it. 96 kbit/s keeps the file near Q4.9's 0.3 MB (about 240 KB, inferred); at the generator's medium quality it could pass 0.6 MB (inferred from the 1 s mono fixture's 17 KB), still within Phase 3 Q3.4's 1 MB and the registry's budget. **(A) As described.** **(B) Regenerate every fixture** with the new one: no generator change, but existing fixtures may change and must then be re-checked by every spec that measured them. **(C) The generator's medium quality**, with the filter: no bitrate option, a larger file. | 4.3 C7, C8 |
+| Q4.24 | How is "the playground plays music without dropouts while scrubbing the picture" shown (stage 4.3's first criterion)? A dropout can come from the ring not holding a frame in time, which the processor counts, or from the audio thread missing its deadline, which the page cannot see (not checked: whether Chrome reports output underruns). *(2026-12-10, the plan.)* | **Resolved 2026-12-11, as recommended: (a).** Automated checks on both transports (PT6: no missing frame after priming, the quanta mixed matching the context's, the tap bit-exact to the mixer at three windows, while the picture is scrubbed), plus session U, the user listening headed on Windows on both transports and after a seek; no output-underrun statistic sought (the "Not checked" paragraph amended). The recommendation as it stood: **Recommended: (a).** The counters and the bit-exact comparison prove that every sample the worklet played is the mixer's, in time; the user's ear covers the device's own glitches, which no test here can see. **(a) Automated, and heard:** in Google Chrome on both transports, the tone played for at least 15 s of context time while the engine view draws random positions, with no missing frame after priming, the quanta mixed matching the context's, and the frames at three windows equal bit for bit to the mixer's output computed on the page (PT6); plus session U, the user listening headed on Windows on both transports and after a seek. **(b) Automated only:** as (a) without U; a device glitch could pass unnoticed. **(c) As (a), plus an output-underrun statistic** if Chrome exposes one to the page (not checked; C8 would look and record it, never assert on an unverified API). | 4.3 C8 |
 
 ## 6. Stage log
 
@@ -1633,136 +2940,128 @@ to G8 (*K*) are the user's.
 | 2026-12-10 | **Q4.15 to Q4.19 answered by the user, all as recommended:** Q4.15, stage 4.2's plan and its *B* accepted as written; Q4.16 (a), the mixer and the feed in 4.2, the worklet, ring buffer, transports, and the feeding worker's loop in 4.3; Q4.17 (A), a segment's source bounded by the end of the asset's prepared audio, no `core` change; Q4.18 (a), the bus hard-clipped in the mixer; Q4.19 (a), an injected allocator tested not to be called after a plan's first `mix`, the Reviewer checking by reading, and `gainAt`'s `for…of` made an indexed loop in `core`, behaviour unchanged. **Stage 4.2 In progress**, no session started. The stage's criterion reworded for Q4.17 (A); *Plan* *A*, *B*'s heading, MX4, MX7, ML1, *H* (session C2 runs, changing `gain.ts` alone; no session waits for a question; C1 and C2 in either order), *I*, *J*, *K*, and *L* amended; §4 records the answers (no ADR). The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. |
 | 2026-12-10 | **Stage 4.2 sessions C1 to C5 committed locally** (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`), not pushed. **R** ran on `2823fc8` in two parts; its findings recorded in *Plan* *K* as G1 to G6 with proposed placements, awaiting the user. **G1, FD7 not held:** the feed takes one `2 × maxFrames` buffer per read of a fill, not per segment audible at once (FD7, *K*), so sequential clips in one fill each cost 3.84 MB at the default; ruled a deviation from FD7's wording, not an open question. **G2:** two test files import root exports from modules (*Unit test style*). *H* gains session C6 (both remediated, FD7 unchanged; **C6 owns the gate**) and R2; P now follows R2. MX7's and *K*'s schedule key corrected to `plan.audio` (wording only); G3 (stage 4.3: a contiguous `pull` run, one plan object per edit), G4 and G5 (clean-ups), and G6 (FD3's reader kept one fill longer, a known limit) placed as proposals. *I* amended. |
 | 2026-12-10 | **Stage 4.2 Implemented, not Complete** (step P). Session C6 committed locally (`371ade5`: a fill's buffers bounded by the reads audible at once, FD7 as written; the tests import the root's exports), not pushed; **G1 and G2 closed**. The Coder's gates on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests passed and 2 skipped, on the third attempt after two runs under machine load) and on `371ade5`; R's part B in a fresh clone of `2823fc8` (gate first time; 56 mutations, one equivalent survivor; 15 attacks) and R2 in a fresh clone of `371ade5` (8 673 unit tests, two failing only by a 5 s timeout in `core`; 259 and 2 skipped; no finding; 17 mutations, one survivor unobservable from the allowed tests, accepted by reading). Every exit criterion checked on disk by the Planner: all hold but CI's run of a pushed head; three are shown as far as this stage can (silence past the prepared end by composition with fakes; no allocation in Node through the injected allocator; the worklet and worker runs in stage 4.3 and Phase 5 stage 5.3). *Plan* *K* gains **G7** (`mix-frames.ts`'s two-line comment, a clean-up with G5) and **G8** (the 5 s default unit-test timeout under the full suite's load; proposed: an explicit timeout in the next change touching those test files); the placements of G3 to G8 await the user. *Result* written; *A* and *L* corrected (export mixes in Phase 5 stage 5.3, not 5.4); stage 4.3 gains G3 and G4 as carried criteria. Architecture §4 and §10.4 as built, the architecture-docs callout, the glossary (*Mixer*, *Mix feed*), the test instructions (*Audio tests*), AGENTS.md, the roadmap, and [Phase 5](phase-5-playback-and-export.md) stages 5.1 to 5.3 updated. |
+| 2026-12-10 | **Stage 4.2 Complete.** The user pushed sessions C1 to C6 (`861ba66` to `371ade5`) with the documents as `69b7b07` (`origin/main` = HEAD), reported CI's run of `69b7b07` green (no run id given), and confirmed the placements of G3 to G8 as proposed ("ok" to the Orchestrator's recommendation): G3 and G4 in stage 4.3's criteria (G4 earlier if a change touches `mixer.ts`); G5 and G7 one clean-up; G6 a known limit; G8 an explicit timeout in the next change touching those test files. The Planner checked every exit criterion on disk at `69b7b07` (*Result*, *Closing*); *Plan* *K* annotated. AGENTS.md (*Current phase*) and the roadmap updated. |
+| 2026-12-10 | **Stage 4.3 Planned** with its file-level plan (*Plan* *A* to *O*: the mix ring RB, the processor PR, the feeder FW, seek SK and plan changes PL, the host HO and the transports TR, the playground PG and the fixture FX, tests PT, lint LR; sessions C1 to C8, R, U, P; C8 owns the gate). **Q4.20** (the plan and its public additions to `audio`'s root), **Q4.21** (COOP and COEP headers in the playground's Vite configuration), **Q4.22** (the playground declaring `audio`; the worklet module through `?worker&url`), **Q4.23** (the 20 s tone, made alone at 96 kbit/s), and **Q4.24** (how "without dropouts" is shown) opened, each with a recommendation. Session C1 (stage 4.2's G4, G5, and G7, inside `audio`) needs no answer. The stage gains *M*'s criteria; no ADR (*A*). The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. |
+| 2026-12-11 | **Q4.20 to Q4.24 answered by the user, all as recommended:** Q4.20 (a), stage 4.3's plan and its *B* accepted as written; Q4.21 (a), COOP `same-origin` and COEP `require-corp` on every response of `vite` and `vite preview` in the playground's `vite.config.ts`, the fallback tested by `page.route` stripping, no Playwright configuration change; Q4.22 (a), the playground declares `@moviemaker/audio` (manifest, tsconfig reference, the lockfile's workspace link) and loads the worklet through `?worker&url` with a local `declare module`; Q4.23 (A), `audio-aac-stereo-20s` made alone through the generator's filter, every committed fixture unchanged; Q4.24 (a), automated checks on both transports plus session U. **Stage 4.3 In progress**, no session started, every session unblocked. *Plan*'s heading, the "Not checked" paragraph, *A*, *B*'s heading, PG1 to PG3, FX1, FX2, LR2, *K* (the *Needs* cells; the configuration files the answers approve, edited by session C6 alone: the playground's `vite.config.ts`, `package.json`, `tsconfig.json`, and `pnpm-lock.yaml`'s workspace link; any other configuration change stops for the user), and *M* amended; §4 records the answers (no ADR). The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. |
+| 2026-12-11 | **Stage 4.3 sessions C1 to C8 committed locally** (recorded 2026-12-14, after the interruption), not pushed: C1 `642c4aa` (MX9, G5, G7), C2 `3982125` (the mix ring), C3 `1a5f93a` (the processor and protocol), C4 `c2a5049` (the feeder), C5 `af4e96e` (the host and the root's exports), C6 `3b84cfd` (the playground's worklet, feeding worker, hook, and the approved configuration; extra file `mix-preview-shared.ts`); C6 stopped on `capabilities.spec.ts` expecting `crossOriginIsolated` false, and the user approved `d4a5ca6` (expect `true`) and `d0afabc` (stage 4.2 G8's explicit timeouts); C7 `18ffa49` and `5a4f228` (the 20 s tone fixture, the generator's filter, the specs counting 16 fixtures); C8 `588a3e0` (the test tap, `mix-preview.spec.ts`, 9 tests). PG3's check passed in Chrome 158 (the Coder's). **The Coder's gate on `588a3e0`:** 113 files, 9 084 unit tests; headless 268 passed, 2 skipped, 2 failed (the shared transport's 15 s tone, 33 216 frames missing, and the dependent group check), the nine passing on a re-run; headed 270 passed and 2 skipped. A later investigation under artificial CPU load saw the feeding worker's timer gaps of 50 to 170 ms and `Blob.arrayBuffer` calls up to 143 ms; no conclusion recorded, no fix. |
+| 2026-12-14 | **Stage 4.3 resumed after an interruption** (the document still said no session had started). The Coder's fresh gate at `588a3e0` on a busy machine: `pnpm typecheck`, `pnpm lint`, `pnpm format:check` exit 0; 113 files, 9 084 unit tests; three full headless runs, each 272 tests (90 + 22 + 160), 270 passed and 2 skipped, none flaky, `mix-preview.spec.ts` passing every time; headed not repeated; two untracked diagnostic files removed. *Plan* *K*'s rows C1 to C8 marked done, R's annotated; *O* notes G8 done by `d0afabc`; *Result* written (sessions, configuration, both gates, D1 to D6, and **G1**, the load finding, open with options (a) more priming or read-ahead, (b) less blocking on the feeder's read path, (c) a known limit, recommended: investigate first under a CPU burner, no threshold change). R, U, and P not done. AGENTS.md and the roadmap are left for a later step. |
+| 2026-12-15 | **Stage 4.3's G1 resolved by the user's choice (c):** a known limit of a loaded machine, the test's thresholds kept (`framesMissing` 0 after priming), no code change. The investigation's facts (the Coder's report, factual; no fix prototyped; the repository unchanged), recorded in *Result*: 115 valid runs under CPU load (up to 28 burners, headed and headless, both transports), none with a missing frame; 10 invalid or unfinished (an `AudioContext` clock stall of about 8 minutes in set m1, two `page.goto` timeouts, one interrupted headed run; the causes listed number 12, not reconciled); worst stalls 125 ms (worker timer), 111 ms (`Blob.arrayBuffer`), 117 ms (a fill), against a ring level of at least 700 ms after priming; the gate's 0.692 s loss would need about 1.7 to 2.2 s without delivery, not explained, a whole-process or audio-clock stall not ruled out. Reopens on a recurrence on a quiet machine or a recorded feeder stall longer than the ring's margin. *Plan* *K* (C8 and R rows) and *N* (a line for G1) annotated; [Phase 9](phase-9-android-app.md) stage 9.5 gains the feeder's margin on the devices. Next: R in a fresh clone (at least 20 mutations; it still judges G1 and the evidence), U, P; the push is the user's. AGENTS.md and the roadmap updated. |
+| 2026-12-15 | **Stage 4.3 review R done; G1 reopened; session C9 approved.** R, a fresh clone of `588a3e0` (the Reviewer's notes): install, typecheck, lint, format exit 0; 113 files, 9 084 unit tests; headless 268 passed, 2 skipped, 2 failed: G1 recurred (the shared tone, 16 384 frames missing, about 0.34 s, at about 45 % CPU, and the dependent group check), the nine `mix-preview.spec.ts` tests passing on a re-run; no hard violation; 51 mutations, 49 killed, **P3** and **F6** surviving; three test files import root exports from their modules; the attacks written, not run. R's analysis: the smallest margin is the priming, 9 600 frames (200 ms), not the 700 ms *Result* used; the worst measured fill and read are about 0.6 of it; a hypothesis on 33 216 frames recorded as unproven. **The user reopened G1 and approved C9 ("C9 full")**: the priming raised to the whole read-ahead (48 000 frames, 1 s), the refill's wake stated, tests for P3 and F6 and the amended priming, the test imports fixed, the spec's thresholds unchanged; C9 owns the gate (three full headless runs); then R2 (at least 10 mutations, R's attacks, a CPU-burner stress if feasible), U, P. *Plan* SK3 and SK4 amended (before: a priming of 9 600 frames, 200 ms; fills of at most half the read-ahead, the Planner's choice, keep buffer sizes) and FW2 (the wake: with `'port'` on `position` and `returned`, as built; with `'shared'` the 10 ms timer, unchanged, no protocol change, so no question raised); PR3's and the carried criterion's wording corrected from R (no rule changed); *K* (rows C4, C8, R annotated; rows C9 and R2 added; U after C9; P after R2 and U), *L*, *M*, and *N* (G1 rewritten with the 200 ms margin; a seek's longer silence) amended; *Result* (G1 reopened, R's review, the remaining work), the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. [Phase 9](phase-9-android-app.md) stage 9.5's feeder-margin criterion stays. |
+| 2026-12-15 | **Stage 4.3 session C9 committed and review R2 done; G2 opened; session C10 approved.** C9 `a23906a` (local, not pushed; four files of `audio`): the feeder primes the whole read-ahead. The Coder's gate on it: typecheck, lint, format exit 0; 113 files, 9 094 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped. R2, a fresh clone of `a23906a` (the Reviewer's notes): the same gate, two full headless runs passing; a stress run under 12 CPU burners (CPU 81 to 96 %): the shared tone passed (G1's symptom absent), the port tone failed the quanta comparison (30 against 2, `framesMissing` 0), racy by construction (**G2**), and the dependent group check in consequence; the end of the range shown to always announce `primed` (31 throwaway cases); F6 equivalent, accepted; every changed expectation follows the amended rule, none loosened; 26 mutations, 19 killed, 2 timed out, 5 survived (N2, N25 equivalent; N5, N11, N18 test gaps); 15 attacks passed. **The user approved session C10** ("C10 yes"): tests only, `mix-feeder.test.ts` killing N5, N11, N18, and the quanta comparison bracketed in `mix-preview-check.ts` and `mix-preview.spec.ts`, the tolerance kept at 2; being implemented; its gate a separate step; then U, then P. G1 stays open, to be watched in CI. *Plan* *K* (rows C9 and R2 annotated; row C10 added; U after C10's gate; P after C10's gate and U), *L*, *M*, and *N* (G2) amended; *Result* (C9, its gate, R2, G1's status, G2, the remaining work), the handoff and its starting prompt, AGENTS.md (*Current phase*, *Definition of done* step 3's count), and the roadmap updated. |
+| 2026-12-15 | **Stage 4.3 sessions C10, C11, and C12 committed locally, tests only; G2 resolved; G3 found; C12's gate passed.** C10 `790cbee` (`mix-feeder.test.ts`, `mix-preview-check.ts`, `mix-preview.spec.ts`: tests for N5 and N11, N18 judged equivalent, the quanta comparison bracketed); C11 `c7e1b91` (the two playground files: bracketed increments, the start offset cancelling, the tolerance still 2); C12 `322b47a` (the same two files, a line of work the user approved): **G3**, Chrome's context clock jumping 4 or 8 quanta right after a context's first quantum (3 of 12 standalone runs, port transport), so the processor's `position` lags the context time by whole quanta from the anchor on; the audio correct; `compareTap` now places each window at one whole-quanta gap, the same for every window of a test, bit-exact, with non-vacuity shown. HEAD `322b47a`, fourteen commits on `69b7b07`, none pushed. **C12's gate (the Coder's):** typecheck, lint, format exit 0; 113 files, 9 096 unit tests; three full headless runs (the third re-run in full after a machine suspend) and one headed, each 270 passed and 2 skipped; 12 standalone runs and 3 under 6 CPU burners passed. G1's symptom absent since C9; its closing rule (closed on CI's green run of the pushed head if no full run has missed a frame) awaits the user. G3's consequence for the anchor proposed for stage 4.4's plan, for the user's confirmation; PR6 annotated, not amended. *Plan* PR6, PG6, *K* (rows C10 to C12, U with *Session U's procedure*, P), *L*, *M*, and *N* (G2, G3) amended; *Result*, stage 4.4 (its input), the handoff and its starting prompt, AGENTS.md, and the roadmap updated. Next: session U, step P, the push. |
+| 2026-12-16 | **Stage 4.3 session U done and step P done; stage 4.3 Implemented, not Complete.** **U** (the user's report; the Planner heard nothing): Google Chrome 158.0.8127.109 on Windows, the laptop's speakers, the dev server, the shared transport: the 20 s tone continuous and faded in and out, no click, gap, or crackle reported; dragging *Time* had no effect on the sound; the seeks to 12 s and to 0 resumed cleanly after a short silence; the port transport and the crossfade not tried by hand; the worklet loaded on the dev server (C6's dev-server check recorded), no console error reported. **The user confirmed** G1's closing rule (closed on CI's green run of the pushed head, provided no full run has missed a frame; G1 now "fix in place, to be closed on CI's green run") and G3's placement (stage 4.4's plan re-takes the anchor and amends PR6). **P:** every exit criterion of the stage and of *M* checked on disk at `322b47a` (*Result*, *Step P*): all hold, the listening one as far as this stage can (the port transport not heard), but CI's run of the pushed head; the cost of `mix` (8.8 to 18.5 µs mean per 128-frame call against 667 µs) and the context's state recorded from C12's gate reports; N18 judged equivalent by reading; stage 4.2's G3, G4, G5, and G7 closed (RB3, PR4, MX9, `audibleFrames`); R's and R2's judgement items placed as proposals (multi-line comments a clean-up in the next change touching their files; `createHostWithNode` and the spec's 128-frame quanta known limits), awaiting the user. *Plan* PR6, PT6's wording, *K* (rows U and P, its closing note, the procedure), and *N* annotated; stage 4.4's input marked confirmed, with the latency finding. Architecture §3, §4, §10.3, §10.4, §13.5, and §14.2 as built; the architecture-docs callout; the glossary (*Preview host*, *Mix ring*, *Epoch*, *Priming*); the test instructions (*Audio tests*, *Media tests*); AGENTS.md; the roadmap; [Phase 5](phase-5-playback-and-export.md) stages 5.1, 5.2, and 5.4; [Phase 6](phase-6-desktop-shell.md) stage 6.1; [Phase 9](phase-9-android-app.md) stage 9.5 updated. Next: the user commits the documents, pushes the fourteen commits, and reports CI. |
+| 2026-12-16 | **Handoff cleaned** (documents only): §7 holds one current handoff and one starting prompt; the superseded state, next-step, and starting-prompt entries (2026-12-11 to 2026-12-15) and the bullets that served stage 4.3's sessions removed (this log, *Plan*, and *Result* keep them); read-first, gate, and stop bullets written for the closing and stage 4.4's plan. Stage 4.3's *Step P* table re-read: it covers every criterion of the stage and of *M*. |
 
 ## 7. Handoff
 
-*(Rewritten 2026-12-09 at stage 4.1's step P: stage 4.1 is Implemented and waits for the user,
-and the next work is stage 4.2's plan. The handoff it replaces led stage 4.1's sessions C1 to
-C7, all done; §6 keeps its history. Updated 2026-12-09, later: Q4.13 (A) and Q4.14 (a)
-answered, `5860d30` pushed; stage 4.1's next work is session C8. Updated 2026-12-09, step P2:
-C8, R2, and P2 done; stage 4.1 waits only for the user, and the next work is stage 4.2's
-plan. Updated 2026-12-09, later: the gaps' placements and D1 to D7 confirmed; stage 4.1 waits
-only for the push and CI. Rewritten 2026-12-09, later still: stage 4.1 Complete on CI's green
-run of `da78591`, and stage 4.2's plan written; the next work is the user's answers to Q4.15 to
-Q4.19, then stage 4.2's sessions. Updated 2026-12-10: Q4.15 to Q4.19 answered, all as
-recommended; stage 4.2 In progress, and the next work is its sessions. Updated 2026-12-10,
-later: C1 to C5 committed locally (`861ba66` to `2823fc8`) and R run on `2823fc8`; its
-findings are stage 4.2 *Plan* *K*'s G1 to G6, their placements awaiting the user; the next work
-is session C6 (G1 and G2, the gate), then R2, then P (*H*). The bullets below otherwise predate
-the sessions. Rewritten 2026-12-10, step P: C6, R2, and P done; stage 4.2 is Implemented and
-waits for the user (G3 to G8's placements, the push, CI); the next work is stage 4.3's plan.)*
+*(History: rewritten or updated at every step of stages 4.1 and 4.2; §6 keeps each step.
+Rewritten 2026-12-10, closing stage 4.2: stage 4.2 Complete on CI's green run of `69b7b07`,
+and stage 4.3's plan written; the next work is the user's answers to Q4.20 to Q4.24, with
+stage 4.3's session C1 free meanwhile. Updated 2026-12-11: Q4.20 to Q4.24 answered, all as
+recommended; stage 4.3 In progress, every session unblocked, none started. Updated 2026-12-14,
+after an interruption: sessions C1 to C8 committed locally on 2026-12-11; G1 open; R, U, and P
+not done. Updated 2026-12-15: G1 resolved by the user's choice (c), a known limit, the
+thresholds kept, no code change; R, U, and P next. Updated 2026-12-15, later: R done, G1
+recurred in R's fresh clone and was reopened; session C9 approved; C9, R2, U, and P next.
+Updated 2026-12-15, latest: C9 committed and R2 done; G2 opened; session C10 approved and
+being implemented; C10's gate, U, and P next. Updated 2026-12-15, C12: C10 to C12 committed,
+C12's gate passed, G2 resolved, G3 found; U, P, and the push next. Updated 2026-12-16, step P:
+U done, the user's answers on G1 and G3 recorded, the exit criteria checked on disk; stage 4.3
+Implemented, not Complete; the commit of the documents, the push, and CI next. Cleaned
+2026-12-16, after step P: the superseded state, next-step, and starting-prompt entries of
+earlier steps removed, and the bullets that served stage 4.3's sessions (read-first list,
+the answers of 2026-12-11, sessions, gate, stop rules, what stage 4.2 gave) replaced by ones
+for the closing; §6 and stage 4.3's *Plan* and *Result* keep them.)*
 
-- **State of the repository (2026-12-10, step P).** `origin/main` is `da78591`; HEAD is
-  `371ade5`, with stage 4.2's six sessions committed locally and not pushed: `861ba66` (C1),
-  `a76abca` (C2), `9e9ddd6` (C3), `5934aa5` (C4), `2823fc8` (C5), `371ade5` (C6). The
-  documents of stage 4.2 (its plan, its answers, and step P: `AGENTS.md`, the architecture, the
-  architecture-docs instructions, the test instructions, the glossary, the roadmap, this
-  document, and [Phase 5](phase-5-playback-and-export.md)) are uncommitted in the working tree.
-  Run `git --no-pager log --oneline -10` and `git --no-pager status`. Gate at `371ade5`: 109
-  files, 8 673 unit tests (the random-walk cases of `core`'s `compile.test.ts` and one case of
-  `media`'s `prepared-audio-job.test.ts` may time out at 5 s under the full suite's load and
-  pass on a re-run: stage 4.2 G8); 261 browser tests (90 + 22 + 149), 259 passed and 2 skipped
-  (the phone cases), headless.
-- **Stage 4.1 is Complete (2026-12-09)** (stage 4.1 *Result*, *Closing*). Carried from it: G3,
-  G4, and G6 known limits; G5 in [Phase 9](phase-9-android-app.md) stage 9.5; G8 decided by
-  stage 4.2's plan (NF1); G10 closed by stage 4.2's session C5; G9 in the next change that
-  touches its files.
-- **Next, first: the user** (stage 4.2 *Result*, *Remaining for Complete*): confirm the
-  placements of G3 to G8 (stage 4.2 *Plan*, *K*; recommended as proposed: G3 and G4 in stage
-  4.3's criteria, G4 earlier if a change touches `mixer.ts`; G5 and G7 one clean-up in the next
-  change touching both `mixer.ts` and `mix-feed.ts`; G6 a known limit; G8 an explicit timeout in
-  the next change touching `compile.test.ts` or `prepared-audio-job.test.ts`, or one of its
-  alternatives), push `861ba66` to `371ade5` with the documents, and report CI's run of that
-  head. The Planner then closes stage 4.2 (Complete) on disk.
-- **Next, meanwhile: stage 4.3's plan** (the Planner), which may be written before stage 4.2 is
-  Complete, since it changes nothing stage 4.2 built but `mixer.ts` for G4. Its grounds are
-  settled: Q4.2 (COOP `same-origin` and COEP `require-corp` headers on `vite` and `vite
-  preview`, the `MessagePort` fallback tested in the same run) and Q4.9 (one in-house stereo
-  44.1 kHz AAC tone of about 20 s, about 0.3 MB, made by `pnpm fixtures:media` in Google Chrome
-  on Windows or macOS, never in CI, within Phase 3 Q3.4's limits; no MP3) are answered; Q4.16
-  (a) gives it the worklet, the ring buffer and its two transports as the worklet's
-  `MixSource`, and the feeding worker's loop (read-ahead, seek's flush, plan changes during
-  playback); G3 and G4 are its carried criteria. Its plan must check, against current
-  documentation (MDN, the Web Audio specification, Chrome), `AudioWorkletGlobalScope` (no
-  `AbortSignal` assumed), `SharedArrayBuffer` under cross-origin isolation, a worklet module
-  loaded through Vite (stage 4.2 *K*: `core`'s root re-exports the project-file module, which
-  imports Zod), and how the `MessagePort` fallback is forced; and it raises as open questions
-  anything AGENTS.md *What to ask before doing* lists (a Playwright or Vite configuration
-  change, a new entry point, the fixture). Read, in order: [AGENTS.md](../../AGENTS.md); this
-  document's stage 4.3, stage 4.2 (*B*, *E*, *K*, *Result*), §4, and §5 (Q4.2, Q4.9, Q4.16);
-  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); architecture §10.3, §10.4,
-  and §13.5; the [test instructions](../../.github/instructions/tests.instructions.md) (*Audio
-  tests*, *Media tests*); `packages/audio/src/mixer.ts` and `mix-feed.ts`;
-  `apps/playground/vite.config.ts`, `playwright.config.ts`, and
-  `playwright.fixtures.config.ts`; `/memories/repo/` notes on `audio` and `media`.
-- **What stage 4.1 gives stage 4.2.** `audio`'s root declares `MIX_SAMPLE_RATE` (48 000),
-  `MIX_CHANNELS` (2), and the reader `PreparedAudioSource`: `open(fingerprint)` gives a
-  `PreparedAudio` whose `read(start, into)` fills interleaved stereo frames from `start`, zeros at
-  and past `frames`, and resolves how many came from the file, and whose `close` is idempotent;
-  failures are results, `not-prepared`, `invalid`, `aborted`, or `io-error`. Frame `n` is source
-  time `n / 48 000` s, frame 0 the file's timestamp 0 (Q4.11 (A)), and every decoded chunk sits
-  at its own timestamp within one frame, gaps silent (Q4.13 (A); gaps and overlaps shorter than
-  one chunk are hidden by Mediabunny, stage 4.1 *P*); one file covers an asset's
-  whole track at speed 1, keyed by its fingerprint (Q4.8). `media`'s `createPreparedAudioSource`
-  implements it; connecting it to the mixer is [Phase 5](phase-5-playback-and-export.md) stage
-  5.1's. The mixer's tests read through a fake `PreparedAudioSource` of computed samples, since
-  `audio` never imports `media` (Phase 0 Q0.8).
-- **What stage 4.2 gives stage 4.3** (stage 4.2 *Plan* and *Result*; architecture §10.4):
-  `createAudioMixer()` gives a synchronous `mix(plan, start, frames, into, source)` that
-  overwrites `into[0, 2 × frames)` with the clipped 48 kHz stereo bus of output frames
-  `[start, start + frames)`, reads through any `MixSource` (`pull(fingerprint, start, frames,
-  into)`, contiguous from `start`), and returns the frames the source did not hold; it uses no
-  promise, timer, `AbortSignal`, or Web Audio, and allocates per call nothing after a plan's
-  first `mix`, its schedule kept per `audio` array (MX7). `createMixFeed(source, options?)`
-  over a `PreparedAudioSource` is a `MixSource` too: `fill(plan, start, frames, { signal })`
-  (at most `maxFrames`, default 480 000) reads what every audible segment needs, one reader per
-  fingerprint, closed when no later segment needs it; a reader's failure is silence and one
-  issue until `reopen`; `close` ends it. A segment at a speed other than 1 is silent (MX3),
-  source frames outside its stored range or past the prepared end are silent (MX4), a
-  non-finite sample is read as 0 (NF1). Carried: G3 and G4 (stage 4.3's criteria), G5 and G7
-  (a clean-up), G6 (a known limit), G8 (the unit-test timeouts). **The user's answers
-  (2026-12-10, all as recommended):** the public additions accepted as written (Q4.15); the
-  mixer and the feed in 4.2, the worklet's side in 4.3 (Q4.16 (a)); a segment's source bounded
-  by the end of the prepared audio, no `core` change (Q4.17 (A)); the bus hard-clipped in the
-  mixer (Q4.18 (a)); an injected allocator, the Reviewer's reading, and `gainAt`'s indexed loop
-  (Q4.19 (a)).
-- **Not decided.** Whether the
-  fixtures' 451-frame onset is the encoder's ramp
-  (checks 1 to 3 point that way; inferred, not established); where time-stretch runs
-  ([Phase 8](phase-8-feature-widening.md) Q8.5); how stage 4.3 forces the `MessagePort`
-  fallback; the device numbers ([Phase 9](phase-9-android-app.md) stage 9.5). *(The one-frame
-  timestamp tolerance, listed here before, is settled: kept on the Reviewer's evidence at R2,
-  stage 4.1 *P*.)*
-- **Gates.** As in stages 4.1 and 4.2: each session runs `pnpm typecheck`, `pnpm lint`,
-  `pnpm format:check`, and its own tests, and commits locally; no session pushes. One session
-  owns the definition-of-done gate (stage 4.3 changes browser code, so its gate includes a
-  headed run), each command reported with what it printed; the Reviewer re-runs it in a fresh
-  clone with mutations; the Planner checks the exit criteria on disk and runs no build. A gate
-  that fails only by stage 4.2 G8's timeouts is re-run and both runs reported; a browser run
-  under machine load is reported, never loosened (AGENTS.md *Environment*). Pushing is the
-  user's.
+- **State of the repository (2026-12-16, step P).** HEAD `322b47a` (stage 4.3 C12),
+  `origin/main` `69b7b07`: **fourteen local commits not pushed** (`642c4aa` to `322b47a`);
+  the documents of step P and of the earlier Planner steps uncommitted: this document,
+  `AGENTS.md`, the architecture, the glossary, the architecture-docs and test instructions,
+  the roadmap, and [Phase 5](phase-5-playback-and-export.md), [Phase 6](phase-6-desktop-shell.md),
+  and [Phase 9](phase-9-android-app.md). Run `git --no-pager log --oneline origin/main..HEAD`
+  and `git --no-pager status`. **Stage 4.3 is Implemented (2026-12-16), not Complete.**
+- **Next, in order:** (1) **the user commits the documents** and **pushes the fourteen
+  commits** with them; (2) **the user reports CI's run of that head**: green closes G1 by the
+  rule the user confirmed (no full run has missed a frame since C9) and meets the last exit
+  criterion; red stops for the user; (3) **the Planner closes stage 4.3** (a *Closing*
+  paragraph in its *Result*, as stages 4.1 and 4.2 have: `322b47a` an ancestor of
+  `origin/main`, `git --no-pager diff --stat 322b47a origin/main` listing only documents,
+  every criterion of the step P table re-checked on disk, G1 closed; the stage log, AGENTS.md
+  *Current phase*, the roadmap; no build) and **writes stage 4.4's plan**
+  (the preview clock over `getOutputTimestamp()` and `outputLatency`; it carries G3: the
+  anchor re-taken after a start-up clock jump and PR6 amended, with a test of such a start;
+  and the latency finding of stage 4.4's *Input from stage 4.3*).
+- **Recorded from the user (2026-12-16):** session U's report (*Result*, *Session U*); G1's
+  closing rule confirmed; G3's placement in stage 4.4's plan confirmed.
+- **For the user to confirm (2026-12-16, step P; none blocks Complete):** the placements of
+  R's and R2's judgement items (*Result*, *Code-quality notes*): the multi-line comments of
+  `mix-ring.ts`, `mix-protocol.ts`, and `mix.worklet.ts` a clean-up in the next change
+  touching each file; `createHostWithNode`'s constructor swap and the spec's 128-frame quanta
+  known limits (recommended: confirm all).
+- **Stages.** 4.1 **Complete (2026-12-09)**; 4.2 **Complete (2026-12-10)**; 4.3 **Implemented
+  (2026-12-16), not Complete**: C1 to C12 committed locally, R and R2 done, U reported, P done;
+  G1 fix in place (C9), to be closed on CI's green run of the pushed head (rule confirmed); G2
+  resolved (C10, C11); G3 allowed for by C12 and placed in stage 4.4's plan (confirmed); 4.4
+  Not started. *(Before 2026-12-16: 4.3 **In progress
+  (2026-12-14, resumed after an interruption)**, C1 to C9 committed locally, R and R2 done, G1
+  reopened (2026-12-15, after a known limit by the user's choice (c) earlier that day) and
+  fixed by C9, to be watched in CI; G2 and R2's test gaps closed by C10 and C11; G3 allowed
+  for by C12, its anchor finding proposed for stage 4.4; U and P next.)* Carried from 4.1: G3, G4, and G6 known limits; G5 in
+  [Phase 9](phase-9-android-app.md) stage 9.5; G9 in the next change touching its files. From
+  4.2 (placements confirmed 2026-12-10): G3 and G4 stage 4.3's criteria (RB3, PR4, MX9); G5 and
+  G7 one clean-up, stage 4.3's session C1; G6 a known limit; G8 an explicit timeout in the next
+  change touching `compile.test.ts` or `prepared-audio-job.test.ts` (done by `d0afabc`, approved
+  by the user, 2026-12-11).
+- **Read first for the closing and stage 4.4's plan, in order:** [AGENTS.md](../../AGENTS.md);
+  this document's stage 4.3 (its criteria, *Plan* *B*, *D* (PR6), *K*, *M*, and *N*, and
+  *Result*: G1 with its closing rule, G3, *Session U*, *Recorded at step P*, the *Step P*
+  table, and the code-quality notes), stage 4.4 (its criteria and *Input from stage 4.3*),
+  and §4 and §5; [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md) and
+  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md); architecture §10.3 and
+  §10.4; the [test instructions](../../.github/instructions/tests.instructions.md) (*Audio
+  tests*, *Media tests*: Chrome runs with `--mute-audio`, so a sync offset is measured by
+  hand); `/memories/repo/` notes on `audio`.
+- **Gate.** C12's gate on `322b47a` is the gate of record (stage 4.3 *Result*); the closing
+  and the planning run no build. Stage 4.4's plan names who owns its own gate.
+- **Stop and report** (to the Orchestrator, who brings it to the user) on: a red CI run (G1
+  is then not closed; a missing frame in any full run reopens it); a pushed head that changes
+  code or configuration after `322b47a`; an exit criterion that no longer holds on disk;
+  anything stage 4.4's plan needs that AGENTS.md *What to ask before doing* lists (an open
+  question, never a step). **Pushing is the user's.**
+- **Not decided.** The plan's unchecked points (*Plan*, the paragraph
+  "Not checked"), each a recorded check in a named session, not an assumption; whether the
+  fixtures' 451-frame onset is the encoder's ramp (checks 1 to 3 point that way; inferred, not
+  established); where time-stretch runs ([Phase 8](phase-8-feature-widening.md) Q8.5); the
+  device numbers ([Phase 9](phase-9-android-app.md) stage 9.5). *(Q4.20 to Q4.24, listed here
+  before, were answered on 2026-12-11; how the `MessagePort` fallback is forced is decided:
+  pages the spec strips of the two headers, PT6, Q4.21 (a).)*
 - **Environment.** Git Bash: `cd /c/git/easy-movie-maker && …`, POSIX paths. `pnpm test:golden`
   needs Playwright's Chromium and Google Chrome (`pnpm --filter @moviemaker/playground exec
   playwright install chromium` and `… install chrome`), and port 4173 free (stop a leftover
   `vite preview`). Headed: `pnpm --filter @moviemaker/playground exec playwright test --headed
   --workers=2 --project chromium --project platform --project media`. Run one spec:
   `pnpm --filter @moviemaker/playground exec playwright test --project media
-  prepared-audio.spec.ts`. Files created on Windows may get CRLF: `pnpm format` before
-  `format:check`. After a type-level mutation, `tsc -b` may report the project up to date; run
+  mix-preview.spec.ts` (written by C8). The tone fixture alone, on Windows in Chrome:
+  `MOVIEMAKER_FIXTURES=audio-aac-stereo-20s pnpm fixtures:media` (the filter added by C7). Files created on Windows may get CRLF: `pnpm format` before `format:check`. After a
+  type-level mutation, `tsc -b` may report the project up to date; run
   `pnpm exec tsc -b --force` (test instructions, *Media tests*).
-- **Then.** Stage 4.3's sessions once its plan's questions are answered (Q4.2's headers,
-  Q4.9's 20 s fixture; the first reader in a worker in Chrome, stage 4.1 D7), then stage 4.4.
-- **Starting prompt** for the Orchestrator in a fresh chat:
+- **Then.** After stage 4.3's closing (CI green on the pushed head), stage 4.4's plan (the
+  preview clock, over PR6's anchor, re-taken after a start-up clock jump, with the latency
+  finding: stage 4.4's *Input from stage 4.3*, G3, confirmed by the user on 2026-12-16);
+  then [Phase 5](phase-5-playback-and-export.md) once Phases 3 and 4 are complete.
+- **Starting prompt** for the Orchestrator in a fresh chat (*rewritten 2026-12-16, step P*):
 
 ```text
-Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker). Read AGENTS.md, then
-docs/design/phase-4-audio.md: §7 Handoff, stage 4.2 (Plan K, Result), stage 4.3, §4, and §5.
-Stage 4.1 is Complete; stage 4.2 is Implemented, local commits 861ba66 to 371ade5 not pushed.
-First, put to me: the placements of stage 4.2's G3 to G8 (Plan K, each with its proposal;
-recommended: confirm as proposed), and the push of the six commits with the documents; then
-wait for my report of CI's run of that head, and have the Planner close stage 4.2 on disk.
-Meanwhile, have the Planner write stage 4.3's file-level plan (Q4.2 and Q4.9 answered; G3 and
-G4 carried), checking the AudioWorklet, SharedArrayBuffer, and Vite worklet APIs against
-current documentation, and raising every item of AGENTS.md's "What to ask before doing" as an
-open question with a recommendation. No code before its plan is accepted; never push.
+Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker; git --no-pager).
+Read AGENTS.md, then docs/design/phase-4-audio.md: §7 Handoff, stage 4.3 (criteria, Plan
+K and M, and Result: G1, G3, Session U, Step P), and stage 4.4 (its input from 4.3).
+Stages 4.1 and 4.2 are Complete. Stage 4.3 is Implemented (2026-12-16), not Complete:
+sessions C1 to C12 committed (HEAD 322b47a), U reported, step P done. I commit the
+documents, push the fourteen commits, and report CI's run of that head. If it is green:
+the Planner closes stage 4.3 (G1 closed by its confirmed rule; every criterion re-checked
+on disk; stage log, AGENTS.md, roadmap) and writes stage 4.4's plan (the preview clock;
+it carries G3: the anchor re-taken after Chrome's start-up clock jump, PR6 amended, and
+the latency finding), with its open questions for me. If CI is red, stop and report.
+Also ask me to confirm the placements of R's and R2's code-quality notes (Result;
+recommended: confirm all); they do not block Complete. Never push for me.
 ```

@@ -147,6 +147,23 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   stage 4.1's AT0 did for the fixtures: an undeclared delay longer than a video frame (33 ms)
   reopens Phase 4 Q4.11, answered (A) (only frames before timestamp 0 dropped), with its
   option (B).
+  *(Added 2026-12-15, [Phase 4](phase-4-audio.md) stage 4.3 G1, a known limit by the user's
+  choice (c):)* on the matrix devices, while a preview plays, the preview host's feeder is
+  measured on the `MessagePort` transport (the WebView has no `SharedArrayBuffer`): its worst
+  timer gap, read, and fill against the ring's lowest level after priming (on the development
+  machine, under CPU load, at most 125 ms against at least 700 ms), and the frames missing,
+  each result naming its device run. Missing frames, or a stall longer than the ring's margin,
+  reopen Phase 4's G1; a different read-ahead or priming is a new question for the user.
+  *(Corrected 2026-12-16, Phase 4 stage 4.3's step P: G1 was reopened on 2026-12-15 and fixed
+  by session C9, so the margin to measure against is the priming, the whole read-ahead (48 000
+  frames, 1 s, at the default) written before the processor starts; the 700 ms above was the
+  level after the first refill, and before C9 the smallest margin was 200 ms. G1 closes on CI's
+  green run of the pushed head; the device runs here can reopen it.)* *(Added 2026-12-16, the
+  same step:)* the silence of a seek, one priming of the whole read-ahead (on the development
+  machine two fills of 24 000 frames, inferred at a few milliseconds each and up to about
+  120 ms under load), is measured on the devices with the port transport, from `seek` to the
+  first mixed quantum, each result naming its device run; a silence the user finds too long is
+  a new question (a smaller read-ahead or priming).
 
 ## 4. Decisions already taken
 
@@ -180,6 +197,8 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-09 | Stage 9.5 gains an exit criterion from Phase 4 Q4.7 and stage 4.1's plan: the prepared-audio cache's budget, the preparation timeout, and the resampler's speed measured on the devices. |
 | 2026-12-09 | Phase 4 stage 4.1 Implemented: stage 9.5 gains RS8's development-machine figures (192 kHz about 2.5 times 44.1 kHz's cost), a 192 kHz file and a long file above 64 kHz against the 10-minute timeout (Phase 4 G5), and phone recordings with a declared or undeclared delay as Phase 4 Q4.11's revisit. |
 | 2026-12-09 | The user confirmed Phase 4 stage 4.1 G5's placement in stage 9.5 (a long file above 64 kHz against the timeout); the criterion already carries it. |
+| 2026-12-15 | Stage 9.5 gains an exit criterion from Phase 4 stage 4.3's G1 (a known limit by the user's choice (c)): the preview host's feeder margin and missing frames measured on the devices over the `MessagePort` transport. |
+| 2026-12-16 | Phase 4 stage 4.3 Implemented: stage 9.5's G1 criterion corrected (G1 reopened and fixed by C9; the margin is the priming of the whole read-ahead, 1 s, not the 700 ms level) and extended: a seek's silence (one priming) measured on the devices over the port transport. |
 
 ## 7. Handoff
 
