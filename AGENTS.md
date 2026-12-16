@@ -51,9 +51,11 @@ its gaps G3 to G8 confirmed by the user; stage 4.3 (the preview host) is **Compl
 as the user reported, which closed its G1; session U (the user listened by hand) and step P
 done; its G3 (Chrome's context clock jumping whole quanta at a context's start) placed in
 stage 4.4's plan; stage 4.4 (the preview clock) is **In progress (2026-12-16)**: its plan
-accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with MS3's stop),
-no session started. Next: sessions C1 then C2, each its own local commit, then U1 by the user;
-Phase 5 (playback and export) after Phases 3 and 4; and the remaining Phase 7 items.**
+accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with MS3's stop);
+sessions C1 (`1ea3be9`, the clock probe) and C2 (`5605254`, the anchors) committed locally, not
+pushed. Next: U1, the user's hand run (it needs C1), then P1 (MS3's stop rules), then C3 (it
+needs C2, P1, and the answered questions). After Phase 4: Phase 5 (playback and export); the
+remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -357,6 +359,11 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   all as recommended; **stage 4.4 is In progress**, its plan accepted, no ADR; Q4.28 (a), the
   latency from `getOutputTimestamp()` alone, stands with MS3's stop (if U1 shows `contextTime`
   leaving out the latency, the question returns); next C1, then C2, then the user's U1.)*
+  *(2026-12-16, later: C1 `1ea3be9` and C2 `5605254` committed locally, not pushed (the
+  Coder's checks: the probe spec 5 passed headless and headed; `--project audio` 748 tests; the
+  `media` project 165 tests, so `pnpm test:golden` lists 277, 2 skipped, for step P to write
+  into *Definition of done*); C1's muted values trip no MS3 stop; D1, D2, and G1 to G9 recorded
+  with proposed placements for the user; next U1, then P1, then C3.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
