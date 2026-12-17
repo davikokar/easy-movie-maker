@@ -196,6 +196,124 @@ describe('late frames (LF1, LF2)', () => {
   });
 });
 
+describe('a post is never earlier than the last post of the run (DR1, LF2)', () => {
+  // One tick per 16 ms; each post is answered `roundTripMs(tick)` after it, before the first tick that follows.
+  const simulate = (clock: SyncClock, ticks: number, roundTripMs: (tick: number) => number) => {
+    const { driver, time } = driverAt(clock);
+    const actions: { tick: number; action: string; t?: number }[] = [];
+    let answerAt: number | undefined;
+    for (let tick = 0; tick < ticks; tick += 1) {
+      const frame = 16 * tick;
+      if (answerAt !== undefined && answerAt <= frame) {
+        time.now = answerAt;
+        driver.answered(false);
+        answerAt = undefined;
+      }
+      time.now = frame;
+      const result = driver.tick(frame);
+      actions.push({ tick, ...result });
+      if (result.action === 'render') answerAt = frame + roundTripMs(tick);
+    }
+    return { driver, actions };
+  };
+
+  const postedTimes = (actions: readonly { action: string; t?: number }[]): number[] =>
+    actions.flatMap((entry) => (entry.action === 'render' ? [entry.t!] : []));
+
+  const strictlyIncreasing = (times: readonly number[]): boolean =>
+    times.every((t, index) => index === 0 || t > times[index - 1]!);
+
+  it('holds for one tick when the lead falls exactly as the clock advances, as 1 µs before the last post', () => {
+    // Eight round trips of 1.399 ms with 16 ms ticks: the lead goes from 33.4 ms to 1.399 + 16 = 17.399 ms.
+    const { driver, actions } = simulate(linearClock(), 10, () => 1.399);
+
+    // Tick 7 posts 112 ms + 33.4 ms = 145 400 µs; tick 8 would post 128 ms + 17.399 ms = 145 399 µs.
+    expect(actions[7]).toEqual({ tick: 7, action: 'render', t: 145_400 });
+    expect(actions[8]).toEqual({ tick: 8, action: 'hold' });
+    expect(actions[9]).toEqual({ tick: 9, action: 'render', t: 161_399 });
+    expect(driver.counters()).toMatchObject({ posted: 9, holds: 1, behindClock: 0 });
+  });
+
+  it('holds, as it did, when the lead falls so that the time to post equals the last post', () => {
+    const { actions } = simulate(linearClock(), 10, () => 1.4);
+
+    expect(actions[7]).toEqual({ tick: 7, action: 'render', t: 145_400 });
+    expect(actions[8]).toEqual({ tick: 8, action: 'hold' });
+  });
+
+  it('never goes back across a decay of the lead of about 50 ms a tick after slow renders: ten ticks and more', () => {
+    // Eight renders answered after 100 ms (lead 116 ms), then fast ones (lead 66.5, then 17 ms).
+    const { driver, actions } = simulate(linearClock(), 220, (tick) => (tick < 60 ? 100 : 1));
+    const times = postedTimes(actions);
+
+    expect(strictlyIncreasing(times)).toBe(true);
+    expect(driver.counters().holds).toBeGreaterThanOrEqual(2);
+    expect(driver.counters().behindClock).toBe(0);
+    // The decay's ticks are the ones not posted; once the lead is steady every tick posts again.
+    expect(actions.slice(-20).every((entry) => entry.action === 'render')).toBe(true);
+  });
+
+  it('posts at every tick when the lead is steady, and drops none when it falls by less than the clock advances', () => {
+    // Round trips of 5 ms: the lead goes from 33.4 ms to 21 ms at the eighth answer, a fall of 12.4 ms against 16 ms.
+    const { driver, actions } = simulate(linearClock(), 60, () => 5);
+
+    expect(actions.every((entry) => entry.action === 'render')).toBe(true);
+    expect(driver.counters()).toMatchObject({ posted: 60, holds: 0, waits: 0, behindClock: 0 });
+    expect(strictlyIncreasing(postedTimes(actions))).toBe(true);
+  });
+
+  it('does not block the first post of a run, nor the first after a seek back, a resume, or a restart', () => {
+    const { driver, time } = driverAt(linearClock(12_000_000));
+    time.now = 100;
+    expect(driver.tick(100)).toEqual({ action: 'render', t: 12_133_400 });
+    driver.answered(false);
+
+    driver.restart(linearClock(3_000_000), 3_000_000);
+    time.now = 116;
+    expect(driver.tick(116)).toEqual({ action: 'render', t: 3_149_400 });
+    driver.answered(false);
+
+    driver.restart(holdingClock(2_000_000), 2_000_000);
+    time.now = 132;
+    expect(driver.tick(132)).toEqual({ action: 'render', t: 2_000_000 });
+    expect(driver.counters()).toMatchObject({ posted: 3, holds: 0 });
+  });
+
+  it('does not block the first post after a restart made while a render was in flight', () => {
+    const { driver, time } = driverAt(linearClock(12_000_000));
+    time.now = 100;
+    driver.tick(100);
+    driver.restart(linearClock(0), 0);
+    time.now = 110;
+    expect(driver.tick(110)).toEqual({ action: 'wait' });
+    driver.answered(false);
+    time.now = 126;
+
+    expect(driver.tick(126)).toEqual({ action: 'render', t: 159_400 });
+  });
+
+  it('asks again for the time of a skipped answer, but still not for an earlier one', () => {
+    const time = { now: 0 };
+    const display = { t: 1_000_000 };
+    // The tick reads at now (the clock's own time) and at now plus the lead (the display instant).
+    const clock: SyncClock = {
+      read: (at = 0) => ({ t: at === time.now ? 0 : display.t, state: 'running', mode: 'audio' }),
+    };
+    const driver = createSyncDriver({ now: () => time.now, flashCount: 0 });
+    driver.restart(clock, 0);
+    time.now = 10;
+    expect(driver.tick(10)).toEqual({ action: 'render', t: 1_000_000 });
+    driver.answered(true);
+    time.now = 26;
+    expect(driver.tick(26)).toEqual({ action: 'render', t: 1_000_000 });
+    driver.answered(false);
+    time.now = 42;
+    display.t = 999_999;
+
+    expect(driver.tick(42)).toEqual({ action: 'hold' });
+  });
+});
+
 describe('seek and resume (DR4)', () => {
   it('waits for a render in flight across a restart without judging it, then posts at the new clock', () => {
     const { driver, time } = driverAt(linearClock());

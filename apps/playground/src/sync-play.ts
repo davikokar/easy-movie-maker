@@ -93,7 +93,7 @@ export type SyncTick =
   | { readonly action: 'render'; readonly t: Micros }
   /** A render is in flight, so nothing is posted. */
   | { readonly action: 'wait' }
-  /** The clock has nothing new to draw. */
+  /** The clock has nothing new to draw: its time for the display instant is the last one posted, or before it. */
   | { readonly action: 'hold' }
   /** The clock has reached the end of the movie. */
   | { readonly action: 'ended' };
@@ -150,6 +150,8 @@ export function createSyncDriver(options: SyncDriverOptions): SyncDriver {
   let flashLog = createFlashLog(0, 0);
   let inFlight: InFlight | undefined;
   let lastPostedT: Micros | undefined;
+  // Kept through a skipped answer, which clears `lastPostedT` so the same time is asked again.
+  let latestPostedT: Micros | undefined;
   let lastFrameTime: number | undefined;
   let roundTrips: number[] = [];
   let intervals: number[] = [];
@@ -186,6 +188,7 @@ export function createSyncDriver(options: SyncDriverOptions): SyncDriver {
       flashLog = createFlashLog(from, flashCount);
       if (inFlight !== undefined) inFlight = { ...inFlight, stale: true };
       lastPostedT = undefined;
+      latestPostedT = undefined;
       lastFrameTime = undefined;
     },
 
@@ -216,8 +219,14 @@ export function createSyncDriver(options: SyncDriverOptions): SyncDriver {
         behind += 1;
         return { action: 'hold' };
       }
+      // A shrinking lead can put the display instant's time before the last post: the picture never goes back.
+      if (latestPostedT !== undefined && reading.t < latestPostedT) {
+        holds += 1;
+        return { action: 'hold' };
+      }
       inFlight = { t: reading.t, at, running: reading.state === 'running', stale: false };
       lastPostedT = reading.t;
+      latestPostedT = reading.t;
       posted += 1;
       return { action: 'render', t: reading.t };
     },
