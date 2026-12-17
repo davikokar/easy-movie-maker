@@ -52,10 +52,15 @@ as the user reported, which closed its G1; session U (the user listened by hand)
 done; its G3 (Chrome's context clock jumping whole quanta at a context's start) placed in
 stage 4.4's plan; stage 4.4 (the preview clock) is **In progress (2026-12-16)**: its plan
 accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with MS3's stop);
-sessions C1 (`1ea3be9`, the clock probe) and C2 (`5605254`, the anchors) committed locally, not
-pushed; U1, the user's hand run on the laptop's speakers, and P1 done on 2026-12-17: no MS3
-stop, and Chrome's `contextTime` includes the output latency, so Q4.28 (a) stands. Next: C3
-(the clock), then C4, C5 (the gate), R, U2, and P. After Phase 4: Phase 5 (playback and export); the
+sessions C1 (`1ea3be9`, the clock probe), C2 (`5605254`, the anchors), and C3 (`cf4a836`, the
+clock) committed locally, not pushed; U1, the user's hand run on the laptop's speakers (a clean
+tone), and P1 done on 2026-12-17: no MS3 stop, and Chrome's `contextTime` includes the output
+latency, so Q4.28 (a) stands; the user confirmed D1, D2, and G1 to G9 as proposed; C3's D3,
+G10, and G11 await the user, none blocking. C4 (`96082f0`, *Play in sync*: the sync driver,
+the `syncPlay` hook, the drawn pictures, the render delay) committed locally, not pushed, on
+2026-12-17; its D4 and G12 to G15 await the user, none blocking; LF2, SP3, and CT6 amended
+from it (CT6's tolerances unchanged). **Next: C5 (the gate)**, then R, U2 (the user's hand
+run, its procedure written), and P. After Phase 4: Phase 5 (playback and export); the
 remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -367,8 +372,18 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   with proposed placements for the user; next U1, then P1, then C3.)* *(2026-12-17: U1 done
   by the user (Chrome 158, the laptop's speakers, both transports) and P1: no MS3 stop; the
   median of `currentTime − contextTime`, 58.4 ms, equals `baseLatency + outputLatency`,
-  58 ms, so CK3 holds and Q4.28 (a) stands; CT6's fallback case amended for G9; D1, D2, and
-  G1 to G9's placements still the user's; next C3.)*
+  58 ms, so CK3 holds and Q4.28 (a) stands; CT6's fallback case amended for G9; record
+  `cbe6525`.)* *(2026-12-17, later: the user heard a clean tone in U1 and confirmed D1, D2,
+  and G1 to G9's placements as proposed; C3 in progress.)* *(2026-12-17, later still: C3
+  `cf4a836` committed locally, not pushed: `createPreviewClock` and `mixFrameAt` in `audio`'s
+  root; the Coder's `--project audio` 840 tests, `pnpm test` 9 226 in 114 files; its readings
+  of CK and FB written into the plan for the user to see, D3, G10, and G11 proposed; C4 in
+  progress.)* *(2026-12-17, later: C4 `96082f0` committed locally, not pushed: the sync
+  driver (`sync-play.ts`), the hook `moviemakerPlayground.syncPlay` and *Play in sync*
+  (`sync-check.ts`, `app.tsx`), the drawn `white` and `black` pictures, the render delay;
+  the Coder's `--project playground` 171 tests in 12 files and a headless smoke of three
+  `media` specs, 21 of 21 three times; LF2 and SP3 amended to its corrections, CT6 amended
+  for C5, D4 and G12 to G15 proposed; *Session U2's procedure* written; next C5.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -415,10 +430,13 @@ over a `MixSource`, clipping the bus, allocating nothing per call once running) 
 (`createMixFeed`, over `PreparedAudioSource`), exported from its root and tested in Node, and
 `audio`'s preview host: the internal mix ring over a
 `SharedArrayBuffer` or a `MessagePort`, the processor (`defineMixProcessor`), the feeder
-(`startMixFeeder`), and the host (`createMixPreviewHost`, `chooseMixTransport`), run by the
+(`startMixFeeder`), and the host (`createMixPreviewHost`, `chooseMixTransport`, with the
+processor's `'start'` and `'jump'` anchors through `anchors()`), run by the
 playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.worker.ts`), the
 playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
-fixture `audio-aac-stereo-20s` (§4, §10.4), exist as code.
+fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
+`mixFrameAt`; tested in Node), which the playground's *Play in sync* driver and its
+`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`), exist as code.
 Do not read the rest
 as a description of code that exists.
 
