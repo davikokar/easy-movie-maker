@@ -13,6 +13,11 @@ interface Anchor {
   contextFrame: number;
 }
 
+interface MixAnchor extends Anchor {
+  epoch: number;
+  reason: 'start' | 'jump';
+}
+
 interface Stats {
   transport: Transport;
   playing: boolean;
@@ -21,6 +26,7 @@ interface Stats {
   anchor: Anchor | null;
   quantaMixed: number;
   framesMissing: number;
+  anchorJumps: number;
   issues: unknown[];
   lanesExhausted: number;
   failure: unknown;
@@ -29,6 +35,7 @@ interface Stats {
 interface Counters {
   stats: Stats;
   quantaMixedAfter: number;
+  anchors: MixAnchor[];
   contextQuanta: number;
   contextFrame: number;
 }
@@ -107,6 +114,8 @@ const SEEK_FRAME = 12 * MIX_RATE;
 const TONE_WINDOWS = [24_000, 360_000, 650_000];
 const CROSSFADE_WINDOWS = [12_000, 70_000, 120_000];
 const CROSSFADE_PLAYED_SECONDS = 2.8;
+// The host keeps at most this many anchors per epoch, the first ones (AN4).
+const ANCHOR_CAP = 16;
 const ISOLATION_HEADERS = ['cross-origin-opener-policy', 'cross-origin-embedder-policy'];
 
 // What went wrong on a page the specs did not expect: a console warning or error, an uncaught error.
@@ -186,6 +195,27 @@ function expectOneGap(windows: Comparison[]): number {
     `quanta between the anchor's mapping and each window: ${gaps.join(', ')}`,
   ).toBe(1);
   return gaps[0] as number;
+}
+
+// CT7: each window's gap is the quanta of the last 'jump' anchor at or before its output, from the 'start' anchor: (jump.contextFrame - start.contextFrame - (jump.position - start.position)) / 128; 0 before any jump.
+function expectGapsAreJumps(windows: Comparison[], anchors: MixAnchor[]): void {
+  const start = anchors[0];
+  expect(start?.reason, 'the first anchor the host kept').toBe('start');
+  expect(anchors.length, `anchors the host kept, its cap being ${ANCHOR_CAP}`).toBeLessThan(
+    ANCHOR_CAP,
+  );
+  const first = start as MixAnchor;
+  const expected = windows.map((window) => {
+    const jump = anchors.filter((a) => a.reason === 'jump' && a.position <= window.output).pop();
+    return jump === undefined
+      ? 0
+      : (jump.contextFrame - first.contextFrame - (jump.position - first.position)) /
+          QUANTUM_FRAMES;
+  });
+  expect(
+    windows.map((window) => window.gapQuanta),
+    `quanta between the anchor's mapping and each window, against the 'jump' anchors ${JSON.stringify(anchors)}`,
+  ).toEqual(expected);
 }
 
 function windowProblems(window: Comparison): string[] {
@@ -410,6 +440,8 @@ for (const transport of ['shared', 'port'] as const) {
       }
       expect(problems).toEqual([]);
       const gapQuanta = expectOneGap(windows);
+      const settled = await counters();
+      expectGapsAreJumps(windows, settled.anchors);
 
       test.info().annotations.push({
         type: `tone ${transport}`,
@@ -418,6 +450,8 @@ for (const transport of ['shared', 'port'] as const) {
           quantaMixed: stats.quantaMixed,
           contextQuanta: last.contextQuanta,
           gapQuanta,
+          anchorJumps: settled.stats.anchorJumps,
+          anchors: settled.anchors,
           framesMissing: stats.framesMissing,
           scrub,
           windows: windows.map(({ output, mismatches, peak }) => ({ output, mismatches, peak })),
@@ -460,6 +494,7 @@ for (const transport of ['shared', 'port'] as const) {
         expect(windowProblems(window)).toEqual([]);
 
         const after = await counters();
+        expectGapsAreJumps([window], after.anchors);
         expect(after.stats.primed).toBe(true);
         expect(after.stats.framesMissing).toBe(0);
         expect(after.stats.failure).toBeNull();
@@ -472,6 +507,8 @@ for (const transport of ['shared', 'port'] as const) {
             anchor,
             quantaMixedAfter: after.stats.quantaMixed,
             gapQuanta: window.gapQuanta,
+            anchorJumps: after.stats.anchorJumps,
+            anchors: after.anchors,
             peak: window.peak,
           }),
         });
@@ -516,6 +553,8 @@ for (const transport of ['shared', 'port'] as const) {
       }
       expect(problems).toEqual([]);
       const gapQuanta = expectOneGap(windows);
+      const settled = await counters();
+      expectGapsAreJumps(windows, settled.anchors);
 
       const cost = await mix<MixCost>('measureMixCost');
       test.info().annotations.push({
@@ -524,6 +563,8 @@ for (const transport of ['shared', 'port'] as const) {
           quantaMixed: stats.quantaMixed,
           contextQuanta: last.contextQuanta,
           gapQuanta,
+          anchorJumps: settled.stats.anchorJumps,
+          anchors: settled.anchors,
           framesMissing: stats.framesMissing,
           scrub,
           windows: windows.map(({ output, mismatches, peak }) => ({ output, mismatches, peak })),

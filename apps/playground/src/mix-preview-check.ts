@@ -5,6 +5,7 @@ import {
   createMixPreviewHost,
 } from '@moviemaker/audio';
 import type {
+  MixPreviewAnchor,
   MixPreviewHost,
   MixPreviewResult,
   MixPreviewStats,
@@ -89,6 +90,8 @@ export interface MixPreviewCounters {
   readonly stats: MixPreviewStats;
   /** The processor's `quantaMixed` in its reading after the tap's. */
   readonly quantaMixedAfter: number;
+  /** The host's anchors since the last seek, read after the second stats. */
+  readonly anchors: readonly MixPreviewAnchor[];
   /** Render quanta the context rendered since the anchor, counted by the tap; 0 before an anchor. Its start offset from the processor varies, so compare increases. */
   readonly contextQuanta: number;
   /** The context frame the tap's last quantum began at; -1 before its first. */
@@ -563,6 +566,7 @@ async function counters(): Promise<MixPreviewCounters> {
   return {
     stats,
     quantaMixedAfter: after.quantaMixed,
+    anchors: host.anchors(),
     contextQuanta,
     contextFrame: state.lastQuantumStart,
   };
