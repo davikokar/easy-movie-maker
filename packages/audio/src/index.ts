@@ -20,7 +20,7 @@ export type {
   MixFillResult,
 } from './mix-feed';
 
-export type { MixTransport } from './mix-protocol';
+export type { MixPreviewAnchor, MixTransport } from './mix-protocol';
 export { MIX_PROCESSOR_NAME, defineMixProcessor } from './mix-processor';
 export type { MixProcessor, MixProcessorBase, MixWorkletScope } from './mix-processor';
 export { startMixFeeder } from './mix-feeder';
@@ -34,3 +34,14 @@ export type {
   MixPreviewResult,
   MixPreviewStats,
 } from './mix-preview-host';
+export { createPreviewClock, mixFrameAt } from './preview-clock';
+export type {
+  PreviewClock,
+  PreviewClockContext,
+  PreviewClockFallback,
+  PreviewClockMode,
+  PreviewClockOptions,
+  PreviewClockReading,
+  PreviewClockState,
+  PreviewClockStats,
+} from './preview-clock';

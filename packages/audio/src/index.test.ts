@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as audio from './index';
+import { firstFrameAtOrAfter } from './mix-frames';
 import type {
   AudioMixer,
   MixFeed,
@@ -11,6 +12,7 @@ import type {
   MixFeederScope,
   MixFillResult,
   MixPlan,
+  MixPreviewAnchor,
   MixPreviewFailure,
   MixPreviewFailureCode,
   MixPreviewHost,
@@ -27,6 +29,14 @@ import type {
   PreparedAudioFailureCode,
   PreparedAudioResult,
   PreparedAudioSource,
+  PreviewClock,
+  PreviewClockContext,
+  PreviewClockFallback,
+  PreviewClockMode,
+  PreviewClockOptions,
+  PreviewClockReading,
+  PreviewClockState,
+  PreviewClockStats,
 } from './index';
 
 describe('audio entry point', () => {
@@ -36,7 +46,7 @@ describe('audio entry point', () => {
     expect(name).toBe('@moviemaker/audio');
   });
 
-  it('exports its package name, the mix format, the mixer, the feed, and the preview host parts, besides its types', () => {
+  it('exports its package name, the mix format, the mixer, the feed, the preview host parts, and the preview clock, besides its types', () => {
     expect(Object.keys(audio).sort()).toEqual([
       'MIX_CHANNELS',
       'MIX_PROCESSOR_NAME',
@@ -46,7 +56,9 @@ describe('audio entry point', () => {
       'createAudioMixer',
       'createMixFeed',
       'createMixPreviewHost',
+      'createPreviewClock',
       'defineMixProcessor',
+      'mixFrameAt',
       'startMixFeeder',
     ]);
   });
@@ -176,5 +188,64 @@ describe('audio entry point', () => {
       Promise<MixPreviewResult<void>>
     >();
     expectTypeOf<ReturnType<MixPreviewHost['stats']>>().toEqualTypeOf<Promise<MixPreviewStats>>();
+  });
+
+  it('exports mixFrameAt as the first frame at or after the time, over seeded times (CT4)', () => {
+    let state = 12_345;
+    const random = (): number => {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      return state / 4_294_967_296;
+    };
+    const wrong: number[] = [];
+
+    for (let n = 0; n < 2_000; n += 1) {
+      const time = Math.floor(random() * 2 ** Math.floor(1 + random() * 52));
+      const exact = Number((6n * BigInt(time) + 124n) / 125n);
+      const frame = audio.mixFrameAt(time);
+      if (frame !== firstFrameAtOrAfter(time) || frame !== exact) wrong.push(time);
+    }
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('exports the preview clock: without audio it runs on now alone (CT4)', () => {
+    const options: PreviewClockOptions = { now: () => 2_000 };
+    const clock: PreviewClock = audio.createPreviewClock(options);
+    clock.start(500_000, 10_000_000);
+
+    const at: PreviewClockReading = clock.read(2_250);
+
+    expect([at, clock.stats().mode]).toEqual([
+      { t: 750_000, state: 'running', mode: 'system' },
+      'system',
+    ]);
+  });
+
+  it('types the preview clock: its members, readings, statistics, and options are exactly the plan (CT4)', () => {
+    expectTypeOf<keyof PreviewClock>().toEqualTypeOf<'start' | 'stop' | 'read' | 'stats'>();
+    expectTypeOf<keyof PreviewClockReading>().toEqualTypeOf<'t' | 'state' | 'mode'>();
+    expectTypeOf<keyof PreviewClockStats>().toEqualTypeOf<
+      | 'mode'
+      | 'fallbacks'
+      | 'lastFallback'
+      | 'anchorsUsed'
+      | 'lastOutputTimestamp'
+      | 'baseLatency'
+      | 'outputLatency'
+    >();
+    expectTypeOf<keyof PreviewClockOptions>().toEqualTypeOf<'audio' | 'now' | 'holdLimitMs'>();
+    expectTypeOf<keyof PreviewClockContext>().toEqualTypeOf<
+      'state' | 'sampleRate' | 'baseLatency' | 'outputLatency' | 'getOutputTimestamp'
+    >();
+    expectTypeOf<PreviewClockMode>().toEqualTypeOf<'audio' | 'system'>();
+    expectTypeOf<PreviewClockState>().toEqualTypeOf<'paused' | 'holding' | 'running' | 'ended'>();
+    expectTypeOf<PreviewClockFallback>().toEqualTypeOf<
+      'no-anchor' | 'context-not-running' | 'output-stalled'
+    >();
+    expectTypeOf<keyof MixPreviewAnchor>().toEqualTypeOf<
+      'epoch' | 'position' | 'contextFrame' | 'reason'
+    >();
+    expectTypeOf<MixPreviewAnchor['reason']>().toEqualTypeOf<'start' | 'jump'>();
+    expectTypeOf<AudioContext>().toMatchTypeOf<PreviewClockContext>();
   });
 });
