@@ -138,14 +138,14 @@ const ISOLATION_HEADERS = ['cross-origin-opener-policy', 'cross-origin-embedder-
 // Restated from the plan: the sync pattern is 20 flashes over 20 s, and the clock's tolerances and limits.
 const PATTERN_SECONDS = 20;
 const DURATION_US = PATTERN_SECONDS * 1_000_000;
-// CT6: the rate window spans 10 s and starts 2 s after the clock first reads 'running' (G13); 0.2 % is 20 ms per 10 s.
+// The rate window spans 10 s and starts 2 s after the clock first reads 'running'; 0.2 % is 20 ms per 10 s.
 const RATE_SETTLE_MS = 2_000;
 const RATE_WINDOW_MS = 10_000;
 const RATE_TOLERANCE = 0.002;
 const OFFSET_LIMIT_MS = 45;
-// LF1: a frame answered more than this after its time is late.
+// A frame answered more than this after its time is late.
 const LATE_US = 45_000;
-// FB2's default hold limit, and DR6's delay.
+// The clock's default hold limit, and the render delay.
 const HOLD_LIMIT_MS = 2_000;
 const RENDER_DELAY_MS = 100;
 const DELAYED_PLAY_MS = 3_000;
@@ -333,7 +333,7 @@ async function waitInPage<Arg>(
   }
 }
 
-// Polls `read().state` until it is 'running', as G14 asks; `started()` resolves long before.
+// Polls `read().state` until it is 'running'; `started()` resolves long before.
 const untilRunning = (page: Page, fromWall = 0) =>
   waitInPage(
     page,
@@ -395,7 +395,7 @@ function rateBetween(first: Sample, last: Sample) {
   return { wallMs, advanceMs, ratio, ppm: (ratio - 1) * 1e6 };
 }
 
-// CT6's rate check: from `startWall`, 10 s of the clock against the page's time, within 0.2 %.
+// The rate check: from `startWall`, 10 s of the clock against the page's time, within 0.2 %.
 function expectRateWithin(samples: Sample[], startWall: number, label: string) {
   const first = sampleAt(samples, startWall);
   const last = sampleAt(samples, first.before + RATE_WINDOW_MS);
@@ -411,7 +411,7 @@ function expectNone<Item>(items: Item[], label: string): void {
   expect(items, label).toEqual([]);
 }
 
-// DR1: one render in flight, and LF2: none posted for a time the clock had already passed.
+// One render in flight, and none posted for a time the clock had already passed.
 function expectPostsOrderly(report: WatchReport): void {
   expect(report.posts.length, 'renders the driver posted').toBeGreaterThan(0);
   expect(report.maxInFlight, 'renders in flight at once').toBeLessThanOrEqual(1);
@@ -639,7 +639,7 @@ for (const transport of ['shared', 'port'] as const) {
         anchors: stats.host?.anchors.length,
         framesMissing: stats.host?.stats.framesMissing,
       });
-      // Recorded only (G4, Q4.24): the context's own count of underruns since it started.
+      // Recorded only: the context's own count of underruns since it started.
       const probed = await call<ProbeReport>(page, 'clockProbe.sample', 500).catch(
         (error: unknown) => ({ error: String(error) }),
       );
@@ -717,7 +717,7 @@ for (const transport of ['shared', 'port'] as const) {
       }, RENDER_DELAY_MS);
       await untilWall(page, delayedAt + DELAYED_PLAY_MS);
       const slow = driverOf(await hook<SyncStats>('stats'));
-      // DR2's lead grows with the round trips, so only the first frames are late: some, not all.
+      // The lead grows with the round trips, so only the first frames are late: some, not all.
       expect(slow.late, 'frames counted late while renders took 100 ms').toBeGreaterThan(0);
       expect(slow.late, 'frames counted late, of those answered').toBeLessThan(slow.answered);
 
@@ -957,7 +957,7 @@ for (const transport of ['shared', 'port'] as const) {
       ) as Sample;
       await untilWall(page, fell.before + RATE_WINDOW_MS + 500);
 
-      // Resuming the context lets the host answer `stats`; the clock stays on the system clock (FB3).
+      // Resuming the context lets the host answer `stats`; the clock stays on the system clock.
       const resumedAt = await page.evaluate(() => performance.now());
       // Chrome takes about 1 s to resume a context suspended this long, as long as the host's own wait, so the host may refuse a play that the next one finds running.
       let resumeAttempts = 0;
@@ -1011,7 +1011,7 @@ for (const transport of ['shared', 'port'] as const) {
         lastHeld.before - held.after,
         'milliseconds the clock was still reading hold after its first held reading',
       ).toBeLessThan(HOLD_LIMIT_MS);
-      // G11: no step beyond one read interval, to the rate check's tolerance.
+      // No step beyond one read interval, to the rate check's tolerance.
       const step = falling.t - lastHeld.t;
       expect(step, 'the step across the fall').toBeGreaterThanOrEqual(0);
       expect(step, 'the step across the fall, in microseconds').toBeLessThanOrEqual(

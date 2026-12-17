@@ -312,6 +312,23 @@ describe('a post is never earlier than the last post of the run (DR1, LF2)', () 
 
     expect(driver.tick(42)).toEqual({ action: 'hold' });
   });
+
+  it('after a skipped answer, still does not ask for a time earlier than the latest post', () => {
+    const time = { now: 0 };
+    const display = { t: 1_000_000 };
+    const clock: SyncClock = {
+      read: (at = 0) => ({ t: at === time.now ? 0 : display.t, state: 'running', mode: 'audio' }),
+    };
+    const driver = createSyncDriver({ now: () => time.now, flashCount: 0 });
+    driver.restart(clock, 0);
+    time.now = 10;
+    expect(driver.tick(10)).toEqual({ action: 'render', t: 1_000_000 });
+    driver.answered(true);
+    time.now = 26;
+    display.t = 999_999;
+
+    expect(driver.tick(26)).toEqual({ action: 'hold' });
+  });
 });
 
 describe('seek and resume (DR4)', () => {

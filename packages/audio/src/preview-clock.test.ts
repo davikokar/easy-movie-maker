@@ -168,6 +168,14 @@ describe('createPreviewClock options', () => {
 
     expect(() => clock.start(from, duration)).toThrow(RangeError);
   });
+
+  it('leaves the clock paused when start is refused for its from (CK9, CT3)', () => {
+    const clock = createPreviewClock({ now: () => 0 });
+
+    expect(() => clock.start(-1, 10)).toThrow(RangeError);
+
+    expect(clock.read()).toEqual({ t: 0, state: 'paused', mode: 'system' });
+  });
 });
 
 describe('the clock without audio', () => {
@@ -565,6 +573,14 @@ describe('ended (CK6)', () => {
     rig.clock.start(0, 100_000);
 
     expect(rig.clock.read(1_010)).toEqual(reading(10_000, 'running'));
+  });
+
+  it('reads a time before the end afresh at an earlier instant after the end was read (CK6, G10)', () => {
+    const rig = startedRig({}, 0, 100_000);
+
+    expect(rig.clock.read(1_200)).toEqual(reading(100_000, 'ended'));
+
+    expect(rig.clock.read(1_050)).toEqual(reading(50_000, 'running'));
   });
 });
 

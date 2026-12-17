@@ -114,7 +114,7 @@ const SEEK_FRAME = 12 * MIX_RATE;
 const TONE_WINDOWS = [24_000, 360_000, 650_000];
 const CROSSFADE_WINDOWS = [12_000, 70_000, 120_000];
 const CROSSFADE_PLAYED_SECONDS = 2.8;
-// The host keeps at most this many anchors per epoch, the first ones (AN4).
+// The host keeps at most this many anchors per epoch: the first and the 15 latest.
 const ANCHOR_CAP = 16;
 const ISOLATION_HEADERS = ['cross-origin-opener-policy', 'cross-origin-embedder-policy'];
 
@@ -197,7 +197,7 @@ function expectOneGap(windows: Comparison[]): number {
   return gaps[0] as number;
 }
 
-// CT7: each window's gap is the quanta of the last 'jump' anchor at or before its output, from the 'start' anchor: (jump.contextFrame - start.contextFrame - (jump.position - start.position)) / 128; 0 before any jump.
+// Each window's gap is the quanta of the last 'jump' anchor at or before its output, from the 'start' anchor: (jump.contextFrame - start.contextFrame - (jump.position - start.position)) / 128; 0 before any jump.
 function expectGapsAreJumps(windows: Comparison[], anchors: MixAnchor[]): void {
   const start = anchors[0];
   expect(start?.reason, 'the first anchor the host kept').toBe('start');

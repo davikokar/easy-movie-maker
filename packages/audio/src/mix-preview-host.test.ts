@@ -1183,7 +1183,7 @@ describe('the anchors (AN4)', () => {
     expect(rig.host.anchors()).toEqual([anchorOf(2, 5_000, 'start')]);
   });
 
-  it('adopts a later epoch from the processor, such as its rollover, with a new list, and seeks on from it', async () => {
+  it('seeks on from an adopted epoch, such as the processor’s rollover: the next seek takes the epoch after it and empties the list', async () => {
     const rig = await bootRig();
     postAnchor(rig, anchorOf(1, 0, 'start'));
     postAnchor(rig, anchorOf(1, 640));
@@ -1198,6 +1198,16 @@ describe('the anchors (AN4)', () => {
 
     postAnchor(rig, anchorOf(5, 0, 'start'));
     expect(rig.host.anchors()).toEqual([anchorOf(5, 0, 'start')]);
+  });
+
+  it('starts a new list at an anchor of a later epoch, dropping the earlier epoch’s anchors (AN4)', async () => {
+    const rig = await bootRig();
+    postAnchor(rig, anchorOf(1, 0, 'start'));
+    postAnchor(rig, anchorOf(1, 640));
+
+    postAnchor(rig, anchorOf(4, 1_000_000, 'start'));
+
+    expect(rig.host.anchors()).toEqual([anchorOf(4, 1_000_000, 'start')]);
   });
 
   it('keeps the list of an adopted epoch: its start anchor, then the later ones of that epoch', async () => {
