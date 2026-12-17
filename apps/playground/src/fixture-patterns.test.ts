@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BLACK,
   BLUE,
+  FIXTURE_SOURCE_NAMES,
   GREEN,
   PHOTO_RING,
   PICTURE_SIZES,
   RED,
+  SOLID_PICTURES,
+  WHITE,
   YELLOW,
   cssColor,
   patternRects,
@@ -93,5 +97,18 @@ describe('the fixture pattern (A7)', () => {
 
   it('writes a colour as CSS', () => {
     expect(cssColor([1, 2, 3])).toBe('rgb(1, 2, 3)');
+  });
+});
+
+describe('the sync pattern pictures (SP2)', () => {
+  it('has a white and a black picture, each 16 by 9, served as fixture sources', () => {
+    expect(SOLID_PICTURES).toEqual({
+      white: { width: 16, height: 9, color: WHITE },
+      black: { width: 16, height: 9, color: BLACK },
+    });
+    expect(WHITE).toEqual([255, 255, 255]);
+    expect(BLACK).toEqual([0, 0, 0]);
+    expect(FIXTURE_SOURCE_NAMES).toContain('white');
+    expect(FIXTURE_SOURCE_NAMES).toContain('black');
   });
 });

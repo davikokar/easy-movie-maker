@@ -14,6 +14,8 @@ export const BLUE: Rgb = [0, 0, 255];
 export const YELLOW: Rgb = [255, 255, 0];
 export const PHOTO_RING: Rgb = [0, 255, 255];
 export const MAGENTA: Rgb = [255, 0, 255];
+export const WHITE: Rgb = [255, 255, 255];
+export const BLACK: Rgb = [0, 0, 0];
 
 /** Sizes of the fixture pictures; `portrait` is odd on purpose. */
 export const PICTURE_SIZES = {
@@ -24,6 +26,13 @@ export const PICTURE_SIZES = {
 export type PictureName = keyof typeof PICTURE_SIZES;
 
 export const OVERSIZE_HEIGHT = 256;
+
+/** The sync pattern's flash and its rest: one colour over a 16 by 9 picture. */
+export const SOLID_PICTURES = {
+  white: { width: 16, height: 9, color: WHITE },
+  black: { width: 16, height: 9, color: BLACK },
+} as const;
+export type SolidName = keyof typeof SOLID_PICTURES;
 /** The fixture video runs at 25 frames per second: frame `n` covers `[40 000 n, 40 000 (n + 1))`. */
 export const FRAME_DURATION_US = 40_000;
 
@@ -33,6 +42,8 @@ export const FIXTURE_SOURCE_NAMES = [
   'portrait',
   'video',
   'oversize',
+  'white',
+  'black',
   'none',
   'error',
 ] as const;

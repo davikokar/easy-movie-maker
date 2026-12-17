@@ -7,6 +7,7 @@ import { createFixtureFrameSource } from './fixture-source';
 import { countFrames, createFrameSourceRouter } from './frame-source-router';
 import { openMediaSource } from './media-source-open';
 import { announceMediaCapabilities, answerMediaSourceCommands } from './media-source-report';
+import { withRenderDelay } from './sync-play';
 
 const NO_STATS: FrameSourceStats = {
   decoders: 0,
@@ -49,8 +50,8 @@ answerMediaSourceCommands(
   () => mediaSource?.dispose(),
 );
 
-// The playground is a development tool, so the capture and loss hooks are on.
-startEngineWorker(self, {
+// The playground is a development tool, so the capture and loss hooks are on, and a spec can slow the renders.
+startEngineWorker(withRenderDelay(self), {
   allowContextLossSimulation: true,
   allowFrameCapture: true,
   frameSource: createFrameSourceRouter({

@@ -6,6 +6,7 @@ import {
   MAGENTA,
   PHOTO_RING,
   PICTURE_SIZES,
+  SOLID_PICTURES,
   cssColor,
   patternRects,
   videoRingColor,
@@ -39,6 +40,10 @@ async function drawFrame(
     const height = Math.round(width / 32);
     const canvas = paint(width, height, [{ x: 0, y: 0, width, height, color: MAGENTA }]);
     return createImageBitmap(canvas);
+  }
+  if (name === 'white' || name === 'black') {
+    const { width, height, color } = SOLID_PICTURES[name];
+    return createImageBitmap(paint(width, height, [{ x: 0, y: 0, width, height, color }]));
   }
   const { width, height } = PICTURE_SIZES[name];
   if (request.kind === 'photo') {

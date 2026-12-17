@@ -4,6 +4,7 @@ import type { HostMessage, WorkerMessage } from '@moviemaker/engine';
 
 import { askMediaSource } from './media-source-report';
 import type { MediaSourceCommand, MediaSourceReport } from './media-source-report';
+import { RENDER_DELAY_MESSAGE } from './sync-play';
 
 const CANVAS_WIDTH = 640;
 
@@ -22,10 +23,20 @@ export interface CapturedFrame {
 interface PlaygroundHook {
   /** Renders `t` and resolves with its pixels; rejects when the frame is skipped. */
   capture(t: Micros): Promise<CapturedFrame>;
+  /** Posts one `render` at `t`, as the sync driver does, and resolves with its answer. */
+  renderAt(t: Micros): Promise<RenderAnswer>;
+  /** Makes the engine worker hold each `render` this many milliseconds before the engine sees it. */
+  delayRenders(ms: number): void;
   /** Every `render` posted and every answer to one, in order; a spec clears it by setting `length` to 0. */
   renderLog: RenderLogEntry[];
   /** Asks the engine worker's media frame source for its statistics, or to dispose first. */
   mediaSource(command: MediaSourceCommand): Promise<MediaSourceReport>;
+}
+
+/** How the worker answered a render. */
+export interface RenderAnswer {
+  readonly t: Micros;
+  readonly skipped: boolean;
 }
 
 export type RenderLogEntry =
@@ -45,6 +56,11 @@ const hookHost = globalThis as typeof globalThis & {
 
 interface PendingCapture {
   resolve(frame: CapturedFrame): void;
+  reject(error: Error): void;
+}
+
+interface PendingRender {
+  resolve(answer: RenderAnswer): void;
   reject(error: Error): void;
 }
 
@@ -74,6 +90,14 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
   const post = (message: HostMessage, transfer: Transferable[] = []) =>
     worker.current?.postMessage(message, transfer);
 
+  const postRender = (t: Micros): number => {
+    requestId.current += 1;
+    renderIds.current.add(requestId.current);
+    renderLog.push({ event: 'post', requestId: requestId.current, t });
+    post({ type: 'render', requestId: requestId.current, t });
+    return requestId.current;
+  };
+
   // A fresh canvas for each worker: a canvas can be transferred only once, also under StrictMode.
   useEffect(() => {
     const canvas = document.createElement('canvas');
@@ -88,6 +112,7 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     post({ type: 'init', canvas: offscreen, ...sizeRef.current }, [offscreen]);
 
     const pending = new Map<number, PendingCapture>();
+    const renders = new Map<number, PendingRender>();
     created.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
       const message = event.data;
       if (message.type === 'frame-ready' || message.type === 'frame-skipped') {
@@ -98,6 +123,11 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
             t: message.t,
             type: message.type,
           });
+        }
+        const waiting = renders.get(message.requestId);
+        if (waiting !== undefined) {
+          renders.delete(message.requestId);
+          waiting.resolve({ t: message.t, skipped: message.type === 'frame-skipped' });
         }
       }
       if (message.type !== 'frame-captured' && message.type !== 'frame-skipped') return;
@@ -115,6 +145,15 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
           pending.set(requestId.current, { resolve, reject });
           post({ type: 'capture', requestId: requestId.current, t });
         }),
+      renderAt: (t) =>
+        new Promise<RenderAnswer>((resolve, reject) => {
+          renders.set(postRender(t), { resolve, reject });
+        }),
+      delayRenders: (ms) => {
+        if (!Number.isFinite(ms) || ms < 0)
+          throw new RangeError(`the delay must be 0 or more, got ${ms}`);
+        created.postMessage({ type: RENDER_DELAY_MESSAGE, ms });
+      },
       renderLog,
       mediaSource: askMediaSource,
     };
@@ -122,9 +161,13 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     return () => {
       if (hookHost.moviemakerPlayground) {
         delete hookHost.moviemakerPlayground.capture;
+        delete hookHost.moviemakerPlayground.renderAt;
+        delete hookHost.moviemakerPlayground.delayRenders;
         delete hookHost.moviemakerPlayground.mediaSource;
       }
       for (const settle of pending.values())
+        settle.reject(new Error('the engine view was unmounted'));
+      for (const settle of renders.values())
         settle.reject(new Error('the engine view was unmounted'));
       created.terminate();
       canvas.remove();
@@ -144,10 +187,7 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
   }, [size.width, size.height]);
 
   useEffect(() => {
-    requestId.current += 1;
-    renderIds.current.add(requestId.current);
-    renderLog.push({ event: 'post', requestId: requestId.current, t });
-    post({ type: 'render', requestId: requestId.current, t });
+    postRender(t);
   }, [plan, t, renderToken]);
 
   useEffect(() => {

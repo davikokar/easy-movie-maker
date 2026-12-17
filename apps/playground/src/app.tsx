@@ -20,6 +20,14 @@ import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
 import { installMixPreviewHook, mixPreviewSession, startMixPreview } from './mix-preview-check';
 import { nextPlayTime, startPlayAt } from './play';
+import {
+  installSyncPlayHook,
+  pauseSyncPlay,
+  startSyncPlay,
+  syncPlayStatus,
+  useSyncPlay,
+} from './sync-check';
+import { syncStartTime } from './sync-play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
 export function App() {
@@ -36,11 +44,15 @@ export function App() {
   const [rendererPart, setRendererPart] = useState<RendererCapabilities | undefined>(undefined);
   const [mediaPart, setMediaPart] = useState<MediaCapabilities | undefined>(undefined);
   const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
+  const [syncLine, setSyncLine] = useState('none');
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
+  const sync = useSyncPlay();
+  const syncBusy = sync.state === 'starting' || sync.state === 'running';
 
   useEffect(() => installMixPreviewHook(), []);
   useEffect(() => installClockProbeHook(mixPreviewSession), []);
+  useEffect(() => installSyncPlayHook(), []);
 
   useEffect(() => {
     let live = true;
@@ -140,6 +152,28 @@ export function App() {
     setRenderToken((token) => token + 1);
   };
 
+  // The sync plan is the media plan, so an armed one is shown at once.
+  useEffect(() => {
+    if (sync.armCount > 0) chooseFixture(MEDIA_PLAN_NAME);
+  }, [sync.armCount]);
+
+  useEffect(() => {
+    if (sync.state === 'paused' || sync.state === 'ended') setT(sync.t);
+  }, [sync.state, sync.t]);
+
+  useEffect(() => {
+    setSyncLine(syncPlayStatus());
+    if (!syncBusy) return;
+    const timer = setInterval(() => setSyncLine(syncPlayStatus()), 250);
+    return () => clearInterval(timer);
+  }, [syncBusy, sync.armCount]);
+
+  // Starts in the click, which creates the audio context.
+  const startSync = () => {
+    stopPlay();
+    void startSyncPlay(syncStartTime(t, plan.duration));
+  };
+
   return (
     <main>
       <h1>MovieMaker Playground</h1>
@@ -169,6 +203,7 @@ export function App() {
             max={plan.duration}
             step={1}
             value={Math.min(t, plan.duration)}
+            disabled={syncBusy}
             onChange={(event) => {
               stopPlay();
               setT(Number(event.target.value));
@@ -178,10 +213,14 @@ export function App() {
         {t} µs of {plan.duration} µs
       </p>
       <p>
-        <button type="button" onClick={playing ? stopPlay : startPlay}>
+        <button type="button" disabled={syncBusy} onClick={playing ? stopPlay : startPlay}>
           {playing ? 'Pause' : 'Play'}
         </button>{' '}
-        <button type="button" onClick={() => setRenderToken((token) => token + 1)}>
+        <button
+          type="button"
+          disabled={syncBusy}
+          onClick={() => setRenderToken((token) => token + 1)}
+        >
           Render again
         </button>{' '}
         <button type="button" onClick={() => setLossToken((token) => token + 1)}>
@@ -189,6 +228,13 @@ export function App() {
         </button>{' '}
         <button type="button" onClick={() => startMixPreview()}>
           Play audio
+        </button>{' '}
+        <button
+          type="button"
+          disabled={!sync.armed}
+          onClick={syncBusy ? () => void pauseSyncPlay() : startSync}
+        >
+          {syncBusy ? 'Pause in sync' : 'Play in sync'}
         </button>
       </p>
       <EngineView
@@ -199,6 +245,7 @@ export function App() {
         onMessage={onMessage}
       />
       <p role="status">Last frame: t {lastFrameT ?? 'none'}</p>
+      <p>Sync: {syncLine}</p>
       <p>Renderer: {renderer ?? 'none'}</p>
       <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>
       <p>Plan diagnostics:</p>
