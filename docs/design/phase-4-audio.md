@@ -1,6 +1,6 @@
 # Phase 4 — Audio
 
-**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **In progress (2026-12-16)**: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; session U1 done by the user and step P1 done on 2026-12-17 (no MS3 stop; CK3 confirmed: `contextTime` includes the output latency; CT6's fallback case amended, G9; their record `cbe6525`); on 2026-12-17 the user confirmed D1, D2, and G1 to G9's placements as proposed and reported a clean tone in U1; session C3 committed locally (`cf4a836`, 2026-12-17, the clock; not pushed; its readings of CK and FB written into *Plan* *D*, D3 and G10 and G11 for the user, none blocking); session C4 committed locally (`96082f0`, 2026-12-17, *Play in sync*: the sync driver and the `syncPlay` hook; not pushed; LF2, SP3, and CT6 amended from it, D4 and G12 to G15 for the user, none blocking); next C5 (the gate), then R, U2, and P. *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **In progress (2026-12-16)**: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; session U1 done by the user and step P1 done on 2026-12-17 (no MS3 stop; CK3 confirmed: `contextTime` includes the output latency; CT6's fallback case amended, G9; their record `cbe6525`); on 2026-12-17 the user confirmed D1, D2, and G1 to G9's placements as proposed and reported a clean tone in U1; session C3 committed locally (`cf4a836`, 2026-12-17, the clock; not pushed; its readings of CK and FB written into *Plan* *D*); session C4 committed locally (`96082f0`, 2026-12-17, *Play in sync*: the sync driver and the `syncPlay` hook; not pushed; LF2, SP3, and CT6 amended from it); their record `cc219ff`; on 2026-12-17 the user confirmed D3, G10, G11, D4, and G12 to G15 as proposed and chose option (A) for C5's seek case (CK4, FB1, and CT6 amended "C5, 2026-12-17"; one assertion weakened); session C5 part A committed locally (`220e0ec`, 2026-12-17: the specs, CT6 and CT7; not pushed; two more spec defects fixed, one of which weakens the resume hold's judgment as option (A) did the seek's, **D5, for the user to ratify**, and **G16**, the host's 1 s resume wait against Chrome's 0.86 to 1.8 s, for the user to place); C5 part B's first gate, over `220e0ec`, stopped on a driver ordering failure (one posted time not later than the one before), fixed in `ae37a46` (2026-12-17, C4's driver: a tick whose time is before its latest post holds; **D6, for the user to accept**); the gate of record over `ae37a46` passed (C5 part B, the Coder's, 2026-12-17: 9 274 unit tests; 287 passed and 2 skipped in three headless runs and one headed), review R done in a fresh clone of `ae37a46` (57 mutations: 52 killed, 1 equivalent, 4 test gaps), and its remediation `561aafa` (tests and comments only; 9 278 unit tests) committed locally, not pushed; **next U2 (the user's hand run, to be run now), then P**. *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -23,7 +23,7 @@ plays silence for a segment it cannot prepare yet.)
 | 4.1 | Audio preparation | **Complete (2026-12-09)** (*Result*, *Closing*): the user pushed the stage's commits (`82241af` to `bd1d9f8`, with the documents in `5860d30` and `da78591`) and reported CI's run of the pushed head `da78591` green on 2026-12-09 (no run id given); every exit criterion of the stage and of *O* checked on disk at `da78591` by the Planner. *(History, step P2 and the confirmations:)* **Implemented (2026-12-09), awaiting the user** (*Result*, *Session C8, review R2, and step P2*): session C8 (Q4.13 (A), G7) committed locally as `ce1c3d3` and its remediation `bd1d9f8`, not pushed; the Coder's gate on `bd1d9f8` passed (8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed), the Reviewer's R2 in a fresh clone of `ce1c3d3` found no hard violation (18 mutations, the two survivors killed by `bd1d9f8`, one equivalent), and step P2 checked the exit criteria on disk. G1 and G7 closed by C8, G2 by Q4.14 (a). *2026-12-09, later:* the user confirmed the placements of G3 to G6 and G8 to G10 and deviations D1 to D7 as proposed. Awaiting only: the push of `ce1c3d3` and `bd1d9f8`, and CI's run of that head green on Linux Chrome, as the user reports; Complete on those. *(History, Q4.13's answer:)* **Implemented (2026-12-09), awaiting session C8**: sessions C1 to C7 (`82241af` to `e4694ca`) and step P's documents pushed in the user's commit `5860d30` (2026-12-09), whose CI run is not yet reported. The user answered **Q4.13 (A)** (the job honours every decoded chunk's timestamp, with G7, in a session C8) and **Q4.14 (a)** (the wider lock rule ratified, PC3 amended, no code change) on 2026-12-09. Next: C8 (code, tests, the stray `audio-measure.ts.new` removed, the gate), then the Reviewer's R2, then the Planner's P2; Complete when every criterion holds on disk and CI's run of the head carrying C8 is green, as the user reports. Also awaiting: the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7 (recommended: confirm all as proposed). *(History, step P:)* **Implemented (2026-12-09), awaiting the user** (step P; *Result*, *Implemented*): sessions C1 to C7 committed locally, `82241af` to `e4694ca`, not pushed; the gate passed for the Coder and in the Reviewer's fresh clone of `e4694ca`; every exit criterion holds on disk except the last of *O*, CI's run of the pushed head, which needs the push. Also awaiting: **Q4.13** (chunk timestamp gaps and overlaps), **Q4.14** (a failed lock request read unlocked), and the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7. *(History:)* **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). *(2026-12-09, later:)* C1 committed (`82241af`), its AT0 numbers in *Result*: **AT2 does not hold** (onset 9.4 and 10.2 ms, not within 1 ms), so **C5 waits for Q4.11**. C2 stopped before writing: RS5's targets are out of reach with 64 taps at 88 200 Hz and above, so **C2 waits for Q4.12** (and C4 after it). *(2026-12-09, later still:)* the user answered **Q4.11 (A)** and **Q4.12 (i)**, both as recommended; *Plan* AT1, AT2, RS5, RS8, AJ5, and T1 (with T4, T8, and *O*) amended, so no session waits for a question. C3 under way; next C2, then C4, C5, C6, C7 |
 | 4.2 | Shared mixer | **Complete (2026-12-10)** (*Result*, *Closing*): the user pushed the six sessions (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`) with the documents as `69b7b07` (`origin/main` = HEAD) and reported CI's run of that head green on 2026-12-10 (no run id given); the user's "ok" to the Orchestrator's recommendation confirmed the placements of G3 to G8 as proposed (*Plan*, *K*); every exit criterion checked on disk at `69b7b07` by the Planner, three of them shown only as far as this stage can, as *Result* records. *(History, step P:)* **Implemented (2026-12-10), not Complete** (*Result*): sessions C1 to C6 committed locally (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`), not pushed; the Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests passed and 2 skipped) and on `371ade5`, the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent survivor) and R2 in a fresh clone of `371ade5` (no finding); every exit criterion checked on disk by the Planner, three of them shown only as far as this stage can (*Result*). G1 and G2 closed by C6. It then awaited the user's confirmation of the placements of G3 to G8 (*Plan*, *K*), the push of the six commits with the documents, and CI's run of that head green, as the user reports; all three came on 2026-12-10 (above). *(History:)* **In progress (2026-12-10)**: the user answered Q4.15 to Q4.19 on 2026-12-10, all as recommended, so stage 4.2 *Plan* is accepted as written (Q4.15) and amended where it conditioned on the answers; sessions C1 to C5, R, and P as its *Sessions* table orders them, none started, none waiting for a question; session C2 runs (Q4.19 (a)). *(History:)* **Planned (2026-12-09)**: file-level plan in stage 4.2 *Plan* (sessions C1 to C5, R, P); C1 needed no answer; C2 to C5 waited for Q4.15 to Q4.19. |
 | 4.3 | Preview host | **Complete (2026-12-16)** (*Result*, *Closing*): the user pushed the stage's fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) with step P's documents as `779f143` (`origin/main` = HEAD) and reported CI's run of that head green on 2026-12-16 (no run id given); `779f143` changes documents and instruction files only, so CI ran the code of C12's gate; **G1 closed** by that run under the rule the user confirmed ("closed on CI's green run of the pushed head, provided no full run has missed a frame"); **G3** placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user (the multi-line comments a clean-up in the next change touching each file; `createHostWithNode`'s swap and the spec's 128-frame quanta known limits); every exit criterion of the stage and of *M* holds on disk at `779f143`, the listening one as far as this stage can (the port transport not heard). *(History, step P:)* **Implemented (2026-12-16), not Complete** (*Result*, *Session U*, *Step P*): **session U done** on 2026-12-16 (the user listened by hand in Google Chrome 158.0.8127.109 on the laptop's speakers, the dev server, the shared transport: the 20 s tone continuous and faded in and out, no click, gap, or crackle reported; dragging *Time* did not affect the sound; the seeks to 12 s and to 0 resumed cleanly after a short silence; the port transport and the crossfade not tried by hand; no console error reported); **step P done** the same day: every exit criterion of the stage and of *M* checked on disk at `322b47a`, the listening criterion shown by U on the shared transport and by the automated checks on both, the CI criterion pending. The user confirmed **G1's closing rule** and **G3's placement**. It then awaited the push and CI's run of the pushed head, both done on 2026-12-16 (above). *(History, C12:)* **In progress (2026-12-14, resumed after an interruption)**: *2026-12-15, latest:* **sessions C10, C11, and C12 committed** locally, tests only (`790cbee`: tests for N5 and N11, N18 judged equivalent, the quanta comparison bracketed; `c7e1b91`: the comparison over bracketed increments; `322b47a`: the tap's windows placed at a whole-quanta gap), not pushed; HEAD `322b47a`, fourteen commits on `69b7b07`. **G2 resolved** (C10, C11). **G3** found by C12: Chrome's context clock sometimes jumps 4 or 8 render quanta right after a context's first quantum, so the processor's anchor (PR6) lags the context time by whole quanta from then on; the test allows for it; the anchor finding goes to stage 4.4's plan, for the user's confirmation. The Coder's gate on `322b47a` passed (113 files, 9 096 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). Next: **session U**, then step P, then the push (the user's). *2026-12-15, C9 and R2:* **C9 committed** locally as `a23906a` (the feeder primes the whole read-ahead; four files of `audio`), not pushed; the Coder's gate on it passed (113 files, 9 094 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). **Review R2 done** in a fresh clone of `a23906a`: the gate again, two full headless runs passing; under 12 CPU burners the shared tone passed (G1's symptom absent) but the port tone failed the quanta comparison (30 quanta apart against a tolerance of 2, `framesMissing` 0), a measurement racy by construction (**G2**); 26 mutations, 19 killed, 2 timed out, 5 survived (N2 and N25 equivalent; **N5, N11, N18** test gaps); F6 equivalent, accepted; 15 attacks passed. The user approved **session C10** (tests only: N5, N11, and N18 killed; the quanta comparison bracketed, the tolerance kept at 2), since committed (above). *(Earlier:)* sessions C1 to C8 committed locally on 2026-12-11 (`642c4aa`, `3982125`, `1a5f93a`, `c2a5049`, `af4e96e`, `3b84cfd`, `d4a5ca6`, `d0afabc`, `18ffa49`, `5a4f228`, `588a3e0`), not pushed; `d4a5ca6` (the capabilities spec expecting the isolated playground) and `d0afabc` (stage 4.2 G8's timeouts) approved by the user. *2026-12-15, later:* **review R done** in a fresh clone of `588a3e0`: no hard violation; 51 mutations, 49 killed, P3 and F6 surviving; three test files importing root exports from their modules; **G1 recurred** in its full headless run (16 384 frames missing on the shared transport, the nine tests passing on a re-run). **G1 reopened** by the user, who approved **session C9** ("C9 full": the feeder's priming raised from 9 600 frames to the whole read-ahead, SK3 and SK4 amended; the refill's wake stated in FW2, no protocol change; tests for P3 and F6; the test imports). Next: C9 (owns the gate), R2, U, P; the push is the user's. *(History, 2026-12-15:)* **G1 resolved by the user's choice (c)**: a known limit of a loaded machine, the test's thresholds kept, no code change, after an investigation in which 115 valid runs under load missed no frame (*Result*). *(History, 2026-12-14:)* The Coder's gate on `588a3e0` failed the shared transport's 15 s tone once under load (33 216 frames missing), passing on a re-run; three full headless runs on 2026-12-14 passed (9 084 unit tests; 270 browser tests passed and 2 skipped). **Open: G1** (*Result*), the user's decision; review R, session U, and step P not done. *(History:)* **In progress (2026-12-11)**: the user answered Q4.20 to Q4.24 on 2026-12-11, all as recommended, so stage 4.3 *Plan* is accepted as written (Q4.20 (a)) and amended where it conditioned on the answers (Q4.21 (a), Q4.22 (a), Q4.23 (A), Q4.24 (a)); sessions C1 to C8, R, U, and P as its *Sessions* table (*K*) orders them, none started, none waiting for a question. The configuration files the answers approve are edited by session C6 alone: the playground's `vite.config.ts` (the two headers), `package.json` and `tsconfig.json` (declaring `audio`), and `pnpm-lock.yaml` (the workspace link only); any other configuration change stops for the user. *(History:)* **Planned (2026-12-10)**: file-level plan in stage 4.3 *Plan* (sessions C1 to C8, R, U, P); C1 needed no answer; C2 to C5 waited for Q4.20, C6 for Q4.20 to Q4.22, C7 for Q4.23, C8 for all of them and Q4.24. |
-| 4.4 | Preview clock | **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; U1 done by the user (2026-12-17: the probe on the laptop's speakers, both transports; a clean tone heard) and P1 done (2026-12-17; their record `cbe6525`): no MS3 stop, CK3 confirmed (`contextTime` includes the output latency, so Q4.28 (a) stands), CT6's fallback case amended (G9, for C5); D1, D2, and G1 to G9's placements confirmed by the user as proposed (2026-12-17); C3 committed locally (`cf4a836`, 2026-12-17: the clock, `createPreviewClock` and `mixFrameAt`; the Coder's `--project audio` 840 tests, `pnpm test` 9 226 in 114 files), not pushed; C4 committed locally (`96082f0`, 2026-12-17: the sync driver, the `syncPlay` hook, *Play in sync*, the drawn `white` and `black` pictures, the render delay; the Coder's `--project playground` 12 files, 171 tests, and the headless smoke 21 of 21 three times; *Play in sync* run headless and headed, no late frame, flash offsets 8 to 14 ms at the mean), not pushed; next C5 (the gate), then R, U2, P** (*Result*); D3, G10, and G11 (C3's) and D4 and G12 to G15 (C4's) await the user's confirmation, none blocking C5; LF2 and SP3 amended to what C4 built and CT6 amended for C5 (the rate window from 2 s after the first `'running'` read, the tolerance unchanged), for the user to see. *(History, C3's record: C4 in progress; D3, G10, and G11 awaiting the user.)* *(History, the confirmations: C3 in progress, nothing awaiting the user.)* *(History, U1 and P1: next C3; D1, D2, and G1 to G9's placements then awaited the user.)* *(History, C1 and C2:)* C1, the clock probe and its spec (the Coder's runs: 5 passed headless and headed; the muted values recorded); C2, the anchors and jump detection (G3; `--project audio` 748 tests), with deviation D1 (`index.test.ts`'s two key-list literals, the Orchestrator's decision) for the user to accept; gaps G1 to G9 with proposed placements, and MS3 judged on the medians (a plan amendment for the user to see). No gate run (C5 owns it). *(History:)* **Accepted (2026-12-16); In progress, C1 and C2 next**: the user answered Q4.25 to Q4.34 on 2026-12-16, all as recommended (Q4.25 (a), Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), Q4.34 (a)), so stage 4.4 *Plan* is accepted as written and amended where it conditioned on the answers; Q4.28 (a) stands with MS3's stop (if U1 shows `contextTime` leaving out the latency, the question returns); no ADR (Q4.26, Q4.28, Q4.34). No session started; next C1, then C2, each its own local commit, then U1 by the user. *(History:)* **Planned (2026-12-16)**, awaiting the user's answers to Q4.25 to Q4.34 (*Plan*; §5): the preview clock in `audio` over `getOutputTimestamp()` and the processor's anchors, re-taken at every context clock jump (G3; PR6 amended as AN1), holding for the audio and falling back to the system clock after 2 s; the playground draws at the clock with one render in flight and a sync test pattern built on the page; sessions C1, U1, P1, C2 to C5, R, U2, and P (C5 owns the gate); no session started, none before the answers. |
+| 4.4 | Preview clock | **In progress (2026-12-16): C1 to C5, the C4 fix, and R's remediation committed locally (`1ea3be9`, `5605254`, `cf4a836`, `96082f0`, `220e0ec`, `ae37a46`, `561aafa`; records `7ab33dc`, `cbe6525`, `cc219ff`), not pushed; U1 and P1 done; the gate of record over `ae37a46` passed (C5 part B, the Coder's, 2026-12-17) and review R done (a fresh clone of `ae37a46`; remediation round 1 `561aafa`, tests and comments only, the Coder's); next U2 (the user's hand run, *Session U2's procedure*, to be run now), then P (the Planner), then the push and CI (the user's)** (*Result*). Awaiting the user, none blocking U2: **D5** (ratify the resume hold's judgment), **D6** (accept the C4 fix), **G16** (place the host's 1 s resume wait; proposed: a known limit in *M* and a [Phase 5](phase-5-playback-and-export.md) stage 5.2 criterion), **S5 and S6** (R's judgement items; proposed: known limits, titles unchanged), and whether the remediation's single headless browser run suffices for its comment-only spec edits (proposed: yes). *(History, the first gate's record:)* **In progress (2026-12-16): C1 to C4, C5 part A, and the C4 fix committed locally (`1ea3be9`, `5605254`, `cf4a836`, `96082f0`, `220e0ec`, `ae37a46`; records `7ab33dc`, `cbe6525`, `cc219ff`), not pushed; U1 and P1 done; option (A) for the seek case (2026-12-17); C5 part B's first gate over `220e0ec` stopped on 2026-12-17 (one posted time not later than the one before, the shared sync pattern), the driver fixed in `ae37a46`; C5 part B (the gate, the Coder's) re-running from the start over `ae37a46`, then R, U2, P** (*Result*). Awaiting the user, none blocking part B (a refusal of D5 or D6 sends the change back and the gate is run again): **D5**, the resume hold's judgment weakened in part A as option (A) weakened the seek's (CT6 amended "C5, 2026-12-17"), to ratify; **D6**, the C4 fix, a driver change after C5's specs that no row of *I* foresaw (no public name), to accept; **G16**, the host's 1 s wait for `resume()` against Chrome's 0.86 to 1.8 s, to place (proposed: a known limit in *M* and a criterion of [Phase 5](phase-5-playback-and-export.md) stage 5.2). *(History, C5 part A's record:)* **In progress (2026-12-16): C1 to C4 and C5 part A committed locally (`1ea3be9`, `5605254`, `cf4a836`, `96082f0`, `220e0ec`; records `7ab33dc`, `cbe6525`, `cc219ff`), not pushed; U1 and P1 done; option (A) for the seek case (2026-12-17); C5 part B (the gate, the Coder's) running since 2026-12-17, then R, U2, P** (*Result*). Awaiting the user, neither blocking part B (a refusal of D5 sends the spec back to part A and the gate is run again): **D5**, the resume hold's judgment weakened in part A as option (A) weakened the seek's (CT6 amended "C5, 2026-12-17"), to ratify; **G16**, the host's 1 s wait for `resume()` against Chrome's 0.86 to 1.8 s, to place. *(History, C5 part A's diagnosis:)* **In progress (2026-12-16): C1 to C4 committed locally (`1ea3be9`, `5605254`, `cf4a836`, `96082f0`; records `7ab33dc`, `cbe6525`, `cc219ff`), not pushed; U1 and P1 done; every recorded item confirmed by the user (D1, D2, G1 to G9; and on 2026-12-17 D3, G10, G11, D4, G12 to G15, as proposed); option (A) chosen by the user for C5's seek case (2026-12-17: CK4, FB1, and CT6 amended "C5, 2026-12-17"; one assertion weakened to a window bounded by the lead); C5 part A (the specs: CT6, CT7) in progress, then part B (the gate), R, U2, P** (*Result*). *(History, C4's record:)* **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; U1 done by the user (2026-12-17: the probe on the laptop's speakers, both transports; a clean tone heard) and P1 done (2026-12-17; their record `cbe6525`): no MS3 stop, CK3 confirmed (`contextTime` includes the output latency, so Q4.28 (a) stands), CT6's fallback case amended (G9, for C5); D1, D2, and G1 to G9's placements confirmed by the user as proposed (2026-12-17); C3 committed locally (`cf4a836`, 2026-12-17: the clock, `createPreviewClock` and `mixFrameAt`; the Coder's `--project audio` 840 tests, `pnpm test` 9 226 in 114 files), not pushed; C4 committed locally (`96082f0`, 2026-12-17: the sync driver, the `syncPlay` hook, *Play in sync*, the drawn `white` and `black` pictures, the render delay; the Coder's `--project playground` 12 files, 171 tests, and the headless smoke 21 of 21 three times; *Play in sync* run headless and headed, no late frame, flash offsets 8 to 14 ms at the mean), not pushed; next C5 (the gate), then R, U2, P** (*Result*); D3, G10, and G11 (C3's) and D4 and G12 to G15 (C4's) await the user's confirmation, none blocking C5; LF2 and SP3 amended to what C4 built and CT6 amended for C5 (the rate window from 2 s after the first `'running'` read, the tolerance unchanged), for the user to see. *(History, C3's record: C4 in progress; D3, G10, and G11 awaiting the user.)* *(History, the confirmations: C3 in progress, nothing awaiting the user.)* *(History, U1 and P1: next C3; D1, D2, and G1 to G9's placements then awaited the user.)* *(History, C1 and C2:)* C1, the clock probe and its spec (the Coder's runs: 5 passed headless and headed; the muted values recorded); C2, the anchors and jump detection (G3; `--project audio` 748 tests), with deviation D1 (`index.test.ts`'s two key-list literals, the Orchestrator's decision) for the user to accept; gaps G1 to G9 with proposed placements, and MS3 judged on the medians (a plan amendment for the user to see). No gate run (C5 owns it). *(History:)* **Accepted (2026-12-16); In progress, C1 and C2 next**: the user answered Q4.25 to Q4.34 on 2026-12-16, all as recommended (Q4.25 (a), Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), Q4.34 (a)), so stage 4.4 *Plan* is accepted as written and amended where it conditioned on the answers; Q4.28 (a) stands with MS3's stop (if U1 shows `contextTime` leaving out the latency, the question returns); no ADR (Q4.26, Q4.28, Q4.34). No session started; next C1, then C2, each its own local commit, then U1 by the user. *(History:)* **Planned (2026-12-16)**, awaiting the user's answers to Q4.25 to Q4.34 (*Plan*; §5): the preview clock in `audio` over `getOutputTimestamp()` and the processor's anchors, re-taken at every context clock jump (G3; PR6 amended as AN1), holding for the audio and falling back to the system clock after 2 s; the playground draws at the clock with one render in flight and a sync test pattern built on the page; sessions C1, U1, P1, C2 to C5, R, U2, and P (C5 owns the gate); no session started, none before the answers. |
 
 ## 3. Stages
 
@@ -2890,7 +2890,11 @@ limit.
   `open` (`mix-preview-check.ts`), before the context's first output timestamp; muted Chrome
   reports 0 for about the first 0.5 s only, then 0.032 s (isolated page) or 0.04 s (stripped
   page), headless and headed, and `getOutputTimestamp()` advances normally (*Result*).)*
-- **Status:** **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`,
+- **Status:** **In progress (2026-12-16): C1 to C5, the C4 fix `ae37a46`, and R's
+  remediation `561aafa` committed locally, not pushed; the gate of record over `ae37a46`
+  passed and review R done (2026-12-17); next U2 (the user's, to be run now), then P**
+  (*Result*; D5, D6, G16, S5, and S6 for the user). *(Before, 2026-12-17, until the gate of
+  record:)* **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`,
   `5605254`; their record `7ab33dc`), not pushed; U1 done by the user and P1 done on
   2026-12-17 (no MS3 stop; CK3 confirmed; their record `cbe6525`); D1, D2, and G1 to G9's
   placements confirmed by the user (2026-12-17); C3 committed locally (`cf4a836`,
@@ -2902,7 +2906,7 @@ limit.
   C1 and C2 next, the user having answered Q4.25 to Q4.34, all as recommended (§5); before
   that, Planned (2026-12-16), awaiting the answers.)*
 
-#### Plan (2026-12-16): accepted as written (Q4.25 (a), 2026-12-16); Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), and Q4.34 (a) answered as recommended (2026-12-16); the criteria's note, *A*, *B*'s heading, CK3, *I*, and *O* amended for them (2026-12-16); corrected the same day against the code at `779f143` and re-fetched documentation (the grounding paragraph, the checked facts, AN1, CK2, *C*'s files and CT7's formula, DR3, *I*'s C1 and C5 rows, *J*, *M*, and Q4.28's ADR note); from sessions C1 and C2 (2026-12-16; *Result*): the *Input*'s latency sentence, *Not checked*, the gate's paragraph, *C*'s files, CK2's note, MS1 (D2), MS3 (judged on the medians, G2; for the user to see), CT3 (G1, G8), CT6 (G4, G9), *I* (C2, C3, and C5 rows, D1), *J*, *K*'s counts, *M* (G6, G7, the start-up hold), and *Session U1's procedure* (checked against the code; G3, G5); at step P1 (2026-12-17) from session U1 (*Result*): *Not checked*, CK2's note, CK3, MS3 (applied), MS4's note, DR7 and CT6 (G9), *I* (U1 and P1 done), *K*, *M* (G9), and *Session U1's procedure* (done); for the user's confirmations of D1, D2, and G1 to G9 (2026-12-17): MS3, CT6, *I*, and *M* annotated; from session C3 (2026-12-17; *Result*), for the user to see: *B* (D3, as built), *D* (CK5, CK6 (G10), CK8, CK9, CK10, FB1, and FB2 (G11): the Coder's smallest readings, marked "C3, 2026-12-17"), and *I* (C3 done, C4 in progress); from session C4 (2026-12-17; *Result*), for the user to see: LF2 and SP3 amended to what C4 built (the Coder's corrections of the first draft, marked "C4, 2026-12-17"; SP3 as first worded would have broken CT6's ±45 ms mean), DR7 annotated (D4), CT6 amended for C5 (the rate window, the late-frames case, `read().state` polled, the fallback case's hook; marked "C4, 2026-12-17"; the 0.2 % tolerance unchanged), *I* (C4 done, C5 next), *M*'s start-up bullet (G12), and *Session U2's procedure* written (checked against the code at `96082f0`)
+#### Plan (2026-12-16): accepted as written (Q4.25 (a), 2026-12-16); Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), and Q4.34 (a) answered as recommended (2026-12-16); the criteria's note, *A*, *B*'s heading, CK3, *I*, and *O* amended for them (2026-12-16); corrected the same day against the code at `779f143` and re-fetched documentation (the grounding paragraph, the checked facts, AN1, CK2, *C*'s files and CT7's formula, DR3, *I*'s C1 and C5 rows, *J*, *M*, and Q4.28's ADR note); from sessions C1 and C2 (2026-12-16; *Result*): the *Input*'s latency sentence, *Not checked*, the gate's paragraph, *C*'s files, CK2's note, MS1 (D2), MS3 (judged on the medians, G2; for the user to see), CT3 (G1, G8), CT6 (G4, G9), *I* (C2, C3, and C5 rows, D1), *J*, *K*'s counts, *M* (G6, G7, the start-up hold), and *Session U1's procedure* (checked against the code; G3, G5); at step P1 (2026-12-17) from session U1 (*Result*): *Not checked*, CK2's note, CK3, MS3 (applied), MS4's note, DR7 and CT6 (G9), *I* (U1 and P1 done), *K*, *M* (G9), and *Session U1's procedure* (done); for the user's confirmations of D1, D2, and G1 to G9 (2026-12-17): MS3, CT6, *I*, and *M* annotated; from session C3 (2026-12-17; *Result*), for the user to see: *B* (D3, as built), *D* (CK5, CK6 (G10), CK8, CK9, CK10, FB1, and FB2 (G11): the Coder's smallest readings, marked "C3, 2026-12-17"), and *I* (C3 done, C4 in progress); from session C4 (2026-12-17; *Result*), for the user to see: LF2 and SP3 amended to what C4 built (the Coder's corrections of the first draft, marked "C4, 2026-12-17"; SP3 as first worded would have broken CT6's ±45 ms mean), DR7 annotated (D4), CT6 amended for C5 (the rate window, the late-frames case, `read().state` polled, the fallback case's hook; marked "C4, 2026-12-17"; the 0.2 % tolerance unchanged), *I* (C4 done, C5 next), *M*'s start-up bullet (G12), and *Session U2's procedure* written (checked against the code at `96082f0`); for the user's confirmations of D3, G10, G11, D4, and G12 to G15 and C5 part A's diagnosis (2026-12-17; *Result*): CK4 and FB1 annotated and CT6's seek case amended for option (A), the user's choice (marked "C5, 2026-12-17"; one assertion weakened), CT6's monotonic check and last case annotated (spec-side), DR7, CT6, and *M* annotated for the confirmations, and *I* (C5 split into part A, the specs, in progress, and part B, the gate); from C5 part A, the first gate, and the C4 fix (2026-12-17; §6): CT6 (D5), DR1, LF2, CT5, and *I*; from the gate of record and review R (2026-12-17; *Result*): *I* (C5 part B and R done, a row for R's remediation `561aafa`, U2 to be run now), *Session U2's procedure* (checked again against the code at `561aafa`; step 3 says what to do if no beep is heard, R's DR4 note), *K*'s count note, and *O* (what step P amends, completed from R)
 
 Drafted by the Planner on 2026-12-16 from ADR-0002 and ADR-0008; architecture §3, §4 (the
 dependency rules, `audio`'s one entry point), §8.2 (the UI thread sends "the latency-corrected
@@ -3283,6 +3287,14 @@ parameter where *B* writes `options?`; its type is the same for callers.)*
   `a.position + (heard − a.contextFrame)`, capped at the next anchor's `position` when there is
   one (a jump's gap holds the clock: nothing new is heard there), and `t` is `floor(position ×
   125 / 6)` µs (frame `k` is `k / 48 000` s; MF of stage 4.2), clamped to `[from, duration]`.
+  *(**C5, 2026-12-17, option (A), the user's choice; it weakens one assertion of CT6:** "none:
+  hold at `from`" holds only until the first reading ahead of now. A hold reads the floor (FB1
+  as built), and a lookahead read (the driver reads at `now + lead`, DR1, which CK2 allows) can
+  find the first anchor heard before a read at `now` does and raise the floor by up to the
+  lead (17 to 19 ms in C5's diagnosis). A read at `now` before the clock first reads
+  `'running'` may then be `'holding'` with `t` in `[from, from + lead]`, not exactly `from`.
+  The clock does not change: option (B), a hold reading what was heard at its own instant (a
+  change to FB1 and CK5 in `audio`), not taken. CT6's seek case amended to match.)*
 - **CK5 Monotonic.** Within a run, a reading at an instant at or after the previous reading's is
   never below it (timestamp jitter, a device's latency growing); a reading at an earlier instant
   is computed afresh and does not move the floor.
@@ -3317,6 +3329,9 @@ parameter where *B* writes `options?`; its type is the same for callers.)*
   (CK2: zero, or older than 50 ms). The audio is the master: the picture waits for it.
   *(C3, 2026-12-17, as built: a holding reading's `t` is the floor's, `from` before any
   reading, at any instant `at`.)*
+  *(C5, 2026-12-17, option (A): that floor may already have been raised, by up to the lead,
+  by a reading ahead of now (DR1's lookahead) before a read at `now` finds an anchor heard;
+  see CK4's note. No code change.)*
 - **FB2 Falling back** (Q4.34 (a)): after `holdLimitMs` (2 000 ms by default) of continuous
   holding, the clock enters `'system'` from its held `t`, so `t` does not jump, counts the fall
   with its reason (`'no-anchor'` before the first anchor; `'context-not-running'`;
@@ -3350,6 +3365,11 @@ parameter where *B* writes `options?`; its type is the same for callers.)*
   the engine worker draws, architecture §8.2): at each tick, if a render is unanswered, it posts
   nothing (counted as a wait); otherwise it posts one `render` at `clock.read(now + lead).t`, so
   the newest time is always the one drawn and nothing queues (latest wins, architecture §14.1).
+  *(**Amended C5, 2026-12-17**, to the fix `ae37a46` (D6, for the user to accept): a tick
+  also posts nothing, and returns `hold`, when `clock.read(now + lead).t` is earlier than the
+  latest time posted since the last restart, so the posted times only increase. DR2's lead
+  can shrink by more than the clock advances between two ticks, which put a post up to about
+  33 ms before the one before it; C5 part B's first gate failed on it (*Result*).)*
 - **DR2 The lead** is the median of the last 8 render round trips (post to `frame-ready` or
   `frame-skipped`) plus the median interval of the last 8 animation-frame timestamps; before 8
   renders, two intervals of 16.7 ms. It estimates when the frame will be seen; U2 measures what
@@ -3382,7 +3402,7 @@ parameter where *B* writes `options?`; its type is the same for callers.)*
   *(P1, 2026-12-17, for G9: the hook also has `suspendContext()`, which suspends the session's
   `AudioContext` for CT6's fallback case; a playground test hook, no name in `audio`'s root
   (*B*); C4 builds it in `sync-check.ts`, C5 uses it.)*
-  *(C4, 2026-12-17, as built (D4, for the user to accept): `'silent'` is `silentPlan()` in
+  *(C4, 2026-12-17, as built (D4, accepted by the user on 2026-12-17): `'silent'` is `silentPlan()` in
   `mix-preview-check.ts`, the sync plan's 40 photo clips (white 100 ms, black 900 ms, 20 s)
   with no music, not a plan of `fixtures.ts`, which was outside C4's files and whose drawn
   plans are shorter than CT6's window (the Coder's reading: 10 s and 8 s). The requirement
@@ -3403,6 +3423,14 @@ parameter where *B* writes `options?`; its type is the same for callers.)*
   (`waits`, `holds`, `behindClock`). The Coder's correction of C4's first draft, which
   counted such a post (`postedBehindClock`) and still made it. A test pins it; with the real
   clock it never fired in C4's smoke runs.)*
+  *(**Amended C5, 2026-12-17**, to the fix `ae37a46` (D6, for the user to accept): a
+  further kind of `hold`. A tick whose time for the display instant is **earlier than the
+  latest time posted** since the last restart (`start`, a seek, a resume) posts nothing and
+  is counted in `holds`, checked after `behindClock`; a skipped answer does not clear that
+  time (it lets the same time be asked again, never an earlier one), a restart does. The
+  picture never goes back. The frames dropped are still the ticks not posted (`waits`,
+  `holds`, `behindClock`); no counter, name, or diagnostic added; DR2's lead untouched, so
+  LF1's late counting is unchanged.)*
 - **LF3 No diagnostic** in this stage: the counters are shown on the page and returned by the
   hook; [Phase 5](phase-5-playback-and-export.md) stage 5.2 decides what the app reports.
 
@@ -3511,12 +3539,23 @@ spec. Root exports are imported from `./index`, internals from their modules.
   fake ticks, and a fake engine that answers after a chosen delay: never two in flight; each
   post at the clock's time for `now + lead`; the lead's medians; late counting at 45 000 µs
   exactly; pause and resume as DR4; `'ended'` stops the loop.
+  *(**Amended C5, 2026-12-17**, with the fix `ae37a46` (D6): seven cases pin LF2's new hold:
+  a step back of 1 µs held; an equal time held; the lead decaying about 50 ms a tick over
+  220 ticks never posting an earlier time; a steady run never held; the first post after a
+  restart, a seek back, and a resume allowed below the latest; a restart while a render is in
+  flight; a skipped answer allowing the same time again, not an earlier one. Three of them
+  fail on the driver before the fix. `--project playground` 178 tests in 12 files (171
+  before).)*
 - **CT6** `apps/playground/tests/media/preview-clock.spec.ts` (the `media` project, Google
   Chrome; the tone prepared by the job worker first, as `mix-preview.spec.ts`):
   - *the probe* (C1): MS1's values recorded in annotations, headless and headed;
     *(as built in C1: 5 tests, per transport a refusal case and a probe case, a 2 s probe from
     the click and a 10 s one, and a last case that every group ran with no error or warning;
     the `media` project lists 165 tests, 160 + 5)*;
+    *(C5, 2026-12-17, spec-side: the last case's counters are per Playwright worker, and a
+    failed case starts a new worker, so the case holds only when no case fails; a failure of
+    it alongside another is that failure's consequence, as in `mix-preview.spec.ts`. No
+    change.)*
   - *the sync pattern*, on each transport (the isolated page `'shared'`, the stripped page
     `'port'`, as PT6): played for 20 s; every flash drawn (a white frame answered for each `k`);
     the clock `'audio'` throughout, no fall; `t` monotonic; its advance against
@@ -3525,6 +3564,16 @@ spec. Root exports are imported from `./index`, internals from their modules.
     internal offset within ±45 ms;
     *(2026-12-16, G4: `playbackStats` recorded in the annotations where present, never
     asserted)*;
+    *(C5, 2026-12-17, spec-side: "`t` monotonic" is checked on the driver's posted times,
+    strictly increasing, not on the page sampler's reads at `now`. CK5's floor binds only a
+    reading at or after its instant, and the driver reads later (`now + lead`), so a sampler
+    read can step back 0.4 to 6.3 ms by timestamp-pair jitter, as CK5 allows: 1 to 4 such
+    steps per 8 s traced run, and no non-increasing post among about 485 per run. Not a
+    weakening: the sampler's reads were never covered by CK5.)*
+    *(C5 part B, 2026-12-17: the posts' check failed once in the first gate (a post at
+    121 664 µs not later than the one before, shared): the driver was at fault, not the
+    spec, and was fixed (`ae37a46`, LF2 amended, D6); the assertion is unchanged. "No
+    non-increasing post" above held for the traced runs only.)*
     *(**Amended C4, 2026-12-17, for C5; the user's attention asked, G13:** the rate window
     starts **2 s after the clock first reads `'running'`** and spans 10 s (the 20 s plan
     leaves room), and the 0.2 % tolerance over it is **unchanged** (20 ms per 10 s). From the
@@ -3533,7 +3582,8 @@ spec. Root exports are imported from `./index`, internals from their modules.
     after 2 s of warm-up 0.6 to 7.9 ppm over 8 s: a start-up transient (G13). So the rate
     check no longer judges the first 2 s; their advance is recorded in the annotations, not
     asserted; every other assertion still covers the whole run. This is a change of what
-    the check measures, not of its tolerance, and the user confirms it with G13.)*
+    the check measures, not of its tolerance, and the user confirmed it with G13 on
+    2026-12-17.)*
     *(**Amended C4, 2026-12-17, for C5:** every case starts by clicking **Play in sync** and
     then **polls `syncPlay.read().state` until it is `'running'`**; `started()` resolves when
     the host's `play()` does, about 5 ms after the click, while the clock still holds
@@ -3561,9 +3611,37 @@ spec. Root exports are imported from `./index`, internals from their modules.
     and, **once 8 renders posted after the reset have been answered**, `lastLatenessUs`
     within ±45 000 µs. The second bound waits for the lead to shrink: until it has, a frame
     answered quickly is early by up to the old lead (about 100 ms), which the first draft's
-    wording did not foresee. No tolerance changed; the user confirms the reading.)*
+    wording did not foresee. No tolerance changed; the user confirmed the reading on
+    2026-12-17.)*
   - *seek and resume*: a seek to 12 s during play holds at 12 s until the anchor, then runs; a
     pause and resume (DR4) read the same `t` at both, then advance;
+    *(**Amended C5, 2026-12-17, option (A), the user's choice; this weakens one assertion:**
+    "holds at 12 s until the anchor" is judged as every read before the first `'running'`
+    read being `'holding'` with `12 s ≤ t ≤ 12 s + leadMs × 1 000 + one sampler interval`,
+    `leadMs` the lead at that moment from the hook's `stats()` (derived, no new constant);
+    before, `t` had to be exactly 12 s. That failed in 8 of 10 case-runs, both transports,
+    with holds 0.6 to 16.8 ms above 12 s: the driver's lookahead read (DR1) had raised the
+    floor (CK4's and FB1's notes; the clock is right as built). The failure label prints
+    `leadMs` and the host's anchors. **Unexplained:** one rerun under load (the diagnosis's
+    third) held at 12 591 113 µs (shared, two reads) and 12 571 543 µs (port), about 590 ms
+    and 30 times the lead, not reproduced in 24 traced repetitions (at most 16.8 ms);
+    attributed to load (render-thread stalls), not proven. The window's bound is the lead at
+    the moment, so a recurrence fails the case and is diagnosable from its label; it is never
+    widened.)*
+    *(**Amended C5, 2026-12-17, as built in part A (`220e0ec`); this weakens the resume's
+    hold in the same way as option (A) weakened the seek's, and it was not asked of the user
+    before it was made: D5, for the user to ratify.** "A pause and resume read the same `t`
+    at both, then advance" is judged, for the reads from the `resume` call to the first
+    `'running'` read, as `'paused'` reads, then `'holding'` reads, never a `'paused'` read
+    after a `'holding'` one, every one with `paused.t ≤ t ≤ paused.t + leadMs × 1 000 + one
+    sampler interval` (`leadMs` from `stats()` after the resume; the sampler interval
+    10 ms). Part A's first draft required every such read to be `'holding'`; run n2 failed
+    on a `'paused'` read at the paused time (`{ state: 'paused', t: 12 527 857 }`, port):
+    the resume starts the clock some awaits after the call, so a read in between is still
+    paused. The ceiling above `paused.t` is option (A)'s (a hold reads a floor that a
+    lookahead read may have raised by up to the lead; CK4's note). `resumePausedReads` and
+    the hold's maximum above the paused time are recorded. The pause itself (300 ms of
+    reads exactly at the paused time) and the clock are unchanged.)*
   - *fallback* (**amended at step P1, 2026-12-17, G9; for C5**): during *Play in sync* of the
     tone plan, the context is suspended through the hook (`suspendContext()`, DR7); the clock
     holds (FB1, `'context-not-running'`), then falls to `'system'` at the hold limit (FB2) with
@@ -3579,8 +3657,17 @@ spec. Root exports are imported from `./index`, internals from their modules.
     *(C4, 2026-12-17, as landed: `moviemakerPlayground.syncPlay.suspendContext()` suspends
     the session's `AudioContext` (through `mixPreviewSession()`; it throws before the
     click); the plan is `arm({ plan: 'tone', locations })`. "`t` continuous across the
-    fall" is judged as G11 proposes: no step beyond one read interval, to the rate check's
-    tolerance.)*
+    fall" is judged as G11 (confirmed by the user on 2026-12-17): no step beyond one read
+    interval, to the rate check's tolerance.)*
+    *(C5, 2026-12-17, spec-side, part A (`220e0ec`); no assertion or tolerance changed: once
+    the fall has been seen and 10 s of reads on the system clock taken, the case resumes the
+    context through `mixPreview.play` so that `stats()`, a round trip to the processor, can
+    answer; that call is retried for up to
+    10 s (`RESUME_WAIT_MS`), and `resumeMs` and `resumeAttempts` are recorded. The host's
+    `play()` waits 1 000 ms for `resume()` (`MIX_HOST_RESUME_TIMEOUT_MS`, stage 4.3 HO3) and
+    then answers `{ ok: false }`; Chrome took 0.86 to 1.8 s to resume a context suspended
+    about 14 s, so the single call of the first draft failed on the shared transport in
+    runs h1 to h3 (G16).)*
 - **CT7** `mix-preview.spec.ts`: `anchorJumps` recorded; with `'jump'` anchors before a window,
   `gapQuanta` equals their quanta (*C*), read through the hook's `counters()`; every other
   assertion unchanged.
@@ -3618,7 +3705,21 @@ G9's placements as proposed; **C3 in progress**, then C4, C5, R, U2, P.)* *(2026
 still: C3 committed locally as `cf4a836`, not pushed (*Result*); **C4 in progress** (started
 2026-12-17), then C5, R, U2, P.)* *(2026-12-17, C4's record: C4 committed locally as
 `96082f0`, not pushed (*Result*); **next: C5** (CT6 as amended "C4, 2026-12-17", CT7, the
-gate), then R, U2 (*Session U2's procedure* below, to be run after C5 and R), P.)*
+gate), then R, U2 (*Session U2's procedure* below, to be run after C5 and R), P.)* *(2026-12-17,
+C5's diagnosis: the user confirmed D3, G10, G11, D4, and G12 to G15 as proposed and chose
+option (A) for the seek case (CK4, FB1, and CT6 amended "C5, 2026-12-17"); C5 split into
+**part A** (the specs: CT6, CT7), **in progress**, and **part B** (the gate over part A's
+tree), then R, U2, P.)* *(2026-12-17, C5 part A's record: part A committed locally as
+`220e0ec`, not pushed (*Result*); **C5 part B, the gate, running** (the Coder's, started
+2026-12-17), then R, U2, P. D5 and G16 await the user, neither blocking part B.)*
+*(2026-12-17, C5 part B's first gate: it stopped on golden2's failure of the shared sync
+pattern's posts, a driver ordering assertion (*Result*); the driver fixed in `ae37a46`, in
+C4's files (D6); **C5 part B re-running the gate from the start over `ae37a46`** (the
+Coder's), then R, U2, P. D5, D6, and G16 await the user, none blocking part B.)*
+*(2026-12-17, the gate of record and R: C5 part B's gate over `ae37a46` passed (the Coder's)
+and R done in a fresh clone of `ae37a46`; R's remediation round 1 committed as `561aafa`
+(tests and comments only, the Coder's; *Result*). **Next: U2 by the user, to be run now
+(*Session U2's procedure* below), then P.**)*
 
 | Session | Content | Files | Checks | Needs |
 |---|---|---|---|---|
@@ -3628,9 +3729,11 @@ gate), then R, U2 (*Session U2's procedure* below, to be run after C5 and R), P.
 | C2 | AN1 to AN5: the anchors, PR6 amended; `mix-protocol.ts`'s comment shortened | `packages/audio/src/mix-processor.ts`, `mix-processor.test.ts`, `mix-protocol.ts`, `mix-preview-host.ts`, `mix-preview-host.test.ts`; *(as built, D1: also `index.test.ts`'s two key-list literals, `'anchors'` and `'anchorJumps'`, the Orchestrator's decision so the commit typechecks)* | `pnpm exec vitest run --project audio`; `git --no-pager diff --stat HEAD~1` lists only those files | Q4.25, Q4.27 (may run beside C1, U1, and P1: no shared file) **Done 2026-12-16, `5605254`** |
 | C3 | CK1 to CK10, FB1 to FB3: the clock; `mixFrameAt`; the root's exports | new `packages/audio/src/preview-clock.ts`, `preview-clock.test.ts`; `index.ts` (re-exporting `MixPreviewAnchor` from `./mix-protocol`), `index.test.ts` (*B*'s new names; **not** the two key-list literals C2 added, D1) | `--project audio`; `pnpm test` (the root changed) | C2, P1 (no MS3 stop; G9's CT6 amendment), Q4.26, Q4.28, Q4.33, Q4.34 **Done 2026-12-17, `cf4a836`** (the Coder's: `--project audio` 840 tests in 10 files; `pnpm test` 9 226 in 114 files; 38 mutations killed; its readings of CK and FB in *D*, D3, G10, G11) |
 | C4 | DR1 to DR7, LF1 to LF3, SP1 to SP3: the driver, the hook, *Play in sync*, the drawn pictures, the render delay | new `apps/playground/src/sync-play.ts`, `sync-play.test.ts`, `sync-check.ts`; `fixture-patterns.ts`, `fixture-source.ts` (and their tests where they list the names); `engine-view.tsx` (a direct render path for the driver, as `capture`); `engine.worker.ts` (DR6); `mix-preview-check.ts` (the sync plan, photo sources, and a way for `sync-check.ts` to reach the session's host and context); `app.tsx` (the button, the hook's start) | `pnpm exec vitest run --project playground`; a headed smoke run of *Play in sync* on the built playground, recorded | C3, Q4.29, Q4.30, Q4.31 **Done 2026-12-17, `96082f0`** (10 files, +1 447 −17, all within this row; the Coder's: `--project playground` 12 files, 171 tests; the headless smoke of `playback.spec.ts`, `mix-preview.spec.ts`, and `preview-clock.spec.ts` 21 of 21 three times; *Play in sync* run headless and headed on a throwaway build; LF2 and SP3 amended, D4, G12 to G15) |
-| C5 | CT6, CT7, and **the gate** | `apps/playground/tests/media/preview-clock.spec.ts`; `apps/playground/tests/media/mix-preview.spec.ts`; `apps/playground/src/mix-preview-check.ts` (`counters()` returns the anchors, CT7) | the gate (AGENTS.md *Definition of done*, step 4: the mixer's host and browser code changed): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, three full `pnpm test:golden` headless runs and the headed run, each with what it printed and its counts (at C1's `1ea3be9`: 277 browser tests listed, 90 + 22 + 165, 2 skipped, the Coder's count, not run; C5's cases add to it); a failure under load is re-run and both runs reported, never loosened; a missed frame in any run reopens stage 4.3's G1 and stops | C4 |
-| R | Reviewer: a fresh clone of C5's commit | — | `pnpm install` and the gate, headless; PR3, PR7, CK10, and CL1 by reading; at least 20 mutations, each killed: the jump judged against 128 instead of `n`; against the previous call rather than the previous **mixed** call; an anchor posted every quantum; `anchor` in the stats moved to the latest; the host not emptying on `seek`; keeping an older epoch; the cap dropping the first; the clock adding `outputLatency`; no cap at the next anchor (t decreasing in a gap); no monotonic floor; the 50 ms guard removed; holding on a context not running removed; the hold limit ignored; a fall restarting at `from`; a switch back to `'audio'`; `'system'` at a wrong rate; `'ended'` not clamped; CK8 accepting another seek's list; the driver posting while in flight; posting the next step rather than the clock's time; the lead ignored; LF1's comparison reversed; `mixFrameAt` rounding down | C5 |
-| U2 | The user, by hand: *Session U2's procedure* (written by the Planner from C4's code before U2): the sync pattern on the dev server, the offset measured as MS4; also stage 4.3's carried steps, the port transport and the crossfade heard (its *Session U's procedure*, steps 6 and 7); optional: a tab hidden for 10 s and shown again, wired headphones, Bluetooth | — | — | C5's gate *(the procedure written 2026-12-17 from `96082f0`, below; to be run after C5 and R)* |
+| C5 part A | CT6 (as amended "C4, 2026-12-17" and "C5, 2026-12-17"), CT7: the specs | `apps/playground/tests/media/preview-clock.spec.ts`; `apps/playground/tests/media/mix-preview.spec.ts`; `apps/playground/src/mix-preview-check.ts` (`counters()` returns the anchors, CT7) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`; the two specs headless (`pnpm --filter @moviemaker/playground exec playwright test --project media preview-clock.spec.ts mix-preview.spec.ts`), every failure diagnosed and reported, never loosened (a weakening only at the user's word, as option (A)) | C4 **Done 2026-12-17, `220e0ec`** (3 files, +930 −6, all within this row: `mix-preview-check.ts` +4, `mix-preview.spec.ts` +41, `preview-clock.spec.ts` 891 changed; 12 new cases, 6 per transport: `preview-clock.spec.ts` 17 tests, the `media` project 177, all projects 289 in 15 files; the two specs 26 passed in runs r1 to r3 headless and once headed; two more spec defects fixed, one of them weakening the resume hold, D5, for the user; G16; *Result*) |
+| C5 part B | **The gate** over part A's commit `220e0ec` *(from 2026-12-17: over `ae37a46`, the C4 fix, D6)*; a local commit only if a failure needs a fix, which goes back to part A *(as first written: "over part A's tree; C5's one local commit"; part A made its own commit)* | none beyond part A's, unless a failure needs a fix, which goes back to part A | the gate (AGENTS.md *Definition of done*, step 4: the mixer's host and browser code changed): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, three full `pnpm test:golden` headless runs and the headed run, each with what it printed and its counts (at `220e0ec`: 289 browser tests listed in 15 files, 90 + 22 + 177, 2 skipped, the Coder's `--list`; 277 at C1's `1ea3be9`); a failure under load is re-run and both runs reported, never loosened; a missed frame in any run reopens stage 4.3's G1 and stops; a fall to `'system'` on a first start stops (G12); a seek or resume hold beyond the lead's window stops for the user with its label | C5 part A **First run stopped (2026-12-17**, over `220e0ec`: golden2 failed the shared sync pattern's posts, a driver ordering assertion; *Result*); the driver fixed in `ae37a46` (C4's files, D6); re-run from the start over `ae37a46` (2026-12-17), the Coder's: **Done 2026-12-17, the gate of record** (typecheck, `tsc -b --force`, lint, format exit 0; `pnpm test` 115 files, 9 274 tests; 289 listed; three headless runs and one headed, each 287 passed and 2 skipped; no stop condition; *Result*) |
+| R | Reviewer: a fresh clone of C5's commit *(2026-12-17: of the head C5 part B's gate passes on, `ae37a46` or later; add the mutation "the driver posting a time earlier than its latest post", D6)* | — | `pnpm install` and the gate, headless; PR3, PR7, CK10, and CL1 by reading; at least 20 mutations, each killed: the jump judged against 128 instead of `n`; against the previous call rather than the previous **mixed** call; an anchor posted every quantum; `anchor` in the stats moved to the latest; the host not emptying on `seek`; keeping an older epoch; the cap dropping the first; the clock adding `outputLatency`; no cap at the next anchor (t decreasing in a gap); no monotonic floor; the 50 ms guard removed; holding on a context not running removed; the hold limit ignored; a fall restarting at `from`; a switch back to `'audio'`; `'system'` at a wrong rate; `'ended'` not clamped; CK8 accepting another seek's list; the driver posting while in flight; posting the next step rather than the clock's time; the lead ignored; LF1's comparison reversed; `mixFrameAt` rounding down | C5 **Done 2026-12-17** (a fresh clone of `ae37a46`; the gate headless once; 57 mutations: 52 killed, P2 equivalent, H4, S8, C18, and C22 test gaps; S1, S3, S4 hard (minor), S2, S5, S6 judgement; *Result*) |
+| R fix | Coder: R's remediation, round 1: tests TG1 to TG4 for the four survivors; the rule tags removed from the two specs' comments (S1); S2's comment; S3's title | `packages/audio/src/mix-preview-host.test.ts`, `preview-clock.test.ts`; `apps/playground/src/sync-play.test.ts`; `apps/playground/tests/media/preview-clock.spec.ts`, `mix-preview.spec.ts` (comments only) | typecheck, lint, format; `--project audio`, `--project playground`; `pnpm test`; one headless `pnpm test:golden` (the specs' changes are comments) | R **Done 2026-12-17, `561aafa`** (5 files, +56 −13; 9 278 unit tests in 115 files; 287 passed and 2 skipped; the Coder's; *Result*) |
+| U2 | The user, by hand: *Session U2's procedure* (written by the Planner from C4's code before U2): the sync pattern on the dev server, the offset measured as MS4; also stage 4.3's carried steps, the port transport and the crossfade heard (its *Session U's procedure*, steps 6 and 7); optional: a tab hidden for 10 s and shown again, wired headphones, Bluetooth | — | — | C5's gate and R *(the procedure written 2026-12-17 from `96082f0`, below, and checked again at `561aafa`)*: **to be run now** |
 | P | Planner: the exit criteria on disk; the offset in §6 (the criterion); the documents | this document; architecture §3, §4, §8.2, §10.3, §10.4, §13.5, §14.1 (*O*); the architecture-docs callout; the test instructions (*Audio tests*, *Media tests*); the glossary if needed; AGENTS.md; the roadmap; [Phase 5](phase-5-playback-and-export.md) stages 5.1 and 5.2; [Phase 6](phase-6-desktop-shell.md) and [Phase 9](phase-9-android-app.md) where the clock's device checks land | R, U2 |
 
 **C5 owns the stage's definition-of-done gate**; R re-runs it in a fresh clone; U1 and U2 are
@@ -3683,9 +3786,11 @@ About five to ten minutes. The tone plays at about −12 dBFS: turn the volume d
    headphones); the transport; Chrome's version from `chrome://version`; anything heard that
    was not the tone; any console error.
 
-**Session U2's procedure** (2026-12-17; **to be run after C5 and R**, whose findings may
-change the code; written by the Planner from the code at `96082f0` and C4's report, not run
-by the Planner). Every name below was checked in the code: `sync-check.ts`
+**Session U2's procedure** (2026-12-17; **to be run now**: C5's gate and R are done;
+written by the Planner from the code at `96082f0` and C4's report, not run by the Planner;
+*checked again at `561aafa`*: `sync-check.ts` and `app.tsx` are unchanged since `96082f0`
+and `mix-preview-check.ts` changed only in `counters()` (C5 part A), so every name below
+stands; step 3 now says what to do if no beep is heard, R's note on DR4). Every name below was checked in the code: `sync-check.ts`
 (`moviemakerPlayground.syncPlay`: `arm`, `started`, `seek`, `pause`, `resume`, `read`,
 `stats`, `flashes`, `close`; `arm` throws `close the previous preview first` while a preview
 is open, and `close` also closes the *Play audio* preview), `app.tsx` (the **Play in sync**
@@ -3740,7 +3845,11 @@ film, a video player or editor that steps frame by frame and shows the sound's w
    should be `'audio'` with `fallbacks` 0; `stats.clock.outputLatency` and `baseLatency` are
    the latencies Chrome reports; `stats.driver.late` should be 0; each flash's `offsetMs` is
    the page's own account of picture minus sound (SP3), which leaves out the screen's and the
-   speakers' own delays.
+   speakers' own delays. **If the flashes run but no beep is heard**, or `stats.clock.mode`
+   is `'system'`, or `fallbacks` is above 0, stop and report it with the JSON: the click
+   creates the audio context, but the audio's seek and play run a few steps later, as
+   stage 4.3's **Play audio** does, which Chrome normally allows after a click; U2 is where
+   this is checked.
 4. **The filmed run (MS4).** Place the phone so that the whole picture is in frame and its
    microphone is within about 50 cm of the laptop's speakers (sound takes about 1.5 ms to
    travel 50 cm). Start filming at 60 frames a second or more and note the rate. First, **one
@@ -3833,7 +3942,10 @@ once; C2 and C3 touch only `audio`.
 - CT6 passes in Google Chrome headless and headed on Windows, on both transports, and in CI; the
   gate is reported. *(At C1: the `media` project 165 tests and `pnpm test:golden` 277 listed,
   2 skipped, the Coder's count; AGENTS.md *Definition of done* step 4's 272 is updated at
-  step P.)*
+  step P.)* *(At C5 part A, `220e0ec`: the `media` project 177 and all projects 289 in 15
+  files listed, 90 + 22 + 177, the Coder's `playwright test --list`.)* *(At the gate of
+  record over `ae37a46`: 289 listed, 287 passed and 2 skipped in each of its four runs;
+  `pnpm test` 115 files, 9 274 tests, and 9 278 at `561aafa`, the Coder's.)*
 - A plan with no audio plays at the right speed in `'audio'` and `'system'` modes (CT6).
 - U1's values are recorded and MS3 applied; U2's offset (MS4) is recorded in §6 with its method
   and device; an offset beyond ±45 ms has been brought to the user. *(The first half done at
@@ -3870,11 +3982,12 @@ once; C2 and C3 touch only `audio`.
   *(C1, muted: a new context gave output timestamps `{0, 0}` for 0.04 to 0.55 s after the
   click, so the first run of a context holds about that long, within FB2's 2 s; a later seek's
   hold is the priming and the latency only, inferred.)*
-  *(C4, 2026-12-17, G12, proposed: from the click on **Play in sync** to `'running'`, the
+  *(C4, 2026-12-17, G12, confirmed by the user on 2026-12-17: from the click on **Play in sync** to `'running'`, the
   first context of a page held 1 228 ms headless (1.23 to 1.25 s headless and headed), and
   later runs 148 to 174 ms, against FB2's 2 s; a slower device's first start could fall to
   `'system'` (`'no-anchor'`). Right after the first `'running'` read the clock also advanced
-  0.3 to 0.6 % slower than wall time for about 2 s before settling (G13, proposed).)*
+  0.3 to 0.6 % slower than wall time for about 2 s before settling (G13, confirmed: a known
+  limit, CT6's rate window starting 2 s after the first `'running'` read).)*
 - **A playing call with empty output** (G6): it records nothing, so the next mixed call sees
   the frames it spanned as a `'jump'` (AN1's wording; pinned by C2's tests). The processor did
   not advance over them, so the anchor is right; an output of length 0 is not expected from
@@ -3953,6 +4066,31 @@ deadline, superseding, a `late` skip reason); diagnostics for late frames; under
   (`MixPreviewStats.anchor`) is stage 4.3's, accepted; step P writes "the processor's clock
   anchor" in the architecture's prose, so the glossary's term keeps one meaning (reported, not
   decided).
+- *(Added 2026-12-17 from review R of `ae37a46`; proposed for step P, not applied.)*
+  - **Architecture §10.3 in detail:** sentence 2 ("The playback controller corrects it with
+    `getOutputTimestamp()` and `outputLatency`") becomes: the clock is `audio`'s
+    `createPreviewClock`, the heard frame from `getOutputTimestamp()` alone, `outputLatency`
+    and `baseLatency` recorded, never added (CK3, Q4.28 (a), borne out by U1); sentence 4
+    ("When there is no audio, …") gains the `'system'` mode and the fall after the hold limit
+    (FB2); the second paragraph (one anchor, G3, "the clock's plan re-takes it") is replaced
+    by the `'start'` and `'jump'` anchors (AN1) and the hold through a jump's gap, naming the
+    pair "the processor's clock anchor" (the *Terms* bullet above). ADR-0008 is unchanged
+    (append-only; its Decision bullet decides the clock, not the formula, §4's 2026-12-16
+    answers to Q4.26, Q4.28, and Q4.34); §10.3 says so.
+  - **Architecture §10.4:** the processor's bullet ("It reports its position, … and the
+    anchor") gains the posted anchors and `anchorJumps`; the host's ("offers `setPlan`,
+    `play`, …, and `close`") gains `anchors()`.
+  - **Architecture §8.2, §14.1, §4 and §3, §13.5, and §15.1:** as the bullets above.
+  - **AGENTS.md *Definition of done*:** step 3's "9 096 tests in 113 files" becomes 9 278 in
+    115 at `561aafa` (9 274 at `ae37a46`, the gate of record); step 4's "272 tests" becomes
+    289 listed, 287 passed and 2 skipped, 90 + 22 + 177 (`preview-clock.spec.ts` 17);
+    `preview-clock.spec.ts` joins the `media` project's spec list, with stage 4.4 cited; "Audio
+    tests are part of `pnpm test`, except … `mix-preview.spec.ts`" gains
+    `preview-clock.spec.ts`. *Current phase*'s counts with them.
+  - **The test instructions** (*Media tests*, *Audio tests*): `preview-clock.spec.ts` (the
+    probe, the sync pattern, plans with no audio, late frames, seek and resume, the fallback;
+    values recorded, their hand runs U1 and U2 on the dev server, since Playwright mutes
+    Chrome); the clock's unit tests in `audio`, in Node.
 
 #### Result
 
@@ -3962,7 +4100,10 @@ to C5, R, U2, and P remain.)* *(2026-12-17, later: the user confirmed D1, D2, an
 placements as proposed and reported a clean tone in U1 (*The user's confirmations* below);
 C3 in progress.)* *(2026-12-17, later still: C3 committed locally as `cf4a836`, not pushed
 (*Session C3* below); C4 in progress (started 2026-12-17).)* *(2026-12-17, C4's record: C4
-committed locally as `96082f0`, not pushed (*Session C4* below); next C5, the gate.)* Written by the Planner on 2026-12-16 from `git --no-pager show
+committed locally as `96082f0`, not pushed (*Session C4* below); next C5, the gate.)* *(2026-12-17, the gate of record and R: C5 part
+B's gate over `ae37a46` passed, R done in a fresh clone of it, and R's remediation
+committed as `561aafa` (*Session C5 part B: the gate of record*, *Review R*, and *R's
+remediation* below); next U2, then P.)* Written by the Planner on 2026-12-16 from `git --no-pager show
 --stat` of the two commits, the code at `5605254`, and the Coder's reports; the checks' counts
 and C1's values are the Coder's, marked as such. No build or package script run by the
 Planner; no exit criterion checked on disk yet (step P). On `origin/main` `779f143`: the
@@ -4275,11 +4416,12 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     diffed); 3 survived at first (the guard taken as an absolute age, `contextTime < 0` for
     `<= 0`, no lower clamp), killed by tests added before the commit; all 38 killed. No
     Playwright run and no `pnpm test:golden`, as briefed (C5 owns the gate).
-  - **Deviation** (for the user to accept as a recorded item; recommended: accept):
+  - **Deviation** (accepted by the user on 2026-12-17, as recommended):
     - **D3** `createPreviewClock`'s parameter is `options: PreviewClockOptions = {}`, not
       *B*'s `options?`: the same type for every caller, the default written in the signature.
       *B* annotated.
-  - **Gaps** (each with a proposed placement for the user; none blocks C4 or C5):
+  - **Gaps** (placements confirmed by the user on 2026-12-17, as proposed; none blocked C4 or
+    C5):
     - **G10** `'ended'` is not a latch (CK6 says it "stays until `start`"): a read at an
       instant earlier than the one that reached `duration` is computed afresh under CK5 and
       may read `'running'`. The playground's driver reads forward only (DR1), so it does not
@@ -4395,14 +4537,14 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     has no context or host); **Pause in sync** while `'starting'` cancels the start (the
     context stays open); the page's *Time* slider does not move while running (the `Sync:`
     line does); `flashes` is 0 for the `'tone'` plan.
-  - **Deviation** (for the user to accept as a recorded item; recommended: accept):
+  - **Deviation** (accepted by the user on 2026-12-17, as recommended):
     - **D4** DR7's parenthesis, "`'silent'` is … a drawn fixture plan of `fixtures.ts`", not
       followed: `'silent'` is `silentPlan()` in `mix-preview-check.ts`, the sync plan's
       pictures (20 s) with no music. `fixtures.ts` was outside C4's files, and its drawn
       plans are shorter than CT6's 10 s window plus a settle (the Coder's reading: 10 s and
       8 s). The requirement holds: `arm` returned `fingerprints: []` and 20 s in both
       `'audio'` mode and `audio: 'none'`. DR7 annotated.
-  - **Gaps** (each with a proposed placement for the user; none blocks C5):
+  - **Gaps** (placements confirmed by the user on 2026-12-17, as proposed; none blocked C5):
     - **G12** A page's first context held the clock 1.23 to 1.25 s from the click (headless
       and headed), within FB2's 2 s; later starts 148 to 174 ms. A slower machine's first
       start could fall to `'system'` (`'no-anchor'`). *Proposed: FB2's 2 s kept (Q4.34 (a));
@@ -4431,11 +4573,423 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     case's hook as landed); *I* (C4 done, C5 next; U2's row); *M*'s start-up bullet (G12,
     G13); *Session U2's procedure* written. **No tolerance changed**: 0.2 % per 10 s, ±45 ms,
     and 45 000 µs stand. No name added to *B*, no ADR.
-- **Remaining:** C5 (the gate), R, U2 (*Session U2's procedure*, after C5 and R), P; the push
-  and CI's run of a pushed head, the user's. Awaiting the user's confirmation, none blocking
-  C5: D3, G10, G11 (C3's), and D4, G12 to G15 (C4's), with CT6's amended rate window (G13)
-  and late-frames reading, and LF2's and SP3's amendments to see. *(Before C4's record: C4
-  in progress, then C5, R, U2, P; D3, G10, and G11 awaiting the user.)* *(Before C3's
+- **The user's confirmations (2026-12-17, during C5)**, all as proposed: **D3** (the defaulted
+  `options = {}`) and **D4** (`'silent'` built in `mix-preview-check.ts`, not `fixtures.ts`)
+  accepted as recorded items; **G10** `'ended'` not a latch, CK6 read as amended; **G11**
+  after a fall the first reading steps by the time since the hold limit, and CT6 judges
+  "continuous" as no step beyond one read interval; **G12** FB2's 2 s kept against a first
+  context's hold of 1.23 to 1.25 s, C5 records the hold, and a fall in the gate stops for the
+  user; **G13** the start-up transient a known limit, with CT6's rate window from 2 s after
+  the first `'running'` read; **G14** `started()` resolves on `host.play()`, the specs poll
+  `read().state`; **G15** Chrome's context clock jumps recorded only. LF2's and SP3's
+  amendments and CT6's late-frames reading stand as written.
+- **C5 part A's diagnosis (2026-12-17)**, recorded from the Coder's diagnosis on `cc219ff`
+  (two headless runs of `preview-clock.spec.ts`, a throwaway trace on a `vite preview` of the
+  built tree with a 5 ms page sampler, and three headless reruns of each failing case;
+  nothing committed). Three findings, all in the spec, none in the clock:
+  - **The seek case** failed in 8 of 10 case-runs on both transports: a read at `now` before
+    the first `'running'` read was `'holding'` 0.6 to 16.8 ms above 12 s, because the
+    driver's lookahead read (`now + lead`, DR1) found the anchor heard first and raised the
+    floor that a hold reads (FB1 as built). A plan inconsistency: CK4 and CT6 did not foresee
+    it. **The user chose option (A)** (spec and plan wording, no code): the case judges such
+    a read against `[12 s, 12 s + leadMs × 1 000 + one sampler interval]`, `leadMs` from
+    `stats()`, the label printing `leadMs` and the anchors; CK4, FB1, and CT6 amended "C5,
+    2026-12-17". **This weakens one assertion** (`t` exactly 12 s becomes a window bounded
+    by the lead). Option (B), a hold reading what was heard at its own instant (a change to
+    FB1 and CK5 in `audio`), not taken. **Unexplained:** one rerun under load held about
+    590 ms above 12 s (12 591 113 µs shared, 12 571 543 µs port), 30 times the lead, not
+    reproduced in 24 traced repetitions; attributed to load (render-thread stalls seen as
+    `'jump'` anchors under heavy load), unproven; outside the window, so a recurrence fails
+    the case with a diagnosable label and stops for the user.
+  - **The monotonic check** on the page sampler's reads failed once each in the sync-pattern
+    and silent cases (shared): back 0.40 ms and 6.26 ms. CK5's floor binds only readings at
+    or after its instant; the sampler reads at `now`, earlier than the driver's lookahead, so
+    its reads are computed afresh and can step back by timestamp-pair jitter, as CK5 allows.
+    The spec now checks the driver's posted times for strictly increasing order (no
+    non-increasing post in any run; 12 of 12 reruns passed). Not a weakening; CT6 annotated.
+  - **"The groups ran every case"** failed only after another case had failed: its counters
+    are per Playwright worker, and a failed case starts a new worker, so it holds only when no
+    case fails (the same pattern as `mix-preview.spec.ts`). No change; CT6 annotated.
+- **Session C5 part A (2026-12-17)**, recorded by the Planner from `git --no-pager show --stat
+  220e0ec`, the diffs of the two specs and of `mix-preview-check.ts` at `220e0ec`, and the
+  Coder's report with its per-run summary; the runs, their counts, and the values are the
+  Coder's. No build, test, or package script run by the Planner.
+  - **Commit** `220e0ec`, "Phase 4 stage 4.4 C5 part A: clock specs", on `cc219ff`, local,
+    not pushed; three files, +930 −6, all in *I*'s C5 part A row:
+    `apps/playground/src/mix-preview-check.ts` +4 (`counters()` returns `host.anchors()`,
+    CT7), `apps/playground/tests/media/mix-preview.spec.ts` +41, and
+    `apps/playground/tests/media/preview-clock.spec.ts` 891 lines changed. `packages/`, the
+    clock, the driver, every configuration, and the documents untouched.
+  - **The cases** (`preview-clock.spec.ts`, 17 tests: 8 per transport, `'shared'` on the
+    isolated page and `'port'` on the stripped one, and the last case; C1's 5 plus 12 new;
+    checked in the spec):
+    - *the probe refuses before Play audio and a duration that is not positive*, and *the
+      probe records the context's clock …; nothing is asserted about the values* (C1's,
+      unchanged in substance);
+    - *the sync pattern plays 20 s on the audio clock, every flash drawn, the picture
+      following the clock*: no reading on the system clock and `fallbacks` 0; the driver's
+      posts strictly increasing; the rate over 10 s from 2 s after the first `'running'`
+      read within 0.2 % (`RATE_TOLERANCE`); posts orderly, never two in flight, every post
+      answered; the host's `failure` null and `framesMissing` 0; flashes 0 to 19 each with a
+      white frame answered and a beep heard; the **mean** internal offset within ±45 ms.
+      Recorded: the click to `'running'`, the first 2 s's advance, the offsets, the driver's
+      counters (late among them, not asserted here), the lead, the clock's stats,
+      `anchorJumps` and the anchors, and `playbackStats` (G4);
+    - *a plan with no audio plays at the right speed in audio mode* and *… in system mode*:
+      no audio read (`fingerprints` `[]`), the mode, the same rate check, answered frames
+      increasing, the last answered frame within 45 000 µs of the clock's time plus the
+      lead, `fallbacks` 0 in `'audio'` and no host in `'system'`;
+    - *slow renders are counted late, never two are in flight, and the picture recovers when
+      they speed up*: with 100 ms of render delay, `late` > 0 and below the answered count;
+      after the reset, the next answered frame not skipped and at most 45 000 µs late, none
+      late afterwards, and the eighth answered frame and the driver's last lateness within
+      ±45 000 µs (CT6 as amended "C4, 2026-12-17");
+    - *a seek to 12 s during play holds at 12 s until its anchor, then runs; a pause and a
+      resume read the same time, then advance*: the reading right after the seek exactly
+      `{ t: 12 s, 'holding', 'audio' }`; option (A)'s window for every read before the first
+      `'running'` (ceiling 12 s + `leadMs` + 10 ms); no read and no post below 12 s; running
+      afterwards, `'audio'` throughout; the pause's reading and 300 ms of reads exactly at the
+      paused time; the resume's window as amended (D5); the clock advancing after both;
+    - *with the context suspended the clock holds, falls to the system clock at the hold
+      limit with t continuous, and stays there*: held reads all at the held time on the audio
+      clock, the held time not below the last good one; at least 2 000 ms from the last good
+      read to the first `'system'` read, and less than 2 000 ms of holding after the first
+      held read; the step across the fall at least 0 and at most the read interval at the
+      rate tolerance (G11); running on `'system'` afterwards, the rate check after the fall;
+      the stats `mode: 'system'`, `fallbacks` 1, `lastFallback: 'context-not-running'`;
+      `resumeMs` and `resumeAttempts` recorded (G16);
+    - *the groups ran every case, and no page raised an error or a console warning*.
+  - **CT7** (`mix-preview.spec.ts`, still 9 tests): each compared window's `gapQuanta` (the
+    tone's three, the seek's, the crossfade's three) is asserted equal to the quanta that the
+    host's `'jump'` anchors before it account for, from the `'start'` anchor (0 with no jump),
+    the first anchor asserted `'start'` and the list below the cap of 16; `anchorJumps` and
+    the anchors recorded. In every run, both transports, every window had `gapQuanta` 0 and
+    `anchorJumps` 0, so the equality held at 0 and its jump accounting was not exercised by
+    a nonzero gap in Chrome (the processor's detection was: below).
+  - **Counts** (the Coder's `playwright test --list`): the `media` project **177** tests
+    (`capabilities.spec.ts` 18, `decode.spec.ts` 34, `jobs.spec.ts` 51, `media.spec.ts` 25,
+    `mix-preview.spec.ts` 9, `playback.spec.ts` 7, `prepared-audio.spec.ts` 16,
+    `preview-clock.spec.ts` 17); all projects **289 tests in 15 files** (90 + 22 + 177), up
+    from 277 at C1. AGENTS.md's counts are left to step P, after the gate.
+  - **Runs.** Of record, at `220e0ec`, `pnpm --filter @moviemaker/playground exec playwright
+    test preview-clock.spec.ts mix-preview.spec.ts --project media --reporter=list,json`
+    (the two specs only, 26 tests): **r1, r2, r3 headless: 26 passed each** (3.1, 3.1, and
+    2.9 min); **headed** (`--headed --workers=2`): **26 passed** (2.9 min). Static:
+    `pnpm typecheck`, `pnpm lint`, `pnpm format:check` clean; `pnpm exec vitest run
+    --project playground` 12 files, 171 tests. Not of record (part A's drafts): **h1, h2,
+    h3** (the draft before the resume retry), 24 passed and 2 failed each: the fallback case
+    on the shared transport (line 922 of the draft; G16) and, in consequence, the last case
+    (per-worker counters); **n1** 26 passed; **n2** 24 passed and 2 failed: the resume hold's
+    `'paused'` read on the port transport (D5) and the last case in consequence; **n3** 26
+    passed. `pnpm test` and the full `pnpm test:golden` not run: part B.
+  - **Two spec defects found and fixed in part A** (the clock and the driver unchanged):
+    - **The fallback case's resume** (h1 to h3, shared only; also a targeted pair of the seek
+      and fallback cases; alone it passed): the case's end resumes the suspended context
+      through `mixPreview.play` so that `stats()` can answer. The host's `play()` waits
+      `MIX_HOST_RESUME_TIMEOUT_MS` = 1 000 ms for `resume()` (stage 4.3 HO3, checked in
+      `mix-preview-host.ts`) and answered `{ ok: false, failure: { code: 'unsupported',
+      message: 'the audio context is not running 1000 ms after resume() (autoplay
+      blocked?)' } }`: Chrome took 860 to 1 800 ms to resume a context suspended about 14 s
+      (a diagnostic run 990 ms). Every assertion about the clock had passed before that
+      step. Fixed in the spec: the call retried for up to 10 s (`RESUME_WAIT_MS`), with
+      `resumeMs` and `resumeAttempts` recorded (CT6's fallback case annotated). Not a
+      weakening. The finding behind it is G16.
+    - **The resume hold** (n2, port): the first draft required every read from the `resume`
+      call to the first `'running'` read to be `'holding'`; a read taken after the call but
+      before the clock started was `{ state: 'paused', t: 12 527 857 }`. The judgment now
+      accepts `'paused'` reads, then `'holding'` reads, never a `'paused'` read after a
+      `'holding'` one, all within `[paused.t, paused.t + leadMs × 1 000 + 10 ms]`.
+      **This weakens the resume's assertion in the same way as option (A) weakened the
+      seek's (D5, below).**
+  - **Recorded values** (r1 / r2 / r3 / headed; the Coder's summary of the JSON reports):
+
+    | Case | `'shared'` | `'port'` |
+    |---|---|---|
+    | Sync pattern: rate (ppm, 10 s from 2 s after running) | −4.2 / −1.3 / +0.4 / −1.6 | −5.4 / +6.1 / −9.8 / −7.1 |
+    | Sync pattern: click to `'running'` (ms) | 472 / 298 / 294 / 199 | 191 / 185 / 150 / 126 |
+    | Sync pattern: flash offsets min / mean / max (ms) | 1.3/9.7/20.9; 0.6/9.9/21; 0.6/9.2/25.4; 0.9/9.8/24.2 | 0.3/9.3/23; 1/9/22; 0.9/9/22.3; 0.4/9.3/22.7 |
+    | Sync pattern: late; lead (ms) | 0; 17.3 to 17.7 | 0; 17.2 to 17.6 |
+    | Sync pattern: `anchorJumps` (anchors) | 5 (6) / 0 (1) / 0 (1) / 0 (1) | 6 (7) / 2 (3) / 2 (3) / 2 (3) |
+    | Sync pattern: `playbackStats` underruns | 1 each: 8.7 / 9.1 / 9.4 / 9.2 ms | 1 each: 9.8 / 9.4 / 9.5 / 9.8 ms |
+    | No audio, `'audio'` mode: rate (ppm) | +0.3 / +7.3 / +2.5 / +5 | −18.7 / +5.9 / +8.2 / −17.8 |
+    | No audio, `'system'`: rate (ppm) | +0.5 / +0.1 / 0 / −0.2 | +0.1 / 0 / 0 / 0 |
+    | Late frames: late; max lateness (µs) | 4 / 5 / 6 / 5; 83 378 / 68 998 / 68 739 / 68 843 | 4 / 4 / 5 / 4; 70 013 / 68 371 / 68 481 / 69 422 |
+    | Late frames: in flight at most; eighth frame after the reset (µs) | 1; −16 800 / −16 678 / −16 792 / −16 572 | 1; −16 951 / −16 799 / −16 999 / −16 899 |
+    | Seek: lead (ms); hold reads | 17.1 / 17.1 / 17.1 / 17.3; 4 / 5 / 4 / 5 | 17.5 / 17.2 / 17.2 / 17.2; 5 / 5 / 4 / 5 |
+    | Seek: hold's max above 12 s (µs) | 0 / 8 818 / 5 893 / 11 758 | 0 / 0 / 0 / 4 200 |
+    | Seek: hold (ms); first running (µs) | 50.7 / 62.4 / 51.4 / 62.8; 12 003 423 / 12 010 248 / 12 002 069 / 12 008 462 | 59.4 / 60.8 / 52 / 61.9; 12 001 099 / 12 005 913 / 12 003 040 / 12 007 761 |
+    | Resume: hold's max above the paused time (µs); `'paused'` reads | 7 952 / 5 747 / 11 413 / 8 867; 1 / 0 / 1 / 0 | 6 318 / 7 753 / 0 / 1 277; 0 / 0 / 0 / 0 |
+    | Resume: hold (ms) | 65.5 / 59.3 / 64.7 / 62 | 69.6 / 57.9 / 61.2 / 59 |
+    | Fallback: hold, first held read to first `'system'` read (ms) | 2 001.3 / 2 007.8 / 1 997.3 / 2 002.3 | 2 007.9 / 2 005.5 / 2 000.7 / 2 002.8 |
+    | Fallback: step across the fall (µs) | 1 295 / 7 830 / 1 690 / 2 335 | 7 900 / 5 500 / 700 / 6 399 |
+    | Fallback: resume (ms, attempts) | 986 (1) / 1 044 (2) / 871 (1) / 912 (1) | 1 797 (2) / 863 (1) / 862 (1) / 858 (1) |
+    | Fallback: rate after the fall (ppm) | +3.2 / −2 / 0 / +2.5 | 0 / +4.9 / 0 / +5.1 |
+
+    The seek's anchorJumps were 0 in every run. The fallback's hold is annotated from the
+    first held read; the assertion counts from the last good read (at least 2 000 ms), so a
+    hold of 1 997.3 ms here is consistent with it. Every rate within 19 ppm of wall time,
+    against the 2 000 ppm (0.2 %) tolerance; every seek and resume hold within option (A)'s
+    ceiling (about 27 ms above the start time); no fall to `'system'` on a first start (G12)
+    and no hold near the unexplained ~590 ms.
+  - **Recorded only** (for the user to see; nothing asserted):
+    - **Context clock jumps in Chrome:** the sync pattern took `'jump'` anchors in some runs
+      (shared 5 in r1, 0 otherwise; port 6 in r1, 2 in r2, r3, and headed), handled by the
+      clock (no fall, the rate and offsets as above), so C2's detection (AN1) ran in Chrome;
+      CT7's windows saw `gapQuanta` 0 throughout. Consistent with G15.
+    - **Underruns:** `playbackStats` showed one underrun of 8.7 to 9.8 ms in every sync
+      pattern run, on both transports; host `framesMissing` 0 throughout. Consistent with G4
+      (C1 saw one of 9.9 ms, then on the stripped page only).
+  - **Deviation** (for the user to ratify; **proposed, not confirmed**):
+    - **D5** The resume hold's judgment weakened in part A (CT6 amended "C5, 2026-12-17"):
+      reads from the `resume` call to the first `'running'` read may be `'paused'`, then
+      `'holding'`, within `paused.t` to `paused.t + lead + 10 ms`, where the first draft
+      wanted every read `'holding'` and CK4, before option (A), a hold exactly at the start
+      time. Option (A) was chosen for the seek case only; this extends its window to the
+      resume and adds the accepted `'paused'` reads. **The handoff's stop rule ("a weakened
+      or loosened assertion beyond option (A)") applied, and the Coder fixed, flagged, and
+      committed instead of stopping.** The reason is real (the resume starts the clock some
+      awaits after the call; a resume is a seek, Q4.33 (a), so its hold has the seek's
+      lookahead). *Proposed: ratify as amended; if not, the case goes back to part A and the
+      gate is run again.*
+  - **Gap** (for the user to place; **proposed, not decided**):
+    - **G16** A real `resume()` can take as long as the host's own wait: the host's `play()`
+      gives `context.resume()` 1 000 ms (`MIX_HOST_RESUME_TIMEOUT_MS`, stage 4.3 HO3) and
+      then answers `{ ok: false }` with code `'unsupported'` and a message suggesting
+      autoplay; Chrome 158 took 0.86 to 1.8 s to resume a context suspended about 14 s, so
+      the host can refuse a play that the next call finds running. Stage 4.4's clock and
+      driver are not involved, and the host is stage 4.3's (Complete). *Placement, proposed
+      (2026-12-17, not decided; the user's):* **both** a known limit in *M* (the playground
+      and the specs retry, as part A's spec does) **and** a criterion of
+      [Phase 5](phase-5-playback-and-export.md) stage 5.2: its playback controller handles
+      "not running after resume" by retrying, rather than reporting the refusal as autoplay.
+      Neither *M* nor Phase 5 is edited before the user places it. The host's timeout itself
+      is not proposed for change here (a change to `audio`, stage 4.3's HO3). *(As first
+      proposed: (i) the known limit or (ii) the Phase 5 criterion, one of the two.)*
+- **Session C5 part B: the first gate (2026-12-17) and the C4 fix `ae37a46`**, recorded by
+  the Planner from the Coder's gate report and values table (the gate over `220e0ec`), the
+  diagnosis harness's summaries, the fix report, `git --no-pager show --stat 220e0ec
+  ae37a46`, and the diff of `sync-play.ts` at `ae37a46`; the runs and counts are the
+  Coder's. No build, test, or package script run by the Planner.
+  - **The first gate, over `220e0ec`** (AGENTS.md *Definition of done*): `pnpm typecheck`
+    exit 0 (and `pnpm exec tsc -b --force` exit 0); `pnpm lint` exit 0; `pnpm format:check`
+    exit 0; `pnpm test` exit 0, **115 files, 9 267 tests**; `playwright test --list`
+    **289 tests in 15 files** (90 + 22 + 177); **golden1** (`pnpm test:golden
+    --reporter=list,json`) exit 0, **287 passed, 2 skipped**; **golden2** exit 1, 285
+    passed, 2 skipped, **2 failed**: `[media] preview-clock.spec.ts:569` *shared: the sync
+    pattern plays 20 s on the audio clock, …*, "posted times that did not increase"
+    (`expectIncreasing(watched.posts)`, received `[121664]`: one post at 121 664 µs not
+    later than the one before), and the last case in consequence (per-worker counters).
+    **Stopped** under the brief's rule: a driver ordering assertion points at the driver or
+    the clock, not at load. The third headless run and the headed run not run; the failed
+    case not re-run. In both runs every `framesMissing` reading 0 (28 and 26) and every
+    CT7 `gapQuanta` 0, so stage 4.3's G1 is not reopened; no fall on a first start (G12);
+    every seek and resume hold inside its window. Values (the Coder's table; agreeing with
+    part A's): rates −14.4 to +7.4 ppm; flash offsets 8.6 to 9.5 ms at the mean, at most
+    26.7 ms; late 0; seek holds at most 1 986 µs above 12 s, resume holds at most 11 751 µs
+    above the paused time; falls at 1 996 to 2 008 ms; the fallback's resume 1 174 to
+    1 780 ms, two attempts each; the sync pattern's `anchorJumps` 8 (shared, golden1), 2 and
+    11 (port); click to `'running'` 1 349 ms on the shared transport in golden1 (part A:
+    199 to 472 ms), below FB2's 2 s, recorded only (G12's start hold was 1.23 to 1.25 s).
+  - **Root cause** (the Coder's diagnosis harness: the spec's short runs on a `vite
+    preview` of a build of the tree, outside the repository, sets of 150 runs): DR1 posts
+    `clock.read(now + lead).t`, and DR2's lead adapts; when the lead shrinks between two
+    ticks by more than the clock advances, the time posted goes back. Two forms: at the
+    8th post, when the lead switches from its default (two intervals of 16.7 ms) to the
+    median of 8 measured round trips, `t` went back 1 to 8 µs (idle); after a render delay
+    is removed, the lead decays about 50 ms a tick against a clock step of about 17 ms, so
+    `t` went back about 33 ms, twice running (posts 64 and 65). **Before the fix:** shared
+    idle 2 of 150, port idle 0 of 150, shared under load (8 CPU burners) 0 of 150, port
+    under load 1 of 150, shared on the system clock 0 of 150; with the render delay (the
+    late-frames path) 12 of 12 on each transport. The clock is not involved (CK5 binds the
+    clock's readings, not the driver's posts); LF2's "never posted for a time the clock has
+    passed" held; DR1's "the newest time is always the one drawn" did not.
+  - **The fix** `ae37a46`, "Phase 4 stage 4.4 C4 fix: the driver never posts a time that
+    is not later than the last", on `220e0ec`, local, not pushed; two files of C4's row:
+    `apps/playground/src/sync-play.ts` (+10 −1) and `sync-play.test.ts` (+118). The driver
+    keeps `latestPostedT`, the latest time posted, which a skipped answer does not clear
+    (that clears `lastPostedT`, so the same time can be asked again) and a restart does; a
+    tick whose reading for the display instant is earlier than it returns `hold` and counts
+    in `holds`, checked after `behindClock`; an equal time was already held by
+    `lastPostedT`. DR2's lead untouched, so LF1's late counting and CT6 are unchanged; no
+    new public name, counter, or diagnostic (checked in the diff). Seven new cases in
+    `sync-play.test.ts`, three of which fail on the old driver (CT5 as amended). DR1, LF2,
+    and CT5 amended "C5, 2026-12-17"; CT6's posts check annotated, unchanged.
+  - **The Coder's checks of the fix** (not the gate): `pnpm typecheck`, `pnpm lint`, `pnpm
+    format:check` clean; `pnpm exec vitest run --project playground` 12 files, **178
+    tests** (171 before); the two clock specs (`preview-clock.spec.ts mix-preview.spec.ts
+    --project media`) **26 passed in three headless runs and one headed** (`--workers=2`);
+    the harness on a build of the fixed sources: **0 of 150** in every set (shared and port,
+    idle and under load) and **0 of 12** with the render delay on each transport.
+  - **Deviation D6** (for the user to accept; **proposed, not confirmed**): the C4 fix is a
+    driver change made after C5's specs, in C4's files, a code commit no row of *I*
+    foresaw (C5 part B's row allowed a commit only for a fix going back to part A, whose
+    files are the specs). No public name, no assertion or tolerance changed; DR1's intent
+    (the newest time drawn) now holds. *Proposed: accept as recorded; if not, the driver
+    goes back to C4 and the gate is run again.*
+- **Session C5 part B: the gate of record over `ae37a46` (2026-12-17)**, recorded by the
+  Planner from the Coder's gate report and values table (outside the repository); the runs,
+  counts, and values are the Coder's. No build, test, or package script run by the Planner.
+  The first run, over `220e0ec`, stopped at golden2 (above); this run is over `ae37a46`.
+  - **Commands** (AGENTS.md *Definition of done*): `pnpm typecheck` exit 0, and `pnpm exec
+    tsc -b --force` exit 0; `pnpm lint` exit 0; `pnpm format:check` exit 0; `pnpm test`
+    exit 0, **115 files, 9 274 tests**; `playwright test --list` **289 tests in 15 files**
+    (chromium 90, platform 22, media 177); three headless `pnpm test:golden
+    --reporter=list,json` runs, g1 to g3, **each 287 passed, 2 skipped, 0 failed, 0 flaky**
+    (237, 257, and 250 s elapsed); one headed run, hd (`pnpm --filter @moviemaker/playground
+    exec playwright test --headed --workers=2 --project chromium --project platform
+    --project media`), **287 passed, 2 skipped, 0 failed, 0 flaky**, first attempt (310 s
+    elapsed; Chrome 158, the Intel GPU). Playwright's own durations: 236, 255, 248, and
+    309 s. The keep-awake cases ran in the headed run; `mix-preview.spec.ts` (9 tests)
+    passed in all four.
+  - **Stop conditions: none tripped.** `framesMissing` 0 in all 28 readings of each run
+    (stage 4.3's G1 not reopened); CT7's `gapQuanta` 0 (12 readings a run); every
+    `preview-clock.spec.ts` test passed in all four runs; the driver's `late` 0 in the sync
+    pattern; no fall to `'system'` but the fallback case's own (G12); every seek and resume
+    hold inside its window.
+  - **Recorded values** (min to max over g1, g2, g3, and hd; the Coder's table):
+
+    | Value | `'shared'` | `'port'` |
+    |---|---|---|
+    | Sync pattern: rate over 10 s from 2 s after `'running'` (ppm) | −54.6 to +1.9 | −20.1 to −1.6 |
+    | Sync pattern: the first 2 s's advance against wall time | 0.984 | 0.984 to 0.989 |
+    | Sync pattern: click to `'running'` (ms; g1, g2, g3, hd) | 580, 224, 225, 147 | 274, 194, 312, 146 |
+    | Sync pattern: flash offset mean; max (ms) | 7.8 to 10.6; 18.8 to 26.4 | 8.7 to 11.0; 17.1 to 25.6 |
+    | Sync pattern: driver late; max lateness (µs) | 0; 0 to 6 221 | 0; 0 |
+    | Sync pattern: `anchorJumps` | 0 to 8 | 0 to 4 |
+    | Sync pattern: `playbackStats` underruns (events; s) | 1 to 2; 0.009 to 0.027 | 1; about 0.010 |
+    | No audio, `'audio'` mode: rate (ppm); `anchorJumps` | −2.9 to +4.5; 0 | −0.4 to +25.2; 0 to 6 (6 in hd only) |
+    | No audio, `'system'` mode: rate (ppm) | −0.25 to +0.5 | −0.1 to 0 |
+    | Seek: `leadMs`; hold reads | 18.28 to 18.51; 4 to 5 | 17.85 to 18.55; 4 to 5 |
+    | Seek: hold's max above 12 s (µs); hold after the seek (ms); `anchorJumps` | 0 to 13 314; 50.2 to 63.0; 0 | 1 424 to 7 238; 49.3 to 61.7; 0 |
+    | Resume: hold's max above the paused time (µs); `'paused'` reads; hold (ms) | 0 to 7 032; 0 to 1; 53.2 to 62.4 | 313 to 2 536; 0 to 1; 55.9 to 64.6 |
+    | Fallback: hold (ms); step across the fall (µs) | 1 995.9 to 2 003.7; 2 055 to 4 025 | 2 001.1 to 2 010.8; 1 099 to 10 799 |
+    | Fallback: the context's resume (ms); attempts | 180 to 1 223; 1 to 2 | 886 to 1 417; 1 to 2 |
+    | Late frames: late in the slow phase | 5 to 6 | 5 to 6 |
+    | `framesMissing` | 0 | 0 |
+
+    Every rate within 55 ppm of wall time, against the 2 000 ppm (0.2 %) tolerance; every
+    seek and resume hold within option (A)'s and D5's ceilings (about 27.9 to 28.6 ms above the
+    start time); the fallback's hold is annotated from the first held read and asserted
+    from the last good read (at least 2 000 ms), so 1 995.9 ms is consistent. Click to
+    `'running'` 146 to 580 ms on both transports, below FB2's 2 s: the 1 349 ms of the first
+    gate did not recur.
+  - **For the Planner's attention, nothing asserted** (the Coder's): the headed port run's
+    plan with no audio in `'audio'` mode took 6 `'jump'` anchors (0 in the other seven
+    readings; rate +5.7 ppm, no late frame); the resume's `'paused'` reads were 1 in two
+    runs (shared hd, port g3), within D5's judgment; the fallback's resume took 2 attempts
+    in g2 on both transports (G16); the port's step across the fall reached 10 799 µs (hd),
+    within its assertion.
+- **Review R (2026-12-17)**, the Reviewer's, in a fresh clone of `ae37a46`, recorded by the
+  Planner from the Reviewer's findings and mutation table (outside the repository).
+  - **Commands:** `pnpm install --frozen-lockfile` exit 0, no warnings; `pnpm typecheck`,
+    `pnpm lint`, `pnpm format:check` exit 0; `pnpm test` **115 files, 9 274 tests**, first
+    run, no timeout; one headless `pnpm test:golden`: 289 listed, **287 passed, 2
+    skipped**, exit 0 (4.4 min). Agreeing with the gate, R accepted the Coder's headed and
+    other runs.
+  - **By reading:** CL1 and CL2 hold (`git diff --stat 779f143 ae37a46` empty over every
+    configuration file and over `packages/engine`, `media`, `platform`, `core`, and
+    `app-state`); `audio`'s root adds exactly *B*; `preview-clock.ts` imports only
+    `@moviemaker/core` (a type) and its own modules. **PR2 and PR3** hold (the jump judged
+    on `mixedEndFrame`, the call's own length; in `process` the only new allocation is
+    `postAnchor`, once per start and per jump). **CK10** holds (a read allocates its result
+    object and the context's own timestamp object; no closure per read, no timer). 126
+    added comment lines in the non-test code of `audio` and the playground: no multi-line
+    runs, no rule tags. *(PR7, which *I*'s R row names, is not named in R's findings; the
+    Planner saw at `561aafa` that `mixer.ts`, `mix-frames.ts`, and `mix-ring.ts` are
+    unchanged since `779f143` and the processor's imports are those of stage 4.3; step P
+    confirms it.)*
+  - **Mutations: 57**, each run with `vitest run --project audio|playground <file>` in the
+    clone and restored: **52 killed** (the processor P1 and P3 to P8; the host H1 to H3,
+    H5, and H6; the clock C1 to C17, C19 to C21, and C23 to C26; the driver S1 to S7 and S9
+    to S17), among them every mutation *I*'s R row requires (the "previous call" one is P3)
+    and D6's (the driver posting a time earlier than its latest post, S7); **1
+    equivalent**, P2 (non-mixing calls moving the chain): the early return is reached after
+    an anchor only through a pause or a new epoch, both of which set the pending anchor,
+    `plan` is never unset, and priming sticks within an epoch, so the next mixed call is
+    always a `'start'`, which ignores `mixedEndFrame`; **4 test gaps**: H4 (a newer epoch's
+    anchor appended rather than a new list; TG1), S8 (`latestPostedT` cleared on a skipped
+    answer; TG2), C18 (`start` not checking `from`; TG3), and C22 (the `'ended'` latch
+    ignoring the instant, G10; TG4). None lies in Chrome only.
+  - **Findings:**
+    - **S1, hard (minor):** rule tags in 12 new spec comments (`preview-clock.spec.ts` 10,
+      `mix-preview.spec.ts` 2), against *I*'s "no rule tags in comments"; none in `src/`.
+    - **S2, judgement:** `mix-preview.spec.ts`'s comment said AN4 keeps "the first ones";
+      it keeps the first and the 15 latest.
+    - **S3, hard (minor):** a test title not matching what it does
+      (`mix-preview-host.test.ts`, "adopts a later epoch … with a new list" seeks before it
+      asserts the list), so H4 survived (TG1).
+    - **S4, hard (minor):** LF2's "not an earlier one" (as amended for D6) was not pinned on
+      its own: the case posts the same time again after the skip, which re-arms
+      `latestPostedT`, so S8 survived (TG2).
+    - **S5, judgement:** TG3 and TG4, test gaps in CK9 and CK6 as built (C18, C22).
+    - **S6, judgement:** no test title carries DR3, DR5, DR7, LF3, or SP1; DR5 is pinned by
+      the unchanged `playback.spec.ts`, LF3 is a negative rule, and DR3, DR7, and SP1 are
+      exercised only by `preview-clock.spec.ts`, whose titles carry no tags. *Proposed: a
+      known limit, the titles unchanged.*
+    - **Note, DR4:** the plan says `host.play()` runs in the click; as built, the context is
+      created in the click (`startMixPreview`) but `seek` and `play` run after awaits in
+      `begin()`, as stage 4.3's *Play audio*, relying on Chrome's sticky activation. U2 on
+      the dev server shows it unmuted (*Session U2's procedure*, step 3).
+    - **Note, ADR-0008:** its Decision bullet says the clock is "corrected by
+      getOutputTimestamp() and outputLatency"; as built `outputLatency` is recorded, not
+      added (CK3, U1). The user's answers (Q4.26, Q4.28 (a), Q4.34; no ADR) read the bullet
+      as deciding the clock, not the formula, so nothing is open; §10.3 says it at step P
+      (*O*).
+  - **Spec:** the outcome met in code (the heard frame from `getOutputTimestamp()`, the
+    latencies recorded; the driver posting `clock.read(now + lead).t` with one render in
+    flight, never a time the clock has passed, late frames counted; the clock running
+    without audio in `'silent'` and `audio: 'none'`, the rate checked in both); exit
+    criterion 1 pending by the plan (U2's offset not yet in §6); nothing counted and not
+    wired; no scope creep; no contradiction with an active ADR beyond the note above.
+  - **Not checked by R:** the headed run and CI's Linux Chrome (the Coder's evidence
+    accepted), the real offset (U2), and D5, D6, and G16 (the user's).
+- **R's remediation, round 1 (2026-12-17)**, the Coder's, recorded by the Planner from the
+  Coder's report and `git --no-pager show --stat 561aafa`; the checks are the Coder's.
+  - **Commit** `561aafa`, "Phase 4 stage 4.4 R remediation: tests for the survivors,
+    comments without rule tags", on `ae37a46`, local, not pushed; **5 files, +56 −13, tests
+    and comments only**: `packages/audio/src/mix-preview-host.test.ts`,
+    `preview-clock.test.ts`; `apps/playground/src/sync-play.test.ts`;
+    `apps/playground/tests/media/preview-clock.spec.ts` and `mix-preview.spec.ts`, whose
+    changed lines are all comments (checked by the Planner in the diff). No source file
+    changed.
+  - **Per finding:** S1, the tags removed from the 12 comments, each keeping its reason
+    (the Q4.24 comment at `mix-preview.spec.ts:102` is stage 4.3's and was left); S2, the
+    comment now "the first and the 15 latest"; S3, the existing test retitled ("seeks on from
+    an adopted epoch, such as the processor's rollover: …") and **TG1** added ("starts a new
+    list at an anchor of a later epoch, dropping the earlier epoch's anchors (AN4)"); S4,
+    **TG2** in `sync-play.test.ts` (a post at 1 000 000 µs answered skipped, then a display
+    time of 999 999 µs holds); **TG3** ("leaves the clock paused when start is refused for its
+    from (CK9, CT3)") and **TG4** ("reads a time before the end afresh at an earlier instant
+    after the end was read (CK6, G10)") in `preview-clock.test.ts`. Each of the four passed
+    on the original and failed on its mutant (H4, S8, C18, C22), run alone.
+  - **Checks:** `pnpm typecheck`, `pnpm lint`, `pnpm format:check` exit 0; `--project audio`
+    10 files, 843 tests; `--project playground` 12 files, 179 tests; `pnpm test` exit 0,
+    **115 files, 9 278 tests** (+4), no timeout; **one** headless `pnpm test:golden`, 287
+    passed, 2 skipped (4.0 min); no headed run (the specs' changes are comments only).
+  - **What this means for the gate:** the gate of record's browser runs are over
+    `ae37a46`; `561aafa` changes only comments in the two specs and adds unit tests, so the
+    browser code those runs exercised is unchanged. Whether its single headless browser run
+    suffices is the user's to say (proposed: yes).
+- **Items for the user** (none blocking U2): **D5**, ratify the resume hold's judgment
+  (proposed: ratify); **D6**, accept the C4 fix `ae37a46` (proposed: accept); **G16**, place
+  the host's 1 s wait for `resume()` (proposed: a known limit in *M* and a
+  [Phase 5](phase-5-playback-and-export.md) stage 5.2 criterion); **S5 and S6**, R's
+  judgement items (proposed: known limits; TG3 and TG4 already added by `561aafa`, the titles
+  unchanged); and whether the remediation's single headless browser run suffices for its
+  comment-only spec edits (proposed: yes).
+- **Remaining:** **U2**, the user's hand run (*Session U2's procedure*, to be run now; the
+  dev server), then **P** (the Planner: every exit criterion checked on disk, U2's offset in
+  §6, the documents *O* lists), then the push and CI's run of a pushed head, the user's.
+  Awaiting the user, none blocking U2: the items above. *(Before the gate of record: C5 part
+  B re-running the gate over `ae37a46`, then R, U2, P; D5, D6, and G16 awaiting the user.)*
+  *(Before the first gate's record: C5 part B (the gate
+  over `220e0ec`, the Coder's; running since 2026-12-17), then R, U2, P; D5 and G16
+  awaiting the user.)* *(Before C5 part A's record: C5 part A in
+  progress, then part B (the gate; C5's one local commit), R, U2, P; nothing awaiting the
+  user.)* *(Before the confirmations and C5's diagnosis: C5 (the gate), R, U2, P;
+  D3, G10, G11, D4, and G12 to G15 awaiting the user, none blocking C5.)* *(Earlier, before
+  C4's record: C4 in progress, then C5, R, U2, P; D3, G10, and G11 awaiting the user.)*
+  *(Before C3's
   record: C3 in progress, then C4, C5, R, U2, P, nothing awaiting the user.)* *(Before the
   user's confirmations of 2026-12-17: D1, D2, and G1 to G9's placements, including MS3 on the
   medians (G2) and G9's CT6 amendment as applied, also awaited the user. Before P1: U1 and P1
@@ -4596,6 +5150,10 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
 | 2026-12-17 | **Stage 4.4: the user's confirmations; session C3 started** (documents only; U1 and P1's record committed as `cbe6525`). The user confirmed every recorded item as proposed: **D1** and **D2** accepted as recorded items; **G1** and **G8** to C3 (CT3's cases); **G2**, MS3 judged on the medians; **G3** and **G4** recorded only; **G5**, the minute-long drift run, stays optional; **G6** and **G7** known limits; **G9** as applied (CT6's *fallback* case suspends the context through the hook, no public addition; the alternative, the clock learning that the processor stopped, not taken). The user also reported what he heard in U1: **a clean tone, on the laptop's speakers** (before: "not reported"). The user gave the go-ahead for **session C3**, now in progress (the Coder commits it locally when done). *Result* (the deviation and gap headings, G2, G9, a confirmations bullet, U1's hearing, the MS3 note, *Remaining*), *Plan*'s heading, MS3, CT6, *I* (and its P1 and C3 rows), *M* (G9), the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No rule changed. No build run. |
 | 2026-12-17 | **Stage 4.4 session C3 recorded; C4 started** (documents only, uncommitted; the previous step's documents kept). **C3** `cf4a836` ("Phase 4 stage 4.4 C3: the preview clock", local, not pushed; four files of `packages/audio/src/`: new `preview-clock.ts` and `preview-clock.test.ts`, `index.ts`, `index.test.ts`): CK1 to CK10 and FB1 to FB3, `createPreviewClock` and `mixFrameAt`, the root exporting exactly *B*'s new names (`MixPreviewAnchor` re-exported from `./mix-protocol`). **The Coder's checks:** typecheck, lint, format exit 0; `--project audio` 840 tests in 10 files (748 in 9 before); `pnpm test` 114 files, 9 226 tests, first run, no timeout; 38 hand-made mutations, 3 surviving at first and killed by added tests; no Playwright run (C5 owns the gate). The Planner checked the exports in `index.ts` and each of the Coder's readings in `preview-clock.ts` and wrote them into *Plan* *D* as amendments marked "C3, 2026-12-17" (CK5, CK6, CK8, CK9, CK10, FB1, FB2), for the user to see; no rule's intent changed, no name added to *B*. **D3** (the defaulted `options = {}` parameter), **G10** (`'ended'` not a latch for a read at an earlier instant), and **G11** (after a fall, sparse reads step ahead by the time since the limit) recorded with proposed placements, none blocking. *B*'s note, *I* (C3 done, C4 in progress), *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
 | 2026-12-17 | **Stage 4.4 session C4 recorded; C5 next** (documents only, uncommitted; the previous steps' documents kept). **C4** `96082f0` ("Phase 4 stage 4.4 C4: the sync driver, hook, and test pattern", local, not pushed; ten files of `apps/playground/src/`, +1 447 −17, all in *I*'s C4 row): the driver (`sync-play.ts`), the hook `moviemakerPlayground.syncPlay` with `suspendContext()` and *Play in sync* (`sync-check.ts`, `app.tsx`), the drawn `white` and `black` pictures, the sync and silent plans (`mix-preview-check.ts`), the render delay (`engine.worker.ts`, `engine-view.tsx`). **The Coder's checks:** typecheck, lint, format exit 0; `--project playground` 12 files, 171 tests; the headless smoke of `playback.spec.ts`, `mix-preview.spec.ts`, and `preview-clock.spec.ts` 21 of 21, three times; *Play in sync* on a throwaway build, headless and headed: about 57 renders a second, all answered, none late without the delay, flash offsets 8.2 to 14.3 ms at the mean, `'system'` at a ratio of 1.0000, no console error; `pnpm test`, `pnpm test:golden`, and the gate not run (C5's). The hook checked by the Planner in `sync-check.ts`. **LF2 and SP3 amended** to the Coder's two corrections of the first draft (a tick behind the clock posts nothing, `behindClock`; only frames posted while the clock runs count towards the flash offsets: as first worded, SP3 gave flash 0 −1 190.8 ms and would have broken CT6's ±45 ms mean), marked "C4, 2026-12-17", for the user to see. **CT6 amended for C5**: the rate window from 2 s after the first `'running'` read (the 0.2 % tolerance unchanged; G13), the cases polling `read().state` (G14), the late-frames case asserting some frames late, not all (the lead adapts) and its reset bound read as two bounds, the fallback case's hook as landed. **D4** (`'silent'` built in `mix-preview-check.ts`), **G12** (a page's first start holds 1.23 to 1.25 s against FB2's 2 s), **G13** (the start-up transient), **G14** (`started()` before the clock runs), and **G15** (G3 seen again) recorded with proposed placements; with C3's D3, G10, and G11 they await the user, none blocking C5. *Session U2's procedure* written from the code at `96082f0` (to be run after C5 and R). DR7, *I*, *M*, *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
+| 2026-12-17 | **Stage 4.4: the user's confirmations and option (A); C5 part A in progress** (documents only, uncommitted; C3's and C4's record committed as `cc219ff`; C5 part A's uncommitted spec edits not touched). The user confirmed **D3**, **G10**, **G11** (C3's) and **D4**, **G12** to **G15** (C4's) as proposed. C5 part A's diagnosis on `cc219ff` (the Coder's) found three spec-side failures of `preview-clock.spec.ts`, none in the clock: the **seek case** (a hold read at `now` 0.6 to 16.8 ms above 12 s in 8 of 10 case-runs, the driver's lookahead read having raised the floor; a plan inconsistency of CK4 and CT6 with FB1 as built and DR1); the **monotonic check** on the page sampler's reads (CK5's floor binds only reads at or after its instant; the spec now checks the driver's posts); and **"the groups ran every case"** (per-worker counters, true only when no case fails). **The user chose option (A)** for the seek case: the spec judges a read before the first `'running'` against `[from, from + leadMs × 1 000 + one sampler interval]` and prints `leadMs` and the anchors; **CK4, FB1, and CT6's seek case amended "C5, 2026-12-17"; this weakens one assertion**, at the user's choice; the clock unchanged (option (B) not taken). A hold about 590 ms above 12 s, seen once under load, is unexplained, attributed to load, and fails the window. CT6's monotonic check and last case annotated; DR7, CT6, and *M* annotated for the confirmations; *I*'s C5 row split into part A (the specs) and part B (the gate). *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
+| 2026-12-17 | **Stage 4.4 session C5 part A recorded; part B (the gate) running** (documents only, uncommitted; the previous steps' documents kept). **C5 part A** `220e0ec` ("Phase 4 stage 4.4 C5 part A: clock specs", local, not pushed; `mix-preview-check.ts` +4, `mix-preview.spec.ts` +41, `preview-clock.spec.ts` 891 changed): CT6's twelve new cases, six per transport (the sync pattern, a plan with no audio in `'audio'` and `'system'` modes, late frames, seek and resume, the fallback), and CT7 (`gapQuanta` against the `'jump'` anchors). Counts (the Coder's `--list`): the `media` project 177, all projects 289 in 15 files (277 before). **Runs of record** (the two specs, 26 tests): r1 to r3 headless 26 passed each, headed 26 passed; part A's draft runs h1 to h3 and n2 failed, n1 and n3 passed, recorded as not of record. All values recorded in *Result* (rates within 19 ppm; flash offsets 9 to 10 ms at the mean, at most 25.4 ms; seek and resume holds within option (A)'s window; falls at the hold limit; `anchorJumps` 0 to 6 in the sync pattern, CT7's gaps 0; one underrun of about 9 ms per pattern run). **Two spec defects fixed in part A:** the fallback case's resume (the host's `play()` waits 1 000 ms, `MIX_HOST_RESUME_TIMEOUT_MS`, and Chrome took 0.86 to 1.8 s to resume; the spec retries up to 10 s and records `resumeMs`), and the resume hold (a `'paused'` read before the clock started): **D5, the resume hold's judgment weakened as option (A) weakened the seek's, without the user's prior word, for the user to ratify**; CT6's resume and fallback wording amended or annotated "C5, 2026-12-17". **G16** (a real resume can take as long as the host's own wait, so the host can refuse a play that the next call finds running) proposed with two placements for the user: a known limit in *M*, or a criterion of [Phase 5](phase-5-playback-and-export.md) stage 5.2's controller. *I* (C5 part A done; part B over `220e0ec`, running since 2026-12-17), *K*'s count note, *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated; AGENTS.md's counts left to step P. No build run. |
+| 2026-12-17 | **Stage 4.4: C5 part B's first gate stopped; the driver fixed (`ae37a46`); the gate re-running** (documents only, uncommitted; the previous steps' documents kept, C5 part A's record checked and not duplicated). **The first gate, over `220e0ec`** (the Coder's): typecheck, lint, and format exit 0; `pnpm test` 115 files, 9 267 tests; 289 listed in 15 files; golden1 287 passed and 2 skipped; **golden2 failed** `preview-clock.spec.ts:569` on the shared transport, "posted times that did not increase" (`[121664]`), with the last case in consequence: a driver ordering assertion, so the gate **stopped** (no third run, no headed run). `framesMissing` and `gapQuanta` 0 throughout (G1 not reopened). **Root cause** (the Coder's harness): DR1 posts `clock.read(now + lead).t` and DR2's lead can shrink between two ticks by more than the clock advances (1 to 8 µs back at the 8th post, idle; about 33 ms back, twice, as the lead decays about 50 ms a tick after a render delay); before the fix 3 bad runs in the 150-run sets without the delay (shared idle 2, port under load 1) and 12 of 12 with it on each transport. **The fix** `ae37a46` (C4's `sync-play.ts` and `sync-play.test.ts`, local, not pushed): the driver keeps `latestPostedT` and holds a tick whose time is earlier (counted in `holds`; a skipped answer does not clear it, a restart does); no public name; seven unit cases (`--project playground` 178 in 12 files); the two clock specs 26 passed three times headless and once headed; the harness 0 bad in every set. **DR1, LF2, and CT5 amended "C5, 2026-12-17"**; CT6's posts check annotated, unchanged. **D6** (the C4 fix, a code commit no row of *I* foresaw) for the user to accept; **G16**'s placement proposed as both a known limit in *M* and a [Phase 5](phase-5-playback-and-export.md) stage 5.2 criterion (the controller retries when the context is not running after a resume), not decided; D5 still awaits the user. **C5 part B re-running the gate from the start over `ae37a46`** (the Coder's). *I* (its note, C5 part B's and R's rows), *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
+| 2026-12-17 | **Stage 4.4: the gate of record passed, review R done, R's remediation committed; U2 next** (documents only, uncommitted; the previous steps' documents kept). **The gate of record over `ae37a46`** (C5 part B, the Coder's): `pnpm typecheck` and `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check` exit 0; `pnpm test` 115 files, 9 274 tests; 289 listed in 15 files (90 + 22 + 177); three headless `pnpm test:golden` runs each 287 passed, 2 skipped, 0 failed, 0 flaky (237, 257, 250 s), and one headed run 287 passed, 2 skipped (310 s); no stop condition (`framesMissing` 0 in all 28 readings of each run; `gapQuanta` 0; no fall on a first start; every hold inside its window); values in *Result* (rates −54.6 to +1.9 ppm; flash offsets 7.8 to 11.0 ms at the mean, at most 26.4 ms; click to `'running'` 146 to 580 ms, the first gate's 1 349 ms not recurring). **Review R** (the Reviewer's, a fresh clone of `ae37a46`): install, typecheck, lint, format exit 0; 115 files, 9 274 tests; one headless browser run 287 passed, 2 skipped; CL1, CL2 empty diffs; PR2, PR3, CK10 by reading; 57 mutations, 52 killed, P2 equivalent, H4, S8, C18, C22 test gaps; S1, S3, S4 hard (minor), S2, S5, S6 judgement; notes on DR4 (play after awaits in the click's handler, as stage 4.3's *Play audio*; U2 shows it) and ADR-0008 (`outputLatency` recorded, not added: Q4.28 (a), no ADR). **R's remediation** `561aafa` (the Coder's, local, not pushed; 5 test files, +56 −13, the specs' changes comments only): TG1 to TG4 each passing on the original and failing on its mutant, the 12 spec comments' tags removed, S2 fixed, S3 retitled; 9 278 tests in 115 files; one headless browser run 287 passed, 2 skipped; no headed run. For the user, none blocking U2: D5, D6, G16, S5 and S6 (proposed: known limits), and whether the remediation's one headless run suffices (proposed: yes). *Plan*'s heading, *I* (C5 part B and R done, a row for the remediation, U2 to be run now), *Session U2's procedure* (checked again at `561aafa`; step 3's no-sound case), *K*, *O* (step P's list completed from R: §10.3's sentences and paragraph, §10.4, AGENTS.md's counts, the test instructions), *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
 
 ## 7. Handoff
 
@@ -4604,34 +5162,58 @@ Rewritten 2026-12-16 at stage 4.3's closing, when stage 4.4's plan was written, 
 the user answered Q4.25 to Q4.34, and again when sessions C1 and C2 were recorded, and again
 at step P1 (2026-12-17), and again when the user confirmed D1, D2, and G1 to G9 and C3
 started (2026-12-17), and again when C3 was recorded and C4 started (2026-12-17), and again
-when C4 was recorded (2026-12-17): the state, next step, and starting prompt now serve C5
-and what follows.)*
+when C4 was recorded (2026-12-17), and again when the user confirmed C3's and C4's items and
+chose option (A) during C5 part A (2026-12-17), and again when C5 part A was recorded and
+part B started (2026-12-17), and again when part B's first gate stopped and the driver was
+fixed (2026-12-17), and again when the gate of record, review R, and R's remediation were
+recorded (2026-12-17): the state, next step, and starting prompt now serve U2 and P.)*
 
-- **State of the repository (2026-12-17, stage 4.4 In progress, C5 next).**
-  `origin/main` = `779f143`; seven local commits on it, none pushed: `c16fd7a` (the documents:
+- **State of the repository (2026-12-17, stage 4.4 In progress, U2 next).**
+  `origin/main` = `779f143`; eleven local commits on it, none pushed: `c16fd7a` (the documents:
   stage 4.3's closing, stage 4.4's plan and answers), C1 `1ea3be9` (`apps/playground`: the
   clock probe and `preview-clock.spec.ts`), C2 `5605254` (`packages/audio`: the anchors),
   `7ab33dc` (the record of C1 and C2), `cbe6525` (the record of U1 and P1), C3 `cf4a836`
-  (`packages/audio`: the preview clock), and C4 `96082f0` (HEAD; `apps/playground`: the sync
-  driver, the `syncPlay` hook, *Play in sync*). The records of the user's confirmations, of
-  C3, and of C4 (this document, `AGENTS.md`, the roadmap) are uncommitted. Pushing is the
-  user's. Run `git --no-pager status` and `git --no-pager log --oneline -8`.
+  (`packages/audio`: the preview clock), C4 `96082f0` (`apps/playground`: the sync driver,
+  the `syncPlay` hook, *Play in sync*), `cc219ff` (the record of C3 and C4), C5 part A
+  `220e0ec` (`apps/playground`: the clock specs, CT6 and CT7), the C4 fix `ae37a46`
+  (`sync-play.ts` and its test: no post earlier than the latest), and R's remediation
+  `561aafa` (HEAD; five test files, tests and spec comments only). Uncommitted: the records
+  of the user's confirmations, option (A), C5 part A, the first gate, the fix, the gate of
+  record, R, and the remediation (this document, `AGENTS.md`, the roadmap). Pushing is the
+  user's. Run `git --no-pager status` and `git --no-pager log --oneline -12`.
 - **Stages.** 4.1 **Complete (2026-12-09)**; 4.2 **Complete (2026-12-10)**; 4.3 **Complete
   (2026-12-16)**; 4.4 **In progress (2026-12-16)**: C1, C2, U1 (a clean tone heard on the
-  laptop's speakers), P1, C3, and C4 done (*Result*); no MS3 stop; CK3 confirmed, so Q4.28 (a)
-  stands; D1, D2, and G1 to G9 confirmed by the user on 2026-12-17. **Awaiting the user's
-  confirmation, none blocking C5** (recommended: as proposed in *Result*): C3's D3, G10, and
-  G11, and C4's D4 and G12 to G15, with LF2's and SP3's amendments (the Coder's corrections,
-  for the user to see) and CT6's amendments for C5 (the rate window from 2 s after the first
-  `'running'` read, G13, the 0.2 % tolerance unchanged; the late-frames case's reading). No
-  ADR (Q4.26, Q4.28, Q4.34).
-- **Next: C5** (*Plan* *I*): CT6 as amended "C4, 2026-12-17" (the sync pattern on both
-  transports, the no-audio cases, late frames, seek and resume, the fallback through
-  `suspendContext()`), CT7, and **the gate** (AGENTS.md *Definition of done*, step 4: three
-  full headless `pnpm test:golden` runs and the headed run, with their counts), in the files
-  *I*'s C5 row lists; one local commit, by the Coder. Then R (a fresh clone of C5's commit),
-  U2 (the user's, *Session U2's procedure*, written from C4's code), and P. **C5 owns the
-  gate.**
+  laptop's speakers), P1, C3, C4, C5 (parts A and B), R, and R's remediation done
+  (*Result*); no MS3 stop; CK3 confirmed,
+  so Q4.28 (a) stands; D1 to D4 and G1 to G15 confirmed by the user; for the seek case the
+  user chose **option (A)** (CK4, FB1, and CT6 amended "C5, 2026-12-17", **one assertion
+  weakened**, the clock unchanged). C5 part B's first gate, over `220e0ec`, **stopped** on a
+  driver ordering failure (golden2: one posted time not later than the one before, the
+  shared sync pattern); the cause, DR2's lead shrinking faster than the clock advances, is
+  fixed in `ae37a46` (DR1, LF2, and CT5 amended "C5, 2026-12-17"). **The gate of record over
+  `ae37a46` passed** (the Coder's: 9 274 unit tests; 287 passed and 2 skipped in three
+  headless runs and one headed; no stop condition); **R done** in a fresh clone of
+  `ae37a46` (57 mutations: 52 killed, P2 equivalent, four test gaps; S1, S3, S4 hard
+  (minor)); **R's remediation `561aafa`** (tests and spec comments only; 9 278 unit tests;
+  one headless browser run, 287 passed and 2 skipped). **Awaiting the user, none blocking
+  U2:** **D5**, the resume hold's judgment weakened in part A in the same
+  way as option (A), without the user's prior word (CT6 amended "C5, 2026-12-17"; ratify,
+  or the case goes back to part A and the gate is run again); **D6**, the C4 fix, a driver
+  change after C5's specs that no row of *I* foresaw, no public name (accept, or the driver
+  goes back to C4 and the gate is run again); **G16**, the host's 1 s wait for `resume()`
+  against Chrome's 0.86 to 1.8 s (proposed: both a known limit in *M* and a criterion of
+  [Phase 5](phase-5-playback-and-export.md) stage 5.2, its controller retrying when the
+  context is not running after a resume; not decided); **S5 and S6**, R's judgement items
+  (proposed: known limits, the titles unchanged); whether the remediation's single headless
+  browser run suffices for its comment-only spec edits (proposed: yes). No ADR (Q4.26,
+  Q4.28, Q4.34).
+- **Next: U2, the user's hand run, to be run now** (*Plan* *I*, *Session U2's procedure*:
+  the dev server, Google Chrome, the laptop's speakers, a phone filming at 60 frames a
+  second or more; about 30 minutes): the sync pattern rehearsed, filmed, and read frame by
+  frame (MS4: an offset mean beyond ±45 ms stops for the user), the port transport, and
+  stage 4.3's carried steps. **Then P** (the Planner: every exit criterion checked on disk,
+  U2's offset in §6, the documents *O* lists); then the push and CI's run of the pushed
+  head, the user's. **C5 owned the gate; it is done.**
 - **Carried.** From 4.1: G3, G4, and G6 known limits; G5 in [Phase 9](phase-9-android-app.md)
   stage 9.5; G9 in the next change touching its files. From 4.2: G6 a known limit (G3, G4, G5,
   and G7 closed in stage 4.3; G8 done by `d0afabc`). From 4.3 (placements confirmed by the user
@@ -4651,16 +5233,25 @@ and what follows.)*
   §10.3, §10.4, and §14.1; the
   [test instructions](../../.github/instructions/tests.instructions.md) (*Audio tests*, *Media
   tests*: Chrome runs with `--mute-audio`); `/memories/repo/` notes on `audio`.
-- **Gate.** None run since stage 4.3: C1 to C4 ran their own checks (*Result*: the
-  spec headless and headed; `--project audio`, 748 tests at C2 and 840 at C3; `pnpm test` at
-  C3, 114 files, 9 226 tests; `--project playground` at C4, 12 files, 171 tests, and the
-  headless smoke of three `media` specs, 21 of 21 three times); U1 was a hand run on the dev
-  server and P1 ran no build. Stage 4.3's gates of record: C12's on `322b47a` and CI's green
-  run of `779f143`. Stage 4.4's gate is owned by its session C5.
+- **Gate.** **The gate of record: C5 part B's over `ae37a46`** (the Coder's, 2026-12-17):
+  `pnpm typecheck` and `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check` exit 0;
+  `pnpm test` 115 files, 9 274 tests; 289 listed in 15 files (90 + 22 + 177); three headless
+  `pnpm test:golden` runs, each 287 passed, 2 skipped, 0 failed, 0 flaky; one headed run,
+  287 passed, 2 skipped (*Result*). R re-ran it in a fresh clone of `ae37a46` (one headless
+  browser run). `561aafa`, after it, changes tests and spec comments only: 9 278 unit tests
+  in 115 files and one headless browser run, 287 passed and 2 skipped (the Coder's). The
+  first run, over `220e0ec`, stopped at golden2 (*Result*). U1 and U2 are hand runs on the
+  dev server; P1 and P run no build. Stage 4.3's gates of record: C12's on `322b47a` and
+  CI's green run of `779f143`.
 - **Stop and report** (to the Orchestrator, who brings it to the user) on: anything stage 4.4
   needs that AGENTS.md *What to ask before doing* lists and Q4.25 to Q4.34's answers do not
-  cover (an open question, never a step); a change outside a session's *Files* in *I*; one of MS3's stop rules; a missed frame in any full run
-  (reopens G1); an exit criterion of stages 4.1 to 4.3 that no longer holds on disk.
+  cover (an open question, never a step); a change outside a session's *Files* in *I*; one of MS3's stop rules; U2's mean offset beyond ±45 ms (MS4); no beep heard in U2 while the flashes run, or the clock on `'system'` there (R's DR4 note); a missed frame in any full run
+  (reopens G1); a fall to `'system'` on a first start (G12); a seek or resume hold outside
+  its window (option (A)'s, and D5's for the resume; the unexplained ~590 ms hold
+  recurring); a posted time not later than the one before (a driver ordering assertion,
+  as in the first gate); a weakened or loosened assertion beyond option (A) and D5 (D5
+  itself still awaits the user); an exit criterion of stages 4.1 to 4.3 that no longer
+  holds on disk.
   **Pushing is the user's.**
 - **Not decided.** Whether the fixtures' 451-frame onset is the encoder's ramp (checks 1 to 3
   point that way; inferred, not established); where time-stretch runs
@@ -4673,26 +5264,29 @@ and what follows.)*
   `vite preview`). Headed: `pnpm --filter @moviemaker/playground exec playwright test --headed
   --workers=2 --project chromium --project platform --project media`. Run one spec:
   `pnpm --filter @moviemaker/playground exec playwright test --project media
-  mix-preview.spec.ts`. Listening by hand: stage 4.3 *Plan* *K*, *Session U's procedure* (the
+  mix-preview.spec.ts`. Listening by hand: stage 4.3 *Plan* *K*, *Session U's procedure*, and
+  stage 4.4 *Plan* *I*, *Session U2's procedure* (the
   dev server; Playwright's Chrome is muted). Files created on Windows may get CRLF:
   `pnpm format` before `format:check`. After a type-level mutation, `tsc -b` may report the
   project up to date; run `pnpm exec tsc -b --force` (test instructions, *Media tests*).
 - **Then.** After stage 4.4, Phase 4 is complete, and [Phase 5](phase-5-playback-and-export.md)
   may start (Phases 3 and 4 complete).
-- **Starting prompt** for the Orchestrator in a fresh chat (*rewritten 2026-12-17, after C4's
-  record, with C5 next*):
+- **Starting prompt** for the Orchestrator in a fresh chat (*rewritten 2026-12-17, after the
+  gate of record, review R, and R's remediation, with U2 next*):
 
 ```text
 Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker; git --no-pager).
 Read AGENTS.md, then docs/design/phase-4-audio.md: §7 Handoff, stage 4.4 (criteria, input
 from 4.3, Plan A to O, Result), §4 and §5 Q4.25 to Q4.34 (all answered as recommended).
-Stages 4.1 to 4.3 are Complete; stage 4.4 (the preview clock) is In progress: C1
-(1ea3be9), C2 (5605254), C3 (cf4a836, the clock), C4 (96082f0, the sync driver, the
-syncPlay hook, Play in sync), and the records 7ab33dc and cbe6525 committed locally, not
-pushed; U1 (my hand run, a clean tone) and P1 done. In Result, D3, G10, G11 (C3's) and
-D4, G12 to G15 (C4's) await my confirmation and block nothing; LF2 and SP3 were amended
-to C4's corrections and CT6 for C5 (marked "C4, 2026-12-17"). Next: session C5 (Plan I:
-CT6 as amended, CT7, and the gate, which C5 owns), then R in a fresh clone, then U2 (mine,
-by hand, Session U2's procedure in Plan I), then P. Anything AGENTS.md says to ask about
-is an open question for me, with a recommendation. Never push for me.
+Stages 4.1 to 4.3 are Complete; stage 4.4 (the preview clock) is In progress: C1 to C5,
+the C4 fix ae37a46 and R's remediation 561aafa (HEAD; tests and spec comments only) are
+committed locally, not pushed; the gate of record over ae37a46 passed (9 274 unit tests;
+287 passed and 2 skipped in three headless runs and one headed) and review R is done in a
+fresh clone of ae37a46. Items await me (Result, Items for the user): D5, D6, G16, S5 and
+S6, and whether the remediation's one headless browser run suffices; none blocks U2.
+Next: U2, my hand run (Plan I, Session U2's procedure: the dev server, Chrome, the
+laptop's speakers, a phone filming at 60 fps or more); I paste my report to you. Then P,
+the Planner: the exit criteria on disk, U2's offset in §6, the documents in Plan O. A
+mean offset beyond ±45 ms, or no beep heard, stops for me. Anything AGENTS.md says to ask
+about is an open question for me, with a recommendation. Never push for me.
 ```

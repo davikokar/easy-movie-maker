@@ -55,12 +55,27 @@ accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with 
 sessions C1 (`1ea3be9`, the clock probe), C2 (`5605254`, the anchors), and C3 (`cf4a836`, the
 clock) committed locally, not pushed; U1, the user's hand run on the laptop's speakers (a clean
 tone), and P1 done on 2026-12-17: no MS3 stop, and Chrome's `contextTime` includes the output
-latency, so Q4.28 (a) stands; the user confirmed D1, D2, and G1 to G9 as proposed; C3's D3,
-G10, and G11 await the user, none blocking. C4 (`96082f0`, *Play in sync*: the sync driver,
-the `syncPlay` hook, the drawn pictures, the render delay) committed locally, not pushed, on
-2026-12-17; its D4 and G12 to G15 await the user, none blocking; LF2, SP3, and CT6 amended
-from it (CT6's tolerances unchanged). **Next: C5 (the gate)**, then R, U2 (the user's hand
-run, its procedure written), and P. After Phase 4: Phase 5 (playback and export); the
+latency, so Q4.28 (a) stands; the user confirmed D1, D2, and G1 to G9 as proposed. C4 (`96082f0`, *Play in sync*: the sync
+driver, the `syncPlay` hook, the drawn pictures, the render delay) committed locally, not
+pushed, on 2026-12-17; LF2, SP3, and CT6 amended from it (CT6's tolerances unchanged); the
+record of C3 and C4 is `cc219ff`. On 2026-12-17 the user confirmed C3's D3, G10, G11 and
+C4's D4, G12 to G15 as proposed, and chose option (A) for C5's seek case (CK4, FB1, and CT6
+amended "C5, 2026-12-17": a hold before the clock first runs judged within the lead above
+the seek time; **one assertion weakened**, the clock unchanged). C5 part A (`220e0ec`, the
+clock specs) committed locally, not pushed, on 2026-12-17; two more spec defects fixed, one
+of which weakens the resume hold's judgment as option (A) did the seek's (**D5, for the user
+to ratify**), and **G16** (the host's 1 s wait for `resume()` against Chrome's 0.86 to
+1.8 s) for the user to place. C5 part B's first gate (over `220e0ec`) stopped on a driver ordering failure (one
+posted time not later than the one before); the driver fixed in `ae37a46` (C4's
+`sync-play.ts`: a tick earlier than the latest post holds; **D6, for the user to accept**;
+DR1, LF2, CT5 amended), committed locally, not pushed. **The gate of record over `ae37a46`
+passed** (C5 part B, the Coder's: 9 274 unit tests in 115 files; 289 listed, 287 passed and
+2 skipped in three headless runs and one headed) and **review R done** in a fresh clone of
+`ae37a46` (57 mutations: 52 killed, 1 equivalent, 4 test gaps); R's remediation `561aafa`
+(tests and spec comments only; 9 278 unit tests) committed locally, not pushed. **Next: U2,
+the user's hand run (to be run now; stage 4.4 *Plan* *I*), then P**; for the user, none
+blocking U2: D5, D6, G16, R's S5 and S6, and whether the remediation's one headless browser
+run suffices. After Phase 4: Phase 5 (playback and export); the
 remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -384,6 +399,20 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   the Coder's `--project playground` 171 tests in 12 files and a headless smoke of three
   `media` specs, 21 of 21 three times; LF2 and SP3 amended to its corrections, CT6 amended
   for C5, D4 and G12 to G15 proposed; *Session U2's procedure* written; next C5.)*
+  *(2026-12-17, later: record `cc219ff`; the user confirmed D3, G10, G11, D4, and G12 to G15
+  and chose option (A) for C5's seek case, CK4, FB1, and CT6 amended, one assertion weakened;
+  C5 part A (the specs) in progress, then part B (the gate).)* *(2026-12-17, later still: C5
+  part A `220e0ec` committed locally, not pushed (12 new cases; the `media` project 177, all
+  projects 289 listed); D5 and G16 for the user; part B, the gate, running.)* *(2026-12-17,
+  later: the gate's first run over `220e0ec` stopped (golden2: a post not later than the
+  last, shared sync pattern; `pnpm test` 115 files, 9 267 tests; golden1 287 passed, 2
+  skipped); the driver fixed in `ae37a46` (D6); the gate re-running over `ae37a46`.)*
+  *(2026-12-17, later: the gate of record over `ae37a46` passed (typecheck, `tsc -b
+  --force`, lint, format exit 0; 115 files, 9 274 tests; 289 listed; three headless runs
+  and one headed, each 287 passed and 2 skipped; `framesMissing` 0 throughout); R done in a
+  fresh clone of `ae37a46`; R's remediation `561aafa` (9 278 tests; one headless run, 287
+  passed and 2 skipped); next U2 (to be run now), then P, whose list is stage 4.4 *Plan*
+  *O*, *Definition of done*'s counts among it.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
