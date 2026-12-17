@@ -53,8 +53,9 @@ done; its G3 (Chrome's context clock jumping whole quanta at a context's start) 
 stage 4.4's plan; stage 4.4 (the preview clock) is **In progress (2026-12-16)**: its plan
 accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with MS3's stop);
 sessions C1 (`1ea3be9`, the clock probe) and C2 (`5605254`, the anchors) committed locally, not
-pushed. Next: U1, the user's hand run (it needs C1), then P1 (MS3's stop rules), then C3 (it
-needs C2, P1, and the answered questions). After Phase 4: Phase 5 (playback and export); the
+pushed; U1, the user's hand run on the laptop's speakers, and P1 done on 2026-12-17: no MS3
+stop, and Chrome's `contextTime` includes the output latency, so Q4.28 (a) stands. Next: C3
+(the clock), then C4, C5 (the gate), R, U2, and P. After Phase 4: Phase 5 (playback and export); the
 remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -363,7 +364,11 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   Coder's checks: the probe spec 5 passed headless and headed; `--project audio` 748 tests; the
   `media` project 165 tests, so `pnpm test:golden` lists 277, 2 skipped, for step P to write
   into *Definition of done*); C1's muted values trip no MS3 stop; D1, D2, and G1 to G9 recorded
-  with proposed placements for the user; next U1, then P1, then C3.)*
+  with proposed placements for the user; next U1, then P1, then C3.)* *(2026-12-17: U1 done
+  by the user (Chrome 158, the laptop's speakers, both transports) and P1: no MS3 stop; the
+  median of `currentTime − contextTime`, 58.4 ms, equals `baseLatency + outputLatency`,
+  58 ms, so CK3 holds and Q4.28 (a) stands; CT6's fallback case amended for G9; D1, D2, and
+  G1 to G9's placements still the user's; next C3.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

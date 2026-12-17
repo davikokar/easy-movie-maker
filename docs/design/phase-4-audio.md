@@ -1,6 +1,6 @@
 # Phase 4 — Audio
 
-**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **In progress (2026-12-16)**: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`), not pushed; next U1 by the user (it needs C1), then P1 (MS3's stop rules), then C3 (needs C2, P1, and the answered questions). *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (since 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **In progress (2026-12-16)**: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; session U1 done by the user and step P1 done on 2026-12-17 (no MS3 stop; CK3 confirmed: `contextTime` includes the output latency; CT6's fallback case amended, G9); next C3, then C4, C5 (the gate), R, U2, and P. *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -23,7 +23,7 @@ plays silence for a segment it cannot prepare yet.)
 | 4.1 | Audio preparation | **Complete (2026-12-09)** (*Result*, *Closing*): the user pushed the stage's commits (`82241af` to `bd1d9f8`, with the documents in `5860d30` and `da78591`) and reported CI's run of the pushed head `da78591` green on 2026-12-09 (no run id given); every exit criterion of the stage and of *O* checked on disk at `da78591` by the Planner. *(History, step P2 and the confirmations:)* **Implemented (2026-12-09), awaiting the user** (*Result*, *Session C8, review R2, and step P2*): session C8 (Q4.13 (A), G7) committed locally as `ce1c3d3` and its remediation `bd1d9f8`, not pushed; the Coder's gate on `bd1d9f8` passed (8 387 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and headed), the Reviewer's R2 in a fresh clone of `ce1c3d3` found no hard violation (18 mutations, the two survivors killed by `bd1d9f8`, one equivalent), and step P2 checked the exit criteria on disk. G1 and G7 closed by C8, G2 by Q4.14 (a). *2026-12-09, later:* the user confirmed the placements of G3 to G6 and G8 to G10 and deviations D1 to D7 as proposed. Awaiting only: the push of `ce1c3d3` and `bd1d9f8`, and CI's run of that head green on Linux Chrome, as the user reports; Complete on those. *(History, Q4.13's answer:)* **Implemented (2026-12-09), awaiting session C8**: sessions C1 to C7 (`82241af` to `e4694ca`) and step P's documents pushed in the user's commit `5860d30` (2026-12-09), whose CI run is not yet reported. The user answered **Q4.13 (A)** (the job honours every decoded chunk's timestamp, with G7, in a session C8) and **Q4.14 (a)** (the wider lock rule ratified, PC3 amended, no code change) on 2026-12-09. Next: C8 (code, tests, the stray `audio-measure.ts.new` removed, the gate), then the Reviewer's R2, then the Planner's P2; Complete when every criterion holds on disk and CI's run of the head carrying C8 is green, as the user reports. Also awaiting: the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7 (recommended: confirm all as proposed). *(History, step P:)* **Implemented (2026-12-09), awaiting the user** (step P; *Result*, *Implemented*): sessions C1 to C7 committed locally, `82241af` to `e4694ca`, not pushed; the gate passed for the Coder and in the Reviewer's fresh clone of `e4694ca`; every exit criterion holds on disk except the last of *O*, CI's run of the pushed head, which needs the push. Also awaiting: **Q4.13** (chunk timestamp gaps and overlaps), **Q4.14** (a failed lock request read unlocked), and the user's confirmation of the placements of gaps G1 to G10 and of deviations D1 to D7. *(History:)* **In progress (2026-12-09):** file-level plan below (*Plan*: SM, AT, CH, RS, PF, CP, PC, AJ, RD, WP, T, LN; sessions C1 to C7, R, P), accepted as written (Q4.10). Every session unblocked: CI's run of `86c8980` is green on Linux Chrome (Phase 3 G47, G66 closed; the user's report, 2026-12-09). *(2026-12-09, later:)* C1 committed (`82241af`), its AT0 numbers in *Result*: **AT2 does not hold** (onset 9.4 and 10.2 ms, not within 1 ms), so **C5 waits for Q4.11**. C2 stopped before writing: RS5's targets are out of reach with 64 taps at 88 200 Hz and above, so **C2 waits for Q4.12** (and C4 after it). *(2026-12-09, later still:)* the user answered **Q4.11 (A)** and **Q4.12 (i)**, both as recommended; *Plan* AT1, AT2, RS5, RS8, AJ5, and T1 (with T4, T8, and *O*) amended, so no session waits for a question. C3 under way; next C2, then C4, C5, C6, C7 |
 | 4.2 | Shared mixer | **Complete (2026-12-10)** (*Result*, *Closing*): the user pushed the six sessions (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`) with the documents as `69b7b07` (`origin/main` = HEAD) and reported CI's run of that head green on 2026-12-10 (no run id given); the user's "ok" to the Orchestrator's recommendation confirmed the placements of G3 to G8 as proposed (*Plan*, *K*); every exit criterion checked on disk at `69b7b07` by the Planner, three of them shown only as far as this stage can, as *Result* records. *(History, step P:)* **Implemented (2026-12-10), not Complete** (*Result*): sessions C1 to C6 committed locally (`861ba66`, `a76abca`, `9e9ddd6`, `5934aa5`, `2823fc8`, `371ade5`), not pushed; the Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests passed and 2 skipped) and on `371ade5`, the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent survivor) and R2 in a fresh clone of `371ade5` (no finding); every exit criterion checked on disk by the Planner, three of them shown only as far as this stage can (*Result*). G1 and G2 closed by C6. It then awaited the user's confirmation of the placements of G3 to G8 (*Plan*, *K*), the push of the six commits with the documents, and CI's run of that head green, as the user reports; all three came on 2026-12-10 (above). *(History:)* **In progress (2026-12-10)**: the user answered Q4.15 to Q4.19 on 2026-12-10, all as recommended, so stage 4.2 *Plan* is accepted as written (Q4.15) and amended where it conditioned on the answers; sessions C1 to C5, R, and P as its *Sessions* table orders them, none started, none waiting for a question; session C2 runs (Q4.19 (a)). *(History:)* **Planned (2026-12-09)**: file-level plan in stage 4.2 *Plan* (sessions C1 to C5, R, P); C1 needed no answer; C2 to C5 waited for Q4.15 to Q4.19. |
 | 4.3 | Preview host | **Complete (2026-12-16)** (*Result*, *Closing*): the user pushed the stage's fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) with step P's documents as `779f143` (`origin/main` = HEAD) and reported CI's run of that head green on 2026-12-16 (no run id given); `779f143` changes documents and instruction files only, so CI ran the code of C12's gate; **G1 closed** by that run under the rule the user confirmed ("closed on CI's green run of the pushed head, provided no full run has missed a frame"); **G3** placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user (the multi-line comments a clean-up in the next change touching each file; `createHostWithNode`'s swap and the spec's 128-frame quanta known limits); every exit criterion of the stage and of *M* holds on disk at `779f143`, the listening one as far as this stage can (the port transport not heard). *(History, step P:)* **Implemented (2026-12-16), not Complete** (*Result*, *Session U*, *Step P*): **session U done** on 2026-12-16 (the user listened by hand in Google Chrome 158.0.8127.109 on the laptop's speakers, the dev server, the shared transport: the 20 s tone continuous and faded in and out, no click, gap, or crackle reported; dragging *Time* did not affect the sound; the seeks to 12 s and to 0 resumed cleanly after a short silence; the port transport and the crossfade not tried by hand; no console error reported); **step P done** the same day: every exit criterion of the stage and of *M* checked on disk at `322b47a`, the listening criterion shown by U on the shared transport and by the automated checks on both, the CI criterion pending. The user confirmed **G1's closing rule** and **G3's placement**. It then awaited the push and CI's run of the pushed head, both done on 2026-12-16 (above). *(History, C12:)* **In progress (2026-12-14, resumed after an interruption)**: *2026-12-15, latest:* **sessions C10, C11, and C12 committed** locally, tests only (`790cbee`: tests for N5 and N11, N18 judged equivalent, the quanta comparison bracketed; `c7e1b91`: the comparison over bracketed increments; `322b47a`: the tap's windows placed at a whole-quanta gap), not pushed; HEAD `322b47a`, fourteen commits on `69b7b07`. **G2 resolved** (C10, C11). **G3** found by C12: Chrome's context clock sometimes jumps 4 or 8 render quanta right after a context's first quantum, so the processor's anchor (PR6) lags the context time by whole quanta from then on; the test allows for it; the anchor finding goes to stage 4.4's plan, for the user's confirmation. The Coder's gate on `322b47a` passed (113 files, 9 096 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). Next: **session U**, then step P, then the push (the user's). *2026-12-15, C9 and R2:* **C9 committed** locally as `a23906a` (the feeder primes the whole read-ahead; four files of `audio`), not pushed; the Coder's gate on it passed (113 files, 9 094 unit tests; three full headless runs and one headed, each 270 passed and 2 skipped). **Review R2 done** in a fresh clone of `a23906a`: the gate again, two full headless runs passing; under 12 CPU burners the shared tone passed (G1's symptom absent) but the port tone failed the quanta comparison (30 quanta apart against a tolerance of 2, `framesMissing` 0), a measurement racy by construction (**G2**); 26 mutations, 19 killed, 2 timed out, 5 survived (N2 and N25 equivalent; **N5, N11, N18** test gaps); F6 equivalent, accepted; 15 attacks passed. The user approved **session C10** (tests only: N5, N11, and N18 killed; the quanta comparison bracketed, the tolerance kept at 2), since committed (above). *(Earlier:)* sessions C1 to C8 committed locally on 2026-12-11 (`642c4aa`, `3982125`, `1a5f93a`, `c2a5049`, `af4e96e`, `3b84cfd`, `d4a5ca6`, `d0afabc`, `18ffa49`, `5a4f228`, `588a3e0`), not pushed; `d4a5ca6` (the capabilities spec expecting the isolated playground) and `d0afabc` (stage 4.2 G8's timeouts) approved by the user. *2026-12-15, later:* **review R done** in a fresh clone of `588a3e0`: no hard violation; 51 mutations, 49 killed, P3 and F6 surviving; three test files importing root exports from their modules; **G1 recurred** in its full headless run (16 384 frames missing on the shared transport, the nine tests passing on a re-run). **G1 reopened** by the user, who approved **session C9** ("C9 full": the feeder's priming raised from 9 600 frames to the whole read-ahead, SK3 and SK4 amended; the refill's wake stated in FW2, no protocol change; tests for P3 and F6; the test imports). Next: C9 (owns the gate), R2, U, P; the push is the user's. *(History, 2026-12-15:)* **G1 resolved by the user's choice (c)**: a known limit of a loaded machine, the test's thresholds kept, no code change, after an investigation in which 115 valid runs under load missed no frame (*Result*). *(History, 2026-12-14:)* The Coder's gate on `588a3e0` failed the shared transport's 15 s tone once under load (33 216 frames missing), passing on a re-run; three full headless runs on 2026-12-14 passed (9 084 unit tests; 270 browser tests passed and 2 skipped). **Open: G1** (*Result*), the user's decision; review R, session U, and step P not done. *(History:)* **In progress (2026-12-11)**: the user answered Q4.20 to Q4.24 on 2026-12-11, all as recommended, so stage 4.3 *Plan* is accepted as written (Q4.20 (a)) and amended where it conditioned on the answers (Q4.21 (a), Q4.22 (a), Q4.23 (A), Q4.24 (a)); sessions C1 to C8, R, U, and P as its *Sessions* table (*K*) orders them, none started, none waiting for a question. The configuration files the answers approve are edited by session C6 alone: the playground's `vite.config.ts` (the two headers), `package.json` and `tsconfig.json` (declaring `audio`), and `pnpm-lock.yaml` (the workspace link only); any other configuration change stops for the user. *(History:)* **Planned (2026-12-10)**: file-level plan in stage 4.3 *Plan* (sessions C1 to C8, R, U, P); C1 needed no answer; C2 to C5 waited for Q4.20, C6 for Q4.20 to Q4.22, C7 for Q4.23, C8 for all of them and Q4.24. |
-| 4.4 | Preview clock | **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`, `5605254`), not pushed; next U1 by the user (it needs C1), then P1 (MS3's stop rules), then C3 (needs C2, P1, and the answered questions)** (*Result*): C1, the clock probe and its spec (the Coder's runs: 5 passed headless and headed; the muted values recorded); C2, the anchors and jump detection (G3; `--project audio` 748 tests), with deviation D1 (`index.test.ts`'s two key-list literals, the Orchestrator's decision) for the user to accept; gaps G1 to G9 with proposed placements, and MS3 judged on the medians (a plan amendment for the user to see). No gate run (C5 owns it). *(History:)* **Accepted (2026-12-16); In progress, C1 and C2 next**: the user answered Q4.25 to Q4.34 on 2026-12-16, all as recommended (Q4.25 (a), Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), Q4.34 (a)), so stage 4.4 *Plan* is accepted as written and amended where it conditioned on the answers; Q4.28 (a) stands with MS3's stop (if U1 shows `contextTime` leaving out the latency, the question returns); no ADR (Q4.26, Q4.28, Q4.34). No session started; next C1, then C2, each its own local commit, then U1 by the user. *(History:)* **Planned (2026-12-16)**, awaiting the user's answers to Q4.25 to Q4.34 (*Plan*; §5): the preview clock in `audio` over `getOutputTimestamp()` and the processor's anchors, re-taken at every context clock jump (G3; PR6 amended as AN1), holding for the audio and falling back to the system clock after 2 s; the playground draws at the clock with one render in flight and a sync test pattern built on the page; sessions C1, U1, P1, C2 to C5, R, U2, and P (C5 owns the gate); no session started, none before the answers. |
+| 4.4 | Preview clock | **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; U1 done by the user (2026-12-17: the probe on the laptop's speakers, both transports) and P1 done (2026-12-17): no MS3 stop, CK3 confirmed (`contextTime` includes the output latency, so Q4.28 (a) stands), CT6's fallback case amended (G9, for C5); next C3, then C4, C5 (the gate), R, U2, P** (*Result*). D1, D2, and G1 to G9's placements still await the user. *(History, C1 and C2:)* C1, the clock probe and its spec (the Coder's runs: 5 passed headless and headed; the muted values recorded); C2, the anchors and jump detection (G3; `--project audio` 748 tests), with deviation D1 (`index.test.ts`'s two key-list literals, the Orchestrator's decision) for the user to accept; gaps G1 to G9 with proposed placements, and MS3 judged on the medians (a plan amendment for the user to see). No gate run (C5 owns it). *(History:)* **Accepted (2026-12-16); In progress, C1 and C2 next**: the user answered Q4.25 to Q4.34 on 2026-12-16, all as recommended (Q4.25 (a), Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), Q4.34 (a)), so stage 4.4 *Plan* is accepted as written and amended where it conditioned on the answers; Q4.28 (a) stands with MS3's stop (if U1 shows `contextTime` leaving out the latency, the question returns); no ADR (Q4.26, Q4.28, Q4.34). No session started; next C1, then C2, each its own local commit, then U1 by the user. *(History:)* **Planned (2026-12-16)**, awaiting the user's answers to Q4.25 to Q4.34 (*Plan*; §5): the preview clock in `audio` over `getOutputTimestamp()` and the processor's anchors, re-taken at every context clock jump (G3; PR6 amended as AN1), holding for the audio and falling back to the system clock after 2 s; the playground draws at the clock with one render in flight and a sync test pattern built on the page; sessions C1, U1, P1, C2 to C5, R, U2, and P (C5 owns the gate); no session started, none before the answers. |
 
 ## 3. Stages
 
@@ -2891,12 +2891,14 @@ limit.
   reports 0 for about the first 0.5 s only, then 0.032 s (isolated page) or 0.04 s (stripped
   page), headless and headed, and `getOutputTimestamp()` advances normally (*Result*).)*
 - **Status:** **In progress (2026-12-16): C1 and C2 committed locally (`1ea3be9`,
-  `5605254`), not pushed; next U1 by the user (it needs C1), then P1 (MS3's stop rules), then
-  C3 (needs C2, P1, and the answered questions)** (*Result*). *(Before: Accepted (2026-12-16),
+  `5605254`; their record `7ab33dc`), not pushed; U1 done by the user and P1 done on
+  2026-12-17 (no MS3 stop; CK3 confirmed); next C3 (it needs C2, P1, and the answered
+  questions: all met), then C4, C5, R, U2, and P** (*Result*). *(Before, 2026-12-16: next U1,
+  then P1, then C3. Before that: Accepted (2026-12-16),
   C1 and C2 next, the user having answered Q4.25 to Q4.34, all as recommended (§5); before
   that, Planned (2026-12-16), awaiting the answers.)*
 
-#### Plan (2026-12-16): accepted as written (Q4.25 (a), 2026-12-16); Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), and Q4.34 (a) answered as recommended (2026-12-16); the criteria's note, *A*, *B*'s heading, CK3, *I*, and *O* amended for them (2026-12-16); corrected the same day against the code at `779f143` and re-fetched documentation (the grounding paragraph, the checked facts, AN1, CK2, *C*'s files and CT7's formula, DR3, *I*'s C1 and C5 rows, *J*, *M*, and Q4.28's ADR note); from sessions C1 and C2 (2026-12-16; *Result*): the *Input*'s latency sentence, *Not checked*, the gate's paragraph, *C*'s files, CK2's note, MS1 (D2), MS3 (judged on the medians, G2; for the user to see), CT3 (G1, G8), CT6 (G4, G9), *I* (C2, C3, and C5 rows, D1), *J*, *K*'s counts, *M* (G6, G7, the start-up hold), and *Session U1's procedure* (checked against the code; G3, G5)
+#### Plan (2026-12-16): accepted as written (Q4.25 (a), 2026-12-16); Q4.26 (a), Q4.27 (A), Q4.28 (a), Q4.29 (a), Q4.30 (a), Q4.31 (A), Q4.32 (a), Q4.33 (a), and Q4.34 (a) answered as recommended (2026-12-16); the criteria's note, *A*, *B*'s heading, CK3, *I*, and *O* amended for them (2026-12-16); corrected the same day against the code at `779f143` and re-fetched documentation (the grounding paragraph, the checked facts, AN1, CK2, *C*'s files and CT7's formula, DR3, *I*'s C1 and C5 rows, *J*, *M*, and Q4.28's ADR note); from sessions C1 and C2 (2026-12-16; *Result*): the *Input*'s latency sentence, *Not checked*, the gate's paragraph, *C*'s files, CK2's note, MS1 (D2), MS3 (judged on the medians, G2; for the user to see), CT3 (G1, G8), CT6 (G4, G9), *I* (C2, C3, and C5 rows, D1), *J*, *K*'s counts, *M* (G6, G7, the start-up hold), and *Session U1's procedure* (checked against the code; G3, G5); at step P1 (2026-12-17) from session U1 (*Result*): *Not checked*, CK2's note, CK3, MS3 (applied), MS4's note, DR7 and CT6 (G9), *I* (U1 and P1 done), *K*, *M* (G9), and *Session U1's procedure* (done)
 
 Drafted by the Planner on 2026-12-16 from ADR-0002 and ADR-0008; architecture §3, §4 (the
 dependency rules, `audio`'s one entry point), §8.2 (the UI thread sends "the latency-corrected
@@ -3011,12 +3013,17 @@ first drafted: `requestVideoFrameCallback`'s Chrome version, the autoplay articl
 **Not checked; each is a measurement in a session, never an assumption** (MS):
 *(2026-12-16, after C1: the second, third, and last items are answered for muted Chrome 158 on
 Windows, and the first and fourth in part; each item says what remains; values in *Result*.)*
+*(2026-12-17, after U1: the first item answered for the laptop's speakers; the third
+confirmed there; the fourth over 10 s only (G5); the fifth to seventh still open, for U2.)*
 - Whether Chrome's `contextTime` includes the output latency that `outputLatency` reports, so
   that adding `outputLatency` would count it twice (the W3C text says it is the device's output
   position; Phase 7 stage 7.5's WebView numbers point the same way; **unverified in Chrome on
   Windows, measured in session U1**, with C1 recording the muted values). *(C1, muted: the
   median of `currentTime − contextTime` 42.5 ms against `baseLatency + outputLatency` 42 ms,
   52.5 against 50 on the stripped page, so it includes it there; with a real device, U1.)*
+  *(**Answered by U1, 2026-12-17**, for Chrome 158 on Windows with the laptop's speakers, on
+  both transports: medians 58.431 and 58.374 ms against `baseLatency + outputLatency` 58 ms
+  (0.01 + 0.048 s); `contextTime` includes the output latency. Other devices untried.)*
 - What `getOutputTimestamp()` gives under Playwright's `--mute-audio`, headless and headed: zero,
   frozen, or advancing; stage 4.3's gate saw `outputLatency` 0 and `baseLatency` 0.01 s there
   (**unverified, measured in C1**; CI's Linux Chrome is shown only by CI's run of C5's head).
@@ -3027,15 +3034,18 @@ Windows, and the first and fourth in part; each item says what remains; values i
 - How often Chrome refreshes `getOutputTimestamp()` and how much `performanceTime` jitters
   (**C1, U1**). *(C1, muted: a new pair every 19.9 ms at the median, 9.4 to 20.8 ms; the age
   `now − performanceTime` 4.6 to 5.3 ms at the median, at most 10.2 ms, and down to −0.2 ms,
-  a `performanceTime` slightly ahead of `now`. U1 with a real device.)*
+  a `performanceTime` slightly ahead of `now`. U1 with a real device.)* *(U1, the speakers:
+  19.9 ms at the median, 8.8 to 21.3 ms; the age 5.0 to 5.1 ms at the median, at most
+  10.35 ms, down to −0.09 ms.)*
 - The drift between the context clock and `performance.now()` over a minute (**C1, U1**; the
   rate checks' tolerance is provisional until then, MS3). *(C1: over 10 s only, −59 to
   −22 ppm from `currentTime`, −4.5 to +0.4 ppm from the timestamp pairs; a minute not run,
-  G5.)*
+  G5.)* *(U1, the speakers, 10 s: −17.3 to +3.07 ppm from `currentTime`, −3.87 to +2.38 ppm
+  from the pairs; the minute still not run, G5, optional.)*
 - Whether `outputLatency` and `getOutputTimestamp()` follow a change of output device made in
   the operating system (headphones plugged in, Bluetooth connected), and whether `sinkchange`
   fires then (MDN describes `setSinkId` changes only) (**optional in U1 and U2**; a known limit
-  otherwise, *M*).
+  otherwise, *M*). *(Not tried in U1; still open, optional in U2.)*
 - Whether Chrome keeps a context running in a hidden tab on Windows, and whether the feeding
   worker's 10 ms timer is throttled then (**optional in U2**; a known limit otherwise).
 - When the engine worker's committed `OffscreenCanvas` frame becomes visible (the display
@@ -3045,6 +3055,8 @@ Windows, and the first and fourth in part; each item says what remains; values i
   document or one with microphone permission) (**recorded by C1 if present, never asserted**;
   stage 4.3 Q4.24 (a) sought no underrun statistic). *(C1: present in Chrome 158, headless and
   headed; recorded only; one underrun of 9.9 ms in the stripped page's first second, G4.)*
+  *(U1, the speakers, both transports on the isolated page: no underrun; `averageLatency`
+  0.052 s.)*
 
 **What the gate's Chrome can and cannot show.** Playwright starts Chrome with `--mute-audio`
 (stage 4.3 *Session U's procedure*), so no spec hears anything, and in stage 4.3's runs
@@ -3246,10 +3258,16 @@ nothing.
   *(C1, muted, 2026-12-16: a new pair every 19.9 ms at the median, at most 20.8 ms; the age at
   most 10.2 ms while steady and down to −0.2 ms (usable: the guard bounds the age from above
   only); the first nonzero pairs of a context up to 4.4 s old, which the guard rejects (G1).)*
+  *(U1, the speakers, 2026-12-17: the same refresh, at most 21.3 ms; the age at most 10.35 ms,
+  down to −0.09 ms; the 50 ms guard unchanged.)*
 - **CK3 Latencies are recorded, not added** (Q4.28 (a)): `contextTime` is the output device's
   position (W3C), so `outputLatency` and `baseLatency` go into `stats()` only. U1 checks that
   Chrome agrees (MS3); if not, Q4.28 comes back to the user with (b). *(2026-12-16: Q4.28 (a)
-  answered; it stands with this stop, applied at step P1 before C3.)*
+  answered; it stands with this stop, applied at step P1 before C3.)* *(**Confirmed at step
+  P1, 2026-12-17**: U1 on the laptop's speakers gave the median of `currentTime −
+  contextTime` 58.431 ms (shared) and 58.374 ms (port) against `baseLatency + outputLatency`
+  58 ms; a `contextTime` leaving out the 48 ms of `outputLatency` would give about 10 ms.
+  Adding `outputLatency` would count it twice; Q4.28 (a) stands.)*
 - **CK4 Position from the anchors.** Over `host.anchors()`, take the last anchor `a` whose
   `contextFrame` is at most the heard frame; none: hold at `from`. Otherwise the position is
   `a.position + (heard − a.contextFrame)`, capped at the next anchor's `position` when there is
@@ -3319,6 +3337,9 @@ nothing.
   `pause()`, `resume()`, `read()`, `stats()` (the clock's stats, the driver's counters, the host's
   anchors and stats), `flashes()` (SP3's record), `setRenderDelay(ms)` (DR6), and `close()`.
   `'silent'` is a plan with no audio segment (a drawn fixture plan of `fixtures.ts`).
+  *(P1, 2026-12-17, for G9: the hook also has `suspendContext()`, which suspends the session's
+  `AudioContext` for CT6's fallback case; a playground test hook, no name in `audio`'s root
+  (*B*); C4 builds it in `sync-check.ts`, C5 uses it.)*
 - **LF1 Late** (Q4.30 (a)): a frame answered at `T_r` for time `t` is late when `clock.read(T_r).t
   − t` exceeds 45 000 µs, architecture §15's A/V criterion. The driver counts renders posted,
   answered, skipped by the worker, late, the largest lateness, and ticks spent waiting.
@@ -3373,7 +3394,11 @@ nothing.
   quanta", which a single read would trip: `currentTime` advances at uneven intervals (the W3C
   note), and C1's per-read minimum was 10.1 ms below the sum, 31.9 against 42 ms, while the
   median was 0.5 ms above it. The third rule is answered for Windows by C1, neither zero nor
-  frozen headless or headed; it stands for CI's Linux Chrome.)*
+  frozen headless or headed; it stands for CI's Linux Chrome.)* *(**Applied at step P1,
+  2026-12-17**, to U1's values (*Result*): the first rule holds (58.431 and 58.374 ms against
+  58, `outputLatency` 0.048 s), the second holds (at most 17.3 ppm), the third does not apply
+  to an unmuted run; **no stop**. As first worded, judged per read, the first rule would have
+  tripped (minima 47.583 and 47.375 ms), which is why G2 asks to judge the medians.)*
 - **MS4 The offset for the stage log** (Q4.32 (a)), by the user in U2: a phone (or camera)
   filming the screen and hearing the speakers at 60 frames a second or more, a hand clap in view
   first (its sight and sound meet within about 1 ms at arm's length, so it measures the phone's
@@ -3381,7 +3406,10 @@ nothing.
   clap's, as a mean and range over the flashes read; reported with the device, the output (the
   laptop's speakers required; wired headphones and Bluetooth optional), Chrome's version, the
   transport, and C1's and U1's `outputLatency` and `baseLatency`. |offset| above 45 ms stops
-  for the user; it fails no test.
+  for the user; it fails no test. *(P1, 2026-12-17: U1's are 0.048 and 0.01 s on the laptop's
+  speakers. Since `contextTime` already includes them (CK3), the offset U2 measures leaves
+  out the 58 ms Chrome reports; what remains is the display delay after `frame-ready`, the
+  lead's error, and any device delay Chrome does not report (inferred, no figure).)*
 
 ##### G. Tests (CT)
 
@@ -3441,12 +3469,17 @@ spec. Root exports are imported from `./index`, internals from their modules.
     answered frame is within 45 ms of the clock (no backlog);
   - *seek and resume*: a seek to 12 s during play holds at 12 s until the anchor, then runs; a
     pause and resume (DR4) read the same `t` at both, then advance;
-  - *fallback*: a host whose processor is paused under a running clock (forced through the
-    hook) falls to `'system'` after the hold limit with `t` continuous.
-    *(2026-12-16, G9: cannot hold as written: with the context running and its timestamps
-    fresh, CK4 maps through the last anchor and FB1 never holds, since `anchors()` does not
-    say that the processor stopped; P1 amends the case before C3, as G9 proposes, once the
-    user confirms.)*
+  - *fallback* (**amended at step P1, 2026-12-17, G9; for C5**): during *Play in sync* of the
+    tone plan, the context is suspended through the hook (`suspendContext()`, DR7); the clock
+    holds (FB1, `'context-not-running'`), then falls to `'system'` at the hold limit (FB2) with
+    `t` continuous across the fall and the fall's reason `'context-not-running'`, and stays
+    `'system'` (FB3), `t` advancing at the rate check's tolerance. No rule changed.
+    *(Before: "a host whose processor is paused under a running clock (forced through the
+    hook) falls to `'system'` after the hold limit with `t` continuous", which cannot hold:
+    with the context running and its timestamps fresh, CK4 maps through the last anchor and
+    FB1 never holds, since `anchors()` does not say that the processor stopped (G9). Applied
+    at the brief's word while G9's placement awaits the user; the alternative, the clock
+    learning that the processor stopped, would add to *B*.)*
 - **CT7** `mix-preview.spec.ts`: `anchorJumps` recorded; with `'jump'` anchors before a window,
   `gapQuanta` equals their quanta (*C*), read through the hook's `counters()`; every other
   assertion unchanged.
@@ -3477,13 +3510,15 @@ for one.)* **Next: C1, then C2, each its own local commit (the user's order, 202
 shares no file with C1), then U1 by the user, then P1.** *(2026-12-16, later: C1 committed as
 `1ea3be9` and C2 as `5605254`, local, not pushed (*Result*). **Next: U1 by the user (it needs
 C1), then P1 (MS3's stop rules, and G9's amendment of CT6 once the user confirms it), then C3
-(it needs C2, P1, and the answered questions).**)*
+(it needs C2, P1, and the answered questions).**)* *(2026-12-17: U1 done by the user and P1
+done (no MS3 stop; CT6's fallback case amended, G9). **Next: C3** (C2, P1, and the answers:
+all met), then C4, C5, R, U2, P.)*
 
 | Session | Content | Files | Checks | Needs |
 |---|---|---|---|---|
 | C1 | MS1, MS2: the probe hook and the spec's probe cases | new `apps/playground/src/clock-probe.ts`; `apps/playground/src/mix-preview-check.ts` (an accessor for the session's context and host, whose `session` is module-private today; C4 reuses it); `apps/playground/src/app.tsx` (installs the hook); new `apps/playground/tests/media/preview-clock.spec.ts` (probe cases only) | `pnpm --filter @moviemaker/playground exec playwright test --project media preview-clock.spec.ts`, headless and headed (*Environment*); the values recorded in the report | Q4.25, Q4.32 **Done 2026-12-16, `1ea3be9`** |
-| U1 | The user, by hand: *Session U1's procedure* below; the probe with the laptop's speakers on both transports (the port run added 2026-12-16, G3; a minute's probe, wired headphones, and Bluetooth optional) | — | — | C1 |
-| P1 | Planner: C1's and U1's values in *Result*; MS3's stop rules applied (a stop goes to the user); G9's amendment of CT6, once the user confirms it | this document | — | U1 |
+| U1 | The user, by hand: *Session U1's procedure* below; the probe with the laptop's speakers on both transports (the port run added 2026-12-16, G3; a minute's probe, wired headphones, and Bluetooth optional) | — | — | C1 **Done 2026-12-17** (the speakers, both transports, 10 s each; the optional steps not run) |
+| P1 | Planner: C1's and U1's values in *Result*; MS3's stop rules applied (a stop goes to the user); G9's amendment of CT6, once the user confirms it | this document | — | U1 **Done 2026-12-17** (no stop; CT6 amended at the brief's word, G9's placement still the user's; DR7 gains `suspendContext()` for C4) |
 | C2 | AN1 to AN5: the anchors, PR6 amended; `mix-protocol.ts`'s comment shortened | `packages/audio/src/mix-processor.ts`, `mix-processor.test.ts`, `mix-protocol.ts`, `mix-preview-host.ts`, `mix-preview-host.test.ts`; *(as built, D1: also `index.test.ts`'s two key-list literals, `'anchors'` and `'anchorJumps'`, the Orchestrator's decision so the commit typechecks)* | `pnpm exec vitest run --project audio`; `git --no-pager diff --stat HEAD~1` lists only those files | Q4.25, Q4.27 (may run beside C1, U1, and P1: no shared file) **Done 2026-12-16, `5605254`** |
 | C3 | CK1 to CK10, FB1 to FB3: the clock; `mixFrameAt`; the root's exports | new `packages/audio/src/preview-clock.ts`, `preview-clock.test.ts`; `index.ts` (re-exporting `MixPreviewAnchor` from `./mix-protocol`), `index.test.ts` (*B*'s new names; **not** the two key-list literals C2 added, D1) | `--project audio`; `pnpm test` (the root changed) | C2, P1 (no MS3 stop; G9's CT6 amendment), Q4.26, Q4.28, Q4.33, Q4.34 |
 | C4 | DR1 to DR7, LF1 to LF3, SP1 to SP3: the driver, the hook, *Play in sync*, the drawn pictures, the render delay | new `apps/playground/src/sync-play.ts`, `sync-play.test.ts`, `sync-check.ts`; `fixture-patterns.ts`, `fixture-source.ts` (and their tests where they list the names); `engine-view.tsx` (a direct render path for the driver, as `capture`); `engine.worker.ts` (DR6); `mix-preview-check.ts` (the sync plan, photo sources, and a way for `sync-check.ts` to reach the session's host and context); `app.tsx` (the button, the hook's start) | `pnpm exec vitest run --project playground`; a headed smoke run of *Play in sync* on the built playground, recorded | C3, Q4.29, Q4.30, Q4.31 |
@@ -3507,7 +3542,8 @@ without an animation frame), `mix-preview-check.ts` (`mixPreview.arm`, `close`;
 the port run (G3), the optional minute (G5), the tab kept in front, a fresh `close` and `arm`
 before each further run, and Chrome's version from `chrome://version`, since the report's user
 agent reads `Chrome/158.0.0.0`. The report cannot name the output device (`sinkId` is `''`
-for the default one), so the user names it.)* Not through Playwright, which mutes Chrome.
+for the default one), so the user names it.)* *(**Done by the user on 2026-12-17**, steps 1 to
+3 and 6 (the speakers, both transports); steps 4 and 5 not run; values in *Result*.)* Not through Playwright, which mutes Chrome.
 About five to ten minutes. The tone plays at about −12 dBFS: turn the volume down first.
 
 1. As stage 4.3's *Session U's procedure*, steps 1 and 2: the dev server
@@ -3566,7 +3602,8 @@ once; C2 and C3 touch only `audio`.
   step P.)*
 - A plan with no audio plays at the right speed in `'audio'` and `'system'` modes (CT6).
 - U1's values are recorded and MS3 applied; U2's offset (MS4) is recorded in §6 with its method
-  and device; an offset beyond ±45 ms has been brought to the user.
+  and device; an offset beyond ±45 ms has been brought to the user. *(The first half done at
+  step P1, 2026-12-17: no stop.)*
 
 ##### L. Carried items and their dispositions
 
@@ -3609,7 +3646,8 @@ once; C2 and C3 touch only `audio`.
 - **A host paused under a running context** (G9, proposed): the clock cannot see it, since
   `anchors()` does not change when the processor stops; it keeps reading `'audio'` from the last
   anchor. The caller stops the clock with the host (DR4 does); P1 records this if the user
-  confirms G9.
+  confirms G9. *(P1, 2026-12-17: recorded as a known limit with CT6's case amended; G9's
+  placement still awaits the user.)*
 - **A jump of the context clock** (G3) holds the clock for the jump's length (up to about 21 ms)
   rather than running into it (CK4).
 - **Output device changes** (headphones, Bluetooth): the clock follows `getOutputTimestamp()`
@@ -3680,7 +3718,8 @@ deadline, superseding, a `late` skip reason); diagnostics for late frames; under
 #### Result
 
 **In progress (2026-12-16): sessions C1 and C2 committed locally, not pushed; U1, P1, C3 to
-C5, R, U2, and P remain.** Written by the Planner on 2026-12-16 from `git --no-pager show
+C5, R, U2, and P remain.** *(2026-12-17: U1 and P1 done (*Session U1 and step P1* below); C3
+to C5, R, U2, and P remain.)* Written by the Planner on 2026-12-16 from `git --no-pager show
 --stat` of the two commits, the code at `5605254`, and the Coder's reports; the checks' counts
 and C1's values are the Coder's, marked as such. No build or package script run by the
 Planner; no exit criterion checked on disk yet (step P). On `origin/main` `779f143`: the
@@ -3809,18 +3848,24 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     start (done here).*
   - **G2** MS3's first rule, as worded, judged any read: C1's per-read minimum was 10.1 ms below
     the sum while the median was 0.5 ms above it. *Proposed: MS3 judged on the medians,
-    amended here for the user to see; P1 applies it to U1's values.*
+    amended here for the user to see; P1 applies it to U1's values.* *(P1, 2026-12-17: applied;
+    U1's per-read minima, 47.583 and 47.375 ms, were 10.4 and 10.6 ms below the sum, its
+    medians 0.43 and 0.37 ms above; the placement still the user's.)*
   - **G3** `outputLatency` 0.032 s on the isolated page and 0.04 s on the stripped one, headless
     and headed (cause not known: the page's isolation, the transport, or the output stream
     opened). *Proposed: U1's port run on the isolated page (step 3, added) tells the transport
-    from the page; recorded only otherwise; the clock never adds it (CK3).*
+    from the page; recorded only otherwise; the clock never adds it (CK3).* *(U1, 2026-12-17:
+    the difference did not recur: 0.048 s on both transports, both on the isolated page, on
+    the laptop's speakers; C1's muted difference stays unexplained; recorded only.)*
   - **G4** The stripped page's context had one 9.9 ms underrun in its first second
     (`playbackStats`), in both modes; the isolated page none; host `framesMissing` 0
     throughout. *Proposed: recorded only (Q4.24 (a)); CT6 records `playbackStats` in its
     annotations, never asserted (C5; CT6 annotated).*
   - **G5** The drift over a minute was not measured (10 s: −59 to +0.4 ppm). *Proposed: U1's
     optional step 4; otherwise MS3's rate rule judged on the 10 s figures, and CT6's 0.2 %
-    tolerance kept (2 000 ppm against at most 59 measured).*
+    tolerance kept (2 000 ppm against at most 59 measured).* *(U1, 2026-12-17: the minute not
+    run; 10 s on the speakers, at most 17.3 ppm; G5 stays open and optional, CT6's 0.2 %
+    kept.)*
   - **G6** A call while playing with empty output records nothing, so the next mixed call sees
     the frames it spanned as a `'jump'`; it follows AN1's wording and C2's tests pin it.
     *Proposed: a known limit, *M*.*
@@ -3841,15 +3886,96 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     continuous), no rule changed and no public addition; a host paused under a running context
     a known limit in *M* (the caller stops the clock with the host, as DR4 does). The
     alternative, the clock learning that the processor stopped, would add to *B* (a question
-    for the user).*
+    for the user).* *(P1, 2026-12-17: applied at the brief's word, CT6's case amended and
+    *M* annotated; it needs one playground test-hook method, `suspendContext()` on
+    `moviemakerPlayground.syncPlay` (DR7, `sync-check.ts`, C4), no name in *B*; the case is
+    C5's. The placement still awaits the user; the alternative would revert it.)*
 - **Plan corrections made with this record:** the *Input*'s latency sentence and the gate's
   paragraph (muted Chrome reports `outputLatency` after about 0.5 s); *Not checked* annotated;
   *C*'s files (D1; `MixPreviewAnchor` in `mix-protocol.ts`); CK2's note (the refresh interval
   and ages); MS1 (D2); MS3 (G2); CT3 (G1, G8); CT6 (C1's 5 tests; G4; G9 flagged); *I* (C1 and
   C2 done; C2's and C3's files; C5's counts; U1 and P1); *J*; *K*'s counts; *M* (the start-up
   hold, G6, G7, G9); *Session U1's procedure* checked against the code and corrected.
-- **Remaining:** U1 (the user, by hand); P1 (U1's values here, MS3 applied, G9 if confirmed);
-  C3, C4, C5 (the gate), R, U2, P; the push and CI's run of a pushed head, the user's.
+- **Session U1 and step P1 (2026-12-17).** U1 by the user, *Session U1's procedure* steps 1
+  to 3 and 6: the dev server; Google Chrome 158.0.8127.109 (Official Build) (64-bit), from
+  `chrome://version`; Windows; the laptop's speakers, the default output device (`sinkId`
+  `''`); `crossOriginIsolated` true; 48 000 Hz; animation frames 59.95 Hz. Two 10 s probes,
+  each about 2 s after **Play audio**: the shared transport, then, after `close` and `arm`
+  with `transport: 'port'`, the port transport, both on the isolated page. Not run: step 4
+  (the minute, G5) and step 5 (headphones, Bluetooth). Anything heard besides the tone, and
+  any console error: none reported; whether the tone was heard cleanly: not reported. The
+  values are quoted by the Planner from the user's pasted JSON (its 30 decimated rows not
+  reproduced); the Planner heard nothing and checked the arithmetic only.
+
+  | | shared, speakers | port, speakers |
+  |---|---|---|
+  | reads; elapsed (ms); states | 603; 10 016.5; `running` | 602; 10 001.6; `running` |
+  | `baseLatency`; `outputLatency` (s), constant | 0.01; 0.048 | 0.01; 0.048 |
+  | base + output (ms) | 58 | 58 |
+  | `currentTime − contextTime` (ms), median (min, max) | 58.431 (47.583, 59.826) | 58.374 (47.375, 59.778) |
+  | timestamp refresh (ms), median (min, max) | 19.89 (8.84, 21.26) | 19.907 (9.225, 21.10) |
+  | `contextStepMs`, median (min, max) | 19.898 (8.851, 21.117) | 19.909 (9.239, 21.105) |
+  | age `now − performanceTime` (ms), median (min, max) | 5.055 (−0.035, 10.315) | 4.995 (−0.09, 10.35) |
+  | first nonzero read (ms into the probe); zero reads after the first quantum; frozen | 0.035; 0; no | 0.005; 0; no |
+  | distinct timestamp pairs | 602 | 601 |
+  | rate from `currentTime`; from the pairs (ppm) | +3.07; +2.38 | −17.3; −3.87 |
+  | `playbackStats` `totalDuration` before → after (s); `averageLatency` after (s); underruns | 5.033 → 15.071; 0.05235; 0 | 3.023 → 13.050; 0.05236; 0 |
+  | host `position` before → after (frames); `quantaMixed` | 285 184 → 766 080; 2 228 → 5 985 | 155 520 → 635 520; 1 215 → 4 965 |
+  | host `framesMissing`; `anchorJumps`; anchor {position, contextFrame}; `failure` (both reads) | 0; 0; {0, 0}; null | 0; 0; {0, 0}; null |
+
+  Shared run's rows: the first `currentTime` 5.9413 s, `contextTime` 5.8824 s (58.9 ms apart),
+  the last 15.72 and 15.6625 s (57.5 ms); `outputLatency` 0.048 in every row; the host's
+  `issues` empty and `lanesExhausted` 0.
+  The Planner's arithmetic: each run's advance is whole quanta, 480 896 frames = 3 757 × 128
+  (shared) and 480 000 = 3 750 × 128 (port), and each first `position` is `quantaMixed` × 128
+  (285 184 = 2 228 × 128; 155 520 = 1 215 × 128).
+- **MS3 applied (step P1; the rules as amended, judged on the medians, G2):**
+
+  | Rule | shared | port | Verdict |
+  |---|---|---|---|
+  | 1. median `currentTime − contextTime` below median `baseLatency + outputLatency` by more than two quanta (5.33 ms), `outputLatency` above 0 | 58.431 against 58 (+0.431) | 58.374 against 58 (+0.374) | holds |
+  | 2. rate against `performance.now()` beyond 1 000 ppm | +3.07, +2.38 | −17.3, −3.87 | holds |
+  | 3. `getOutputTimestamp()` zero or frozen under `--mute-audio` | unmuted: no zero read, not frozen | the same | not applicable to U1; answered for Windows by C1; stands for CI's Linux Chrome |
+  | MS4: \|offset\| above 45 ms | — | — | U2's |
+
+  **No MS3 stop trips.** Judged per read, as first worded, rule 1 would trip (minima 47.583
+  and 47.375 ms, 10.4 and 10.6 ms below 58), as C1's muted minima would have; the medians
+  reading (G2) awaits the user's confirmation.
+- **Q4.28's condition is not met.** If `contextTime` left out the 48 ms that `outputLatency`
+  reports, `currentTime − contextTime` would sit near `baseLatency`, 10 ms. It measured
+  58.431 and 58.374 ms at the median, 10 + 48 + 0.43 and + 0.37 ms (under one quantum,
+  2.67 ms), and even the per-read minimum (47.4 ms) is 37 ms above 10. So Chrome's
+  `contextTime` already includes the output latency on the laptop's speakers; adding
+  `outputLatency` would count 48 ms twice. **CK3 confirmed; Q4.28 (a) stands**; nothing goes
+  back to the user.
+- **What else U1 shows** (one device, two 10 s runs; nothing here is a guarantee):
+  - **No context clock jump seen:** `anchorJumps` 0 and the anchor {0, 0} at both reads of
+    both runs, so C2's `'jump'` path was not exercised by hand; the first read, about 2 s
+    after the click, would already count a start-up jump. Not seen here, not proof it never
+    happens: stage 4.3's gate saw Chrome's start-up jump (3 of 12 standalone runs, port
+    transport), and CT1, CT3, and CT7 still test it.
+  - **G3 did not recur:** `outputLatency` 0.048 s on both transports, both on the isolated
+    page (C1's muted 0.032 against 0.04 s compared the isolated page with the stripped one);
+    recorded only.
+  - **G1's stale start not exercised:** the probe began about 2 s after the click, so the
+    first nonzero read came 0.005 to 0.035 ms into it; G1's negative age confirmed (down to
+    −0.09 ms). CK2's 50 ms guard unchanged (age at most 10.35 ms; refresh at most 21.3 ms).
+  - **Health:** no underrun in `playbackStats`, `framesMissing` 0, `failure` null, rates
+    within 20 ppm; CT6's 0.2 % rate tolerance unchanged.
+  - **The plan's "Not checked" points after U1:** whether `contextTime` includes the output
+    latency: yes, on the laptop's speakers (other devices untried); refresh and jitter:
+    confirmed there; the drift: 10 s only, G5 open and optional; device changes, a hidden tab,
+    and the display delay: still open (U2, optional or by camera); CI's Linux Chrome: CI's
+    run of C5's head.
+- **Plan changes at step P1:** CK3 confirmed; *Not checked*, CK2's note, MS3, and MS4's note
+  annotated (U2's offset should leave out the 58 ms Chrome reports; inferred, no figure);
+  CT6's *fallback* case amended for G9 (the context suspended through the hook), with DR7's
+  `suspendContext()` for C4 and the case for C5; *I* (U1, P1 done; next C3); *K*; *M* (G9);
+  *Session U1's procedure* marked done. No rule changed, no name added to *B*, no ADR.
+- **Remaining:** C3, C4, C5 (the gate), R, U2, P; the push and CI's run of a pushed head, the
+  user's. For the user to confirm (none blocks C3): D1 and D2; G1 to G9's placements,
+  including MS3 on the medians (G2) and G9's CT6 amendment as applied. *(Before P1: U1 and
+  P1 also remained.)*
 
 ## 4. Decisions already taken
 
@@ -4002,35 +4128,35 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
 | 2026-12-16 | **Stage 4.4's plan finished** (documents only; the drafting run had ended without a report). The plan re-read against the code at `779f143` and corrected: `nextPlayTime(t, duration)`; the DOM library's optional `AudioTimestamp` fields (CK2); AN1's wording on calls that do not mix (a call without output while playing yields a `'jump'`, not a `'start'`); CT7's jump formula generalised and `counters()` returning the anchors (C5 changes `mix-preview-check.ts`); C1 needs an accessor in `mix-preview-check.ts` for the session (*I*, *J*); DR3 switches the *Fixture* select to `media-plan`; *M* gains the rollover's stale-anchor case. The W3C draft (17 November 2026), MDN, and Chrome for Developers re-fetched: facts confirmed, the W3C `currentTime` text (uniform one-quantum increments) and `AudioPlaybackStats` recorded, three items marked not re-fetched. Q4.28 gains ADR-0008's reading. The glossary's *Preview clock* and *Output latency*, which the previous entry named but which were not written, added. The handoff (one state, one next step: the user answers Q4.25 to Q4.34, one starting prompt), AGENTS.md, and the roadmap made consistent. No build run. |
 | 2026-12-16 | **Q4.25 to Q4.34 answered by the user, all as recommended:** Q4.25 (a), stage 4.4's plan, its *B*, and *K*'s criteria accepted as written; Q4.26 (a), the clock in `audio`'s root; Q4.27 (A), a `'jump'` anchor at every context clock jump (G3), PR6 amended as AN1; Q4.28 (a), the heard frame from `getOutputTimestamp()` alone, latencies recorded, never added, **standing with MS3's stop** (if U1 shows `contextTime` leaving out the latency, the question returns to the user, at P1); Q4.29 (a), the stepper kept beside *Play in sync*; Q4.30 (a), one render in flight, late past 45 ms, counters only; Q4.31 (A), the sync pattern built on the page; Q4.32 (a), the offset by the spec, U1, and U2; Q4.33 (a), resume as a seek; Q4.34 (a), hold, then the system clock after 2 s. **No ADR** (Q4.26, Q4.28, Q4.34: ADR-0008's clock unchanged, its bullet read as deciding the clock, not a formula). **Stage 4.4 Accepted; In progress**, no session started; the user asked for the documents to be committed and for sessions C1 and C2 to run, C1 then C2, each its own local commit, U1 the user's hand run after C1. The criteria's note, *Plan*'s heading, *A*, *B*'s heading, CK3, *I*, and *O* amended; §4 records the answers. The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
 | 2026-12-16 | **Stage 4.4 sessions C1 and C2 committed locally**, not pushed, on the documents commit `c16fd7a`: C1 `1ea3be9` (the clock probe hook `moviemakerPlayground.clockProbe.sample` and `preview-clock.spec.ts`, 5 tests; the Coder's runs `5 passed` headless and headed; the `media` project 165 tests, `pnpm test:golden` 277 listed with 2 skipped) and C2 `5605254` (AN1 to AN5: `'start'` and `'jump'` anchors, `anchors()`, `anchorJumps`; `--project audio` 748 tests, the Coder's). *Result* written: C1's muted values (Chrome 158 on Windows: `outputLatency` 0 only for about the first 0.5 s, then 0.032 or 0.04 s; output timestamps advancing every 19.9 ms; the median of `currentTime − contextTime` at or above `baseLatency + outputLatency`; the rate within 59 ppm over 10 s; `playbackStats` present); no MS3 stop. **D1** (C2 carried `index.test.ts`'s two key-list literals, the Orchestrator's decision) and **D2** (the host's stats read at the probe's start and end) for the user to accept as recorded items; **G1 to G9** with proposed placements (G9: CT6's *fallback* case cannot pass as planned; P1 amends it once the user confirms). **MS3's first rule judged on the medians** (G2), an amendment for the user to see. The *Input*, *Not checked*, the gate's paragraph, *C*, CK2, MS1, CT3, CT6, *I*, *J*, *K*, *M*, and *Session U1's procedure* (checked against the code at `5605254`; a port run and an optional minute added) amended. Next: U1 by the user, then P1, then C3. The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
+| 2026-12-17 | **Stage 4.4 session U1 done by the user and step P1 done** (documents only; the C1 and C2 record committed as `7ab33dc`). **U1:** the dev server, Google Chrome 158.0.8127.109 on Windows, the laptop's speakers (default device), the isolated page, two 10 s probes about 2 s after **Play audio**, shared then port: `baseLatency` 0.01 s and `outputLatency` 0.048 s on both; the median of `currentTime − contextTime` 58.431 and 58.374 ms against 58; refresh 19.9 ms; age at most 10.35 ms, down to −0.09; rates +3.07 and −17.3 ppm (`currentTime`), +2.38 and −3.87 ppm (pairs); no underrun, `framesMissing` 0, `anchorJumps` 0, the anchor {0, 0}; the minute (G5), headphones, and Bluetooth not run; nothing else heard and no console error reported; whether the tone was heard cleanly not reported. **P1:** MS3's rules, judged on the medians, applied: **no stop** (per read, as first worded, rule 1 would trip on the minima, 47.6 and 47.4 ms); **Q4.28's condition not met**: `contextTime` includes the 48 ms of output latency (a `contextTime` leaving it out would give about 10 ms), so **CK3 confirmed** and Q4.28 (a) stands. G3 (C1's isolated-against-stripped `outputLatency`) did not recur, recorded only; no context clock jump seen in these two runs, not proof it never happens. **CT6's fallback case amended for G9** at the brief's word (the context suspended through the hook; DR7 gains `suspendContext()`, a playground test hook, for C4; the case C5's; no name in *B*), G9's placement still the user's. *Not checked*, CK2, CK3, MS3, MS4, DR7, CT6, *I*, *K*, *M*, *Session U1's procedure*, and *Result* annotated; D1, D2, and G1 to G9's placements still await the user. Next: C3. The handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
 
 ## 7. Handoff
 
 *(History: rewritten or updated at every step of stages 4.1 to 4.3; §6 keeps each step.
 Rewritten 2026-12-16 at stage 4.3's closing, when stage 4.4's plan was written, and again when
-the user answered Q4.25 to Q4.34, and again when sessions C1 and C2 were recorded: the state,
-next step, and starting prompt now serve U1 and P1.)*
+the user answered Q4.25 to Q4.34, and again when sessions C1 and C2 were recorded, and again
+at step P1 (2026-12-17): the state, next step, and starting prompt now serve C3.)*
 
-- **State of the repository (2026-12-16, stage 4.4 In progress).** `origin/main` = `779f143`;
-  three local commits on it, none pushed: `c16fd7a` (the documents: stage 4.3's closing, stage
+- **State of the repository (2026-12-17, stage 4.4 In progress).** `origin/main` = `779f143`;
+  four local commits on it, none pushed: `c16fd7a` (the documents: stage 4.3's closing, stage
   4.4's plan and answers), C1 `1ea3be9` (`apps/playground`: the clock probe and
-  `preview-clock.spec.ts`), and C2 `5605254` (HEAD; `packages/audio`: the anchors). This
-  record of C1 and C2 (this document, `AGENTS.md`, the roadmap) is uncommitted. Pushing is the
-  user's. Run `git --no-pager status` and `git --no-pager log --oneline -4`.
+  `preview-clock.spec.ts`), C2 `5605254` (`packages/audio`: the anchors), and `7ab33dc` (HEAD;
+  the record of C1 and C2). This record of U1 and P1 (this document, `AGENTS.md`, the roadmap)
+  is uncommitted. Pushing is the user's. Run `git --no-pager status` and
+  `git --no-pager log --oneline -5`.
 - **Stages.** 4.1 **Complete (2026-12-09)**; 4.2 **Complete (2026-12-10)**; 4.3 **Complete
-  (2026-12-16)**; 4.4 **In progress (2026-12-16)**: C1 and C2 done (*Result*); no MS3 stop in
-  C1's muted values. Q4.28 (a) stands with MS3's stop (if U1 shows `contextTime` leaving out
-  the latency, the question returns to the user). No ADR (Q4.26, Q4.28, Q4.34). For the user
-  to confirm (none blocks U1): D1 and D2 as recorded items; G1 to G9's placements; MS3 judged
-  on the medians (G2); G9's proposed amendment of CT6, which P1 applies before C3.
-- **Next: U1 by the user, then P1** (*Plan* *I*). U1 is *Session U1's procedure* (checked
-  against the code at `5605254`): the dev server, the console set-up of stage 4.3's *Session
-  U's procedure* steps 1 and 2, **Play audio**, 2 s, then
-  `copy(JSON.stringify(await pg.clockProbe.sample(10_000)))` with the tab in front, on the
-  shared transport and again on the port one; the report gives the JSON, the output device,
-  the transport, and Chrome's version from `chrome://version`. P1 (the Planner) records U1's
-  values in *Result*, applies MS3's stop rules (a stop goes to the user), and amends CT6 for
-  G9 once confirmed. Then C3 (needs C2, P1, and the answered questions), C4, C5, R, U2, and P.
-  **C5 owns the gate.**
+  (2026-12-16)**; 4.4 **In progress (2026-12-16)**: C1, C2, U1, and P1 done (*Result*); no
+  MS3 stop in C1's or U1's values; CK3 confirmed on the laptop's speakers, so Q4.28 (a)
+  stands; CT6's fallback case amended (G9). No ADR (Q4.26, Q4.28, Q4.34). For the user to
+  confirm (none blocks C3): D1 and D2 as recorded items; G1 to G9's placements, including MS3
+  judged on the medians (G2) and G9's amendment as applied.
+- **Next: C3** (*Plan* *I*; it needs C2, P1, and the answered questions: all met): CK1 to
+  CK10 and FB1 to FB3, the clock `createPreviewClock` with `mixFrameAt` and the root's
+  exports, in `packages/audio/src/preview-clock.ts`, `preview-clock.test.ts`, `index.ts`, and
+  `index.test.ts` (*B*'s new names, not D1's two literals); CT3 with G1's and G8's cases;
+  checks `pnpm exec vitest run --project audio` and `pnpm test`; one local commit. Then C4
+  (with DR7's `suspendContext()`), C5 (CT6, CT7, **the gate**), R, U2, and P. **C5 owns the
+  gate.**
 - **Carried.** From 4.1: G3, G4, and G6 known limits; G5 in [Phase 9](phase-9-android-app.md)
   stage 9.5; G9 in the next change touching its files. From 4.2: G6 a known limit (G3, G4, G5,
   and G7 closed in stage 4.3; G8 done by `d0afabc`). From 4.3 (placements confirmed by the user
@@ -4051,8 +4177,9 @@ next step, and starting prompt now serve U1 and P1.)*
   [test instructions](../../.github/instructions/tests.instructions.md) (*Audio tests*, *Media
   tests*: Chrome runs with `--mute-audio`); `/memories/repo/` notes on `audio`.
 - **Gate.** None run since stage 4.3: C1 and C2 ran their own checks (*Result*: the spec
-  headless and headed; `--project audio`, 748 tests). Stage 4.3's gates of record: C12's on
-  `322b47a` and CI's green run of `779f143`. Stage 4.4's gate is owned by its session C5.
+  headless and headed; `--project audio`, 748 tests); U1 was a hand run on the dev server and
+  P1 ran no build. Stage 4.3's gates of record: C12's on `322b47a` and CI's green run of
+  `779f143`. Stage 4.4's gate is owned by its session C5.
 - **Stop and report** (to the Orchestrator, who brings it to the user) on: anything stage 4.4
   needs that AGENTS.md *What to ask before doing* lists and Q4.25 to Q4.34's answers do not
   cover (an open question, never a step); a change outside a session's *Files* in *I*; one of MS3's stop rules; a missed frame in any full run
@@ -4075,20 +4202,20 @@ next step, and starting prompt now serve U1 and P1.)*
   project up to date; run `pnpm exec tsc -b --force` (test instructions, *Media tests*).
 - **Then.** After stage 4.4, Phase 4 is complete, and [Phase 5](phase-5-playback-and-export.md)
   may start (Phases 3 and 4 complete).
-- **Starting prompt** for the Orchestrator in a fresh chat (*rewritten 2026-12-16, after C1
-  and C2*):
+- **Starting prompt** for the Orchestrator in a fresh chat (*rewritten 2026-12-17, after U1
+  and P1*):
 
 ```text
 Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker; git --no-pager).
 Read AGENTS.md, then docs/design/phase-4-audio.md: §7 Handoff, stage 4.4 (criteria, input
 from 4.3, Plan A to O, Result), §4 and §5 Q4.25 to Q4.34 (all answered as recommended).
 Stages 4.1 to 4.3 are Complete; stage 4.4 (the preview clock) is In progress: C1
-(1ea3be9) and C2 (5605254) are committed locally, not pushed. Next: U1, my hand run
-(Plan I, Session U1's procedure: the dev server, stage 4.3's console set-up, Play audio,
-then copy(JSON.stringify(await pg.clockProbe.sample(10_000))) on the shared and the port
-transport); then P1 (U1's values in Result; MS3's stop rules on the medians: if U1 shows
-contextTime leaving out the latency, Q4.28 comes back to me; CT6 amended for G9 if I
-confirmed it); then C3 to C5, R, U2, P. C5 owns the gate; U1 and U2 are mine, by hand.
-Anything AGENTS.md says to ask about is an open question for me, with a recommendation.
-Never push for me.
+(1ea3be9), C2 (5605254), and their record (7ab33dc) committed locally, not pushed; U1 (my
+hand run) and P1 done on 2026-12-17: no MS3 stop, CK3 confirmed (contextTime includes the
+output latency, so Q4.28 (a) stands), CT6's fallback case amended for G9. Next: C3 (Plan I:
+the clock, CK1 to CK10 and FB1 to FB3, mixFrameAt, the root's exports; CT3 with G1's and
+G8's cases; one local commit), then C4 (with DR7's suspendContext()), C5 (CT6, CT7, the
+gate), R, U2 (mine, by hand), P. Still mine to confirm, none blocking C3: D1, D2, and G1
+to G9's placements. Anything AGENTS.md says to ask about is an open question for me, with
+a recommendation. Never push for me.
 ```
