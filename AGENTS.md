@@ -21,15 +21,13 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 4 (audio) complete (2026-12-18):** `media`'s prepared-audio job and reader, and
-`audio`'s shared mixer and mix feed, preview host, and preview clock, are in `packages/media`
-and `packages/audio`, with the playground's worklet module, feeding worker, *Play audio*, and
-*Play in sync*. Stage 4.4 closed on 2026-12-18, when the user reported every commit pushed and
-CI's run of the pushed head (`5abf084`) green (no run id given). Every question of Phase 4 §5
-is resolved, but the Phase 4 document is not archived: five placements proposed at stage 4.4's
-step P (the port transport and the crossfade heard by hand, a hidden tab, wired and Bluetooth
-headphones, whether the camera waiver covers Electron) await the user (Phase 4 §7, *Not
-placed*). Phase 3 (media and platform) complete (2026-12-09, archived): `platform`'s six
+**Phases 0 to 4 complete; Phase 4 (audio) archived (2026-12-18).** Phase 4: `media`'s
+prepared-audio job and reader, and `audio`'s shared mixer and mix feed, preview host, and
+preview clock, in `packages/media` and `packages/audio`, with the playground's worklet module,
+feeding worker, *Play audio*, and *Play in sync*; closed on 2026-12-18 on the user's report of
+CI's green run of the pushed head `5abf084` (no run id), and archived the same day when the
+user placed the five hand checks of stage 4.4's step P (Phases 5, 6, and 9). Phase 3 (media
+and platform) complete (2026-12-09, archived): `platform`'s six
 adapter interfaces, its browser implementation, and its test fakes and contract suites, and
 `media`'s probe and `fp1` fingerprint, frame source and decoder pool, capability checks, and
 job scheduler with the thumbnail cache. Phase 2 (engine) complete (2026-12-03, archived): the engine
@@ -38,9 +36,10 @@ transition compositing are in `packages/engine`, and the golden-frame harness, c
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 (playback and export), starting with the
-Planner's plan of its stage 5.1 (the Phase 4 handoff has the Orchestrator's starting prompt);
-the remaining Phase 7 items continue alongside.**
+on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's plan** (the Planner's; the live
+handoff and the Orchestrator's starting prompt are in
+[Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
+continue alongside.
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -248,8 +247,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   **Stage 3.5 and Phase 3 are Complete (2026-12-09)**, and the Phase 3 document is archived; the
   26 commits `6ca3ea5` to `6f88f6e` were pushed the same day, and CI's run of `6f88f6e` (G47,
   G66) failed on Linux Chrome's software decode, fixed in `86c8980`; Phase 4 bullet.)*
-- **Phase 4** (audio) ran from 2026-12-09 to 2026-12-18 and is complete; its document is not
-  archived (five placements await the user, Phase 4 §7, *Not placed*). Every question (Q4.1 to
+- **Phase 4** (audio) ran from 2026-12-09 to 2026-12-18 and is complete; its document was
+  archived on 2026-12-18, when the user placed the five hand checks of stage 4.4's step P as
+  proposed (Phase 5 stage 5.2, Phase 6 stage 6.4, Phase 9 stage 9.5). Every question (Q4.1 to
   Q4.34) is resolved, none with an ADR; each stage closed on the user's report of CI's green
   run of its pushed head (`da78591`, `69b7b07`, `779f143`, `5abf084`; no run ids). Stage 4.1
   (audio preparation, Complete 2026-12-09): `media`'s `prepared-audio` job (an in-house
@@ -263,7 +263,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   with the user's waiver of the camera measurement (flash and beep perceived together), and two
   hold assertions weakened to a window bounded by the lead, at the user's word. The Phase 4
   document's §2, §6, and each stage's *Result* keep every step; its §7 lists what Phases 5 to 9
-  rely on and what is carried.
+  rely on and what is carried, and Phase 5 §7 gathers what Phase 5 needs.
+- **Phase 5** (playback and export) has not started; next, the Planner's file-level plan of
+  stage 5.1 (store and document lifecycle), with every question put to the user first.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

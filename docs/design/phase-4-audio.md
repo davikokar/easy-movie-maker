@@ -1,6 +1,15 @@
 # Phase 4 — Audio
 
-**Status:** **Complete (2026-12-18)**; not archived (§7, *Not placed*) (started 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **Complete (2026-12-18)**: the stage's commits (`1ea3be9` to `561aafa`) pushed with the documents, `origin/main` = HEAD = `5abf084`, and CI's run of that head green, as the user reports (no run id given); every exit criterion holds, the sync pattern's offset with the user's waiver of the camera measurement (U2: flash and beep perceived together); D5, D6, G16, S5, and S6 answered as proposed (*History of stage 4.4:* In progress from 2026-12-16: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; session U1 done by the user and step P1 done on 2026-12-17 (no MS3 stop; CK3 confirmed: `contextTime` includes the output latency; CT6's fallback case amended, G9; their record `cbe6525`); on 2026-12-17 the user confirmed D1, D2, and G1 to G9's placements as proposed and reported a clean tone in U1; session C3 committed locally (`cf4a836`, 2026-12-17, the clock; not pushed; its readings of CK and FB written into *Plan* *D*); session C4 committed locally (`96082f0`, 2026-12-17, *Play in sync*: the sync driver and the `syncPlay` hook; not pushed; LF2, SP3, and CT6 amended from it); their record `cc219ff`; on 2026-12-17 the user confirmed D3, G10, G11, D4, and G12 to G15 as proposed and chose option (A) for C5's seek case (CK4, FB1, and CT6 amended "C5, 2026-12-17"; one assertion weakened); session C5 part A committed locally (`220e0ec`, 2026-12-17: the specs, CT6 and CT7; not pushed; two more spec defects fixed, one of which weakens the resume hold's judgment as option (A) did the seek's, **D5, for the user to ratify**, and **G16**, the host's 1 s resume wait against Chrome's 0.86 to 1.8 s, for the user to place); C5 part B's first gate, over `220e0ec`, stopped on a driver ordering failure (one posted time not later than the one before), fixed in `ae37a46` (2026-12-17, C4's driver: a tick whose time is before its latest post holds; **D6, for the user to accept**); the gate of record over `ae37a46` passed (C5 part B, the Coder's, 2026-12-17: 9 274 unit tests; 287 passed and 2 skipped in three headless runs and one headed), review R done in a fresh clone of `ae37a46` (57 mutations: 52 killed, 1 equivalent, 4 test gaps), and its remediation `561aafa` (tests and comments only; 9 278 unit tests) committed locally, not pushed; U2 (the user's hand run) and step P done on 2026-12-18). *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
+Archived — 2026-12-18
+
+**Status:** **Complete (2026-12-18)**; archived 2026-12-18 (started 2026-12-09; stage 4.1 **Complete (2026-12-09)**: every commit of the stage, `82241af` to `bd1d9f8`, pushed with the documents, and CI's run of the pushed head `da78591` green, as the user reports; stage 4.2 **Complete (2026-12-10)**: sessions C1 to C6, `861ba66` to `371ade5`, pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, and the placements of G3 to G8 confirmed by the user; stage 4.3 **Complete (2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`: sessions C1 to C12, C7 in two commits, and `d4a5ca6` and `d0afabc`, approved by the user) pushed with the documents as `779f143` (`origin/main` = HEAD), CI's run of that head green, as the user reports (no run id given); session U and step P done; G1 closed by that run under the rule the user confirmed; G3 placed in stage 4.4's plan; R's and R2's code-quality notes placed by the user; stage 4.4 **Complete (2026-12-18)**: the stage's commits (`1ea3be9` to `561aafa`) pushed with the documents, `origin/main` = HEAD = `5abf084`, and CI's run of that head green, as the user reports (no run id given); every exit criterion holds, the sync pattern's offset with the user's waiver of the camera measurement (U2: flash and beep perceived together); D5, D6, G16, S5, and S6 answered as proposed (*History of stage 4.4:* In progress from 2026-12-16: its plan accepted, Q4.25 to Q4.34 answered by the user as recommended on 2026-12-16; sessions C1 and C2 committed locally (`1ea3be9`, `5605254`; their record `7ab33dc`), not pushed; session U1 done by the user and step P1 done on 2026-12-17 (no MS3 stop; CK3 confirmed: `contextTime` includes the output latency; CT6's fallback case amended, G9; their record `cbe6525`); on 2026-12-17 the user confirmed D1, D2, and G1 to G9's placements as proposed and reported a clean tone in U1; session C3 committed locally (`cf4a836`, 2026-12-17, the clock; not pushed; its readings of CK and FB written into *Plan* *D*); session C4 committed locally (`96082f0`, 2026-12-17, *Play in sync*: the sync driver and the `syncPlay` hook; not pushed; LF2, SP3, and CT6 amended from it); their record `cc219ff`; on 2026-12-17 the user confirmed D3, G10, G11, D4, and G12 to G15 as proposed and chose option (A) for C5's seek case (CK4, FB1, and CT6 amended "C5, 2026-12-17"; one assertion weakened); session C5 part A committed locally (`220e0ec`, 2026-12-17: the specs, CT6 and CT7; not pushed; two more spec defects fixed, one of which weakens the resume hold's judgment as option (A) did the seek's, **D5, for the user to ratify**, and **G16**, the host's 1 s resume wait against Chrome's 0.86 to 1.8 s, for the user to place); C5 part B's first gate, over `220e0ec`, stopped on a driver ordering failure (one posted time not later than the one before), fixed in `ae37a46` (2026-12-17, C4's driver: a tick whose time is before its latest post holds; **D6, for the user to accept**); the gate of record over `ae37a46` passed (C5 part B, the Coder's, 2026-12-17: 9 274 unit tests; 287 passed and 2 skipped in three headless runs and one headed), review R done in a fresh clone of `ae37a46` (57 mutations: 52 killed, 1 equivalent, 4 test gaps), and its remediation `561aafa` (tests and comments only; 9 278 unit tests) committed locally, not pushed; U2 (the user's hand run) and step P done on 2026-12-18). *(Stage 4.3's history: §2, §6, and its *Result*.)*) · Part of the walking skeleton · [Roadmap](roadmap.md)
+
+No longer maintained. Archived on 2026-12-18, when the user placed the five hand checks that
+stage 4.4's step P had proposed (§7, *Placed*): every question in §5 is resolved, and each item
+carried past the phase is recorded in the stage that closes it, or is a known limit or a "next
+change" item listed in §7, *Carried*. The live handoff is now
+[Phase 5](phase-5-playback-and-export.md) §7. Later work on `audio` and on `media`'s prepared
+audio is planned in the phase that needs it.
 
 ## 1. Goal and scope
 
@@ -3993,8 +4002,8 @@ once; C2 and C3 touch only `audio`.
 |---|---|---|
 | G3: the context clock's start-up jump; the anchor re-taken; PR6 amended; a test of such a start | 4.3 *Result*, stage 4.4 *Input* | **This stage**: AN1 to AN5 (C2), CK4 (C3), CT1, CT3, CT7 |
 | The latency finding: `outputLatency` 0 under `--mute-audio`; the offset by hand with a real device | 4.3 *Recorded at step P* | **This stage**: MS1 to MS4 (C1, U1, U2) |
-| The port transport not heard (4.3 U's step 6) | 4.3 *Session U* | **This stage**: U2, from 4.3's procedure; on Android's WebView, [Phase 9](phase-9-android-app.md) stage 9.5 as placed *(step P, 2026-12-18: not reported from U2, so still not heard by hand on Windows; proposed, for the user: a known limit, the WebView's runs in stage 9.5 being where the port transport is heard, since the WebView has only it)* |
-| The crossfade not heard (4.3 U's step 7) | 4.3 *Session U* | **This stage**: U2 (optional, as before); PT6 covers it automatically *(step P, 2026-12-18: not reported from U2; proposed, for the user: a known limit, heard by hand in [Phase 5](phase-5-playback-and-export.md) stage 5.2's playback of a project with a transition between two videos)* |
+| The port transport not heard (4.3 U's step 6) | 4.3 *Session U* | **This stage**: U2, from 4.3's procedure; on Android's WebView, [Phase 9](phase-9-android-app.md) stage 9.5 as placed *(step P, 2026-12-18: not reported from U2, so still not heard by hand on Windows; proposed, for the user: a known limit, the WebView's runs in stage 9.5 being where the port transport is heard, since the WebView has only it)* *(Placed by the user on 2026-12-18, as proposed.)* |
+| The crossfade not heard (4.3 U's step 7) | 4.3 *Session U* | **This stage**: U2 (optional, as before); PT6 covers it automatically *(step P, 2026-12-18: not reported from U2; proposed, for the user: a known limit, heard by hand in [Phase 5](phase-5-playback-and-export.md) stage 5.2's playback of a project with a transition between two videos)* *(Placed by the user on 2026-12-18, as proposed.)* |
 | `mix-protocol.ts`'s multi-line comment (lines 7 to 9) | 4.3 code-quality notes | **This stage**: shortened in C2, which touches the file *(done, `5605254`)* |
 | `mix-ring.ts`'s and `mix.worklet.ts`'s multi-line comments | 4.3 code-quality notes | **Stays**: neither file changes here; the next change touching each |
 | `createHostWithNode`'s swap of `globalThis.AudioWorkletNode` | 4.3 code-quality notes | **Known limit**, unchanged; `anchors()` does not need the node |
@@ -4044,14 +4053,16 @@ once; C2 and C3 touch only `audio`.
   checked*). *(Step P, 2026-12-18: not tried in U1 or U2; proposed, for the user: wired and
   Bluetooth headphones checked on the devices in [Phase 9](phase-9-android-app.md) stage 9.5,
   whose A/V criterion already names speakers and wired headphones, and in Electron in
-  [Phase 6](phase-6-desktop-shell.md) stage 6.4's acceptance run.)*
+  [Phase 6](phase-6-desktop-shell.md) stage 6.4's acceptance run.)* *(Placed by the user on
+  2026-12-18, as proposed.)*
 - **A hidden tab:** animation frames stop, so nothing is drawn; the clock keeps reading the
   audio, so the first frame after the tab is shown is at the right time, with no backlog. Whether
   the context and the feeding worker keep running while hidden is not checked (U2, optional).
   *(Step P, 2026-12-18: not reported from U2; proposed, for the user: checked by hand in
   [Phase 5](phase-5-playback-and-export.md) stage 5.2, whose controller decides what playback
   does when the app is hidden, and a minimised window in Electron in
-  [Phase 6](phase-6-desktop-shell.md) stage 6.4.)*
+  [Phase 6](phase-6-desktop-shell.md) stage 6.4.)* *(Placed by the user on 2026-12-18, as
+  proposed.)*
 - **The host's wait for `resume()`** (G16, placed by the user on 2026-12-18): the host's
   `play()` waits `MIX_HOST_RESUME_TIMEOUT_MS` (1 000 ms, stage 4.3 HO3) for the context to run
   and then answers `{ ok: false }` with code `'unsupported'` and a message suggesting autoplay;
@@ -5094,7 +5105,9 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
   **Recorded with this step:** the user's answers (above); G16 and S5 and S6 in *M*; R's DR4
   note in *M*; stage 4.3's hand checks not reported from U2 (the port transport, the
   crossfade) and U2's optional steps (a hidden tab, headphones) as known limits with proposed
-  homes (*L*, *M*), **for the user to place**; G12's first-start hold placed in
+  homes (*L*, *M*), **for the user to place** *(placed by the user on 2026-12-18, as proposed,
+  with the camera waiver's reach to Electron on the Windows development machine; §7,
+  *Placed*)*; G12's first-start hold placed in
   [Phase 9](phase-9-android-app.md) stage 9.5, as its proposal said. *O* applied (its note).
   The architecture now describes the clock as built (§10.3) and the drawing rule (§8.2); two
   statements were checked against the code there: the clock's `heardFrameAt` (the 50 ms guard,
@@ -5125,7 +5138,13 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
     Complete (2026-12-18)**, and with it Phase 4 (every stage Complete; Q4.1 to Q4.34
     resolved). Five placements proposed at step P (*L*, *M*) still await the user, so the
     document is not archived (§7, *Not placed*).
-- **Remaining:** nothing for stage 4.4; the placements in §7, *Not placed*, are the user's.
+- **Placements and archive (2026-12-18)**, the Planner's, from the user's word alone: the user
+  accepted the five placements proposed at step P as written (§7, *Placed*), each now written
+  into its stage as decided ([Phase 5](phase-5-playback-and-export.md) stage 5.2,
+  [Phase 6](phase-6-desktop-shell.md) stage 6.4, [Phase 9](phase-9-android-app.md) stage
+  9.5). Nothing in §5 or §7 is open or unplaced, so the document is archived. No build run.
+- **Remaining:** nothing for stage 4.4. *(Before the placements of 2026-12-18: the five
+  placements of §7 were the user's.)*
   *(Before the closing:)* the user pushes the stage's commits (`1ea3be9` to `561aafa`, with the
   documents) and reports CI's run of the pushed head; Complete on its green run, and Phase 4
   with it. *(Before step P:)* **U2**, the user's hand run (*Session U2's procedure*, to be run now; the
@@ -5307,18 +5326,22 @@ documents commit `c16fd7a` (stage 4.3's closing, this plan, and the answers), th
 | 2026-12-17 | **Stage 4.4: the gate of record passed, review R done, R's remediation committed; U2 next** (documents only, uncommitted; the previous steps' documents kept). **The gate of record over `ae37a46`** (C5 part B, the Coder's): `pnpm typecheck` and `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check` exit 0; `pnpm test` 115 files, 9 274 tests; 289 listed in 15 files (90 + 22 + 177); three headless `pnpm test:golden` runs each 287 passed, 2 skipped, 0 failed, 0 flaky (237, 257, 250 s), and one headed run 287 passed, 2 skipped (310 s); no stop condition (`framesMissing` 0 in all 28 readings of each run; `gapQuanta` 0; no fall on a first start; every hold inside its window); values in *Result* (rates −54.6 to +1.9 ppm; flash offsets 7.8 to 11.0 ms at the mean, at most 26.4 ms; click to `'running'` 146 to 580 ms, the first gate's 1 349 ms not recurring). **Review R** (the Reviewer's, a fresh clone of `ae37a46`): install, typecheck, lint, format exit 0; 115 files, 9 274 tests; one headless browser run 287 passed, 2 skipped; CL1, CL2 empty diffs; PR2, PR3, CK10 by reading; 57 mutations, 52 killed, P2 equivalent, H4, S8, C18, C22 test gaps; S1, S3, S4 hard (minor), S2, S5, S6 judgement; notes on DR4 (play after awaits in the click's handler, as stage 4.3's *Play audio*; U2 shows it) and ADR-0008 (`outputLatency` recorded, not added: Q4.28 (a), no ADR). **R's remediation** `561aafa` (the Coder's, local, not pushed; 5 test files, +56 −13, the specs' changes comments only): TG1 to TG4 each passing on the original and failing on its mutant, the 12 spec comments' tags removed, S2 fixed, S3 retitled; 9 278 tests in 115 files; one headless browser run 287 passed, 2 skipped; no headed run. For the user, none blocking U2: D5, D6, G16, S5 and S6 (proposed: known limits), and whether the remediation's one headless run suffices (proposed: yes). *Plan*'s heading, *I* (C5 part B and R done, a row for the remediation, U2 to be run now), *Session U2's procedure* (checked again at `561aafa`; step 3's no-sound case), *K*, *O* (step P's list completed from R: §10.3's sentences and paragraph, §10.4, AGENTS.md's counts, the test instructions), *Result*, the status lines, §2, the handoff and its starting prompt, AGENTS.md (*Current phase*), and the roadmap updated. No build run. |
 | 2026-12-18 | **Stage 4.4 Implemented, not Complete: U2 done by the user, step P done** (documents only, uncommitted, on `bbf8665`; no build run). **The user's answers, all as proposed:** D5 ratified; D6 accepted; G16 placed as a known limit in *M* and a [Phase 5](phase-5-playback-and-export.md) stage 5.2 criterion (the controller retries when the context is not running after a resume); S5 and S6 known limits, titles unchanged; the remediation's one headless browser run enough for its comment-only spec edits. **U2** (the user's report, nothing else): on the dev server, Google Chrome, the laptop's speakers, "the beep and flash are in sync". **The offset (the exit criterion), as measured on the development machine:** (1) inside the page, the clock's own flash-to-beep account (SP3) in the gate of record over `ae37a46`, both transports, four runs: mean 7.8 to 11.0 ms, at most 26.4 ms, picture after sound, leaving out the display's and the speakers' own delays; (2) U1 (2026-12-17): `baseLatency` 0.01 s and `outputLatency` 0.048 s, whose 58 ms Chrome's `contextTime` already includes (median `currentTime − contextTime` 58.4 ms), so the clock counts it once (CK3); (3) U2: perceived in sync by the user. **The camera measurement (MS4, U2's steps 4 and 5) waived by the user on 2026-12-18**: he could not count the frames of a phone video; no end-to-end figure in milliseconds exists for this machine. Not reported from U2: the runs' JSON, Chrome's version, the transport, the port transport (stage 4.3's carried step 6), the crossfade (its step 7), a hidden tab, headphones, console errors. **Step P:** every exit criterion checked on disk at `bbf8665` (the code at `561aafa`; *Result*, *Step P*): all hold, the first and *K*'s last with the waiver, *K*'s CI clause pending; PR7 confirmed (`mixer.ts`, `mix-frames.ts`, `mix-ring.ts` unchanged since `779f143`). Recorded: G16, S5, S6, and R's DR4 note in *M*; stage 4.3's hand checks and U2's optional steps as known limits with proposed homes, **for the user to place** (*L*, *M*); G12's first start placed in [Phase 9](phase-9-android-app.md) stage 9.5. *O* applied: architecture §3, §4, §8.2, §10.3 (rewritten as built: the clock in `audio`, the heard frame from `getOutputTimestamp()` alone, latencies recorded, ADR-0008's bullet read as deciding the clock; the processor's clock anchors; holding and the fall to `'system'`; drawing at the clock), §10.4, §13.5, §14.1, §14.2, §15.1; the architecture-docs callout; the glossary (*Clock anchor* added, *Preview clock* widened); the test instructions (*Media tests*, *Audio tests*); AGENTS.md (*Current phase*, *Definition of done*: 9 278 tests in 115 files, 289 browser tests); the roadmap; Phase 5 stage 5.2, Phase 6 stage 6.4, Phase 9 stage 9.5. Stage 4.4 is Complete, and Phase 4 with it, when the user has pushed and reports CI's run of the pushed head green. |
 | 2026-12-18 | **Stage 4.4 Complete; Phase 4 Complete; the document not archived** (documents only, uncommitted, on `5abf084`; no build run). **The user's report:** every commit pushed and CI's run of the pushed head green (no run id given). **Checked on disk:** `origin/main` = HEAD = `5abf084`, the tree clean; `561aafa` an ancestor; nothing in `packages`, `apps`, `tools`, or any configuration changed after `561aafa`, so CI ran the code of `561aafa` and step P's verdicts stand; thirteen commits `779f143..5abf084`, seven of code and six of documents. *K*'s CI clause met; every exit criterion of stage 4.4 holds, the offset criterion with the user's waiver (*Result*, *Closing*). **Phase 4 Complete:** stages 4.1 to 4.4 Complete; every question of §5 (Q4.1 to Q4.34) resolved. **Not archived:** the five placements proposed at step P (the port transport and the crossfade heard by hand, a hidden tab, wired and Bluetooth headphones, whether the camera waiver covers Electron; *L*, *M*) await the user (§7, *Not placed*); archived when the user has placed them and nothing else is open. Status line, §2, stage 4.4's status, *K*, *Result* (*Step P*'s CI cell, *Closing*, *Remaining*), and §7 (what Phase 4 gives, what it carries, the next step: Phase 5's plan, one starting prompt) updated; AGENTS.md (*Current phase*), the roadmap, and [Phase 5](phase-5-playback-and-export.md) (stage 5.2's input, §6, §7) updated. |
+| 2026-12-18 | **The five placements decided; the document archived** (documents only, uncommitted, on `f489d80`, the user's commit of the closing's documents, not pushed; no build run). **The user accepted all five placements as proposed at step P:** (1) the port transport not heard by hand on Windows, a known limit, heard on Android's WebView in [Phase 9](phase-9-android-app.md) stage 9.5; (2) the crossfade not heard by hand, a known limit, heard in [Phase 5](phase-5-playback-and-export.md) stage 5.2; (3) a hidden tab checked in Phase 5 stage 5.2, a minimised Electron window in [Phase 6](phase-6-desktop-shell.md) stage 6.4; (4) wired and Bluetooth headphones in Phase 9 stage 9.5 and, for Electron, Phase 6 stage 6.4; (5) the camera-measurement waiver also covers Electron on the Windows development machine, recorded so in Phase 6 stage 6.4. The two items recorded as not decided stay where they were: the 451-frame onset's cause (Q4.11 (A) stands; its revisit in Phase 9 stage 9.5) and Playwright's autoplay policy (stage 4.4 *Plan* *L*; Phase 5 stage 5.2's DR4 criterion). Checked against this document: every question of §5 resolved; every carried item in §7 has a closing stage, a known limit, or a "next change" home. **Archived** (the banner under the title, as Phase 3's). *Plan* *L* (two rows) and *M* (two bullets), *Result* (*Step P*'s recorded line, a placements bullet, *Remaining*), the status line, and §7 (*Placed*, *Carried*, *Not decided*, the next step; the starting prompt moved to Phase 5 §7) updated; Phases 5, 6, and 9, the roadmap, and AGENTS.md updated. |
 
 ## 7. Handoff
 
 *(History: rewritten or updated at every step of stages 4.1 to 4.4; §6 keeps each step. Rewritten
-2026-12-18 at Phase 4's closing: the state, what Phase 4 gives, what it carries, what the user
-has still to place, and one next step, Phase 5's plan, with one starting prompt.)*
+2026-12-18 at Phase 4's closing, and again the same day at its archiving: the five placements
+recorded as decided, the next step and the starting prompt moved to
+[Phase 5](phase-5-playback-and-export.md) §7, which is now the live handoff.)*
 
-- **State (2026-12-18, Phase 4 Complete, not archived).** `origin/main` = HEAD = `5abf084`
-  (checked), every commit of the phase pushed, and CI's run of that head green, as the user
-  reports (no run id given). Stages 4.1 (2026-12-09), 4.2 (2026-12-10), 4.3 (2026-12-16), and
-  4.4 (2026-12-18) Complete; Q4.1 to Q4.34 resolved, none with an ADR (§4). The closing's
-  documents are uncommitted; committing and pushing them is the user's.
+- **State (2026-12-18, Phase 4 Complete and archived).** At the closing, `origin/main` = HEAD
+  = `5abf084` (checked), every commit of the phase pushed, and CI's run of that head green, as
+  the user reports (no run id given). Stages 4.1 (2026-12-09), 4.2 (2026-12-10), 4.3
+  (2026-12-16), and 4.4 (2026-12-18) Complete; Q4.1 to Q4.34 resolved, none with an ADR (§4).
+  The closing's documents were committed by the user as `f489d80` (local, not pushed, when the
+  archive was written); the archive's documents are uncommitted; committing and pushing both
+  is the user's.
 - **What Phase 4 gives Phases 5 to 9** (as built; architecture §4, §10, §12):
   - `media`: the `prepared-audio` job kind (decoding through Mediabunny's `AudioSampleSink`,
     the in-house windowed-sinc resampler to 48 kHz stereo, `pcm1` files under `pcm1-` in
@@ -5348,11 +5371,18 @@ has still to place, and one next step, Phase 5's plan, with one starting prompt.
     app passes only fingerprints it computed).
   - Phase 5 stage 5.2: stage 4.4 G16 (a play retried when the context is not running after a
     resume), G14 (the controller's playing signal is the clock running), and R's DR4 note
-    (the play after the click's awaits, in Electron and the WebView).
+    (the play after the click's awaits, in Electron and the WebView); placed 2026-12-18: a
+    hidden tab checked by hand, and the crossfade between two videos heard by hand.
+  - [Phase 6](phase-6-desktop-shell.md) stage 6.4 (Electron on Windows): the click to the
+    clock running and any fall to `'system'` (G12); placed 2026-12-18: the camera waiver
+    covering Electron on the development machine, wired and Bluetooth headphones, and a
+    minimised window during playback.
   - Phase 9 stage 9.5: stage 4.1 G5 and the prepared-audio budget; Q4.11 (A)'s revisit if a
     device recording shows an undeclared delay longer than a video frame; stage 4.3's feeder
-    margin and a seek's silence, and the port transport on the WebView; stage 4.4 G12 (a first
-    start's hold) and the A/V offset by camera (MS4); Android A/V sync (Phase 7 stage 7.5).
+    margin and a seek's silence, and the port transport on the WebView (heard by hand there,
+    placed 2026-12-18); stage 4.4 G12 (a first start's hold) and the A/V offset by camera
+    (MS4); wired and Bluetooth headphones (placed 2026-12-18); Android A/V sync (Phase 7
+    stage 7.5).
   - [Phase 8](phase-8-feature-widening.md): where time-stretch runs (Q8.5).
   - The next change touching each file: stage 4.1 G9 (comments); the multi-line comments of
     `mix-ring.ts` and `mix.worklet.ts` (stage 4.3).
@@ -5360,42 +5390,28 @@ has still to place, and one next step, Phase 5's plan, with one starting prompt.
     128-frame quanta, PL2's gap after an edit, a seek's priming silence, the 2^30 rollover;
     4.4 G6, G7, G9, G10, G11, G13, G14, G15, G16, S5, S6. Stage 4.4 G5 (a minute's drift)
     optional, not run. A missed frame in any full run or device run reopens stage 4.3's G1.
-- **Not placed (the user's; why this document is not archived).** Stage 4.4's step P
-  proposed homes for the hand checks U2 did not report (*Plan* *L* and *M*); they are written
-  into the later documents as "proposed, not decided":
-  1. the port transport not heard by hand on Windows: a known limit, heard on the WebView in
-     Phase 9 stage 9.5;
-  2. the crossfade not heard by hand: a known limit, heard in Phase 5 stage 5.2's playback of
-     a transition between two videos;
-  3. a hidden tab: checked in Phase 5 stage 5.2; a minimised window in Phase 6 stage 6.4;
-  4. wired and Bluetooth headphones: Phase 9 stage 9.5, and Electron in Phase 6 stage 6.4;
-  5. whether the camera waiver also covers Electron on the development machine: proposed yes,
-     Phase 6 stage 6.4.
-
-  When the user confirms or changes them, the Planner writes each into its stage (removing
-  "proposed") and archives this document if nothing else is open. None blocks Phase 5's plan.
-- **Not decided (recorded, not blocking):** whether the fixtures' 451-frame onset is the
-  encoder's ramp (inferred); whether Playwright's Chrome relaxes the autoplay policy (the specs
-  create the context in a click).
-- **Next: Phase 5 (playback and export) planning.** The Planner writes the file-level plan of
-  [Phase 5](phase-5-playback-and-export.md) stage 5.1 (store and document lifecycle), putting
-  every question it needs to the user with a recommendation; no code before the answers.
-  Phases 2 to 4 are Complete, as Phase 5 needs. Read first: [AGENTS.md](../../AGENTS.md), the
-  [roadmap](roadmap.md), the Phase 5 document (each stage's criteria, §5, §7), this section,
-  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md),
-  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md), and architecture §6,
-  §10.3, §11, and §14.1.
-- **Starting prompt** for the Orchestrator in a fresh chat (*written 2026-12-18 at Phase 4's
-  closing*):
-
-```text
-Repository C:\git\easy-movie-maker (Git Bash: cd /c/git/easy-movie-maker; git --no-pager).
-Read AGENTS.md, docs/design/roadmap.md, docs/design/phase-5-playback-and-export.md (every
-stage's criteria, §5, §7), and docs/design/phase-4-audio.md §7 (What Phase 4 gives, Carried).
-Phases 0 to 4 are Complete (Phase 4 on 2026-12-18). Ask the Planner for the file-level plan
-of Phase 5 stage 5.1 (store and document lifecycle) in the Phase 5 document, grounded in the
-code at HEAD and in checked documentation, with every question it needs put to me with a
-recommendation (at least Q5.1, the store dependencies, Q5.3, the autosave interval, and where
-a browser asset location goes, a schema question); no code until I answer. Also awaiting me,
-not blocking 5.1: the five placements in Phase 4 §7, Not placed. Never push for me.
-```
+- **Placed (decided by the user on 2026-12-18, as proposed at stage 4.4's step P; *Plan* *L*
+  and *M*).** Each is written into its stage as decided:
+  1. the port transport not heard by hand on Windows: a known limit; heard on Android's WebView
+     in [Phase 9](phase-9-android-app.md) stage 9.5;
+  2. the crossfade not heard by hand: a known limit; heard in
+     [Phase 5](phase-5-playback-and-export.md) stage 5.2's playback of a transition between two
+     videos;
+  3. a hidden tab: checked in Phase 5 stage 5.2; a minimised Electron window in
+     [Phase 6](phase-6-desktop-shell.md) stage 6.4;
+  4. wired and Bluetooth headphones: Phase 9 stage 9.5, and, for Electron, Phase 6 stage 6.4;
+  5. the camera-measurement waiver also covers Electron on the Windows development machine;
+     Phase 6 stage 6.4 records it so (the devices of Phase 9 stage 9.5 are still measured by
+     camera).
+- **Not decided (recorded, not blocking; placed as before):** whether the fixtures' 451-frame
+  onset is the encoder's ramp (inferred; stage 4.1 *Result*): the answer Q4.11 (A) stands, and
+  its revisit, a device recording with an undeclared delay longer than a video frame, is in
+  [Phase 9](phase-9-android-app.md) stage 9.5; whether Playwright's Chrome relaxes the autoplay
+  policy: stage 4.4 *Plan* *L* keeps it not decided (the specs create the context in a click),
+  and Phase 5 stage 5.2's criterion from R's DR4 note checks the play after the click's awaits
+  in Electron and the WebView.
+- **Next:** [Phase 5](phase-5-playback-and-export.md) (playback and export), starting with the
+  Planner's file-level plan of its stage 5.1. Its §7 is the live handoff: what Phases 2 to 4
+  give it, the decisions already made, the traps learned in Phases 3 and 4, the gate, and the
+  one starting prompt for the Orchestrator. *(The starting prompt written here at Phase 4's
+  closing was replaced by that one at the archive, 2026-12-18.)*

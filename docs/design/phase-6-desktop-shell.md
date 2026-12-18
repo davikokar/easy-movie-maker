@@ -135,11 +135,14 @@ not in the skeleton.
     camera measurement** (architecture §15.1). Electron's renderer has its own audio output
     and autoplay rules, so this acceptance run records, in Electron on Windows, the click to
     the clock running (a page's first start held 1.23 to 1.25 s in Chrome, against the clock's
-    2 s hold limit; Phase 4 G12) and whether the clock fell to `'system'`. *Proposed by the
-    Planner, not decided (the user's):* whether the waiver also covers Electron on the
-    development machine (proposed: yes, the same Chromium audio path) or this run films the
-    pattern (Phase 4 stage 4.4 MS4's method); an output device change (wired or Bluetooth
-    headphones) and a minimised window during playback, which U2 did not report.
+    2 s hold limit; Phase 4 G12) and whether the clock fell to `'system'`. *Placed by the user
+    on 2026-12-18 (as the Planner proposed; [Phase 4](phase-4-audio.md) §7, *Placed*):* **the
+    camera-measurement waiver also covers Electron on the Windows development machine** (the
+    same Chromium audio path), so this run need not film the pattern (Phase 4 stage 4.4 MS4's
+    method); it also
+    checks, in Electron, an output device change with **wired and Bluetooth headphones** and
+    **a minimised window** during playback (whether sound and picture continue and come back
+    together), none of which Phase 4's U2 reported.
 
 ## 4. Decisions already taken
 
@@ -190,6 +193,7 @@ not in the skeleton.
 | 2026-12-09 | Stage 6.3 gains an exit criterion from Phase 3 stage 3.5's G54, confirmed by the user: the scheduler's lack of aging is revisited where the UI submits many thumbnails. |
 | 2026-12-16 | Stage 6.1 notes, from Phase 4 stage 4.3 (Implemented), the isolation headers the renderer's protocol handler sends so the preview host uses its shared transport, and the bundled worklet module under the CSP. |
 | 2026-12-18 | Stage 6.4 notes, from Phase 4 stage 4.4 (Implemented, not Complete), what "play in sync" showed in Chrome on the development machine (the camera measurement waived by the user) and what the Electron acceptance run records; whether the waiver covers Electron, and the headphone and minimised-window checks, are proposed for the user, not decided. |
+| 2026-12-18 | Phase 4's placements decided by the user, as proposed: the camera-measurement waiver also covers Electron on the Windows development machine, and stage 6.4's acceptance run checks wired and Bluetooth headphones and a minimised window during playback (stage 6.4's note reworded from "proposed" to decided). |
 
 ## 7. Handoff
 

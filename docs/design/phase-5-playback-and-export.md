@@ -135,7 +135,7 @@ export preset list (Phase 8).
     one fill (PL2), and one that keeps them (a volume or a fade) loses nothing.
   - *Added 2026-12-18 ([Phase 4](phase-4-audio.md) stage 4.4, Implemented, not Complete):* the
     preview clock is `audio`'s `createPreviewClock` (its root, with `mixFrameAt`; Phase 4
-    Q4.26 (a)), given `{ context, host }` when there is audio and nothing for a plan without
+    Q4.26 (a)), given `{ audio: { context, host } }` when there is audio and nothing for a plan without
     audio (`'system'` mode). The controller replaces the playground's *Play in sync* driver
     (`apps/playground/src/sync-play.ts` and `sync-check.ts`), keeping its rules (Phase 4 stage
     4.4 *Plan* DR and LF): one render in flight, at the clock's time for the picture's display
@@ -152,14 +152,15 @@ export preset list (Phase 8).
     calls `host.seek` and `host.play()` in `begin()` after awaits, relying on Chrome's sticky
     user activation (Chrome 158 on Windows allows it: the user heard the beeps in U2); this
     stage checks that in Electron's renderer and Android's WebView, or resumes the context in
-    the gesture itself. *Proposed by the Planner, not decided (the user's to place; Phase 4
-    stage 4.4 *Plan* *L* and *M*):* this stage checks by hand whether the context and the
-    feeding worker keep running in a hidden tab or window, since its controller decides what
-    playback does when the app is hidden, and the crossfade between two videos is heard by
-    hand in its playback (stage 4.3's step 7, not reported from U2). *(2026-12-18, Phase 4's
-    closing: stage 4.4 and Phase 4 Complete on the user's report of CI's green run of the
-    pushed head; the three criteria above stand as placed; the two proposals still await the
-    user, [Phase 4](phase-4-audio.md) §7, *Not placed*.)*
+    the gesture itself. *Placed by the user on 2026-12-18 (as the Planner proposed;
+    [Phase 4](phase-4-audio.md) §7, *Placed*), exit criteria of this stage:* **(a hidden tab)**
+    this stage checks by hand whether the context and the feeding worker keep running in a
+    hidden tab or window, since its controller decides what playback does when the app is
+    hidden; **(the crossfade)** the crossfade between two videos is heard by hand in its
+    playback (Phase 4 stage 4.3's step 7, a known limit there, not heard in Phase 4).
+    *(2026-12-18, Phase 4's closing: stage 4.4 and Phase 4 Complete on the user's report of
+    CI's green run of the pushed head; the three criteria above stand as placed. The same
+    day the user placed the two proposals here, and the Phase 4 document was archived.)*
 
 ### 5.3 Export controller
 
@@ -256,13 +257,215 @@ export preset list (Phase 8).
 | 2026-12-16 | Phase 4 stage 4.3 Implemented (`audio`'s preview host): stage 5.1 gains how the app creates the host, its worklet module, and its feeding worker, and the host's issues, `reopen`, and failures; stage 5.2 `setPlan` once per revision, a seek's silence for one priming, and an edit's gap during playback. Stages 5.3 and 5.4 unchanged: export mixes in its own worker, without the host. |
 | 2026-12-18 | Phase 4 stage 4.4 Implemented, not Complete (`audio`'s preview clock): stage 5.2 gains `createPreviewClock` as its clock, the controller replacing the playground's *Play in sync* driver with its rules, and three exit criteria: a play retried when the context is not running after a resume (Phase 4 G16, placed by the user), the controller's own playing signal (G14), and the play after the click's awaits checked in Electron and the WebView (R's DR4 note). A hidden-tab check and the crossfade heard by hand are proposed for the user, not decided. Stage 5.1 unchanged: the host's creation is as stage 4.3 left it, with `anchors()` added. |
 | 2026-12-18 | Phase 4 Complete (stage 4.4 Complete on the user's report of CI's green run of the pushed head): every Phase 4 input of stages 5.1 to 5.4 stands as placed; stage 5.2's hidden-tab check and crossfade heard by hand stay proposals for the user (Phase 4 §7, *Not placed*). Phase 5 may start: next, the Planner's plan of stage 5.1 (§7). |
+| 2026-12-18 | The user placed Phase 4's five hand checks as proposed: stage 5.2 gains two exit criteria (a hidden tab checked by hand; the crossfade between two videos heard by hand), the others going to [Phase 6](phase-6-desktop-shell.md) stage 6.4 and [Phase 9](phase-9-android-app.md) stage 9.5. The Phase 4 document is archived, and §7 here becomes the live handoff: what Phases 2 to 4 give this phase, the decisions already made, the carried criteria, the traps learned in Phases 3 and 4, the gate, and the one starting prompt for the Orchestrator (the one in Phase 4 §7 replaced). No stage started. |
 
 ## 7. Handoff
 
-- **Read first:** architecture §6, §10.3, §11, §14.1, ADR-0002, ADR-0008, and
-  [Phase 4](phase-4-audio.md) §7 (what Phase 4 gives, what it carries, and the starting prompt
-  for this phase's first plan).
-- **Do next (2026-12-18):** Phases 2 to 4 are Complete, so this phase may start. The Planner
-  writes the file-level plan of stage 5.1, putting Q5.1 and Q5.3 and every other question it
-  needs to the user with a recommendation (Q5.5 is resolved); no code before the answers.
-  Answer Q5.2 and Q5.4 before 5.4. Confirm Phase 7 stage 7.1 has passed before 5.3.
+*(Rewritten 2026-12-18, when the Phase 4 document was archived: this section is now the live
+handoff, written so that a new chat with no memory can start from it. The Phase 2, 3, and 4
+handoffs, all archived, keep their history.)*
+
+- **State (2026-12-18).** Phases 0 to 4 Complete; Phase 4 closed on 2026-12-18 on the user's
+  report that CI's run of the pushed head `5abf084` was green (no run id given). After it,
+  `f489d80` (the closing's documents) was committed locally, and the documents of Phase 4's
+  archive (this rewrite among them) are to be committed by the user; neither was pushed when
+  this was written. **Check `git --no-pager log --oneline -5`, `git --no-pager status
+  --short`, and `origin/main` first.** No stage of this phase has started; `app-state` holds
+  only `PACKAGE_NAME`. Phase 7 stage 7.1 passed on Windows (2026-11-26), as stage 5.3 needs.
+- **Read first:** [AGENTS.md](../../AGENTS.md); this section and stage 5.1's text (§3);
+  architecture §5.3 and §6 (project files, commands, history), §8 (the engine, §8.2's drawing
+  rule), §10 (prepared audio, the mixer, the preview clock, the preview host), §11 (export),
+  §12 (jobs and caches), §13 (platform adapters, Electron security, Android), and §14 (the UI
+  and the tests), as the stage needs them;
+  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md),
+  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md), and
+  [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md). For the style of a
+  stage plan, read [Phase 4](phase-4-audio.md) stage 4.3's or 4.4's *Plan* (archived).
+- **What Phases 1 to 4 give this phase** (public names as exported at `5abf084`; each package
+  has one root entry point unless named):
+  - `@moviemaker/core`: timing; the model types; `parseProjectFile`, `serializeProject`,
+    `validateProject`, `CURRENT_SCHEMA_VERSION`, `ProjectModelError` (schema version 1, frozen
+    2026-11-27); the eleven commands (`addAssets`, `addClips`, `removeClips`, `reorderClips`,
+    `trimClip`, `setClipDuration`, `setTransition`, `setPanZoom`, `addMusicClip`,
+    `moveMusicClip`, `trimMusicClip`; `DEFAULT_PHOTO_DURATION`,
+    `DEFAULT_TRANSITION_DURATION`, `maxTransitionDuration`); the history (`createHistory`,
+    `execute`, `undo`, `redo`, `canUndo`, `canRedo`, `undoName`, `redoName`, `beginGesture`,
+    `updateGesture`, `commitGesture`, `cancelGesture`, `currentRevision`); the edit plan
+    compiler `createCompiler` and `gainAt`.
+  - `@moviemaker/engine`: `startEngineWorker` (`EngineWorkerOptions`), the frame source
+    interface (`FrameSource`, `FrameRequest`, `SourceFrame`), and the message protocol
+    (`HostMessage`, `WorkerMessage`, `EnginePort`, `EngineDiagnostic`, `FrameSkipReason`);
+    `@moviemaker/engine/catalog`: `PRESET_CATALOG`, `getPreset`, `isKnownPreset`,
+    `presetsFor`, `resolvePanZoom`. The engine answers every render once, in order; dropping
+    stale requests is the controller's job (architecture §8.2).
+  - `@moviemaker/platform`: the six adapter interfaces (`MediaAccess`, `AppPaths`,
+    `ProjectFiles`, `ExportSink`, `KeepAwake`, `AssetPicker`; frozen signatures, Phase 3
+    Q3.2), `PlatformResult` and its failures, `PlatformUsageError`, `MAX_PROJECT_FILE_BYTES`;
+    `@moviemaker/platform/browser` (apps only; `app-state` may not import it, Q5.5):
+    `createBrowserAppPaths`, `createBrowserProjectFiles`, `createBrowserMediaAccess`,
+    `createBrowserAssetPicker`, `createBrowserExportSink`, `createBrowserKeepAwake`,
+    `browserSupport`, `sweepStagedFiles` (nothing calls the sweep at start-up yet: stage
+    5.1); `@moviemaker/platform/testing` (test-only fakes and contract suites).
+  - `@moviemaker/media`: `probeAsset` and the `fp1` fingerprint; `createMediaFrameSource`
+    (`DEFAULT_MAX_DECODERS`, `FRAME_SOURCE_TUNING`); `probeMediaCapabilities`,
+    `checkVideoDecode`, `CAPABILITY_CHECKS`; the job worker `startMediaJobWorker` and
+    `createMediaJobClient` (`MEDIA_JOB_DEFAULTS`; job kinds `probe`, `thumbnail`,
+    `prepared-audio`); `createPreparedAudioSource({ access, appPaths })`, `media`'s reader of
+    prepared audio (`pcm1-` files in `AppPaths.store('cache')`, 2 GiB provisional budget).
+  - `@moviemaker/audio`: `MIX_SAMPLE_RATE`, `MIX_CHANNELS`, `PreparedAudioSource` (the reader
+    interface `media` implements); the mixer `createAudioMixer` (`MixPlan`, `MixSource`; the
+    bus clipped to [−1, 1]; nothing allocated per call once a plan's schedule is built) and
+    the mix feed `createMixFeed` (`fill`, `reopen`, `close`; `MixFeedIssue`); the preview
+    host `createMixPreviewHost` (`setPlan`, `seek`, `play`, `pause`, `stats()`, `anchors()`,
+    `reopen`, `close`), `chooseMixTransport` (`'shared'` when cross-origin isolated, else
+    `'port'`), `defineMixProcessor` and `MIX_PROCESSOR_NAME` (for the app's worklet module),
+    `startMixFeeder` (for the app's feeding worker); the processor's clock anchors
+    (`MixPreviewAnchor`, `reason` `'start'` at the first quantum mixed after a seek or a play,
+    `'jump'` when the context ran quanta without the processor); the preview clock
+    `createPreviewClock` (`{ audio: { context, host } }` for `'audio'`
+    mode, nothing for `'system'`; holds until the anchor is heard, falls to the system clock
+    after 2 s) and `mixFrameAt`. Exact signatures: Phase 4 stages 4.2 to 4.4 *Plan* *B*.
+  - The playground (`apps/playground/src/`), the working example to lift from:
+    `platform.ts`, `capability-profile.ts`, `engine.worker.ts` and `engine-view.tsx`,
+    `media-jobs.worker.ts`, `mix.worklet.ts` and `mix-feed.worker.ts`, `mix-preview-check.ts`,
+    `sync-play.ts` and `sync-check.ts` (the *Play in sync* driver stage 5.2 replaces), and
+    `play.ts` (the 33 333 µs stepper, Phase 3 Q3.21, also replaced by stage 5.2). The
+    playground does not declare `@moviemaker/app-state` today: declaring it is a manifest,
+    tsconfig, lockfile, and `eslint.config.js` change, so stage 5.1's plan asks for it.
+- **Decisions already made by the user** (do not re-ask; each is in the document named):
+  - `app-state` imports `core`, `engine` (root and catalog), `audio`, `media`, and the
+    `platform` root, never `@moviemaker/platform/browser` or `fonts` (Q5.5, Phase 0 Q0.11).
+  - A read-only project plays, seeks, and exports; every command, Save, Save As, and
+    autosave refused (Phase 6 Q6.6; stage 5.1's criterion). New photo clip 5 s, new
+    transition 1 s (Phase 6 Q6.7, `core` constants). Schema version 1 is frozen; a new key
+    (such as a browser asset location) is version 2 with a migration (ADR-0010).
+  - Stage 5.1's carried criteria were placed by the user on 2026-12-09 and 2026-12-16 (§3):
+    the staged-file sweep at start-up (Phase 3 G1) and G49 to G51; the capability profile's
+    exposure and the frame source's start-up order (G40, G41); the job worker's start and end,
+    one location and rotation per fingerprint, only computed fingerprints, a restart on
+    `error`, disposing the cache (G55, G56, G58, G62); the prepared-audio reader and feed
+    connected without `audio` importing `media`; Phase 4 Q4.14 (a)'s unlocked read revisited
+    with G51; the preview host created as the playground does.
+  - Stage 5.2's carried criteria (§3): bounded frame requests in flight (Phase 3 G46); one
+    plan object per revision to the mixer and `setPlan` (Phase 4 MX7, PR4); the clock and the
+    driver's rules (Phase 4 Q4.26 (a), DR, LF: one render in flight, never a time not later
+    than the last posted, late past 45 ms); a play retried when the context is not running
+    after a resume (Phase 4 G16); the clock running as the playing signal (G14); the play
+    after the click's awaits checked in Electron and the WebView (R's DR4 note); placed
+    2026-12-18: a hidden tab checked by hand, and the crossfade between two videos heard by
+    hand. Resume is a seek in the playground (Q4.33 (a)); the app's own behaviour is this
+    stage's to propose.
+  - Open here, with recommendations: Q5.1 (Zustand and Immer; blocks 5.1), Q5.3 (the
+    autosave interval; blocks 5.1), Q5.2 and Q5.4 (block 5.4). The next free number is Q5.6.
+- **Traps learned in Phases 3 and 4:**
+  - Playwright launches Chrome with `--mute-audio`: nothing a spec plays is audible, and
+    `outputLatency` reads 0 for about the first 0.5 s. Anything that must be heard is a hand
+    session on the dev server (`pnpm --filter @moviemaker/playground dev`), recorded from the
+    user's words alone.
+  - Counters at module level in a Playwright spec are per worker process: a check such as
+    "the group ran every case" holds only when no case failed (a failure restarts the
+    worker); Phase 4 stage 4.4 C5's diagnosis.
+  - The preview host's `play()` waits 1 s for `resume()` (`MIX_HOST_RESUME_TIMEOUT_MS`,
+    internal to `audio`, stage 4.3 HO3) and then answers `{ ok: false }`, `'unsupported'`;
+    Chrome 158 took 0.86 to 1.8 s to resume a context suspended about 14 s (G16). A seek is
+    silent for one priming of the whole read-ahead (1 s, two fills).
+  - The playground is cross-origin isolated (COOP and COEP on `vite` and `vite preview`): a
+    new page that loads anything cross-origin is blocked; specs strip the headers with
+    `page.route` to test the `'port'` transport.
+  - Google Chrome launched under load sometimes aborts its first navigation; the specs open
+    pages through a retrying helper (`gotoWithRetry`, copied in three places). A leftover
+    `vite preview` on port 4173 fails the run (`--strictPort`). A headed run needs
+    `--workers=2`.
+  - Under the full suite's load a few unit cases exceed Vitest's 5 s default: re-run, report
+    both runs, never loosen (AGENTS.md, *Definition of done*). `tsc -b` can report up to date
+    after a type-level mutation: use `pnpm exec tsc -b --force`.
+  - Files written by the edit tools can get CRLF: code files then fail `pnpm format:check`
+    (`pnpm format` fixes them). In Git Bash, bare `node` is winpty: use `node.exe` or `pnpm
+    exec node`. Parallel agents share a shell: run long jobs as background scripts with
+    absolute paths that write output files and a `.done` marker.
+  - Long Coder, Reviewer, and Planner runs often end without a report, their work on disk:
+    check `git status`, `git log`, the step's files, and the notes in `C:/tmp`, then run a
+    finisher; count commits with `git rev-list --count`, never by hand.
+- **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
+  install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
+  115 files at `561aafa`), and, when a browser implementation, `media`, the renderer, the
+  mixer, or export changes, `pnpm test:golden` (Playwright's Chromium and Google Chrome both
+  needed; 289 tests listed, 90 + 22 + 177, 287 passed and 2 skipped phone cases; about 4 to 5
+  minutes headless) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
+  test --headed --workers=2 --project chromium --project platform --project media`). Export
+  smoke tests have no command yet; stage 5.4 adds it.
+- **Do next (2026-12-18):** the Planner writes stage 5.1's file-level plan, raising every
+  question to the user with a recommendation; no code before the answers. Answer Q5.2 and
+  Q5.4 before 5.4. Phase 7 continues alongside (its handoff): the 7.5 offset on Android, 7.10,
+  7.2 and 7.4 on other phones, 7.1 on macOS and Linux; 7.9 and 7.11 with their Phase 8
+  tracks.
+- **Starting prompt** for the Orchestrator in a new chat (*written 2026-12-18 at Phase 4's
+  archive; the only one; also in `C:/tmp/phase5-start-prompt.md`*):
+
+```text
+You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
+cd /c/git/easy-movie-maker; always git --no-pager). This chat has no memory of earlier ones;
+the documents are the record.
+
+1. Read, in this order: AGENTS.md (all of it, above all Current phase, Conventions, What to
+   ask before doing, Definition of done, and Environment); then
+   docs/design/phase-5-playback-and-export.md section 7 (Handoff: what Phases 1 to 4 give
+   Phase 5, the decisions already made, the carried criteria, the traps, the gate) and the
+   text of its stage 5.1 (outcome and every exit criterion); then, as stage 5.1 needs them,
+   docs/moviemaker-architecture.md sections 5.3 and 6 (project files, commands, history),
+   8 (the engine), 10 (audio), 12 (jobs and caches), 13 (platform), and 14 (UI and tests).
+
+2. State as of Phase 4's closing (2026-12-18): Phases 0 to 4 are Complete. Stage 4.4, and
+   Phase 4 with it, closed on 2026-12-18 on my report that CI's run of the pushed head
+   5abf084 was green (no run id). After that, f489d80 (the closing's documents) and the
+   commit of Phase 4's archive were made locally; they stay unpushed until I push them.
+   Check git log, git status, and origin/main first, and tell me what you find; assume
+   nothing. No stage of Phase 5 has started.
+
+3. First task: ask the Planner for the file-level plan of Phase 5 stage 5.1 (store and
+   document lifecycle), written into the Phase 5 document in the style of the Phase 4 stage
+   plans (docs/design/phase-4-audio.md, stage 4.3 or 4.4, Plan): a summary; the public
+   interface with exact TypeScript signatures, for my acceptance; rules with tags; tests;
+   lint and registration; sessions (C1 and on, R, P), each with its files, its checks, and
+   what it needs; shared files; the exit criteria the plan adds; edge cases and known
+   limits; what is not in the stage. It is grounded in the code at HEAD and in documentation
+   checked now, and says what could not be checked. Every item of AGENTS.md "What to ask
+   before doing" that the plan touches (a third-party dependency, such as Zustand and Immer
+   or React in app-state; a project file schema change, such as where a browser asset
+   location goes; a platform adapter interface; an Electron IPC channel; a lint table,
+   manifest, tsconfig, or lockfile change, such as the playground declaring app-state; a new
+   architectural pattern; anything against an active ADR), and every behaviour choice (the
+   autosave interval; the stage's carried G-items), goes to me as an open question in
+   Phase 5 section 5, numbered from the next free number (Q5.6 when this was written; check
+   the table), each with options and a recommendation. The Planner decides none of them.
+   Then STOP and report to me with the plan's summary and the questions. No session starts
+   before I accept the plan and answer.
+
+4. Standing rules for the whole run:
+   - Never push. Commit locally only when I or an accepted plan say so.
+   - No code before I accept a plan.
+   - Stop and report to me before going on if anything changes beyond an accepted plan's
+     public interface; if anyone edits eslint.config.js, tools/, a package.json, a tsconfig,
+     pnpm-lock.yaml, a Playwright configuration, CI (.github/workflows), or a vite.config.ts
+     beyond what I approved; if any assertion is loosened or any threshold or tolerance
+     changed; or if I report a red CI run.
+   - A failure under machine load is re-run, and both runs are reported; nothing is
+     loosened to make it pass.
+   - Long agent runs sometimes end without a report. Then check the repository state (git
+     status, git log, the files the step names, the notes and logs in C:/tmp) and re-run a
+     finisher for what is missing, instead of assuming nothing happened.
+   - Keep Coder and Reviewer work in small steps, each committed separately, and have them
+     write notes to C:/tmp as they go, so a lost report can be recovered.
+   - Use the Scout for facts about the repository. You, the Orchestrator, never implement:
+     you do not edit code or documents; each document goes to its owner.
+   - Run long gates (the full gate, pnpm test:golden) as background scripts that write their
+     output to files in C:/tmp and a .done marker when they finish; read those files rather
+     than polling with sleep.
+   - Report a gate only with the commands that ran and what they printed.
+
+5. Alongside Phase 5, Phase 7 continues as its handoff says: the 7.5 A/V offset on Android
+   (an external recording or a native audio probe), 7.10, 7.2 and 7.4 on other phones when
+   available, and 7.1 on macOS and Linux when a machine or CI runner exists; 7.9 and 7.11
+   wait for their Phase 8 tracks. None of them blocks stage 5.1; stage 5.3 needs 7.1 passed
+   on Windows, which it has.
+```
