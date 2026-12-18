@@ -133,6 +133,30 @@ export preset list (Phase 8).
     so this stage's plan decides when a scrub seeks the audio (at its end, or on each step); an
     edit during playback that changes a segment's source frames may be heard as a gap of up to
     one fill (PL2), and one that keeps them (a volume or a fade) loses nothing.
+  - *Added 2026-12-18 ([Phase 4](phase-4-audio.md) stage 4.4, Implemented, not Complete):* the
+    preview clock is `audio`'s `createPreviewClock` (its root, with `mixFrameAt`; Phase 4
+    Q4.26 (a)), given `{ context, host }` when there is audio and nothing for a plan without
+    audio (`'system'` mode). The controller replaces the playground's *Play in sync* driver
+    (`apps/playground/src/sync-play.ts` and `sync-check.ts`), keeping its rules (Phase 4 stage
+    4.4 *Plan* DR and LF): one render in flight, at the clock's time for the picture's display
+    instant, never a time not later than the last one posted (the C4 fix `ae37a46`), a frame
+    late past 45 ms dropped; on play and seek, `host.seek(mixFrameAt(from))` (and `play` when
+    paused), then `clock.start(from, duration)`; the clock stopped with the host, which it
+    cannot see paused (G9). Exit criteria of this stage: **(G16, placed by the user on
+    2026-12-18)** the host's `play()` answers `{ ok: false }`, code `'unsupported'`, when the
+    context is not running 1 s (`MIX_HOST_RESUME_TIMEOUT_MS`) after `resume()`, and Chrome 158
+    took 0.86 to 1.8 s to resume a context suspended about 14 s: the controller handles "not
+    running after resume" by retrying the play rather than ending playback, with a test; **(G14)**
+    the controller's own "playing" signal is the clock running, not `play()`'s resolution;
+    **(R's DR4 note)** the playground creates the context in the click (`startMixPreview`) but
+    calls `host.seek` and `host.play()` in `begin()` after awaits, relying on Chrome's sticky
+    user activation (Chrome 158 on Windows allows it: the user heard the beeps in U2); this
+    stage checks that in Electron's renderer and Android's WebView, or resumes the context in
+    the gesture itself. *Proposed by the Planner, not decided (the user's to place; Phase 4
+    stage 4.4 *Plan* *L* and *M*):* this stage checks by hand whether the context and the
+    feeding worker keep running in a hidden tab or window, since its controller decides what
+    playback does when the app is hidden, and the crossfade between two videos is heard by
+    hand in its playback (stage 4.3's step 7, not reported from U2).
 
 ### 5.3 Export controller
 
@@ -227,6 +251,7 @@ export preset list (Phase 8).
 | 2026-12-09 | Phase 4 Q4.14 answered (a) by the user: the wider lock rule ratified; stage 5.1's criterion records it, and its plan revisits the rule with G51. |
 | 2026-12-10 | Phase 4 stage 4.2 Implemented (`audio`'s mixer and mix feed): stage 5.1 gains the feed's creation over `media`'s reader, its issues, and `reopen` after preparation; stage 5.2 one plan object per revision for the mixer; stage 5.3 the export worker's `fill` then `mix` per chunk and the question of what a fill's issue does to an export; stage 5.4 a note on silence for a sound not prepared. (Phase 4 stage 4.2's plan named stage 5.4 for export's chunks; the export controller is stage 5.3.) |
 | 2026-12-16 | Phase 4 stage 4.3 Implemented (`audio`'s preview host): stage 5.1 gains how the app creates the host, its worklet module, and its feeding worker, and the host's issues, `reopen`, and failures; stage 5.2 `setPlan` once per revision, a seek's silence for one priming, and an edit's gap during playback. Stages 5.3 and 5.4 unchanged: export mixes in its own worker, without the host. |
+| 2026-12-18 | Phase 4 stage 4.4 Implemented, not Complete (`audio`'s preview clock): stage 5.2 gains `createPreviewClock` as its clock, the controller replacing the playground's *Play in sync* driver with its rules, and three exit criteria: a play retried when the context is not running after a resume (Phase 4 G16, placed by the user), the controller's own playing signal (G14), and the play after the click's awaits checked in Electron and the WebView (R's DR4 note). A hidden-tab check and the crossfade heard by hand are proposed for the user, not decided. Stage 5.1 unchanged: the host's creation is as stage 4.3 left it, with `anchors()` added. |
 
 ## 7. Handoff
 

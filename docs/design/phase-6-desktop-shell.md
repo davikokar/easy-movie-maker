@@ -128,6 +128,18 @@ not in the skeleton.
     and AAC; and the export matches the preview in content and timing.
   - The export smoke tests pass in Electron.
   - The architecture, AGENTS.md *Current phase*, and the roadmap reflect what landed.
+  - *Noted 2026-12-18 ([Phase 4](phase-4-audio.md) stage 4.4, Implemented, not Complete):*
+    "play in sync" was shown in Google Chrome 158 on the development laptop's speakers: the
+    user saw the flash and heard the beep of the sync test pattern together, the page's own
+    account put the flash 7.8 to 11.0 ms after the beep on average, and **the user waived the
+    camera measurement** (architecture §15.1). Electron's renderer has its own audio output
+    and autoplay rules, so this acceptance run records, in Electron on Windows, the click to
+    the clock running (a page's first start held 1.23 to 1.25 s in Chrome, against the clock's
+    2 s hold limit; Phase 4 G12) and whether the clock fell to `'system'`. *Proposed by the
+    Planner, not decided (the user's):* whether the waiver also covers Electron on the
+    development machine (proposed: yes, the same Chromium audio path) or this run films the
+    pattern (Phase 4 stage 4.4 MS4's method); an output device change (wired or Bluetooth
+    headphones) and a minimised window during playback, which U2 did not report.
 
 ## 4. Decisions already taken
 
@@ -177,6 +189,7 @@ not in the skeleton.
 | 2026-12-06 | Stage 6.1 gains an exit criterion from Phase 3 Q3.14 (G9): the desktop app's source does not import the platform test fakes, checked by review. |
 | 2026-12-09 | Stage 6.3 gains an exit criterion from Phase 3 stage 3.5's G54, confirmed by the user: the scheduler's lack of aging is revisited where the UI submits many thumbnails. |
 | 2026-12-16 | Stage 6.1 notes, from Phase 4 stage 4.3 (Implemented), the isolation headers the renderer's protocol handler sends so the preview host uses its shared transport, and the bundled worklet module under the CSP. |
+| 2026-12-18 | Stage 6.4 notes, from Phase 4 stage 4.4 (Implemented, not Complete), what "play in sync" showed in Chrome on the development machine (the camera measurement waived by the user) and what the Electron acceptance run records; whether the waiver covers Electron, and the headphone and minimised-window checks, are proposed for the user, not decided. |
 
 ## 7. Handoff
 

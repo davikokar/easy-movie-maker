@@ -166,6 +166,20 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   120 ms under load), is measured on the devices with the port transport, from `seek` to the
   first mixed quantum, each result naming its device run; a silence the user finds too long is
   a new question (a smaller read-ahead or priming).
+  *(Added 2026-12-18, [Phase 4](phase-4-audio.md) stage 4.4, Implemented, not Complete:)* the
+  preview clock (`audio`'s `createPreviewClock`, architecture §10.3) runs on the matrix
+  devices, each result naming its device run: the sync test pattern's offset **measured by
+  camera** (Phase 4 stage 4.4 MS4's method, as Phase 7 Q7.6 suggested), since the user's
+  waiver of that measurement (2026-12-18) covers only the Windows development machine; the
+  output latency the WebView reports and whether its `contextTime` includes it, as Chrome's
+  does on Windows (Phase 4 CK3; if not, Phase 4 Q4.28 returns to the user); the click to the
+  clock running, against its 2 s hold limit (a page's first start held 1.23 to 1.25 s in
+  Chrome on Windows; a fall to `'system'` on a first start is a finding for the user, Phase 4
+  G12, placed here by the user on 2026-12-17); and an output device change during playback.
+  *Proposed by the Planner, not decided (the user's to place; Phase 4 stage 4.4 *Plan* *L*
+  and *M*):* wired and Bluetooth headphones checked here (prototype 7.5's criterion names
+  speakers and wired headphones), and the port transport heard by hand here, since the
+  WebView has only it and U2 did not report it on Windows (Phase 4 stage 4.3's step 6).
 
 ## 4. Decisions already taken
 
@@ -202,6 +216,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-15 | Stage 9.5 gains an exit criterion from Phase 4 stage 4.3's G1 (a known limit by the user's choice (c)): the preview host's feeder margin and missing frames measured on the devices over the `MessagePort` transport. |
 | 2026-12-16 | Phase 4 stage 4.3 Implemented: stage 9.5's G1 criterion corrected (G1 reopened and fixed by C9; the margin is the priming of the whole read-ahead, 1 s, not the 700 ms level) and extended: a seek's silence (one priming) measured on the devices over the port transport. |
 | 2026-12-16 | Phase 4 stage 4.3 Complete: stage 9.5's G1 note records G1 closed on CI's green run of `779f143`; the device runs can reopen it. |
+| 2026-12-18 | Phase 4 stage 4.4 Implemented: stage 9.5 gains the preview clock's device runs (the sync pattern's offset by camera, the user's waiver covering only the Windows development machine; the WebView's latency inside `contextTime`; the click to the clock running, Phase 4 G12; an output device change). Wired and Bluetooth headphones and the port transport heard by hand are proposed here for the user, not decided. |
 
 ## 7. Handoff
 

@@ -50,32 +50,16 @@ its gaps G3 to G8 confirmed by the user; stage 4.3 (the preview host) is **Compl
 `d4a5ca6` and `d0afabc`) pushed with the documents as `779f143`, CI's run of that head green,
 as the user reported, which closed its G1; session U (the user listened by hand) and step P
 done; its G3 (Chrome's context clock jumping whole quanta at a context's start) placed in
-stage 4.4's plan; stage 4.4 (the preview clock) is **In progress (2026-12-16)**: its plan
-accepted, Q4.25 to Q4.34 answered as recommended (no ADR; Q4.28 (a) stands with MS3's stop);
-sessions C1 (`1ea3be9`, the clock probe), C2 (`5605254`, the anchors), and C3 (`cf4a836`, the
-clock) committed locally, not pushed; U1, the user's hand run on the laptop's speakers (a clean
-tone), and P1 done on 2026-12-17: no MS3 stop, and Chrome's `contextTime` includes the output
-latency, so Q4.28 (a) stands; the user confirmed D1, D2, and G1 to G9 as proposed. C4 (`96082f0`, *Play in sync*: the sync
-driver, the `syncPlay` hook, the drawn pictures, the render delay) committed locally, not
-pushed, on 2026-12-17; LF2, SP3, and CT6 amended from it (CT6's tolerances unchanged); the
-record of C3 and C4 is `cc219ff`. On 2026-12-17 the user confirmed C3's D3, G10, G11 and
-C4's D4, G12 to G15 as proposed, and chose option (A) for C5's seek case (CK4, FB1, and CT6
-amended "C5, 2026-12-17": a hold before the clock first runs judged within the lead above
-the seek time; **one assertion weakened**, the clock unchanged). C5 part A (`220e0ec`, the
-clock specs) committed locally, not pushed, on 2026-12-17; two more spec defects fixed, one
-of which weakens the resume hold's judgment as option (A) did the seek's (**D5, for the user
-to ratify**), and **G16** (the host's 1 s wait for `resume()` against Chrome's 0.86 to
-1.8 s) for the user to place. C5 part B's first gate (over `220e0ec`) stopped on a driver ordering failure (one
-posted time not later than the one before); the driver fixed in `ae37a46` (C4's
-`sync-play.ts`: a tick earlier than the latest post holds; **D6, for the user to accept**;
-DR1, LF2, CT5 amended), committed locally, not pushed. **The gate of record over `ae37a46`
-passed** (C5 part B, the Coder's: 9 274 unit tests in 115 files; 289 listed, 287 passed and
-2 skipped in three headless runs and one headed) and **review R done** in a fresh clone of
-`ae37a46` (57 mutations: 52 killed, 1 equivalent, 4 test gaps); R's remediation `561aafa`
-(tests and spec comments only; 9 278 unit tests) committed locally, not pushed. **Next: U2,
-the user's hand run (to be run now; stage 4.4 *Plan* *I*), then P**; for the user, none
-blocking U2: D5, D6, G16, R's S5 and S6, and whether the remediation's one headless browser
-run suffices. After Phase 4: Phase 5 (playback and export); the
+stage 4.4's plan; stage 4.4 (the preview clock) is **Implemented, not Complete
+(2026-12-18)**: Q4.25 to Q4.34 answered as recommended (no ADR); C1 to C5 (`1ea3be9`,
+`5605254`, `cf4a836`, `96082f0`, `220e0ec`), the driver fix `ae37a46`, and R's remediation
+`561aafa` committed locally with their records (`7ab33dc`, `cbe6525`, `cc219ff`, `bbf8665`),
+not pushed; the gate of record over `ae37a46` passed and review R done; U1 and U2 (the user's
+hand runs) and steps P1 and P done; every exit criterion holds on disk, the sync pattern's
+offset with the user's waiver of the camera measurement (flash and beep perceived together);
+D5, D6, G16, S5, and S6 answered as proposed. **Next: the user pushes the stage's commits
+with step P's documents and reports CI's run of the pushed head; stage 4.4 and Phase 4 are
+Complete only on its green run.** After Phase 4: Phase 5 (playback and export); the
 remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
@@ -374,45 +358,21 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   green, as the user reported, which closed G1 by the rule the user confirmed; R's and R2's
   code-quality notes placed by the user (multi-line comments a clean-up in the next change
   touching their files; `createHostWithNode`'s swap and the spec's 128-frame quanta known
-  limits). **Stage 4.3 is Complete (2026-12-16).**)* *(2026-12-16, later: **stage 4.4 is
-  Planned**, its file-level plan written (G3 carried), awaiting the user's answers to Q4.25
-  to Q4.34; no session started.)* *(2026-12-16, later still: the user answered Q4.25 to Q4.34,
-  all as recommended; **stage 4.4 is In progress**, its plan accepted, no ADR; Q4.28 (a), the
-  latency from `getOutputTimestamp()` alone, stands with MS3's stop (if U1 shows `contextTime`
-  leaving out the latency, the question returns); next C1, then C2, then the user's U1.)*
-  *(2026-12-16, later: C1 `1ea3be9` and C2 `5605254` committed locally, not pushed (the
-  Coder's checks: the probe spec 5 passed headless and headed; `--project audio` 748 tests; the
-  `media` project 165 tests, so `pnpm test:golden` lists 277, 2 skipped, for step P to write
-  into *Definition of done*); C1's muted values trip no MS3 stop; D1, D2, and G1 to G9 recorded
-  with proposed placements for the user; next U1, then P1, then C3.)* *(2026-12-17: U1 done
-  by the user (Chrome 158, the laptop's speakers, both transports) and P1: no MS3 stop; the
-  median of `currentTime − contextTime`, 58.4 ms, equals `baseLatency + outputLatency`,
-  58 ms, so CK3 holds and Q4.28 (a) stands; CT6's fallback case amended for G9; record
-  `cbe6525`.)* *(2026-12-17, later: the user heard a clean tone in U1 and confirmed D1, D2,
-  and G1 to G9's placements as proposed; C3 in progress.)* *(2026-12-17, later still: C3
-  `cf4a836` committed locally, not pushed: `createPreviewClock` and `mixFrameAt` in `audio`'s
-  root; the Coder's `--project audio` 840 tests, `pnpm test` 9 226 in 114 files; its readings
-  of CK and FB written into the plan for the user to see, D3, G10, and G11 proposed; C4 in
-  progress.)* *(2026-12-17, later: C4 `96082f0` committed locally, not pushed: the sync
-  driver (`sync-play.ts`), the hook `moviemakerPlayground.syncPlay` and *Play in sync*
-  (`sync-check.ts`, `app.tsx`), the drawn `white` and `black` pictures, the render delay;
-  the Coder's `--project playground` 171 tests in 12 files and a headless smoke of three
-  `media` specs, 21 of 21 three times; LF2 and SP3 amended to its corrections, CT6 amended
-  for C5, D4 and G12 to G15 proposed; *Session U2's procedure* written; next C5.)*
-  *(2026-12-17, later: record `cc219ff`; the user confirmed D3, G10, G11, D4, and G12 to G15
-  and chose option (A) for C5's seek case, CK4, FB1, and CT6 amended, one assertion weakened;
-  C5 part A (the specs) in progress, then part B (the gate).)* *(2026-12-17, later still: C5
-  part A `220e0ec` committed locally, not pushed (12 new cases; the `media` project 177, all
-  projects 289 listed); D5 and G16 for the user; part B, the gate, running.)* *(2026-12-17,
-  later: the gate's first run over `220e0ec` stopped (golden2: a post not later than the
-  last, shared sync pattern; `pnpm test` 115 files, 9 267 tests; golden1 287 passed, 2
-  skipped); the driver fixed in `ae37a46` (D6); the gate re-running over `ae37a46`.)*
-  *(2026-12-17, later: the gate of record over `ae37a46` passed (typecheck, `tsc -b
-  --force`, lint, format exit 0; 115 files, 9 274 tests; 289 listed; three headless runs
-  and one headed, each 287 passed and 2 skipped; `framesMissing` 0 throughout); R done in a
-  fresh clone of `ae37a46`; R's remediation `561aafa` (9 278 tests; one headless run, 287
-  passed and 2 skipped); next U2 (to be run now), then P, whose list is stage 4.4 *Plan*
-  *O*, *Definition of done*'s counts among it.)*
+  limits). **Stage 4.3 is Complete (2026-12-16).**)* *(Stage 4.4, the preview clock,
+  compressed at step P; Phase 4 stage 4.4 *Result* and §6 keep each step: planned 2026-12-16,
+  Q4.25 to Q4.34 answered as recommended the same day (no ADR); C1 `1ea3be9` (the clock
+  probe), C2 `5605254` (the `'start'` and `'jump'` anchors), U1 and P1 (2026-12-17: Chrome's
+  `contextTime` includes the 58 ms of latency it reports, so Q4.28 (a) stands), C3 `cf4a836`
+  (the clock), C4 `96082f0` (the sync driver, the `syncPlay` hook, *Play in sync*), C5 part A
+  `220e0ec` (the clock specs; option (A) and D5 weaken two hold assertions to a window bounded
+  by the lead, at the user's word), the driver fix `ae37a46` (D6), the gate of record over
+  `ae37a46` (9 274 unit tests in 115 files; 289 listed, 287 passed and 2 skipped in three
+  headless runs and one headed), review R in a fresh clone, its remediation `561aafa` (tests
+  and comments only; 9 278 unit tests; one headless run, accepted by the user); U2 on
+  2026-12-18 (the user saw and heard flash and beep together and waived the camera
+  measurement) and step P; D5, D6, G16, S5, and S6 answered as proposed. **Stage 4.4 is
+  Implemented, not Complete (2026-12-18)**: awaiting the push and CI's green run of the
+  pushed head.)*
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -460,12 +420,12 @@ over a `MixSource`, clipping the bus, allocating nothing per call once running) 
 `audio`'s preview host: the internal mix ring over a
 `SharedArrayBuffer` or a `MessagePort`, the processor (`defineMixProcessor`), the feeder
 (`startMixFeeder`), and the host (`createMixPreviewHost`, `chooseMixTransport`, with the
-processor's `'start'` and `'jump'` anchors through `anchors()`), run by the
+processor's `'start'` and `'jump'` clock anchors through `anchors()`), run by the
 playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.worker.ts`), the
 playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
 fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
 `mixFrameAt`; tested in Node), which the playground's *Play in sync* driver and its
-`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`), exist as code.
+`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -602,10 +562,10 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 096 tests in
-   113 files at Phase 4 stage 4.3's C12, `322b47a` (the Coder's gate, 2026-12-15; 9 094 at C9's
-   `a23906a`; 9 084 at
-   `588a3e0`; 8 673 in 109 at stage 4.2's `371ade5`). Under the full suite's load a few cases that are fast alone can
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 278 tests in
+   115 files at Phase 4 stage 4.4's remediation `561aafa` (the Coder's, 2026-12-17; 9 274 at
+   `ae37a46`, the stage's gate of record; 9 096 in 113 at stage 4.3's C12, `322b47a`; 8 673 in
+   109 at stage 4.2's `371ade5`). Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
@@ -617,21 +577,24 @@ Run each command from the repository root, after `pnpm install`.
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
    `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`,
-   `jobs.spec.ts`, `prepared-audio.spec.ts`, and `mix-preview.spec.ts` in
-   `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to 3.5; Phase 4 stages 4.1 and
-   4.3), so every machine that runs the gate needs Chrome (*Environment*). Since Phase 4 stage
+   `jobs.spec.ts`, `prepared-audio.spec.ts`, `mix-preview.spec.ts`, and
+   `preview-clock.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to
+   3.5; Phase 4 stages 4.1, 4.3, and 4.4), so every machine that runs the gate needs Chrome
+   (*Environment*). Since Phase 4 stage
    4.3 (Q4.21 (a)) the playground is cross-origin isolated: its `vite.config.ts` sends COOP
    `same-origin` and COEP `require-corp` on every response of `vite` and `vite preview`, so
-   every spec runs isolated, and `mix-preview.spec.ts` strips the two headers with
-   `page.route` for its `MessagePort` cases. Playwright launches Chrome with `--mute-audio`, so
-   no run is audible: the preview host is heard only by hand, on the dev server (test
-   instructions, *Media tests*).
-   272 tests at Phase 4 stage 4.3's `588a3e0`, at C9's `a23906a`, and at C12's `322b47a` (the Coder's three headless runs, 2026-12-14 and 2026-12-15;
-   90 + 22 + 160, the 160 being 25 + 34 + 7 + 18 + 51 + 16 + 9 for `media.spec.ts`,
+   every spec runs isolated, and `mix-preview.spec.ts` and `preview-clock.spec.ts` strip the
+   two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
+   `--mute-audio`, so no run is audible: the preview host and the sync pattern are heard only
+   by hand, on the dev server (test instructions, *Media tests*).
+   289 tests at Phase 4 stage 4.4's `ae37a46` and `561aafa` (the gate of record's three
+   headless runs and one headed, 2026-12-17; one headless run at `561aafa`; 90 + 22 + 177,
+   the 177 being 25 + 34 + 7 + 18 + 51 + 16 + 9 + 17 for `media.spec.ts`,
    `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`,
-   `prepared-audio.spec.ts`, and `mix-preview.spec.ts`, by `playwright test --list`; 261 at
+   `prepared-audio.spec.ts`, `mix-preview.spec.ts`, and `preview-clock.spec.ts`, by
+   `playwright test --list`; 272 at stage 4.3's `322b47a`; 261 at
    stage 4.1's `e4694ca` and stage 4.2's `371ade5`; 245 at Phase 3 stage 3.5's `7f5c3c8`), of
-   which 2 are skipped on every ordinary run: the phone cases of `media.spec.ts` and
+   which 2 are skipped on every ordinary run, so 287 pass: the phone cases of `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). A headed run
    (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
@@ -658,7 +621,8 @@ Run each command from the repository root, after `pnpm install`.
    `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
    `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
    frames*). Audio
-   tests are part of `pnpm test`, except the preview host's in Chrome, `mix-preview.spec.ts`.
+   tests are part of `pnpm test`, except the preview host's and the preview clock's in Chrome,
+   `mix-preview.spec.ts` and `preview-clock.spec.ts`.
    Export smoke tests have no command yet; the change that adds the
    first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.

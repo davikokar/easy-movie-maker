@@ -51,6 +51,7 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > playback checks, `capabilities.spec.ts` (stage 3.4) the capability profile's check,
 > `jobs.spec.ts` (stage 3.5) the job checks, `prepared-audio.spec.ts` (Phase 4 stage 4.1) the
 > prepared-audio checks, `mix-preview.spec.ts` (Phase 4 stage 4.3) the preview host's checks,
+> `preview-clock.spec.ts` (Phase 4 stage 4.4) the preview clock's checks,
 > `generate.spec.ts` is the fixture generator, run only by
 > `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
 > `pnpm benchmark:media` (*Media tests*). Conventions for export smoke tests are added by the
@@ -685,13 +686,14 @@ capability profile, and §14.2 the level.
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
   line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 51 (*The job
-  tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), and `mix-preview.spec.ts`
-  9 (*The preview host's tests*). So the `media` project has 160 tests, 25 + 34 + 7 + 18 + 51 +
-  16 + 9 (Phase 4 stage 4.3, `322b47a`; 149 from stage 4.1's `e4694ca`, 133 from Phase 3
-  stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's `349ec81`), and
-  `pnpm test:golden` 272, 90 + 22 + 160, of which 2 are skipped (261 at `e4694ca`, 245 at
-  `7f5c3c8`). The sixteenth fixture, `audio-aac-stereo-20s` (stage 4.3), added one test to
-  `media.spec.ts` and one to `jobs.spec.ts`.
+  tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), `mix-preview.spec.ts`
+  9 (*The preview host's tests*), and `preview-clock.spec.ts` 17 (*The preview clock's tests*).
+  So the `media` project has 177 tests, 25 + 34 + 7 + 18 + 51 + 16 + 9 + 17 (Phase 4 stage
+  4.4, `220e0ec` to `561aafa`; 160 from stage 4.3's `322b47a`, 149 from stage 4.1's `e4694ca`,
+  133 from Phase 3 stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's
+  `349ec81`), and `pnpm test:golden` 289, 90 + 22 + 177, of which 2 are skipped (272 at
+  `322b47a`, 261 at `e4694ca`, 245 at `7f5c3c8`). The sixteenth fixture, `audio-aac-stereo-20s`
+  (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`.
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
   and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
   `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
@@ -825,7 +827,47 @@ capability profile, and §14.2 the level.
     dev server, as Phase 4 stage 4.3's *Session U's procedure* does.
   - **Under load.** A missed frame (`framesMissing` above 0) or a quanta comparison outside its
     bracket in a full parallel run is re-run and both runs reported; the thresholds are never
-    loosened (stage 4.3 G1, G2).
+    loosened (stage 4.3 G1, G2). Since stage 4.4 (CT7) the spec also checks `gapQuanta`
+    against the processor's `'jump'` anchors.
+- **The preview clock's tests** (Phase 4 stage 4.4). In Chrome, `preview-clock.spec.ts` (17
+  tests: eight per transport, each transport a `test.describe` on its own page as in
+  `mix-preview.spec.ts`, and a last test) drives the hooks `moviemakerPlayground.clockProbe`
+  (`src/clock-probe.ts`) and `moviemakerPlayground.syncPlay` (`src/sync-check.ts`, over the
+  driver `src/sync-play.ts`, the playground's *Play in sync* button), after the tone is
+  prepared. Per transport: the probe's refusals; the probe of the context's clock from the
+  click and while the tone plays (every value an annotation, nothing asserted about it); the
+  20 s sync pattern (every flash drawn, the clock's rate within 0.2 % of wall time over 10 s
+  from 2 s after its first `'running'` reading, the mean flash-to-beep offset within 45 ms,
+  `framesMissing` 0); a plan with no audio in `'audio'` mode and in `'system'` mode, each at
+  the right rate; late frames under a 100 ms render delay (some counted late, not all, never
+  two in flight, recovery after the delay); a seek and a resume; and the fallback with the
+  context suspended through the hook's `suspendContext()`. The rules:
+  - **Posts, not samples, are checked for order.** The driver's posted times must increase and
+    never be earlier than the clock at the instant posted, with at most one render in flight;
+    the page's own sampler reads the clock at instants of its own, which the clock's floor does
+    not bind, so its readings are not checked for monotony (stage 4.4 C5).
+  - **A hold is judged within the lead.** A reading before the clock first runs after a seek or
+    a resume is judged against the window from the start time to the start time plus the
+    driver's lead and one sampler interval, not against the start time exactly: the driver's
+    reading for the display instant ahead of now can raise the floor a later reading at now
+    gets. This weakens the two assertions at the user's choice (stage 4.4 option (A) and D5);
+    the clock is unchanged. A hold outside the window fails and is reported.
+  - **The resume is retried.** The host's `play()` waits 1 s for the context to run
+    (`MIX_HOST_RESUME_TIMEOUT_MS`) and Chrome has taken 0.86 to 1.8 s to resume a suspended
+    context, so the fallback case retries the resume for up to 10 s (`RESUME_WAIT_MS`) and
+    records the time and the attempts (stage 4.4 G16).
+  - **Values are recorded, few are asserted.** The latencies, the output timestamps, the
+    `'jump'` anchors, `playbackStats`' underruns, the click-to-`'running'` time, the lead, and
+    the offsets are annotations; a fall to `'system'` on a first start (stage 4.4 G12), a hold
+    outside its window, or a posted time not later than the one before fails and stops for the
+    user, never loosened.
+  - **The last test counts per worker.** "The groups ran every case" reads counters kept in
+    the worker that runs it: they hold only when no case failed, since Playwright starts a new
+    worker after a failure, so after a failure that test's own failure says nothing more.
+  - **Muted, so measured by hand too.** Under `--mute-audio` Chrome still gives output
+    timestamps (its `outputLatency` 0 for about the first 0.5 s, then 0.032 to 0.04 s), so the
+    spec runs; the offset heard and seen is the user's hand run on the dev server (stage 4.4
+    *Session U1's procedure* and *Session U2's procedure*).
 - **A type-level mutation needs `tsc -b --force`.** After a mutation that only types can catch,
   such as one in `prepared-audio-compat.test.ts`, a plain `tsc -b` (and so `pnpm typecheck`) can
   report the project up to date from its build info and pass; run `pnpm exec tsc -b --force` to
@@ -851,9 +893,10 @@ capability profile, and §14.2 the level.
 
 ## Audio tests
 
-Established by the mixer and mix feed tests in `packages/audio/src/` (Phase 4 stage 4.2) and the
-preview host's (stage 4.3). They run in Node with Vitest, in `pnpm test`, like every unit test;
-the preview host in Chrome is `mix-preview.spec.ts` (*Media tests*). The helpers named here are
+Established by the mixer and mix feed tests in `packages/audio/src/` (Phase 4 stage 4.2), the
+preview host's (stage 4.3), and the preview clock's (stage 4.4). They run in Node with Vitest,
+in `pnpm test`, like every unit test; the preview host and the preview clock in Chrome are
+`mix-preview.spec.ts` and `preview-clock.spec.ts` (*Media tests*). The helpers named here are
 local to each test file.
 
 - **The files.** `mix-frames.test.ts` (the frame arithmetic: tables, and BigInt over seeded
@@ -861,8 +904,15 @@ local to each test file.
   plans built by hand), `mix-feed.test.ts` (the feed over a fake reader: opens, closes,
   failures, aborts, misuse, and its buffers), `mix-plan.test.ts` (plans compiled by `core`'s
   `createCompiler` from projects built in the test, fed by the feed and mixed end to end),
-  `mix-ring.test.ts` (the ring's layout, writer, and reader), `mix-processor.test.ts`,
-  `mix-feeder.test.ts`, `mix-preview-host.test.ts`, and `index.test.ts` (the root's exports).
+  `mix-ring.test.ts` (the ring's layout, writer, and reader), `mix-processor.test.ts` (with the
+  `'start'` and `'jump'` anchors, jumps of 4 and 8 quanta after a start among them),
+  `mix-feeder.test.ts`, `mix-preview-host.test.ts` (with `anchors()`), `preview-clock.test.ts`
+  (the clock over a fake context and a fake host's anchor list, with an injected `now`:
+  anchors, jumps and their gaps, stale and zero output timestamps, holds, the fall to
+  `'system'`, the end, and start's refusals), and `index.test.ts` (the root's exports). The
+  playground's sync driver is tested in Node too, in `apps/playground/src/sync-play.test.ts`
+  over a fake clock (one render in flight, the lead, late frames, no post earlier than the
+  latest, the flash log).
 - **The preview host's parts run over fakes driven by hand** (stage 4.3): a fake base class
   with a port for the processor, ports whose messages the test delivers in order, a fake
   scope and timer for the feeder (through `startMixFeederWith`'s `every`), a fake audio
@@ -918,8 +968,8 @@ the behaviour.
 | Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
-| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker; the preview host on both transports | Vitest; Playwright in the playground on Google Chrome |
-| Audio | Mixer output at sample level: envelopes, speed mapping, levels and clipping, non-finite samples, independence from chunking, and the mix feed over a fake reader (ducking once decided); the mix ring, processor, feeder, and host over fakes; the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker; the preview host and the preview clock on both transports | Vitest; Playwright in the playground on Google Chrome |
+| Audio | Mixer output at sample level: envelopes, speed mapping, levels and clipping, non-finite samples, independence from chunking, and the mix feed over a fake reader (ducking once decided); the mix ring, processor, feeder, and host over fakes; the preview clock over a fake context and host; the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |
 

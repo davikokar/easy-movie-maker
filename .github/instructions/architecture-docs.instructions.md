@@ -51,7 +51,9 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > (`createMixFeed`, over a `PreparedAudioSource`), and `audio`'s preview host (the mix ring,
 > the processor `defineMixProcessor`, the feeder `startMixFeeder`, and the host
 > `createMixPreviewHost` with `chooseMixTransport`), run by the playground's worklet module and
-> feeding worker, the playground cross-origin isolated by its COOP and COEP headers, exist as
+> feeding worker, the playground cross-origin isolated by its COOP and COEP headers, and
+> `audio`'s preview clock (`createPreviewClock`, `mixFrameAt`) with the processor's clock
+> anchors and the host's `anchors()`, which the playground's sync driver draws by, exist as
 > code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
