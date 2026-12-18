@@ -114,7 +114,7 @@ export preset list (Phase 8).
 - **Outcome:** play, pause, seek, and scrub with latest-request-wins. It recompiles the edit plan on
   every revision (transient ones included) and drives the engine and mixer from the preview clock.
 - **Owner:** Coder.
-- **Depends on:** 5.1, Phase 4 stage 4.4.
+- **Depends on:** 5.1, Phase 4 stage 4.4 (Complete 2026-12-18).
 - **Exit criteria:**
   - Rapid scrubbing renders only the latest requested time, with no backlog.
   - Editing while playing updates the picture and sound without stopping playback.
@@ -156,7 +156,10 @@ export preset list (Phase 8).
     stage 4.4 *Plan* *L* and *M*):* this stage checks by hand whether the context and the
     feeding worker keep running in a hidden tab or window, since its controller decides what
     playback does when the app is hidden, and the crossfade between two videos is heard by
-    hand in its playback (stage 4.3's step 7, not reported from U2).
+    hand in its playback (stage 4.3's step 7, not reported from U2). *(2026-12-18, Phase 4's
+    closing: stage 4.4 and Phase 4 Complete on the user's report of CI's green run of the
+    pushed head; the three criteria above stand as placed; the two proposals still await the
+    user, [Phase 4](phase-4-audio.md) §7, *Not placed*.)*
 
 ### 5.3 Export controller
 
@@ -252,11 +255,14 @@ export preset list (Phase 8).
 | 2026-12-10 | Phase 4 stage 4.2 Implemented (`audio`'s mixer and mix feed): stage 5.1 gains the feed's creation over `media`'s reader, its issues, and `reopen` after preparation; stage 5.2 one plan object per revision for the mixer; stage 5.3 the export worker's `fill` then `mix` per chunk and the question of what a fill's issue does to an export; stage 5.4 a note on silence for a sound not prepared. (Phase 4 stage 4.2's plan named stage 5.4 for export's chunks; the export controller is stage 5.3.) |
 | 2026-12-16 | Phase 4 stage 4.3 Implemented (`audio`'s preview host): stage 5.1 gains how the app creates the host, its worklet module, and its feeding worker, and the host's issues, `reopen`, and failures; stage 5.2 `setPlan` once per revision, a seek's silence for one priming, and an edit's gap during playback. Stages 5.3 and 5.4 unchanged: export mixes in its own worker, without the host. |
 | 2026-12-18 | Phase 4 stage 4.4 Implemented, not Complete (`audio`'s preview clock): stage 5.2 gains `createPreviewClock` as its clock, the controller replacing the playground's *Play in sync* driver with its rules, and three exit criteria: a play retried when the context is not running after a resume (Phase 4 G16, placed by the user), the controller's own playing signal (G14), and the play after the click's awaits checked in Electron and the WebView (R's DR4 note). A hidden-tab check and the crossfade heard by hand are proposed for the user, not decided. Stage 5.1 unchanged: the host's creation is as stage 4.3 left it, with `anchors()` added. |
+| 2026-12-18 | Phase 4 Complete (stage 4.4 Complete on the user's report of CI's green run of the pushed head): every Phase 4 input of stages 5.1 to 5.4 stands as placed; stage 5.2's hidden-tab check and crossfade heard by hand stay proposals for the user (Phase 4 §7, *Not placed*). Phase 5 may start: next, the Planner's plan of stage 5.1 (§7). |
 
 ## 7. Handoff
 
-- **Read first:** architecture §6, §10.3, §11, §14.1, ADR-0002, ADR-0008.
-- **Do next:** after Phase 4, answer Q5.1 and Q5.3 and start stage 5.1 (Q5.5 is resolved);
-  answer Q5.2 and Q5.4 before 5.4. Stage 5.1 can start as soon as
-  Phase 1 stage 1.3 and Phase 3 stage 3.1 are complete. Confirm Phase 7 stage 7.1 has passed
-  before 5.3.
+- **Read first:** architecture §6, §10.3, §11, §14.1, ADR-0002, ADR-0008, and
+  [Phase 4](phase-4-audio.md) §7 (what Phase 4 gives, what it carries, and the starting prompt
+  for this phase's first plan).
+- **Do next (2026-12-18):** Phases 2 to 4 are Complete, so this phase may start. The Planner
+  writes the file-level plan of stage 5.1, putting Q5.1 and Q5.3 and every other question it
+  needs to the user with a recommendation (Q5.5 is resolved); no code before the answers.
+  Answer Q5.2 and Q5.4 before 5.4. Confirm Phase 7 stage 7.1 has passed before 5.3.

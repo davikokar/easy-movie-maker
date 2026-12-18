@@ -21,46 +21,26 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phase 3 (media and platform) complete (2026-12-09): `platform`'s six adapter interfaces, its
-browser implementation, and its test fakes and contract suites, and `media`'s probe and `fp1`
-fingerprint, frame source and decoder pool, capability checks, and job scheduler with the
-thumbnail cache and the probe and thumbnail jobs, are in `packages/platform` and
-`packages/media`, with the playground's engine and job workers and its composed capability
-profile. Stage 3.5 closed on 2026-12-09 when the user answered Q3.30 to Q3.32 as recommended (the
-flat cache names and the additions beyond its planned public shape ratified; no Playwright
-configuration change now) and confirmed the placements of gaps G37 to G44, G46, G47, and G49 to
-G66, each written into its closing stage; the Phase 3 document is archived (2026-12-09). The 26
-commits `6ca3ea5` to `6f88f6e` were pushed on 2026-12-09; CI's run of `6f88f6e` failed two
-`jobs.spec.ts` tests on Linux Chrome's software H.264 decode, fixed in `86c8980` (HEAD, pushed
-with `7093e6b` on 2026-12-09), whose CI run the user reported green on 2026-12-09, closing
-Phase 3 G47 and G66 in Phase 4 stage 4.1. Phase 2 (engine) complete (2026-12-03, archived): the engine
+**Phase 4 (audio) complete (2026-12-18):** `media`'s prepared-audio job and reader, and
+`audio`'s shared mixer and mix feed, preview host, and preview clock, are in `packages/media`
+and `packages/audio`, with the playground's worklet module, feeding worker, *Play audio*, and
+*Play in sync*. Stage 4.4 closed on 2026-12-18, when the user reported every commit pushed and
+CI's run of the pushed head (`5abf084`) green (no run id given). Every question of Phase 4 §5
+is resolved, but the Phase 4 document is not archived: five placements proposed at stage 4.4's
+step P (the port transport and the crossfade heard by hand, a hidden tab, wired and Bluetooth
+headphones, whether the camera waiver covers Electron) await the user (Phase 4 §7, *Not
+placed*). Phase 3 (media and platform) complete (2026-12-09, archived): `platform`'s six
+adapter interfaces, its browser implementation, and its test fakes and contract suites, and
+`media`'s probe and `fp1` fingerprint, frame source and decoder pool, capability checks, and
+job scheduler with the thumbnail cache. Phase 2 (engine) complete (2026-12-03, archived): the engine
 worker, the frame source interface, the WebGL2 renderer with the preset catalog, Pan & Zoom, and
 transition compositing are in `packages/engine`, and the golden-frame harness, calibrated on an
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). **Phase 4 (audio) is in progress (since 2026-12-09):** Q4.1 to
-Q4.3 and Q4.6 to Q4.24 answered as recommended; stage 4.1 (audio preparation) is **Complete
-(2026-12-09)**: sessions C1 to C8 (`82241af` to `bd1d9f8`) and the documents pushed (`5860d30`,
-`da78591`), and CI's run of `da78591` green, as the user reported; stage 4.2 (the shared mixer)
-is **Complete (2026-12-10)**: sessions C1 to C6 (`861ba66` to `371ade5`) pushed with the
-documents as `69b7b07`, CI's run of that head green, as the user reported, and the placements of
-its gaps G3 to G8 confirmed by the user; stage 4.3 (the preview host) is **Complete
-(2026-12-16)**: its fifteen commits (`642c4aa` to `322b47a`, sessions C1 to C12 with
-`d4a5ca6` and `d0afabc`) pushed with the documents as `779f143`, CI's run of that head green,
-as the user reported, which closed its G1; session U (the user listened by hand) and step P
-done; its G3 (Chrome's context clock jumping whole quanta at a context's start) placed in
-stage 4.4's plan; stage 4.4 (the preview clock) is **Implemented, not Complete
-(2026-12-18)**: Q4.25 to Q4.34 answered as recommended (no ADR); C1 to C5 (`1ea3be9`,
-`5605254`, `cf4a836`, `96082f0`, `220e0ec`), the driver fix `ae37a46`, and R's remediation
-`561aafa` committed locally with their records (`7ab33dc`, `cbe6525`, `cc219ff`, `bbf8665`),
-not pushed; the gate of record over `ae37a46` passed and review R done; U1 and U2 (the user's
-hand runs) and steps P1 and P done; every exit criterion holds on disk, the sync pattern's
-offset with the user's waiver of the camera measurement (flash and beep perceived together);
-D5, D6, G16, S5, and S6 answered as proposed. **Next: the user pushes the stage's commits
-with step P's documents and reports CI's run of the pushed head; stage 4.4 and Phase 4 are
-Complete only on its green run.** After Phase 4: Phase 5 (playback and export); the
-remaining Phase 7 items continue alongside.**
+on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 (playback and export), starting with the
+Planner's plan of its stage 5.1 (the Phase 4 handoff has the Orchestrator's starting prompt);
+the remaining Phase 7 items continue alongside.**
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -268,111 +248,22 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   **Stage 3.5 and Phase 3 are Complete (2026-12-09)**, and the Phase 3 document is archived; the
   26 commits `6ca3ea5` to `6f88f6e` were pushed the same day, and CI's run of `6f88f6e` (G47,
   G66) failed on Linux Chrome's software decode, fixed in `86c8980`; Phase 4 bullet.)*
-- **Phase 4** (audio) is in progress since 2026-12-09. The user answered Q4.1 to Q4.3 and Q4.6
-  to Q4.9 as recommended: an in-house windowed-sinc resampler and the audio preparation job in
-  `media`, a third built-in job kind; prepared PCM (`pcm1`: a small header and interleaved
-  32-bit floats) per whole track at speed 1 in `AppPaths.store('cache')` under `pcm1-`, with a
-  budget of its own; the playground cross-origin isolated for stage 4.3. Stage 4.1 (audio
-  preparation): on 2026-12-09 the user reported CI's run of `86c8980` green (G47, G66 closed)
-  and accepted the plan's public additions (Q4.10). Session C1 measured AAC decoding in Chrome
-  (`82241af`); the user then answered Q4.11 (A), only decoded frames before timestamp 0 are
-  dropped and a delay the file does not declare stays, and Q4.12 (i), the resampler's kernel at
-  most 64 taps up to 64 kHz and `ceil(rate / 1 000)` above, both as recommended. Sessions C2 to
-  C7 landed the same day (`8752072`, `f95b78f`, `a2d634a`, `38537ca`, `b990426`, `e4694ca`),
-  local and not pushed; the Coder's gate and the Reviewer's fresh clone of `e4694ca` passed
-  (105 files, 8 356 unit tests; 261 browser tests, 259 passed and 2 skipped, headless and
-  headed; 34 mutations, all killed but one equivalent). **Stage 4.1 is Implemented, not
-  Complete (2026-12-09)**: every exit criterion holds on disk but CI's run of a pushed head;
-  it awaits Q4.13 (whether the job honours every decoded chunk's timestamp; recommended yes, a
-  session C8) and Q4.14 (a reader whose lock request fails reads unlocked; recommended ratify),
-  the user's confirmation of gaps G1 to G10 and deviations D1 to D7, the push, and CI. The
-  Phase 4 handoff has the Orchestrator's starting prompt, and stage 4.2's plan may be written
-  meanwhile. *(2026-12-09, later: the user pushed C1 to C7 with the documents as `5860d30`,
-  whose CI run is not yet reported, and answered Q4.13 (A), every decoded chunk placed at its
-  timestamp within one frame, gaps filled with zeros and overlaps dropped, with G7, in a
-  session C8; and Q4.14 (a), the wider lock rule ratified, PC3 amended, revisited with Phase 3
-  G51 in Phase 5 stage 5.1. `5860d30` also tracks a stray
-  `apps/playground/src/media-fixtures/audio-measure.ts.new`, which C8 removes. Next: C8 (its
-  gate headless and headed), the Reviewer's R2, the Planner's P2; stage 4.1 stays Implemented
-  until CI's run of the head carrying C8 is green. The placements of G1 to G10 and D1 to D7
-  still await the user.)* *(2026-12-09, step P2: session C8 committed locally, `ce1c3d3` (every
-  decoded chunk placed at its timestamp within one frame, gaps zero-filled and overlaps
-  dropped; G7, an unusable duration or chunk timestamp failing `source-unavailable`; the stray
-  `.new` file removed) and `bd1d9f8` (three test cases from the review, a truthful message);
-  the Coder's gate at `bd1d9f8` passed (105 files, 8 387 unit tests; 261 browser tests, 259
-  passed and 2 skipped, headless and headed) and the Reviewer's R2 in a fresh clone of
-  `ce1c3d3` found no hard violation (18 mutations: two survivors killed by `bd1d9f8`, one
-  equivalent); the one-frame tolerance kept on Mediabunny 1.66.5's source. G1 and G7 closed by
-  C8, G2 by Q4.14 (a). Stage 4.1 stays Implemented, awaiting the user's confirmation of G3 to
-  G6, G8 to G10, and D1 to D7, the push of `ce1c3d3` and `bd1d9f8`, and CI's green run of that
-  head. Next: stage 4.2's plan, which the Phase 4 handoff's starting prompt asks for.)*
-  *(2026-12-09, later: the user confirmed every placement and deviation as proposed: G3, G4,
-  and G6 known limits; G5 in Phase 9 stage 9.5; G8 in stage 4.2's criteria; G9 and G10 a
-  clean-up in the next change touching their files; D1 to D7 accepted. Stage 4.1 stays
-  Implemented, awaiting only the push of `ce1c3d3` and `bd1d9f8` and CI's green run of that
-  head.)* *(2026-12-09, later still: the user pushed C8 with the documents as `da78591` and
-  reported CI's run of it green; every exit criterion checked on disk. **Stage 4.1 is Complete
-  (2026-12-09).** Stage 4.2 (the shared mixer) is **Planned**: a synchronous mixer that
-  allocates nothing per call, over a `MixSource`, and an asynchronous feed over
-  `PreparedAudioSource` (sessions C1 to C5, R, P); G8 decided (the mixer reads a non-finite
-  sample as 0). Q4.15 to Q4.19 open (its public additions; the line between 4.2 and 4.3; what
-  bounds a segment's source; clipping; how no allocation is proven), each with a
-  recommendation; C1 needs no answer.)* *(2026-12-10: the user answered Q4.15 to Q4.19, all as
-  recommended: the plan and its public additions accepted as written; the mixer and the feed in
-  4.2, the worklet's side in 4.3; a segment's source bounded by the end of the prepared audio,
-  no `core` change; the bus hard-clipped in the mixer; an injected allocator tested not to be
-  called after a plan's first `mix`, and `gainAt`'s `for…of` made an indexed loop in `core`,
-  behaviour unchanged (session C2). **Stage 4.2 is In progress (2026-12-10)**, no session
-  started; C5 owns the gate.)* *(2026-12-10, step P: sessions C1 to C6 committed locally,
-  `861ba66` to `371ade5`, not pushed: `audio`'s frame arithmetic, the synchronous mixer
-  `createAudioMixer` over a `MixSource`, the mix feed `createMixFeed` over
-  `PreparedAudioSource`, their root exports and tests, and `gainAt`'s indexed loop in `core`;
-  C6 bounded the feed's buffers by the segments audible at once (G1) and fixed the tests'
-  imports (G2). The Coder's gate on `2823fc8` (109 files, 8 667 unit tests; 259 browser tests
-  passed and 2 skipped, on the third attempt after two runs under machine load) and on
-  `371ade5`; the Reviewer's R in a fresh clone of `2823fc8` (56 mutations, one equivalent
-  survivor) and R2 in one of `371ade5` (8 673 unit tests, two failing only by a 5 s timeout
-  in `core`'s compile random walks; no finding). **Stage 4.2 is Implemented, not Complete**:
-  it awaits the user's confirmation of G3 to G8 (G3 and G4 in stage 4.3's criteria; G5 and G7
-  a clean-up; G6 a known limit; G8 the unit-test timeouts under load), the push, and CI.)*
-  *(2026-12-10, closing: the user confirmed G3 to G8's placements as proposed, pushed the six
-  sessions with the documents as `69b7b07`, and reported CI's run of it green; every exit
-  criterion checked on disk at `69b7b07`. **Stage 4.2 is Complete (2026-12-10).**)*
-  *(Stage 4.3, the preview host, compressed at its closing; Phase 4 stage 4.3 *Result* and §6
-  keep each step: planned 2026-12-10; Q4.20 to Q4.24 answered as recommended on 2026-12-11
-  (its plan and public additions; COOP `same-origin` and COEP `require-corp` on every response
-  of `vite` and `vite preview`, the `MessagePort` fallback tested by stripping them with
-  `page.route`; the playground declaring `@moviemaker/audio` and loading the worklet through
-  `?worker&url`; the 20 s tone `audio-aac-stereo-20s`; automated checks on both transports
-  plus session U); sessions C1 to C8 committed on 2026-12-11, with `d4a5ca6`
-  (`capabilities.spec.ts` expects the isolated playground) and `d0afabc` (stage 4.2 G8's
-  timeouts) approved by the user; G1 (the shared transport missed frames under machine load)
-  fixed by C9 (the feeder primes the whole read-ahead); G2 (a racy quanta comparison) resolved
-  by C10 and C11; G3 (Chrome's context clock jumping 4 or 8 quanta at a context's start, so
-  the processor's anchor lags the context time) allowed for by C12 and placed in stage 4.4's
-  plan; reviews R and R2 in fresh clones; C12's gate on `322b47a` the gate of record (9 096
-  unit tests; 270 browser tests passed and 2 skipped, three headless runs and one headed);
-  session U (the user heard the tone on the shared transport in Chrome 158, the port
-  transport not tried by hand) and step P on 2026-12-16.)* *(2026-12-16, closing: the fifteen
-  commits `642c4aa` to `322b47a` pushed with the documents as `779f143`, CI's run of that head
-  green, as the user reported, which closed G1 by the rule the user confirmed; R's and R2's
-  code-quality notes placed by the user (multi-line comments a clean-up in the next change
-  touching their files; `createHostWithNode`'s swap and the spec's 128-frame quanta known
-  limits). **Stage 4.3 is Complete (2026-12-16).**)* *(Stage 4.4, the preview clock,
-  compressed at step P; Phase 4 stage 4.4 *Result* and §6 keep each step: planned 2026-12-16,
-  Q4.25 to Q4.34 answered as recommended the same day (no ADR); C1 `1ea3be9` (the clock
-  probe), C2 `5605254` (the `'start'` and `'jump'` anchors), U1 and P1 (2026-12-17: Chrome's
-  `contextTime` includes the 58 ms of latency it reports, so Q4.28 (a) stands), C3 `cf4a836`
-  (the clock), C4 `96082f0` (the sync driver, the `syncPlay` hook, *Play in sync*), C5 part A
-  `220e0ec` (the clock specs; option (A) and D5 weaken two hold assertions to a window bounded
-  by the lead, at the user's word), the driver fix `ae37a46` (D6), the gate of record over
-  `ae37a46` (9 274 unit tests in 115 files; 289 listed, 287 passed and 2 skipped in three
-  headless runs and one headed), review R in a fresh clone, its remediation `561aafa` (tests
-  and comments only; 9 278 unit tests; one headless run, accepted by the user); U2 on
-  2026-12-18 (the user saw and heard flash and beep together and waived the camera
-  measurement) and step P; D5, D6, G16, S5, and S6 answered as proposed. **Stage 4.4 is
-  Implemented, not Complete (2026-12-18)**: awaiting the push and CI's green run of the
-  pushed head.)*
+- **Phase 4** (audio) ran from 2026-12-09 to 2026-12-18 and is complete; its document is not
+  archived (five placements await the user, Phase 4 §7, *Not placed*). Every question (Q4.1 to
+  Q4.34) is resolved, none with an ADR; each stage closed on the user's report of CI's green
+  run of its pushed head (`da78591`, `69b7b07`, `779f143`, `5abf084`; no run ids). Stage 4.1
+  (audio preparation, Complete 2026-12-09): `media`'s `prepared-audio` job (an in-house
+  windowed-sinc resampler to 48 kHz stereo; `pcm1` files under `pcm1-` in
+  `AppPaths.store('cache')`) and its reader. Stage 4.2 (the shared mixer, Complete 2026-12-10):
+  `audio`'s `createAudioMixer` and `createMixFeed`. Stage 4.3 (the preview host, Complete
+  2026-12-16): the mix ring, processor, feeder, and `createMixPreviewHost`; the playground
+  cross-origin isolated; the 20 s tone fixture. Stage 4.4 (the preview clock, Complete
+  2026-12-18): `createPreviewClock` and `mixFrameAt` over the processor's `'start'` and
+  `'jump'` anchors, and the playground's *Play in sync*; the sync pattern's offset recorded
+  with the user's waiver of the camera measurement (flash and beep perceived together), and two
+  hold assertions weakened to a window bounded by the lead, at the user's word. The Phase 4
+  document's §2, §6, and each stage's *Result* keep every step; its §7 lists what Phases 5 to 9
+  rely on and what is carried.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
