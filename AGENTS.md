@@ -36,8 +36,9 @@ transition compositing are in `packages/engine`, and the golden-frame harness, c
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's plan** (the Planner's; the live
-handoff and the Orchestrator's starting prompt are in
+on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
+2026-12-19; C6, C7, and C8 free to start, C1 first of the `app-state` chain, C3 waiting for
+Q5.26; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
 
@@ -264,8 +265,12 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   hold assertions weakened to a window bounded by the lead, at the user's word. The Phase 4
   document's §2, §6, and each stage's *Result* keep every step; its §7 lists what Phases 5 to 9
   rely on and what is carried, and Phase 5 §7 gathers what Phase 5 needs.
-- **Phase 5** (playback and export) has not started; next, the Planner's file-level plan of
-  stage 5.1 (store and document lifecycle), with every question put to the user first.
+- **Phase 5** (playback and export) is in progress since 2026-12-19: stage 5.1 (store and
+  document lifecycle) is In progress, its file-level plan accepted (the user accepted its
+  public interface, part *B*, as written and answered Q5.1 to Q5.25 as recommended on
+  2026-12-19); no session has started and no code is written. Sessions C6, C7, and C8 may
+  start now, and C1 first of the `app-state` chain; Q5.26 (a read-only indication on the
+  recovery offer) is open and blocks session C3 only.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
