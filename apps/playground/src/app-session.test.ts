@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { JobWorker } from '@moviemaker/app-state';
 import type { AssetPlatform, Project } from '@moviemaker/core';
 import type { MediaCapabilities } from '@moviemaker/media';
@@ -130,5 +130,17 @@ describe('startPlaygroundSession', () => {
     expect(here.posted).toContain('opfs:media/');
     expect(there.codes).toContain('asset-location-missing');
     expect(there.posted).not.toContain('opfs:media/');
+  });
+
+  it('follows the system the navigator names, not a fixed key', async () => {
+    vi.resetModules();
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'macOS' }, platform: 'MacIntel' });
+    try {
+      const loaded = await import('./app-session');
+
+      expect(loaded.ASSET_PLATFORM).toBe('macos');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
