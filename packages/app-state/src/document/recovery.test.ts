@@ -18,7 +18,12 @@ import type { InternalAppStateStore } from '../store/store';
 import { AUTOSAVE_AFTER_ENTRY_MS, AUTOSAVE_INTERVAL_MS } from './autosave';
 import type { SessionTimers } from './autosave';
 import { createDocumentController } from './controller';
-import type { DocumentFailure, DocumentResult, InternalDocumentController } from './controller';
+import type {
+  DocumentFailure,
+  DocumentResult,
+  InternalDocumentController,
+  RecoveryCopyPort,
+} from './controller';
 import { RECOVERY_COPY_NAME, RECOVERY_RECORD_NAME, createRecoveryCopy } from './recovery';
 
 const S = 1_000_000;
@@ -152,6 +157,14 @@ interface Faults {
   throwOnWrite?: boolean;
   /** The next writer's close waits until `release`. */
   gateClose?: Promise<void>;
+  /** The next deletion of this name answers io-error. */
+  failDeleteOf?: string;
+  /** The next create of this name answers no-space. */
+  failCreateOf?: string;
+  /** The next create of this name never answers: the app is gone. */
+  hangCreateOf?: string;
+  /** The writer of the next create of this name waits in close until `gate`. */
+  gateCloseOf?: { readonly name: string; readonly gate: Promise<void> };
 }
 
 interface SpiedPaths {
@@ -187,17 +200,33 @@ function spyOnAppPaths(inner: AppPaths): SpiedPaths {
         },
         async delete(name) {
           const failure = take('delete');
+          if (faults.failDeleteOf === name) {
+            faults.failDeleteOf = undefined;
+            return fail({ code: 'io-error', message: 'stuck' });
+          }
           return failure === undefined ? real.delete(name) : fail(failure);
         },
         async create(name) {
           const failure = take('create');
           if (failure !== undefined) return fail(failure);
+          if (faults.failCreateOf === name) {
+            faults.failCreateOf = undefined;
+            return fail({ code: 'no-space', message: 'full' });
+          }
+          if (faults.hangCreateOf === name) {
+            faults.hangCreateOf = undefined;
+            return new Promise<never>(() => undefined);
+          }
           const created = await real.create(name);
           if (!created.ok) return created;
           const record: WriterRecord = { name, closes: 0, closedOk: false, aborts: 0 };
           writers.push(record);
           const writer = created.value;
-          const gate = take('gateClose');
+          let gate = take('gateClose');
+          if (faults.gateCloseOf?.name === name) {
+            gate = faults.gateCloseOf.gate;
+            faults.gateCloseOf = undefined;
+          }
           const spied: StoreWriter = {
             write(position, data) {
               if (take('throwOnWrite') === true) return Promise.reject(new Error('boom'));
@@ -1280,5 +1309,238 @@ describe('every writer is closed or aborted (WL1)', () => {
 
     expect(world.spied.left()).toEqual([]);
     expect(world.spied.writers).toHaveLength(writers);
+  });
+});
+
+const otherEntry: ProjectEntry = {
+  location: 'memory:projects/other.mmproj',
+  name: 'other.mmproj',
+  modified: 43,
+};
+
+/** A port as after a restart: it knows nothing about the record that is already there. */
+function portOver(world: World): RecoveryCopyPort {
+  return createRecoveryCopy({ appPaths: world.spied.appPaths, access: world.platform.mediaAccess });
+}
+
+const TEXT_A = serializeProject(projectNamed('Copy-A'));
+const TEXT_B = serializeProject(projectNamed('Copy-B'));
+
+describe('a copy is never offered with a file it was not made from (RC1, RC3, RC7)', () => {
+  it('keeps the link to the file when the crash comes between the copy and the record of the same file', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    await copy.write(TEXT_B, tripEntry);
+    world.spied.faults.hangCreateOf = RECOVERY_RECORD_NAME;
+    void copy.write(serializeProject(projectNamed('Copy-C')), tripEntry);
+    await settle();
+
+    expect(copyText(platform)).toContain('Copy-C');
+    expect(foundOf(await copy.find())).toMatchObject({ file: tripEntry, restorable: true });
+  });
+
+  it('offers the earlier copy with its file when the crash came before the next copy of the same file was written', async () => {
+    const { copy, world } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    world.spied.faults.hangCreateOf = RECOVERY_COPY_NAME;
+    void copy.write(TEXT_B, tripEntry);
+    await settle();
+
+    expect(foundOf(await copy.find())).toMatchObject({ file: tripEntry });
+  });
+
+  it('removes the record first when the earlier one is not known to name the same file: a crash before the copy leaves the copy with no file', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    world.spied.faults.hangCreateOf = RECOVERY_COPY_NAME;
+    void restarted.write(TEXT_B, otherEntry);
+    await settle();
+
+    expect(await namesInRecovery(platform)).toEqual([RECOVERY_COPY_NAME]);
+    expect(copyText(platform)).toBe(TEXT_A);
+    expect(foundOf(await restarted.find())).toMatchObject({ file: undefined, restorable: true });
+  });
+
+  it('removes the record first even for the same file after a restart, since the record there is not known', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    world.spied.faults.hangCreateOf = RECOVERY_COPY_NAME;
+    void restarted.write(TEXT_B, tripEntry);
+    await settle();
+
+    expect(await namesInRecovery(platform)).toEqual([RECOVERY_COPY_NAME]);
+  });
+
+  it('removes the record first for a copy with no file after a restart, so the earlier file is not offered', async () => {
+    const { copy, world } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    world.spied.faults.hangCreateOf = RECOVERY_RECORD_NAME;
+    void restarted.write(TEXT_B, undefined);
+    await settle();
+
+    expect(foundOf(await restarted.find())).toMatchObject({ file: undefined });
+  });
+
+  it('leaves the record of a copy with no file alone when the next copy has no file either', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, undefined);
+    world.spied.faults.hangCreateOf = RECOVERY_COPY_NAME;
+    void copy.write(TEXT_B, undefined);
+    await settle();
+
+    expect(await namesInRecovery(platform)).toEqual(COPY_BOTH);
+  });
+
+  it.each([
+    ['location', { ...tripEntry, location: 'memory:projects/elsewhere.mmproj' }],
+    ['name', { ...tripEntry, name: 'renamed.mmproj' }],
+    ['time', { ...tripEntry, modified: 43 }],
+    ['absence', undefined],
+  ])('never leaves the earlier record to a copy of a file of another %s', async (_label, next) => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    world.spied.faults.hangCreateOf = RECOVERY_RECORD_NAME;
+    void copy.write(TEXT_B, next);
+    await settle();
+
+    expect(copyText(platform)).toBe(TEXT_B);
+    expect(await namesInRecovery(platform)).toEqual([RECOVERY_COPY_NAME]);
+    expect(foundOf(await copy.find())).toMatchObject({ file: undefined, restorable: true });
+  });
+
+  it('leaves a copy with no file when no record existed and the crash came between the copy and its record', async () => {
+    const { copy, world, platform } = unit();
+    world.spied.faults.hangCreateOf = RECOVERY_RECORD_NAME;
+    void copy.write(TEXT_A, tripEntry);
+    await settle();
+
+    expect(await namesInRecovery(platform)).toEqual([RECOVERY_COPY_NAME]);
+    expect(foundOf(await portOver(world).find())).toMatchObject({ file: undefined });
+  });
+
+  it('writes nothing, and keeps the earlier copy with its own record, when the earlier record cannot be removed', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    const writers = world.spied.writers.length;
+    world.spied.faults.failDeleteOf = RECOVERY_RECORD_NAME;
+
+    const failure = await restarted.write(TEXT_B, otherEntry);
+
+    expect(failure?.code).toBe('io-error');
+    expect(world.spied.writers).toHaveLength(writers);
+    expect(copyText(platform)).toBe(TEXT_A);
+    expect(foundOf(await restarted.find())).toMatchObject({ file: tripEntry });
+  });
+
+  it('retries the removal at the next write, and then links its own file', async () => {
+    const { copy, world } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    world.spied.faults.failDeleteOf = RECOVERY_RECORD_NAME;
+    await restarted.write(TEXT_B, otherEntry);
+
+    const failure = await restarted.write(TEXT_B, otherEntry);
+
+    expect(failure).toBeUndefined();
+    expect(foundOf(await restarted.find())).toMatchObject({ file: otherEntry });
+  });
+
+  it('leaves the new copy with no file when its record cannot be written for lack of space, and links the next one', async () => {
+    const { copy, world, platform } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    const restarted = portOver(world);
+    world.spied.faults.failCreateOf = RECOVERY_RECORD_NAME;
+
+    const failure = await restarted.write(TEXT_B, otherEntry);
+
+    expect(failure?.code).toBe('no-space');
+    expect(copyText(platform)).toBe(TEXT_B);
+    expect(foundOf(await restarted.find())).toMatchObject({ file: undefined });
+    expect(await restarted.write(TEXT_B, otherEntry)).toBeUndefined();
+    expect(foundOf(await restarted.find())).toMatchObject({ file: otherEntry });
+  });
+
+  it('leaves a copy that could not be deleted with no file, and the next write links its own', async () => {
+    const { copy, world } = unit();
+    await copy.write(TEXT_A, tripEntry);
+    world.spied.faults.delete = { code: 'io-error', message: 'stuck' };
+    expect((await copy.delete())?.code).toBe('io-error');
+    expect(foundOf(await copy.find())).toMatchObject({ file: undefined });
+
+    await copy.write(TEXT_B, otherEntry);
+
+    expect(foundOf(await copy.find())).toMatchObject({ file: otherEntry });
+  });
+});
+
+interface AfterFailedDeletion extends App {
+  readonly entryA: ProjectEntry;
+  readonly savedA: string;
+}
+
+// A is opened, edited, autosaved, and saved, the deletion of its record failing; then B is a new
+// document, edited. Only the record of A's copy is left in the store.
+async function newDocumentAfterRecordDeletionFailed(): Promise<AfterFailedDeletion> {
+  const world = createWorld();
+  const entryA = await seedFile(world.platform, serializeProject(projectNamed('Trip-A')), 'a');
+  const app = startApp(world);
+  valueOf(await app.controller.open(entryA.location));
+  edit(app.store, 'A-edited');
+  await app.timers.advance(AUTOSAVE_AFTER_ENTRY_MS);
+  world.spied.faults.failDeleteOf = RECOVERY_RECORD_NAME;
+  valueOf(await app.controller.save());
+  expect(await namesInRecovery(world.platform)).toEqual([RECOVERY_RECORD_NAME]);
+  expect(diagnosticCodes(app.store.getState())).toContain('recovery-copy-delete-failed');
+  valueOf(await app.controller.newDocument(projectNamed('Doc-B')));
+  edit(app.store, 'B-edited');
+  return { ...app, entryA, savedA: textAt(world.platform, entryA.location) };
+}
+
+async function restoreAndSave(
+  world: World,
+  after: AfterFailedDeletion,
+): Promise<ProjectEntry | undefined> {
+  const app = await restart(world);
+  expect(app.controller.recovery()).toMatchObject({ file: undefined, restorable: true });
+  valueOf(await app.controller.restore());
+  const file = app.store.getState().document?.file;
+  valueOf(await app.controller.save());
+  expect(textAt(world.platform, after.entryA.location)).toBe(after.savedA);
+  return file;
+}
+
+describe('a restored copy never overwrites the file of an earlier record (RC4)', () => {
+  it('after a crash between the copy of a new document and its record, with the earlier record left by a failed deletion', async () => {
+    const after = await newDocumentAfterRecordDeletionFailed();
+    after.world.spied.faults.hangCreateOf = RECOVERY_RECORD_NAME;
+
+    await after.timers.advance(AUTOSAVE_AFTER_ENTRY_MS);
+
+    expect(copyText(after.world.platform)).toContain('B-edited');
+    expect(await restoreAndSave(after.world, after)).toBeUndefined();
+  });
+
+  it('after the session is closed while the copy of a new document is being written', async () => {
+    const after = await newDocumentAfterRecordDeletionFailed();
+    let release = (): void => undefined;
+    after.world.spied.faults.gateCloseOf = {
+      name: RECOVERY_COPY_NAME,
+      gate: new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    };
+    await after.timers.advance(AUTOSAVE_AFTER_ENTRY_MS);
+
+    const stopping = after.controller.stopAutosave();
+    release();
+    await stopping;
+
+    expect(copyText(after.world.platform)).toContain('B-edited');
+    expect(after.world.spied.left()).toEqual([]);
+    expect(await restoreAndSave(after.world, after)).toBeUndefined();
   });
 });

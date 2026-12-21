@@ -58,6 +58,11 @@ function fileOfRecord(text: string): ProjectEntry | undefined {
   return { location, name, modified };
 }
 
+function sameFile(a: ProjectEntry | undefined, b: ProjectEntry | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.location === b.location && a.name === b.name && a.modified === b.modified;
+}
+
 export interface RecoveryCopyPorts {
   readonly appPaths: AppPaths;
   /** Reads the copy back through `store('recovery').location(name)`: `AppStore` has no read. */
@@ -69,6 +74,9 @@ export function createRecoveryCopy(ports: RecoveryCopyPorts): RecoveryCopyPort {
   const store = ports.appPaths.store('recovery');
   // Writes and deletions run one after the other, so a deletion never overtakes a write in flight.
   let tail: Promise<unknown> = Promise.resolve();
+  // The file the record in the store is known to name, as this port wrote it; undefined when it is
+  // not known (at start-up the record belongs to the previous session) or the record was removed.
+  let recorded: { readonly file: ProjectEntry | undefined } | undefined;
 
   function enqueue<T>(operation: () => Promise<T>): Promise<T> {
     const run = tail.then(operation, operation);
@@ -145,10 +153,19 @@ export function createRecoveryCopy(ports: RecoveryCopyPorts): RecoveryCopyPort {
   return {
     write(text, file, cancelled = () => false) {
       return enqueue(async () => {
-        // The copy first: a crash between the two leaves the newer copy with the older record.
+        // A record that may name another file goes before the copy, and if it stays nothing is
+        // written: a crash or a failure after that leaves a copy with no record (so no file),
+        // never one with another file's record.
+        if (recorded === undefined || !sameFile(recorded.file, file)) {
+          const removed = await attempt(() => store.delete(RECOVERY_RECORD_NAME));
+          if (!removed.ok) return removed.failure;
+          recorded = undefined;
+        }
         const copy = await writeFile(RECOVERY_COPY_NAME, text, cancelled);
         if (copy !== undefined) return copy;
-        return writeFile(RECOVERY_RECORD_NAME, recordText(file), cancelled);
+        const record = await writeFile(RECOVERY_RECORD_NAME, recordText(file), cancelled);
+        if (record === undefined) recorded = { file };
+        return record;
       });
     },
 
