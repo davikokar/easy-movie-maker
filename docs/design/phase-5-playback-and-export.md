@@ -365,6 +365,8 @@ export interface RecoveryOffer {
   readonly modified: number;
   /** False when core's parser refuses the copy; it is then offered only for discarding. */
   readonly restorable: boolean;
+  /** Set when core parses the copy as read-only (a newer schema); undefined for an editable or unrestorable copy. */
+  readonly readOnly?: ReadOnlyReason; // added 2026-12-21 by the user's Q5.26 (b); not in B as accepted on 2026-12-19
 }
 
 export interface DocumentController {
@@ -428,9 +430,9 @@ The copy stays after a restore until a successful Save or Save As, or a discardi
 or Close, deletes it (RC4, RC5). A declined offer deletes the copy and the record. New and Open
 refuse while an offer is pending (Q5.23 (c)); a restore onto a file now newer than the copy
 leaves `file` undefined, so the next Save is Save As (Q5.24 (b)); a copy of a newer schema is
-restored read-only and kept (Q5.25 (b)). Whether the offer itself says that the copy will open
-read-only is an interface change beyond *B* as accepted, put to the user as Q5.26 (§5); *B* is
-unchanged until it is answered.
+restored read-only and kept (Q5.25 (b)). The offer says before the restore that the copy will
+open read-only, through `readOnly` (Q5.26 (b), answered 2026-12-21: the one field added to *B2*
+after its acceptance on 2026-12-19).
 
 **B3. The session: start-up, the job worker, and the prepared-audio path.**
 
@@ -781,7 +783,8 @@ default (H3).
   clock backwards and forwards between ticks, and AS1 and AS2 still fire at their delays.
   Added 2026-12-18 from *I*. Protects autosave from a system clock change.
 
-**Recovery (RC).** Q5.11 (a) and Q5.22 to Q5.25, answered 2026-12-19; Q5.26 open (RC3, RC4).
+**Recovery (RC).** Q5.11 (a) and Q5.22 to Q5.25, answered 2026-12-19; Q5.26 (b), answered
+2026-12-21 (RC3, RC4).
 The third exit criterion.
 
 - **RC1 One copy.** One `.mmproj` copy and one record of its document's `file` (or none), under
@@ -793,9 +796,8 @@ The third exit criterion.
   `documents.recovery()` with its record's `file`, the copy's `modified`, and `restorable` from
   `core`'s parse; no copy, no offer; a copy without a readable record is offered with `file`
   undefined. A copy `core` parses as read-only (a newer schema) is restorable (Q5.25 (b)); the
-  offer is built as in *B2*, and whether it also says that the copy will open read-only is
-  Q5.26 (§5), open: under (b) `RecoveryOffer` gains `readOnly?: ReadOnlyReason`, set from the
-  parse, and this rule sets it.
+  offer is built as in *B2*, with `readOnly` set from the parse's `ReadOnlyReason`, undefined
+  for an editable or unrestorable copy (Q5.26 (b), answered 2026-12-21).
 - **RC4 Restore** opens the copy as a dirty document whose `file` is the record's; unrestorable
   answers `invalid-file`; the offer clears. With a dirty document open, DC8 applies. The copy
   stays after a restore (it is still the only copy of those changes) until RC5 removes it.
@@ -803,7 +805,7 @@ The third exit criterion.
   opens read-only, or cannot be read (RC8), the restored document gets `file` undefined, so its
   Save is Save As (Q5.24 (b)). A newer-schema copy opens read-only (RO1, RO6) with `file`
   undefined and is kept, no autosave ever replacing it from that document (RO4; Q5.25 (b)). The
-  offer's read-only indication before restoring is Q5.26 (RC3).
+  offer says so before the restore through its `readOnly` (RC3; Q5.26 (b)).
 - **RC5 Discard.** The copy and record are deleted after a successful Save or Save As, a
   discarding New, Open, or Close, and a declined offer (`discardRecovery`); a failed
   delete is a `document` diagnostic.
@@ -929,7 +931,7 @@ its `code` (*Unit test style*). Counts are **estimates** for sizing the sessions
 | `packages/app-state/src/store/selectors.test.ts` | the six selectors against `core`'s `canUndo`, `undoName`, … over the same histories; no document; read-only | 10 |
 | `packages/app-state/src/document/controller.test.ts` | DC1 to DC11, RO1, RO3, RO5, WL1 (Save's path) | 45 |
 | `packages/app-state/src/document/autosave.test.ts` | AS1 to AS10, RO4, RC6, WL1 (the copy's writer) | 30 |
-| `packages/app-state/src/document/recovery.test.ts` | RC1 to RC5, RC7 to RC9; the cases of Q5.23 (c) (New and Open refused while an offer is pending), Q5.24 (b) (a record's file that now opens read-only: `file` undefined), and Q5.25 (b) (a newer-schema copy restored read-only and kept); RC3's `readOnly` only under Q5.26 (b) | 15 |
+| `packages/app-state/src/document/recovery.test.ts` | RC1 to RC5, RC7 to RC9; the cases of Q5.23 (c) (New and Open refused while an offer is pending), Q5.24 (b) (a record's file that now opens read-only: `file` undefined), and Q5.25 (b) (a newer-schema copy restored read-only and kept); RC3's `readOnly` (Q5.26 (b)) | 15 |
 | `packages/app-state/src/session/session.test.ts` | SU1 to SU5, DC11 (the session's `close`), the crash test (below), DH2, DH3 | 15 |
 | `packages/app-state/src/session/media-jobs.test.ts` | JW1 to JW7 | 30 |
 | `packages/app-state/src/session/feed-issues.test.ts` | FI1 to FI5 | 12 |
@@ -1084,17 +1086,16 @@ smoke run and not the gate. `pnpm test:golden` runs only in **C11**, the verific
 (headless) plus one headed run (*D*, *Browser checks*). Each session keeps its notes in
 `C:/tmp/c51-cN-notes.md` (Git Bash `/c/tmp/c51-cN-notes.md`) and reports from them.
 
-**Order (2026-12-19).** *B* is accepted and Q5.1 to Q5.25 are answered, so every session but
-C3 may start once the session before it in its chain is committed:
+**Order (2026-12-19; amended 2026-12-21).** *B* is accepted and Q5.1 to Q5.26 are answered
+(Q5.26 on 2026-12-21), so every session may start once the session before it in its chain is
+committed:
 
 - **Free to start now**, each sharing no file with any other session: **C6** (`media`'s job
   host disposes its caches; Q5.15 (a), G62), **C7** (the browser writer refuses without its
   lock; Q5.13 G51 (b)), and **C8** (the playground's engine worker orders the frame source;
   Q5.14 G41 (a)). They may run before, between, or beside C1 to C5, one Playwright smoke run
   at a time (port 4173).
-- **The `app-state` chain**, one after the other: **C1 first**, then C2, **C3 (which also needs
-  Q5.26, open)**, C4, and C5. C1 and C2 may run while Q5.26 is open; C3 starts once the user
-  has answered it, and C4 and C5 follow C3.
+- **The `app-state` chain**, one after the other: **C1 first**, then C2, C3, C4, and C5.
 - **The playground chain**: C9 after C5; C10 after C9 and C6.
 - **Then** C11 (the gate), R (the Reviewer), H1 (the user), and P (the Planner).
 
@@ -1129,7 +1130,7 @@ test:golden`, once headless plus one headed run. Every session commits separatel
 |---|---|---|---|---|---|
 | C1 | The store: state, actions over `core`'s history, read-only refusals, selectors (*B1*; ST1 to ST11, RO1, RO2, RO5, RO6) | new `packages/app-state/src/store/state.ts`, `store.ts`, `selectors.ts`, `store.test.ts`, `selectors.test.ts`; `src/index.ts`, `src/index.test.ts` (*B1*'s names) | the four; about 60 new tests in `--project app-state` | *B1* (accepted); Q5.1 (c), Q5.6 (d), Q5.17 (a), Q5.18 (b) | beside C6, C7, C8 |
 | C2 | The document controller: New, Open, Save, Save As, Close, dirty, one at a time, read-only refusals (*B2*; DC1 to DC11, RO3, RO5, WL1 for Save's path). The recovery copy's deletion (DC4, DC8) goes through an internal port that C3 fills; its tests are C3's | new `packages/app-state/src/document/controller.ts`, `controller.test.ts`; `src/store/store.ts` (the document setter only the controller calls, if C1 did not add it); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests | C1; *B2* (accepted); Q5.8 (a), Q5.12 (a), Q5.21 (a) (DC8's pending-offer case, Q5.23 (c), is C3's, with the offer) | beside C6, C7, C8 |
-| C3 | Autosave and recovery: the schedule over `SessionTimers`, the copy and its record, `recovery()`, `restore`, `discardRecovery` (AS1 to AS10, RC1 to RC9, RO4, WL1 for the copy's writer) | new `packages/app-state/src/document/autosave.ts`, `autosave.test.ts`, `recovery.ts`, `recovery.test.ts`; `src/document/controller.ts`, `controller.test.ts` (restore, discard, the deletion port); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests; fake timers local to the tests (*D*) | C2; Q5.3, Q5.11, Q5.13 (G50 (a)), Q5.22 to Q5.25 (answered); **Q5.26 (open)** | beside C6, C7, C8 |
+| C3 | Autosave and recovery: the schedule over `SessionTimers`, the copy and its record, `recovery()`, `restore`, `discardRecovery` (AS1 to AS10, RC1 to RC9, RO4, WL1 for the copy's writer) | new `packages/app-state/src/document/autosave.ts`, `autosave.test.ts`, `recovery.ts`, `recovery.test.ts`; `src/document/controller.ts`, `controller.test.ts` (restore, discard, the deletion port); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests; fake timers local to the tests (*D*) | C2; Q5.3, Q5.11, Q5.13 (G50 (a)), Q5.22 to Q5.26 (answered) | beside C6, C7, C8 |
 | C4 | The session's start-up and close: the sweep first, the capability slice, the recovery check last, idempotent `close`; the crash test and its companions (*B3* without the job seam; SU1 to SU5, DC11's session half, DH2, DH3) | new `packages/app-state/src/session/session.ts`, `session.test.ts`; `src/index.ts`, `src/index.test.ts` | the four; about 15 new tests; the first session to pin SU5's open point (what the store and controller answer after `close`) and say so | C3; *B3* (accepted); Q5.13 (sweep (b)), Q5.14 (G40 (a)) | beside C6, C7, C8 |
 | C5 | The job worker seam and the feed path: `MediaJobs` (start through the factory, restarts, fingerprint records, refusals, `dispose` at close) and `reportFeedIssues` with reopen targets (JW1 to JW7, FI1 to FI5); the fake `JobWorker` chosen (plain data or the real host in process) and named in the report | new `packages/app-state/src/session/media-jobs.ts`, `media-jobs.test.ts`, `feed-issues.ts`, `feed-issues.test.ts`; `src/session/session.ts`, `session.test.ts` (wiring, SU1's "before the job worker"); `src/index.ts`, `src/index.test.ts` | the four; about 42 new tests | C4; Q5.15 (a), Q5.16 (b), Q5.20 (a) (JW5), Q5.17 (a) (the `job` and `feed` kinds) | beside C6, C7, C8 |
 | C6 | `media`'s job host disposes its two caches on `dispose`, each writing its recency index (G62; JW6's `media` half) | `packages/media/src/jobs/host.ts`, `protocol.test.ts` (checked at `e320c50`: both caches already have an idempotent `dispose()` that writes the recency index, `cache.ts` and `prepared-audio-cache.ts`; `runJobHost`'s `dispose` branch only cancels live jobs, and `startMediaJobWorker` opens the caches on demand, so the change is in `host.ts` alone: dispose whichever cache was opened; the worker's own frame source is not part of G62 and the session reports whether it disposes it) | the four; `--project media`; 2 new tests | Q5.15 (a) (G62); free now | with any session but C10 (C10's `jobs.spec.ts` case relies on it) |
@@ -1592,7 +1593,7 @@ document once the answer is known):
 | Q5.23 | An unanswered recovery offer is lost when the user creates or opens another document and edits it: RC1's one copy is replaced by that document's first autosave. What protects it? *(2026-12-18, from the Plan's *I*.)* | **Resolved 2026-12-19, answered as recommended:** (c) New and Open answer `unsaved-changes` while an offer is pending, as for a dirty document; with `{ discard: true }` they delete the copy, as a declined offer does. | 5.1: DC8's pending-offer case and RC5 (C3, where the offer is built) |
 | Q5.24 | A restore onto a saved file that has since become newer-schema (written by a newer app): the restored document's Save would overwrite the newer file, against ADR-0010. What does restore do? *(2026-12-18, from the Plan's *I*.)* | **Resolved 2026-12-19, answered as recommended:** (b) restore reads the record's file; if it opens read-only (or cannot be read), the restored document gets `file` undefined, so its Save is Save As. | 5.1: RC4 and RC8 (C3) |
 | Q5.25 | A recovery copy written by a newer app version (the user then installed an older one) parses as read-only, which *B2* does not cover. What does the offer allow? *(2026-12-18, from the Plan's *I*.)* | **Resolved 2026-12-19, answered as recommended:** (b) restore opens it read-only (play and export only), with `file` undefined, and keeps the copy. Whether `RecoveryOffer` gains `readOnly?: ReadOnlyReason` ("may" in the option; not in *B2* as accepted) is put to the user as Q5.26. | 5.1: RC3, RC4 (C3) |
-| Q5.26 | Q5.25 (b) restores a newer-schema recovery copy read-only, but *B2*'s `RecoveryOffer`, accepted as written, cannot say so before the restore. Does the offer carry a read-only indication? *(2026-12-19, from the Plan's finalisation, RC3 and *K*.)* | **Open.** **Recommended: (b)** add `readOnly?: ReadOnlyReason` to `RecoveryOffer`, set from `core`'s parse of the copy at start-up (RC3). Cost: one optional field beyond *B* as accepted, and cases in RC3's and RC4's tests; no other change. | 5.1: session C3 only (RC3, RC4, *B2*'s `RecoveryOffer`) |
+| Q5.26 | Q5.25 (b) restores a newer-schema recovery copy read-only, but *B2*'s `RecoveryOffer`, accepted as written, cannot say so before the restore. Does the offer carry a read-only indication? *(2026-12-19, from the Plan's finalisation, RC3 and *K*.)* | **Resolved 2026-12-21, answered as recommended:** (b) add `readOnly?: ReadOnlyReason` to `RecoveryOffer`, set from `core`'s parse of the copy at start-up (RC3), undefined for an editable or unrestorable copy; the one field beyond *B* as accepted, added to *B2* with a dated note. Session C3 now needs only C2. | 5.1: session C3 only (RC3, RC4, *B2*'s `RecoveryOffer`) |
 
 ### Options
 
@@ -1924,7 +1925,7 @@ UI can say so before restoring (a *B2* change, shown with *B*'s acceptance). Cos
 one case in RC3 and RC4. **Recommended: (b)**, which loses nothing. Blocks: RC3, RC4, *B2*'s
 `RecoveryOffer` (C3).
 
-**Q5.26 (a read-only indication on the recovery offer).** *Open (2026-12-19).* Q5.25 (b)
+**Q5.26 (a read-only indication on the recovery offer).** *Answered 2026-12-21: (b).* Q5.25 (b)
 restores a copy written by a newer app as a read-only document (RO1, RO6) and keeps it, and its
 option said `RecoveryOffer` "may gain" `readOnly?: ReadOnlyReason`. *B2*, which the user
 accepted as written on 2026-12-19, has no such field: `RecoveryOffer` is `file`, `modified`, and
@@ -1966,6 +1967,7 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 | 2026-12-18 | Part *I*'s four points added to §5 as Q5.22 (two tabs or windows sharing the one recovery copy), Q5.23 (an unanswered recovery offer overwritten by another document's autosave), Q5.24 (a restore onto a saved file now newer-schema), and Q5.25 (a newer-schema recovery copy), each with options and a recommendation; *I*'s five rule additions made rules of *C* (DC11, AS10, RC8, RC9, FI5; 71 rules) and mapped in *D*; RC1, RC3, RC4, and DC8 marked as waiting for the new questions; *D*'s G41 row names `media-source-open.test.ts`; §2, §7, and the starting prompt read Q5.1 to Q5.25, the next free number Q5.26. Nothing answered or accepted; stage 5.1 not started. |
 | 2026-12-19 | The user accepted the *Plan*'s part *B* (the public interface, as written) and answered every open question as recommended (§5, each marked Resolved): store and React, Q5.1 (c) a hand-written store, no Immer, Q5.6 (d) no React in `app-state`, Q5.9 (a) the playground's three rows only, Q5.10 (a) no ADR; autosave and recovery, Q5.3 (i) (a) 60 s, (ii) (a) each new history entry at most once per 5 s, (iii) (a) never during a gesture, (iv) to (vi) yes, Q5.11 the (a)s and newer by (a), Q5.22 (a) two tabs a known limit, Q5.23 (c) New and Open refuse while an offer is pending, Q5.24 (b) Save As after a restore onto a newer file, Q5.25 (b) a newer-schema copy restored read-only and kept; lifecycle, Q5.12 the (a)s, a read-only project refusing Save and Save As (ADR-0010; specification §1's "Save As writes a separate editable project" for the Planner to draft a correction to), Q5.19 (a) the Planner drafts specification §1 text, Q5.21 (a) the app passes New's project; platform and locks, Q5.7 (a) the running operating system's key, Q5.8 (a) no interface, IPC, or permission, Q5.13 G49 (b), G50 (a), G51 (b), sweep (b); start-up and jobs, Q5.14 G40 (a), G41 (a), Q5.15 (a), Q5.20 (a) the session probes; scope, Q5.16 (b) the preview host to stage 5.2, Q5.17 (a) slice shapes only, Q5.18 (b) the playhead outside the store; stage 5.4, Q5.2 one 1080p30 MP4 preset, Q5.4 the smoke test in the playground. The *Plan* itself is not yet revised to the answers; stage 5.1 not started. |
 | 2026-12-19 | Stage 5.1's *Plan* finalised on the answers: the header and each part's heading say accepted (*B*) or finalised (*A*, *C* to *K*); every "waits for Qx" mark and moot alternative "Under Qx (b)" removed, the 71 rule tags unchanged; *B*'s code unchanged, its prose naming the answers; RC3 and RC4 state Q5.23 to Q5.25's rules; *F* gains the concrete order (C6, C7, C8 free now; C1 first; C3 needs Q5.26), the approved changes to standing-rule files (Q5.9 (a) C9, Q5.15 (a) C6, Q5.13 C7, Q5.14 G41 (a) C8), and who runs the gate; *H*'s wording applied: stage 5.1's Outcome reworded (old text kept in a dated note) and the 2026-12-16 criterion moved to stage 5.2 with a replacement line left in 5.1. New open question **Q5.26** (a read-only indication on `RecoveryOffer`; recommended (b); blocks C3 only); the next free number is Q5.27. **Stage 5.1 In progress** (plan accepted; sessions not started). |
+| 2026-12-21 | The user answered **Q5.26** as recommended: (b), `RecoveryOffer` gains `readOnly?: ReadOnlyReason`, set from `core`'s parse of the copy at start-up (§5 marked Resolved). *B2*'s `RecoveryOffer` gains the field with a dated note (the only change to *B* since its acceptance on 2026-12-19); RC3, RC4, *D*'s `recovery.test.ts` row, and *F*'s *Order* and C3 row no longer wait on it, so C3 needs only C2; §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. No open question; the next free number stays Q5.27. |
 
 ## 7. Handoff
 
@@ -1988,9 +1990,13 @@ handoffs, all archived, keep their history.)*
   **Sessions free to start now:** C6 (Q5.15 (a), G62), C7 (Q5.13 G51 (b)), and C8 (Q5.14
   G41 (a)), each sharing no file with another; **C1 first** of the `app-state` chain (C1, C2,
   C3, C4, C5), then the playground chain (C9 after C5; C10 after C9 and C6), C11 the gate, R,
-  H1, P (*F*, *Order*). **Q5.26 is open** (a read-only indication on the recovery offer; §5)
-  **and blocks C3 only.** The edits to standing-rule files the answers approve are listed in
+  H1, P (*F*, *Order*). Q5.26 (a read-only indication on the recovery offer; §5) was then
+  open and blocked C3 only. The edits to standing-rule files the answers approve are listed in
   *F* (*Approved changes*); nothing else is.
+  *2026-12-21:* **the user answered Q5.26 (b)** (`RecoveryOffer.readOnly`, *B2*'s dated
+  note), so no question blocks a session and **C3 needs only C2**. HEAD was `1e10e95` (the
+  finalised plan), four local commits ahead of `origin/main`, with no session commit yet:
+  C1, C6, C7, and C8 are started or free to start.
   *Superseded 2026-12-19 by the lines above; kept for its history:* Which session waits for which (*F*): C1 on
   *B1*, Q5.1, Q5.6, Q5.17, Q5.18; C2 on C1, *B2*, Q5.8, Q5.12, Q5.21; C3 on C2, Q5.3,
   Q5.11, Q5.13 (G50), Q5.22 to Q5.25; C4 on C3, *B3*, Q5.13 (sweep), Q5.14 (G40); C5 on
@@ -2090,7 +2096,8 @@ handoffs, all archived, keep their history.)*
     number was then Q5.20.)* *(2026-12-18, later: Q5.20 and Q5.21 added from the Plan's *B*;
     the next free number was then Q5.22.)* *(2026-12-18, later: Q5.22 to Q5.25 added from the
     Plan's *I*.)* *(2026-12-19: Q5.1 to Q5.25 answered as recommended; Q5.26 added at the
-    Plan's finalisation, open, blocking session C3 only.)*
+    Plan's finalisation, open, blocking session C3 only.)* *(2026-12-21: Q5.26 answered (b)
+    as recommended; no question open.)*
     **The next free number is Q5.27.**
 - **Traps learned in Phases 3 and 4:**
   - Playwright launches Chrome with `--mute-audio`: nothing a spec plays is audible, and
@@ -2129,9 +2136,9 @@ handoffs, all archived, keep their history.)*
   minutes headless) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
   test --headed --workers=2 --project chromium --project platform --project media`). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-19, after the Plan's finalisation):** the user answers Q5.26 (§5; blocks
-  C3 only). The Orchestrator runs the sessions of stage 5.1 in the order of *F*: C6, C7, and C8
-  may start now, beside the `app-state` chain, which starts with C1; C3 waits for Q5.26; C11
+- **Do next (2026-12-21, after Q5.26's answer):** the Orchestrator runs the sessions of stage
+  5.1 in the order of *F*: C1, C6, C7, and C8 started or free to start, C6 to C8 beside the
+  `app-state` chain (C1, C2, C3, C4, C5), in which C3 needs only C2; C11
   runs the gate, R reviews in a fresh clone, H1 is the user's, and P is the Planner's. One
   Coder run per session, each committed locally, never pushed. Phase 7 continues alongside
   (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS
@@ -2140,7 +2147,7 @@ handoffs, all archived, keep their history.)*
   archive, rewritten the same day when stage 5.1's plan was finished, and its numbering
   updated when Q5.22 to Q5.25 were added; the only one; items 2 and 3 rewritten 2026-12-19
   when the Plan was finalised, and `C:/tmp/phase5-start-prompt.md` overwritten with the same
-  text*):
+  text; item 2 rewritten 2026-12-21 when Q5.26 was answered, the file overwritten again*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -2156,16 +2163,17 @@ the documents are the record.
    docs/moviemaker-architecture.md sections 5.3 and 6 (project files, commands, history),
    8 (the engine), 10 (audio), 12 (jobs and caches), 13 (platform), and 14 (UI and tests).
 
-2. State (2026-12-19): Phases 0 to 4 are Complete. Stage 5.1 is In progress: I accepted
+2. State (2026-12-21): Phases 0 to 4 are Complete. Stage 5.1 is In progress: I accepted
    its Plan's part B (the public interface) as written and answered Q5.1 to Q5.25 as
    recommended (section 5), and the Planner finalised the Plan (parts A to K, under stage
-   5.1 in section 3) on those answers. No session has started and no code is written.
-   Sessions C6, C7, and C8 may start now (Q5.15 (a), Q5.13 G51 (b), Q5.14 G41 (a)); C1 is
-   first of the app-state chain (C1 to C5). Q5.26 (a read-only indication on the recovery
-   offer) is open and blocks C3 only: put it to me if I have not answered it, and do not
-   start C3 before I have. Local commits (eb33a95 and earlier) and the Plan's finalisation
-   may be unpushed or uncommitted. Check git log, git status, and origin/main first, and
-   tell me what you find; assume nothing.
+   5.1 in section 3) on those answers. On 2026-12-21 I answered Q5.26 as recommended: (b),
+   RecoveryOffer gains readOnly?: ReadOnlyReason (part B2, with a dated note); no question
+   is open. Sessions C1, C6, C7, and C8 are started or free to start (C6 Q5.15 (a), C7
+   Q5.13 G51 (b), C8 Q5.14 G41 (a)); C1 is first of the app-state chain (C1 to C5), and C3
+   needs only C2. Local commits (1e10e95 and earlier, and any session's since) may be
+   unpushed, and work may be uncommitted. Check git log, git status, the notes in
+   C:/tmp/c51-*-notes.md, and origin/main first, and tell me what you find; assume
+   nothing.
 
 3. Then: run the sessions of stage 5.1 in the order of Plan part F (section 3, stage 5.1),
    one Coder run per session, in small steps, each session committing its own work locally
