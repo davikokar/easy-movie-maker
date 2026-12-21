@@ -18,7 +18,7 @@ export preset list (Phase 8).
 
 | Stage | Title | Status |
 |---|---|---|
-| 5.1 | Store and document lifecycle | In progress (plan accepted 2026-12-19; sessions C1, C6, C7, and C8 done 2026-12-21, committed locally; C2 next) |
+| 5.1 | Store and document lifecycle | In progress (plan accepted 2026-12-19; sessions C1, C2, C6, C7, and C8 done 2026-12-21, pushed in `8ac1f64`; C3 next) |
 | 5.2 | Playback controller | Not started |
 | 5.3 | Export controller | Not started |
 | 5.4 | Export presets and smoke tests | Not started |
@@ -932,7 +932,7 @@ its `code` (*Unit test style*). Counts are **estimates** for sizing the sessions
 |---|---|---|
 | `packages/app-state/src/store/store.test.ts` | ST1 to ST11, RO1, RO2, RO5 (store side), RO6 | 50 |
 | `packages/app-state/src/store/selectors.test.ts` | the six selectors against `core`'s `canUndo`, `undoName`, … over the same histories; no document; read-only | 10 |
-| `packages/app-state/src/document/controller.test.ts` | DC1 to DC11, RO1, RO3, RO5, WL1 (Save's path) | 45 |
+| `packages/app-state/src/document/controller.test.ts` | DC1 to DC11, RO1, RO3, RO5, WL1 (Save's path) *(2026-12-21, as built in C2, `fb0c29b`: Save opens no writer, `ProjectFiles.write` being one call, so WL1 on Save's path is a test that the storage holds only the project file after a failed and a successful Save; the copy's writer is C3's)* | 45 *(67 at `fb0c29b`)* |
 | `packages/app-state/src/document/autosave.test.ts` | AS1 to AS10, RO4, RC6, WL1 (the copy's writer) | 30 |
 | `packages/app-state/src/document/recovery.test.ts` | RC1 to RC5, RC7 to RC9; the cases of Q5.23 (c) (New and Open refused while an offer is pending), Q5.24 (b) (a record's file that now opens read-only: `file` undefined), and Q5.25 (b) (a newer-schema copy restored read-only and kept); RC3's `readOnly` (Q5.26 (b)) | 15 |
 | `packages/app-state/src/session/session.test.ts` | SU1 to SU5, DC11 (the session's `close`), the crash test (below), DH2, DH3 | 15 |
@@ -993,7 +993,7 @@ never reached (the memory files unchanged; RO3); 120 s of fake time after `selec
 | After a simulated crash, the recovery copy offered when newer | RC1 to RC9 | `session.test.ts`: the crash test and its companions (above); `recovery.test.ts`: RC8 (a record naming a file `list()` no longer answers) and RC9 (an edit, its autosave, then an undo back to the saved revision: no copy, no offer) |
 | *2026-11-27:* read-only | RO1 to RO6 | the read-only tests (above), in `store.test.ts` and `controller.test.ts`; play, seek, and export: RO6 here, and stage 5.2's and 5.3's own tests over the read-only revision |
 | *2026-12-03:* the browser `AssetPlatform` location | JW5; Q5.7 | the playground's import test (table above); `media-jobs.test.ts`: the session probes `locations[assetPlatform]` (JW5). Q5.7 (a): the running operating system's key, schema version 1 unchanged. |
-| *2026-12-06 (with 2026-12-08, 2026-12-09):* the sweep at start-up; G49, G50, G51 | SU1, SU2, WL1 to WL4 | `session.test.ts`: a sweep that resolves only when the test says: no job worker started and no writer opened before (SU1); failures as diagnostics (SU2); `controller.test.ts` and `autosave.test.ts`: every writer closed or aborted, counted through the memory files' staged entries (WL1); `staged-locks.test.ts` (WL2); WL3 and WL4: no change, `media`'s existing prepared-audio reader tests and `staged-sweep.test.ts` unchanged and passing |
+| *2026-12-06 (with 2026-12-08, 2026-12-09):* the sweep at start-up; G49, G50, G51 | SU1, SU2, WL1 to WL4 | `session.test.ts`: a sweep that resolves only when the test says: no job worker started and no writer opened before (SU1); failures as diagnostics (SU2); `controller.test.ts` and `autosave.test.ts`: every writer closed or aborted, counted through the memory files' staged entries (WL1) *(2026-12-21, C2: Save's path opens no writer, so `controller.test.ts` asserts the storage holds only the project file after a failed and a successful Save; the writers WL1 counts are the copy's, in `autosave.test.ts`, C3)*; `staged-locks.test.ts` (WL2); WL3 and WL4: no change, `media`'s existing prepared-audio reader tests and `staged-sweep.test.ts` unchanged and passing |
 | *2026-12-09:* G40 and G41 | SU3; *B4* | `session.test.ts` (SU3); `capability-profile.test.ts`; the G41 Node test; in Chrome `capabilities.spec.ts` amended to read the profile through the playground's hook over the store |
 | *2026-12-08/09:* the job worker, G55, G56, G58, G62 | JW1 to JW7 | `media-jobs.test.ts` (G55: the posted `thumbnail` input carries the recorded location and rotation; G56: an unrecorded fingerprint posts nothing; G58: `error` → terminate, restart, resubmit once, 3 restarts then `job-worker-stopped`); G62: `protocol.test.ts`'s `media` half, and in Chrome one new `jobs.spec.ts` case (the index written after `dispose`); at page close: known limit, best effort (no check) |
 | *2026-12-09:* the `prepared-audio` job kind, the reader where the mixer is fed, D3, Q4.14's revisit | JW3, JW4, FI2, WL3 | `media-jobs.test.ts` (`prepareAudio` posts kind `prepared-audio` with the recorded location; a malformed or unrecorded fingerprint posts nothing, D3); the reader in the app's feeding worker is Phase 4's, unchanged (`mix-preview.spec.ts`); `prepared-audio-compat.test.ts` (types, unchanged); Q4.14: WL3 |
@@ -1132,7 +1132,7 @@ test:golden`, once headless plus one headed run. Every session commits separatel
 | Session | Goal | Files (create or change) | Checks | Needs | Parallel |
 |---|---|---|---|---|---|
 | C1 *(Done: `59d83a9`)* | The store: state, actions over `core`'s history, read-only refusals, selectors (*B1*; ST1 to ST11, RO1, RO2, RO5, RO6) | new `packages/app-state/src/store/state.ts`, `store.ts`, `selectors.ts`, `store.test.ts`, `selectors.test.ts`; `src/index.ts`, `src/index.test.ts` (*B1*'s names) | the four; about 60 new tests in `--project app-state` | *B1* (accepted); Q5.1 (c), Q5.6 (d), Q5.17 (a), Q5.18 (b) | beside C6, C7, C8 |
-| C2 | The document controller: New, Open, Save, Save As, Close, dirty, one at a time, read-only refusals (*B2*; DC1 to DC11, RO3, RO5, WL1 for Save's path). The recovery copy's deletion (DC4, DC8) goes through an internal port that C3 fills; its tests are C3's | new `packages/app-state/src/document/controller.ts`, `controller.test.ts`; `src/store/store.ts` (the document setter only the controller calls, if C1 did not add it); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests | C1; *B2* (accepted); Q5.8 (a), Q5.12 (a), Q5.21 (a) (DC8's pending-offer case, Q5.23 (c), is C3's, with the offer) | beside C6, C7, C8 |
+| C2 *(Done: `fb0c29b`; 67 new tests; `store.ts` unchanged, C1's setter sufficing; the port is `RecoveryCopyPort`, default `NO_RECOVERY_COPY`; WL1 on Save's path pinned by a storage test, Save opening no writer)* | The document controller: New, Open, Save, Save As, Close, dirty, one at a time, read-only refusals (*B2*; DC1 to DC11, RO3, RO5, WL1 for Save's path). The recovery copy's deletion (DC4, DC8) goes through an internal port that C3 fills; its tests are C3's | new `packages/app-state/src/document/controller.ts`, `controller.test.ts`; `src/store/store.ts` (the document setter only the controller calls, if C1 did not add it; *not needed: C1 added it*); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests | C1; *B2* (accepted); Q5.8 (a), Q5.12 (a), Q5.21 (a) (DC8's pending-offer case, Q5.23 (c), is C3's, with the offer) | beside C6, C7, C8 |
 | C3 | Autosave and recovery: the schedule over `SessionTimers`, the copy and its record, `recovery()`, `restore`, `discardRecovery` (AS1 to AS10, RC1 to RC9, RO4, WL1 for the copy's writer) | new `packages/app-state/src/document/autosave.ts`, `autosave.test.ts`, `recovery.ts`, `recovery.test.ts`; `src/document/controller.ts`, `controller.test.ts` (restore, discard, the deletion port); `src/index.ts`, `src/index.test.ts` | the four; about 45 new tests; fake timers local to the tests (*D*) | C2; Q5.3, Q5.11, Q5.13 (G50 (a)), Q5.22 to Q5.26 (answered) | beside C6, C7, C8 |
 | C4 | The session's start-up and close: the sweep first, the capability slice, the recovery check last, idempotent `close`; the crash test and its companions (*B3* without the job seam; SU1 to SU5, DC11's session half, DH2, DH3) | new `packages/app-state/src/session/session.ts`, `session.test.ts`; `src/index.ts`, `src/index.test.ts` | the four; about 15 new tests; the first session to pin SU5's open point (what the store and controller answer after `close`) and say so | C3; *B3* (accepted); Q5.13 (sweep (b)), Q5.14 (G40 (a)) | beside C6, C7, C8 |
 | C5 | The job worker seam and the feed path: `MediaJobs` (start through the factory, restarts, fingerprint records, refusals, `dispose` at close) and `reportFeedIssues` with reopen targets (JW1 to JW7, FI1 to FI5); the fake `JobWorker` chosen (plain data or the real host in process) and named in the report | new `packages/app-state/src/session/media-jobs.ts`, `media-jobs.test.ts`, `feed-issues.ts`, `feed-issues.test.ts`; `src/session/session.ts`, `session.test.ts` (wiring, SU1's "before the job worker"); `src/index.ts`, `src/index.test.ts` | the four; about 42 new tests | C4; Q5.15 (a), Q5.16 (b), Q5.20 (a) (JW5), Q5.17 (a) (the `job` and `feed` kinds) | beside C6, C7, C8 |
@@ -1397,6 +1397,11 @@ effort, so a page closing first can still lose the index write. Still open: item
 `Worker` fitting `JobWorker` is C5's, the timers C3's; C1 needed neither) and item 2 (the
 thumbnail job's rotation, C5's).
 
+Item 12 after C2 (`fb0c29b`): C2's tests run over the memory fake and did not check it. The
+Planner's reading of `packages/platform/src/browser/project-files.ts` at `8ac1f64`: `write`
+checks no existence and writes through `createOpfsWriter`, which stages a file and moves it
+under the name, so a deleted `projects/` name is recreated. Read, not tested; R may pin it.
+
 **Conflicts** (each quoted; none resolved here; the user decides, or the owner fixes the
 document once the answer is known):
 
@@ -1443,9 +1448,9 @@ document once the answer is known):
 
 #### Result so far (2026-12-21; the stage is not Complete)
 
-Four sessions done, each committed locally by its Coder with its own `pnpm typecheck`,
-`pnpm lint`, `pnpm format:check`, and `pnpm test` (nothing pushed; the Planner read each
-commit, not only its report). **C6** (`9253194`, `host.ts`, `protocol.test.ts`, 2 tests):
+Five sessions done, each committed locally by its Coder with its own `pnpm typecheck`,
+`pnpm lint`, `pnpm format:check`, and `pnpm test` (the Planner read each commit, not only
+its report); all five were pushed on 2026-12-21 with their record (`origin/main` `8ac1f64`). **C6** (`9253194`, `host.ts`, `protocol.test.ts`, 2 tests):
 `startMediaJobWorker` registers its own message listener that, on `dispose`, disposes both
 caches (`Promise.allSettled`), each writing its recency index (G62), with no change to
 `runJobHost`'s exported `JobHostDeps`; a job that has not opened a cache after a `dispose`
@@ -1468,7 +1473,34 @@ it); the internal, unexported store is `createAppStateStore`, an
 readOnly?, file, clean }`, so C2 adds no document setter (*G*); selectable IDs are visual,
 music, and narration clip IDs, not captions; changes are delivered from a queue, a throwing
 listener's error rethrown by a 0 ms timeout; `reportDiagnostic` is always one change; and a
-result that leaves the history unchanged adds no notice (ST3 taken over ST8). Next: C2.
+result that leaves the history unchanged adds no notice (ST3 taken over ST8).
+
+**C2** (`fb0c29b`; *B2* as accepted): `document/controller.ts` (237 lines),
+`controller.test.ts` (67 tests), `index.ts` (*B2*'s five names, as types only:
+`DiscardOption`, `DocumentController`, `DocumentFailure`, `DocumentResult`, `RecoveryOffer`
+with its optional `readOnly`), `index.test.ts` (one type-level test); `pnpm test` 9 470 tests
+in 118 files; 16 mutations, all killed; no manifest, tsconfig, lint, or lockfile change, and
+`store.ts` unchanged (C1's `setDocument`, `markSaved`, and `DocumentInit` sufficed). Internal
+and unexported: `createDocumentController`, which answers `DocumentOperations` (*B2*'s
+`DocumentController` without `recovery`, `restore`, and `discardRecovery`, C3's), over
+`DocumentControllerPorts` (the store, `ProjectFiles`, and an optional `RecoveryCopyPort` whose
+`delete()` is all it asks; the default `NO_RECOVERY_COPY` does nothing, and C3 replaces it);
+`controller.ts` imports only `ProjectFiles` from `platform` (C3 adds `AppPaths` and
+`MediaAccess`). C2's readings, within *B2* and *C*: a discarding Open deletes the copy only
+after the open succeeds, so a failed Open changes nothing and keeps it; Open checks dirtiness
+before the read and again after it (edits are not blocked during the read, DC9), answering
+`unsaved-changes`; `{ discard: true }` always calls the deletion port, even on a clean
+document (so C3 can decline a pending offer through it, Q5.23 (c)); a `ProjectFiles` call that
+rejects (a contract breach) is answered `platform` `io-error` with the error's message (DC1); a
+copy deletion that fails or rejects is a `document` diagnostic `recovery-copy-delete-failed`
+and the operation still succeeds (RC5); New with a project `core` refuses (a wrong
+`schemaVersion`) throws `ProjectModelError`, an app's programming error outside DC1's
+failures, and releases the one-at-a-time lock (DC9); Save and Save As delete the copy after a
+successful write (DC4, RC5); Close cancels an open gesture first (DC11). WL1 on Save's path:
+Save opens no writer (`ProjectFiles.write` is one call), so R's "writer left open" mutation has
+nothing to mutate there; a test asserts the storage holds only the project file after a failed
+and a successful Save, and the mutation "lock left held after a throw" covers the failure path
+(*D*). Next: C3.
 
 ### 5.2 Playback controller
 
@@ -2010,6 +2042,7 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 | 2026-12-19 | Stage 5.1's *Plan* finalised on the answers: the header and each part's heading say accepted (*B*) or finalised (*A*, *C* to *K*); every "waits for Qx" mark and moot alternative "Under Qx (b)" removed, the 71 rule tags unchanged; *B*'s code unchanged, its prose naming the answers; RC3 and RC4 state Q5.23 to Q5.25's rules; *F* gains the concrete order (C6, C7, C8 free now; C1 first; C3 needs Q5.26), the approved changes to standing-rule files (Q5.9 (a) C9, Q5.15 (a) C6, Q5.13 C7, Q5.14 G41 (a) C8), and who runs the gate; *H*'s wording applied: stage 5.1's Outcome reworded (old text kept in a dated note) and the 2026-12-16 criterion moved to stage 5.2 with a replacement line left in 5.1. New open question **Q5.26** (a read-only indication on `RecoveryOffer`; recommended (b); blocks C3 only); the next free number is Q5.27. **Stage 5.1 In progress** (plan accepted; sessions not started). |
 | 2026-12-21 | The user answered **Q5.26** as recommended: (b), `RecoveryOffer` gains `readOnly?: ReadOnlyReason`, set from `core`'s parse of the copy at start-up (§5 marked Resolved). *B2*'s `RecoveryOffer` gains the field with a dated note (the only change to *B* since its acceptance on 2026-12-19); RC3, RC4, *D*'s `recovery.test.ts` row, and *F*'s *Order* and C3 row no longer wait on it, so C3 needs only C2; §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. No open question; the next free number stays Q5.27. |
 | 2026-12-21 | Stage 5.1's sessions **C6** (`9253194`, G62), **C7** (`49cd648`, G51 (b), WL2's code `io-error`), **C8** (`214b4fe`, G41, `openDisposableMediaSource`), and **C1** (`59d83a9`, the store, *B1* as accepted; 115 new tests, `pnpm test` 9 402 in 117 files) done, each committed locally, not pushed, checked by the Planner against its commit. Recorded: stage 5.1's *Result so far* (C1's choices within *B1*, C6's frame source left undisposed), *F*'s Done marks, *D*'s G41 row, WL2's note, and *K*'s settled items (item 5; items 1 and 2 stay C3's and C5's); §2, §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C2. Stage 5.1 In progress. |
+| 2026-12-21 | Session **C2** (`fb0c29b`, the document controller, *B2* as accepted; 67 new tests, `pnpm test` 9 470 in 118 files; 16 mutations killed) done, checked by the Planner against its commit; the 11 commits from `f489d80` to `8ac1f64` (C1, C2, C6 to C8, and their record) pushed, `origin/main` `8ac1f64`. Recorded: *Result so far* (C2's internal names and readings: a discarding Open deletes the copy only after success, dirtiness checked before and after the read, `{ discard: true }` always calls the deletion port, a rejecting `ProjectFiles` call is `platform` `io-error`, a failed deletion a `recovery-copy-delete-failed` diagnostic, New with a project `core` refuses throws `ProjectModelError` and frees the lock), *F*'s C2 Done mark, *D*'s `controller.test.ts` and WL1 mapping rows (Save opens no writer), *K* item 12 (read in the browser code: recreated; not tested); §2, §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C3. Stage 5.1 In progress. |
 
 ## 7. Handoff
 
@@ -2045,6 +2078,12 @@ handoffs, all archived, keep their history.)*
   **C2 (the document controller) is next**, and was under way in a parallel Coder run when
   this was written; C1's internal store already has the document setter C2 needs (*G*).
   Then C3, C4, C5, the playground chain (C9, C10), C11, R, H1, P.
+  *2026-12-21, later still:* **session C2 (`fb0c29b`, the document controller) is done**,
+  and the 11 commits `f489d80` to `8ac1f64` (Phase 4's closing and archive, the plan, C6, C7,
+  C8, C1, C2, and their record) were pushed: **`origin/main` is `8ac1f64`**. `pnpm test`
+  9 470 tests in 118 files at `fb0c29b`. **C3 (autosave and recovery) is next**, and was
+  under way in a parallel Coder run when this was written; the Orchestrator records its
+  landing. Then C4, C5, the playground chain (C9, C10), C11, R, H1, P.
   *Superseded 2026-12-19 by the lines above; kept for its history:* Which session waits for which (*F*): C1 on
   *B1*, Q5.1, Q5.6, Q5.17, Q5.18; C2 on C1, *B2*, Q5.8, Q5.12, Q5.21; C3 on C2, Q5.3,
   Q5.11, Q5.13 (G50), Q5.22 to Q5.25; C4 on C3, *B3*, Q5.13 (sweep), Q5.14 (G40); C5 on
@@ -2178,15 +2217,15 @@ handoffs, all archived, keep their history.)*
     finisher; count commits with `git rev-list --count`, never by hand.
 - **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
   install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
-  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`), and, when a browser implementation, `media`, the renderer, the
+  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`), and, when a browser implementation, `media`, the renderer, the
   mixer, or export changes, `pnpm test:golden` (Playwright's Chromium and Google Chrome both
   needed; 289 tests listed, 90 + 22 + 177, 287 passed and 2 skipped phone cases; about 4 to 5
   minutes headless) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
   test --headed --workers=2 --project chromium --project platform --project media`). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-21, after C1, C6, C7, and C8):** the Orchestrator runs the remaining
-  sessions of stage 5.1 in the order of *F*: **C2 next**, then C3, C4, and C5 (the
-  `app-state` chain; C6 to C8 are done); then C9 and C10; C11
+- **Do next (2026-12-21, after C1, C2, C6, C7, and C8):** the Orchestrator runs the remaining
+  sessions of stage 5.1 in the order of *F*: **C3 next**, then C4 and C5 (the
+  `app-state` chain; C1, C2, and C6 to C8 are done); then C9 and C10; C11
   runs the gate, R reviews in a fresh clone, H1 is the user's, and P is the Planner's. One
   Coder run per session, each committed locally, never pushed. Phase 7 continues alongside
   (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS
@@ -2197,6 +2236,7 @@ handoffs, all archived, keep their history.)*
   when the Plan was finalised, and `C:/tmp/phase5-start-prompt.md` overwritten with the same
   text; item 2 rewritten 2026-12-21 when Q5.26 was answered, the file overwritten again;
   item 2 rewritten again 2026-12-21 when C1, C6, C7, and C8 were recorded, the file
+  overwritten; items 2 and 3 updated 2026-12-21 when C2 and the push were recorded, the file
   overwritten*):
 
 ```text
@@ -2218,16 +2258,17 @@ the documents are the record.
    recommended (section 5), and the Planner finalised the Plan (parts A to K, under stage
    5.1 in section 3) on those answers. On 2026-12-21 I answered Q5.26 as recommended: (b),
    RecoveryOffer gains readOnly?: ReadOnlyReason (part B2, with a dated note); no question
-   is open. Sessions C6, C7, C8, and C1 are done, each committed locally (9253194,
-   49cd648, 214b4fe, 59d83a9; stage 5.1's Result so far), and C2 (the document controller)
-   is next; C3, C4, and C5 follow in the app-state chain, then C9 and C10. Local commits
-   (59d83a9 and earlier, and any session's since) may be unpushed, and work may be
-   uncommitted. Check git log, git status, the notes in C:/tmp/c51-*-notes.md, and
-   origin/main first, and tell me what you find; assume nothing.
+   is open. Sessions C6, C7, C8, C1, and C2 are done, each committed (9253194, 49cd648,
+   214b4fe, 59d83a9, fb0c29b; stage 5.1's Result so far) and pushed with their record:
+   origin/main was 8ac1f64 when this was written. C3 (autosave and recovery) is next; C4
+   and C5 follow in the app-state chain, then C9 and C10. Later local commits may be
+   unpushed, and work may be uncommitted (C3 may be under way or done). Check git log, git
+   status, the notes in C:/tmp/c51-*-notes.md, and origin/main first, and tell me what you
+   find; assume nothing.
 
 3. Then: run the sessions of stage 5.1 in the order of Plan part F (section 3, stage 5.1),
    one Coder run per session, in small steps, each session committing its own work locally
-   (never pushing) and writing notes to C:/tmp/c51-cN-notes.md, C2 next; never two
+   (never pushing) and writing notes to C:/tmp/c51-cN-notes.md, C3 next; never two
    Playwright runs at once (port 4173). Each
    session's implementer runs typecheck, lint, format:check, and pnpm test for its change;
    the full gate, with pnpm test:golden headless and one headed run, runs once, at C11; the

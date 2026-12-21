@@ -37,7 +37,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
-2026-12-19; C6, C7, C8, and C1 done and committed locally on 2026-12-21, C2 next in the
+2026-12-19; C6, C7, C8, C1, and C2 done on 2026-12-21 and pushed (`origin/main` `8ac1f64`),
+C3 next in the
 `app-state` chain; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
@@ -273,8 +274,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   disposes both caches on `dispose`, G62), C7 (`49cd648`: the browser writer answers
   `io-error` when its Web Lock request is refused, G51 (b)), C8 (`214b4fe`: the playground's
   engine worker disposes a frame source made after a `dispose`, G41), and C1 (`59d83a9`:
-  `app-state`'s store) were done, each committed locally and not pushed; C2 (the document
-  controller) is next, then C3, C4, and C5.
+  `app-state`'s store) were done, and C2 (`fb0c29b`: `app-state`'s document controller)
+  after them, all pushed with their record (`origin/main` `8ac1f64`); C3 (autosave and
+  recovery) is next, then C4 and C5.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -301,14 +303,16 @@ its committed fixture media and the playground's media check (§9's *Probe* and 
 rows, §14.2), and `media`'s frame source (`createMediaFrameSource`: photo decoding within its
 caps, and video decoding through a pool of two decoders, each with a frame cache clamped to 5
 frames and a soft byte budget), which the playground's engine worker uses to draw and play a
-plan of the fixture media (§9's *Video decode* and *Image decode* rows, §14.2), and the
+plan of the fixture media, opening it through `openDisposableMediaSource` (§9's *Video decode* and *Image decode* rows, §14.2), and the
 capability profile: `media`'s capability checks (`probeMediaCapabilities` and
 `checkVideoDecode`), `browserSupport` in `@moviemaker/platform/browser`, and the playground's
 composition of them with the engine's `ready` limits and device facts (§9's *Capabilities*
 row), and `media`'s job scheduler, thumbnail cache (in `AppPaths.store('cache')`), and probe
 and thumbnail jobs, run by the playground's job worker through `startMediaJobWorker` and
-`createMediaJobClient` (§12, §9's *Thumbnails* row), and the browser writers' staged-file
-locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; nothing calls the sweep
+`createMediaJobClient` (§12, §9's *Thumbnails* row; on `dispose` the job worker disposes both
+caches), and the browser writers' staged-file
+locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; a writer whose lock
+request fails refuses with `io-error`; nothing calls the sweep
 at start-up yet, Phase 5 stage 5.1), and `media`'s prepared-audio job (the third built-in job
 kind, `prepared-audio`: decoding through Mediabunny's `AudioSampleSink`, the in-house
 windowed-sinc resampler to 48 kHz stereo, the `pcm1` format) with its prepared-audio cache
@@ -327,7 +331,9 @@ playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.wor
 playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
 fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
 `mixFrameAt`; tested in Node), which the playground's *Play in sync* driver and its
-`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), exist as code.
+`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), and
+`app-state`'s store and document controller, internal so far (no factory exported; §6,
+§14.1), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -464,7 +470,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 402 tests in
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 470 tests in
+   118 files at Phase 5 stage 5.1's C2 (`fb0c29b`; the Coder's, 2026-12-21); 9 402 tests in
    117 files at Phase 5 stage 5.1's C1 (`59d83a9`; the Coder's, 2026-12-21); 9 278 tests in
    115 files at Phase 4 stage 4.4's remediation `561aafa` (the Coder's, 2026-12-17; 9 274 at
    `ae37a46`, the stage's gate of record; 9 096 in 113 at stage 4.3's C12, `322b47a`; 8 673 in
