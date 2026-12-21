@@ -164,19 +164,38 @@ function checkBudget(name: string, bytes: number): void {
   }
 }
 
+interface OnDemandCache<T> {
+  open(): Promise<CacheResult<T>>;
+  /** Disposes the cache if it was opened, or is still opening; one opened later is refused. */
+  dispose(): Promise<void>;
+}
+
 // A failed open is tried again by the next job.
-function openOnDemand<T>(open: () => Promise<CacheResult<T>>): () => Promise<CacheResult<T>> {
+function openOnDemand<T extends { dispose(): Promise<void> }>(
+  open: () => Promise<CacheResult<T>>,
+): OnDemandCache<T> {
   let opening: Promise<CacheResult<T>> | undefined;
-  return async () => {
-    opening ??= open();
-    try {
-      const opened = await opening;
-      if (!opened.ok) opening = undefined;
-      return opened;
-    } catch (error) {
-      opening = undefined;
-      throw error;
-    }
+  let disposed = false;
+  return {
+    async open() {
+      if (disposed && opening === undefined) {
+        return { ok: false, failure: { code: 'disposed', message: 'The job worker is disposed' } };
+      }
+      opening ??= open();
+      try {
+        const opened = await opening;
+        if (!opened.ok) opening = undefined;
+        return opened;
+      } catch (error) {
+        opening = undefined;
+        throw error;
+      }
+    },
+    async dispose() {
+      disposed = true;
+      const opened = await opening?.catch(() => undefined);
+      if (opened?.ok) await opened.value.dispose();
+    },
   };
 }
 
@@ -200,32 +219,32 @@ export function startMediaJobWorker(port: JobPort, options: MediaJobWorkerOption
       (source ??= createMediaFrameSource(access, { maxDecoders: 1 })).frame(request),
   };
 
-  const openCache = openOnDemand(() => openThumbnailCache({ appPaths, access, budgetBytes }));
+  const thumbnails = openOnDemand(() => openThumbnailCache({ appPaths, access, budgetBytes }));
   const cache: Pick<ThumbnailCache, 'get' | 'put'> = {
     async get(key, getOptions) {
-      const opened = await openCache();
+      const opened = await thumbnails.open();
       return opened.ok ? opened.value.get(key, getOptions) : { ok: false, failure: opened.failure };
     },
     async put(key, bytes, putOptions) {
-      const opened = await openCache();
+      const opened = await thumbnails.open();
       return opened.ok
         ? opened.value.put(key, bytes, putOptions)
         : { ok: false, failure: opened.failure };
     },
   };
 
-  const openPreparedAudio = openOnDemand(() =>
+  const preparedAudio = openOnDemand(() =>
     openPreparedAudioCache({ appPaths, access, budgetBytes: preparedAudioBudgetBytes }),
   );
   const preparedAudioCache: Pick<PreparedAudioCache, 'get' | 'begin'> = {
     async get(fingerprint, getOptions) {
-      const opened = await openPreparedAudio();
+      const opened = await preparedAudio.open();
       return opened.ok
         ? opened.value.get(fingerprint, getOptions)
         : { ok: false, failure: opened.failure };
     },
     async begin(fingerprint, beginOptions) {
-      const opened = await openPreparedAudio();
+      const opened = await preparedAudio.open();
       return opened.ok
         ? opened.value.begin(fingerprint, beginOptions)
         : { ok: false, failure: opened.failure };
@@ -249,5 +268,17 @@ export function startMediaJobWorker(port: JobPort, options: MediaJobWorkerOption
         message.input,
       );
     },
+  });
+
+  // Best effort: each cache writes its recency index, and the app may close the page first.
+  port.addEventListener('message', (event) => {
+    let type: string | undefined;
+    try {
+      type = parseJobHostMessage(event.data)?.type;
+    } catch {
+      return;
+    }
+    if (type === 'dispose')
+      void Promise.allSettled([thumbnails.dispose(), preparedAudio.dispose()]);
   });
 }

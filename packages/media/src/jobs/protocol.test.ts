@@ -3,10 +3,11 @@ import { createFakePlatform } from '@moviemaker/platform/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_MEDIA, fixtureBytes } from '../fixtures/index';
+import { CACHE_INDEX_NAME } from './cache';
 import { createMediaJobClient } from './client';
 import type { MediaJobClient } from './client';
 import { runJobHost, startMediaJobWorker } from './host';
-import { openPreparedAudioCache } from './prepared-audio-cache';
+import { PREPARED_AUDIO_INDEX_NAME, openPreparedAudioCache } from './prepared-audio-cache';
 import type * as PreparedAudioCacheModule from './prepared-audio-cache';
 import {
   describeReceived,
@@ -1443,5 +1444,71 @@ describe('startMediaJobWorker', () => {
       ).toHaveLength(2);
     });
     expect(whileHeld).toEqual(['memory:media/first']);
+  });
+
+  it('writes the thumbnail cache’s recency index when it is disposed, and opens no other cache (G62)', async () => {
+    const platform = createFakePlatform();
+    const photo = FIXTURE_MEDIA.find((candidate) => candidate.name === 'photo-no-exif');
+    if (!photo) throw new Error('no photo-no-exif fixture');
+    const entry = `thumb1-${FINGERPRINT}-s96.jpg`;
+    platform.memory.files.set(`memory:app/cache/${entry}`, {
+      bytes: fixtureBytes(photo) as Uint8Array<ArrayBuffer>,
+      modified: 0,
+    });
+    const port = createFakePort();
+    startMediaJobWorker(port, { access: platform.mediaAccess, appPaths: platform.appPaths });
+    port.deliver({
+      type: 'submit',
+      id: 1,
+      kind: 'thumbnail',
+      input: thumbnailInput(1),
+      priority: 'normal',
+    });
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 1 });
+    });
+    const index = `memory:app/cache/${CACHE_INDEX_NAME}`;
+    expect(platform.memory.files.has(index)).toBe(false);
+
+    port.deliver({ type: 'dispose' });
+
+    await vi.waitFor(() => {
+      expect(platform.memory.files.has(index)).toBe(true);
+    });
+    const written = JSON.parse(new TextDecoder().decode(platform.memory.files.get(index)?.bytes));
+    expect(Object.keys((written as { used: object }).used)).toEqual([entry]);
+    expect(platform.memory.files.has(`memory:app/cache/${PREPARED_AUDIO_INDEX_NAME}`)).toBe(false);
+  });
+
+  it('writes the prepared-audio cache’s recency index when it is disposed, and opens no other cache (G62)', async () => {
+    const platform = createFakePlatform();
+    const entry = `pcm1-${FINGERPRINT}.pcm`;
+    platform.memory.files.set(`memory:app/cache/${entry}`, {
+      bytes: preparedFileBytes(5),
+      modified: 0,
+    });
+    const port = createFakePort();
+    startMediaJobWorker(port, { access: platform.mediaAccess, appPaths: platform.appPaths });
+    port.deliver({
+      type: 'submit',
+      id: 1,
+      kind: 'prepared-audio',
+      input: preparedAudioInput(),
+      priority: 'normal',
+    });
+    await vi.waitFor(() => {
+      expect(port.posted.at(-1)).toMatchObject({ type: 'done', id: 1 });
+    });
+    const index = `memory:app/cache/${PREPARED_AUDIO_INDEX_NAME}`;
+    expect(platform.memory.files.has(index)).toBe(false);
+
+    port.deliver({ type: 'dispose' });
+
+    await vi.waitFor(() => {
+      expect(platform.memory.files.has(index)).toBe(true);
+    });
+    const written = JSON.parse(new TextDecoder().decode(platform.memory.files.get(index)?.bytes));
+    expect(Object.keys((written as { used: object }).used)).toEqual([entry]);
+    expect(platform.memory.files.has(`memory:app/cache/${CACHE_INDEX_NAME}`)).toBe(false);
   });
 });
