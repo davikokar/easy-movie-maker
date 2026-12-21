@@ -32,7 +32,32 @@ export async function createOpfsWriter<Closed>(
 
   // The lock is taken before the file exists and let go only once the file is moved or removed.
   const temporaryName = crypto.randomUUID();
-  const hold = await holdLock(locks, stagedLockName(temporaryName));
+  // `holdLock` answers `undefined` for a failed request as for no lock manager, so the request is watched.
+  const request: { failed: boolean; error?: unknown } = { failed: false };
+  const watched: LockManagerLike | undefined = locks && {
+    async request(lockName, lockOptions, callback) {
+      try {
+        return await locks.request(lockName, lockOptions, callback);
+      } catch (error) {
+        request.failed = true;
+        request.error = error;
+        throw error;
+      }
+    },
+  };
+  const hold = await holdLock(watched, stagedLockName(temporaryName));
+  // A staged file that a sweep could take for a dead writer's is never created.
+  if (!hold && request.failed) {
+    const { error } = request;
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (error instanceof Error && error.name === 'AbortError') {
+      return aborted(`The lock of the staged file was aborted (${detail})`);
+    }
+    return {
+      ok: false,
+      failure: { code: 'io-error', message: `The lock of the staged file was refused (${detail})` },
+    };
+  }
   const unlock = (): void => hold?.release();
 
   const staged = await attempt(async () => {

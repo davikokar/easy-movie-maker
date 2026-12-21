@@ -213,16 +213,62 @@ describe('the Web Lock of a staged file', () => {
     expect(fake.paths()).toEqual(['data/a.bin']);
   });
 
-  it('is skipped where the request fails, and the writer works', async () => {
+  it('refuses the writer where the request fails, and creates no staged file', async () => {
     const { fake, locks, store } = setup();
     locks.control.failRequest = 'SecurityError';
 
-    const writer = value(await store.create('a.bin'));
-    value(await writer.write(0, pattern(10)));
-    value(await writer.close());
+    expect(codeOf(await store.create('a.bin'))).toBe('io-error');
+
+    expect(locks.control.requested).toHaveLength(1);
+    expect(await settledHeld(locks)).toEqual([]);
+    expect(fake.paths()).toEqual([]);
+  });
+
+  it('refuses the writer of an export, a project file, and a copied asset alike, and leaves nothing', async () => {
+    const { fake, locks, options } = setup();
+    locks.control.failRequest = 'SecurityError';
+    const picker = createBrowserAssetPicker({
+      ...options,
+      chooseFiles: () => Promise.resolve([new File([pattern(8)], 'a.png')]),
+    });
+
+    expect(
+      codeOf(
+        await createBrowserExportSink(options).open({ suggestedName: 'x', mimeType: 'video/mp4' }),
+      ),
+    ).toBe('io-error');
+    expect(
+      codeOf(await createBrowserProjectFiles(options).write('opfs:projects/p.mmproj', '{}')),
+    ).toBe('io-error');
+    expect(codeOf(await picker.pick('visual'))).toBe('io-error');
+
+    expect(locks.control.requested).toHaveLength(3);
+    expect(await settledHeld(locks)).toEqual([]);
+    expect(fake.paths()).toEqual([]);
+  });
+
+  it('refuses the writer where the request throws before it answers', async () => {
+    const fake = makeFakeOpfs();
+    const throwing: LockManagerLike = {
+      request: () => {
+        throw new TypeError('not callable here');
+      },
+    };
+    const store = createBrowserAppPaths({ root: fake.root, locks: () => throwing }).store('data');
+
+    expect(codeOf(await store.create('a.bin'))).toBe('io-error');
+
+    expect(fake.paths()).toEqual([]);
+  });
+
+  it('answers aborted, creating no staged file, where the request is aborted', async () => {
+    const { fake, locks, store } = setup();
+    locks.control.failRequest = 'AbortError';
+
+    expect(codeOf(await store.create('a.bin'))).toBe('aborted');
 
     expect(await settledHeld(locks)).toEqual([]);
-    expect(fake.paths()).toEqual(['data/a.bin']);
+    expect(fake.paths()).toEqual([]);
   });
 
   it('guards the staged file of an export, a project file, and a copied asset alike', async () => {
