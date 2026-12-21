@@ -2,11 +2,14 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as root from './index';
 import { DIAGNOSTIC_LIMIT, NOTICE_LIMIT, PACKAGE_NAME } from './index';
-import type { ReadOnlyReason } from '@moviemaker/core';
-import type { ProjectEntry } from '@moviemaker/platform';
+import type { AssetPlatform, Fingerprint, ReadOnlyReason } from '@moviemaker/core';
+import type { JobKind, JobPort } from '@moviemaker/media';
+import type { PlatformResult, ProjectEntry } from '@moviemaker/platform';
 
 import type {
   AppNotice,
+  AppSession,
+  AppSessionOptions,
   AppState,
   AppStateStore,
   CommandAnswer,
@@ -18,8 +21,15 @@ import type {
   DocumentResult,
   EditAnswer,
   EditRefusal,
+  JobWorker,
+  MediaJob,
+  MediaJobAnswer,
+  MediaJobOptions,
+  MediaJobs,
   OpenDocument,
   RecoveryOffer,
+  SessionTimers,
+  StagedSweepResult,
 } from './index';
 
 describe('app-state entry point', () => {
@@ -29,7 +39,7 @@ describe('app-state entry point', () => {
     expect(name).toBe('@moviemaker/app-state');
   });
 
-  it('exports exactly the values of the store interface and the package name (the controller adds types only)', () => {
+  it('exports exactly the values of the store interface, the session factory, and the package name (the controller adds types only)', () => {
     expect(Object.keys(root).sort()).toEqual([
       'DIAGNOSTIC_LIMIT',
       'NOTICE_LIMIT',
@@ -40,6 +50,7 @@ describe('app-state entry point', () => {
       'selectRedoName',
       'selectRevision',
       'selectUndoName',
+      'startAppSession',
     ]);
   });
 
@@ -89,6 +100,41 @@ describe('app-state entry point', () => {
       | 'discardRecovery'
     >();
     expect('createDocumentController' in root).toBe(false);
+  });
+
+  it('exports the session’s types and the one factory that makes it', () => {
+    expectTypeOf<StagedSweepResult>().toEqualTypeOf<
+      PlatformResult<{
+        readonly removed: number;
+        readonly kept: number;
+        readonly failed: number;
+      }>
+    >();
+    expectTypeOf<JobWorker>().toExtend<JobPort>();
+    expectTypeOf<JobWorker['terminate']>().toBeFunction();
+    expectTypeOf<SessionTimers['now']>().returns.toBeNumber();
+    expectTypeOf<AppSessionOptions<number>['assetPlatform']>().toEqualTypeOf<AssetPlatform>();
+    expectTypeOf<AppSessionOptions<number>['capabilities']>().toEqualTypeOf<Promise<number>>();
+    expectTypeOf<AppSessionOptions<number>['timers']>().toEqualTypeOf<SessionTimers | undefined>();
+    expectTypeOf<keyof AppSession<number>>().toEqualTypeOf<
+      'store' | 'documents' | 'media' | 'reportFeedIssues' | 'addReopenTarget' | 'close'
+    >();
+    expectTypeOf<AppSession<number>['store']>().toEqualTypeOf<AppStateStore<number>>();
+    expectTypeOf<AppSession<number>['documents']>().toEqualTypeOf<DocumentController>();
+    expectTypeOf<keyof MediaJobs>().toEqualTypeOf<
+      'probe' | 'thumbnail' | 'prepareAudio' | 'location'
+    >();
+    expectTypeOf<MediaJobs['location']>().toEqualTypeOf<
+      (fingerprint: Fingerprint) => string | undefined
+    >();
+    expectTypeOf<MediaJob<'probe'>['outcome']>().toEqualTypeOf<Promise<MediaJobAnswer<'probe'>>>();
+    expectTypeOf<MediaJobOptions['priority']>().toEqualTypeOf<
+      'user' | 'normal' | 'background' | undefined
+    >();
+    expectTypeOf<Extract<MediaJobAnswer<JobKind>, { status: 'refused' }>['reason']>().toEqualTypeOf<
+      'unknown-fingerprint' | 'no-picture' | 'closed'
+    >();
+    expect(typeof root.startAppSession).toBe('function');
   });
 
   it('exports no autosave, recovery copy, or timer value: they stay inside the package until the session', () => {

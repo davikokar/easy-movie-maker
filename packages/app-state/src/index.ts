@@ -27,3 +27,15 @@ export type {
   DocumentResult,
   RecoveryOffer,
 } from './document/controller';
+export { startAppSession } from './session/session';
+export type {
+  AppSession,
+  AppSessionOptions,
+  JobWorker,
+  MediaJob,
+  MediaJobAnswer,
+  MediaJobOptions,
+  MediaJobs,
+  SessionTimers,
+  StagedSweepResult,
+} from './session/session';
