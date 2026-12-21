@@ -37,8 +37,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
-2026-12-19; C6, C7, C8, and C1 to C5 done and pushed on 2026-12-21 (`origin/main`
-`52940b0`), the `app-state` chain complete, C9 next in the
+2026-12-19; C6, C7, C8, C1 to C5, and C9 done and pushed on 2026-12-21 (`origin/main`
+`d468345`), the `app-state` chain complete, C10 next in the
 playground chain; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
@@ -279,7 +279,8 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   autosave and the recovery copy) followed, pushed (`origin/main` `e461520`); C4 (`ce7e86a`:
   the session's start-up and close, `startAppSession`) and C5 (`52940b0`: the job worker
   seam and the feed path) followed, both pushed (`origin/main` `52940b0`), completing the
-  `app-state` chain; C9 is next.
+  `app-state` chain; C9 (`d468345`: the playground's start-up through `app-state`, its
+  recovery panel a test surface) followed, pushed (`origin/main` `d468345`); C10 is next.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -315,8 +316,8 @@ and thumbnail jobs, run by the playground's job worker through `startMediaJobWor
 `createMediaJobClient` (§12, §9's *Thumbnails* row; on `dispose` the job worker disposes both
 caches), and the browser writers' staged-file
 locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; a writer whose lock
-request fails refuses with `io-error`; nothing calls the sweep
-at start-up yet, Phase 5 stage 5.1), and `media`'s prepared-audio job (the third built-in job
+request fails refuses with `io-error`; the playground's session runs the sweep
+at start-up), and `media`'s prepared-audio job (the third built-in job
 kind, `prepared-audio`: decoding through Mediabunny's `AudioSampleSink`, the in-house
 windowed-sinc resampler to 48 kHz stereo, the `pcm1` format) with its prepared-audio cache
 (`pcm1-` files in `AppPaths.store('cache')`, partitioned from the thumbnail cache's `thumb1-`
@@ -340,7 +341,8 @@ session's start-up and close (`startAppSession`, exported from its root with *B3
 the sweep the app passes run first, then the job worker, the capability slice, the recovery
 check last; its media jobs over the app's job worker, restarted at most 3 times and sent
 `dispose` at `close`, and its feed path, which turns feed issues into diagnostics and
-prepared-audio jobs and reopens registered targets; §6, §12, §14.1), exist as code.
+prepared-audio jobs and reopens registered targets; §6, §12, §14.1), which the playground
+declares, creating its session at start-up (`app-session.ts`), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -477,7 +479,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 741 tests in
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 745 tests in
+   124 files at Phase 5 stage 5.1's C9 (`d468345`; the Coder's, 2026-12-21); 9 741 tests in
    123 files at Phase 5 stage 5.1's C5 (`52940b0`; the Coder's, 2026-12-21); 9 644 tests in
    121 files at Phase 5 stage 5.1's C4 (`ce7e86a`; the Coder's, 2026-12-21); 9 606 tests in
    120 files at Phase 5 stage 5.1's C3 (`e461520`; the Coder's, 2026-12-21); 9 470 tests in

@@ -18,7 +18,7 @@ export preset list (Phase 8).
 
 | Stage | Title | Status |
 |---|---|---|
-| 5.1 | Store and document lifecycle | In progress (plan accepted 2026-12-19; sessions C1 to C5 and C6 to C8 done and pushed 2026-12-21 (`origin/main` `52940b0`), the `app-state` chain complete; C9 next) |
+| 5.1 | Store and document lifecycle | In progress (plan accepted 2026-12-19; sessions C1 to C5, C6 to C8, and C9 done and pushed 2026-12-21 (`origin/main` `d468345`), the `app-state` chain complete; C10 next) |
 | 5.2 | Playback controller | Not started |
 | 5.3 | Export controller | Not started |
 | 5.4 | Export presets and smoke tests | Not started |
@@ -955,7 +955,8 @@ its `code` (*Unit test style*). Counts are **estimates** for sizing the sessions
 | `packages/app-state/src/index.test.ts` (changed) | the root exports exactly *B*'s names and `PACKAGE_NAME` *(C3, `e461520`: also that no autosave, recovery-copy, or timer value is in the root)* *(C4, `ce7e86a`: `startAppSession` the one new value, and *B3*'s types)* | 1 *(6 at `e461520`; 7 at `ce7e86a`)* |
 | `packages/platform/src/browser/staged-locks.test.ts` (changed) | WL2 over `fake-opfs.ts` and a fake lock manager: a refused lock request creates no staged file and answers the failure; an aborted request as today; no Web Locks, as today | 3 |
 | `packages/media/src/jobs/protocol.test.ts` (changed; it already drives `startMediaJobWorker`) | JW6's `media` half: `dispose` disposes both caches, each writing its recency index | 2 |
-| `apps/playground/src/capability-profile.test.ts` (changed) | G40: no global written; the profile reaches the store | 2 |
+| `apps/playground/src/capability-profile.test.ts` (changed) | G40: no global written; the profile reaches the store *(2026-12-21, as built in C9, `d468345`: `createCapabilityProfileSource` composes once in either order and logs once, writes no global, and ignores a later part; that the profile reaches the store is `app-session.test.ts`'s)* | 2 *(2 new, one removed; 15 in the file at `d468345`)* |
+| *(added 2026-12-21, C9)* `apps/playground/src/app-session.test.ts` (new) | the playground's session over the fake platform: the composed profile reaches the store only once composed (G40, SU3); the sweep, then one job worker (SU1); no document and no offer over an empty store | 3 |
 | a Node test of the playground's engine-worker start-up (G41), `apps/playground/src/media-source-open.test.ts` (exists at `e320c50`; *F* C8), the order pulled into `media-source-open.ts` *(2026-12-21, as built in C8, `214b4fe`: the order lives in `openDisposableMediaSource`, which the engine worker uses for frame requests, stats, and `dispose`)* | a `dispose` before the probe disposes the source made after it; none made after `dispose` is left | 4 *(4 new; 8 in the file at `214b4fe`)* |
 | `apps/playground/src/media-plan.test.ts` (changed; Q5.7; the playground has no import code, and its fixture plan `media-plan.ts` writes the locations, *F* C10) | an imported asset's `opfs:media/…` location is under the running system's `AssetPlatform` key | 2 |
 
@@ -1153,11 +1154,11 @@ test:golden`, once headless plus one headed run. Every session commits separatel
 | C6 *(Done: `9253194`)* | `media`'s job host disposes its two caches on `dispose`, each writing its recency index (G62; JW6's `media` half) | `packages/media/src/jobs/host.ts`, `protocol.test.ts` (checked at `e320c50`: both caches already have an idempotent `dispose()` that writes the recency index, `cache.ts` and `prepared-audio-cache.ts`; `runJobHost`'s `dispose` branch only cancels live jobs, and `startMediaJobWorker` opens the caches on demand, so the change is in `host.ts` alone: dispose whichever cache was opened; the worker's own frame source is not part of G62 and the session reports whether it disposes it) | the four; `--project media`; 2 new tests | Q5.15 (a) (G62); free now | with any session but C10 (C10's `jobs.spec.ts` case relies on it) |
 | C7 *(Done: `49cd648`; the code is `io-error`)* | `@moviemaker/platform/browser`'s writer refuses to write when its Web Lock request fails for a reason other than an abort, with an existing `PlatformFailureCode` named in the report (G51 (b); WL2); the prepared-audio reader unchanged (WL3) | `packages/platform/src/browser/opfs-writer.ts`, `staged-locks.test.ts` | the four; `--project platform`; 3 new tests | Q5.13 (G51 (b)); free now | with any session |
 | C8 *(Done: `214b4fe`)* | The playground's engine worker orders the media frame source against the probe: created only after it, disposed at once when a `dispose` came first (G41) | `apps/playground/src/media-source-open.ts`, `media-source-open.test.ts` (the G41 Node test of *D*), `engine.worker.ts` | the four; `--project playground`; 4 new tests; `engine-worker.spec.ts` alone as a smoke run | Q5.14 (G41 (a)); free now | with any session (no shared file); its smoke run never at once with another spec run (port 4173, *G*) |
-| C9 | The playground uses `app-state` for its start-up: declares it, creates the session over the browser platform with `sweepStagedFiles`, a job worker factory (`media-jobs.worker.ts`, a second instance beside the hook's own client, *D*), and its composed profile; `globalThis.__moviemakerCapabilityProfile` goes (G40); shows the recovery offer with Restore and Discard, enough for H1 | `apps/playground/package.json`, `tsconfig.json`, `pnpm-lock.yaml` (*E*, LR2); new `apps/playground/src/app-session.ts`; `capability-profile.ts`, `capability-profile.test.ts`; `app.tsx`; `platform.ts` if the session's ports come from it; `tests/media/capabilities.spec.ts` (reads the profile through the playground's hook over the store) | the four; `--project playground`; `capabilities.spec.ts` alone as a smoke run; `git --no-pager diff --stat` of the lockfile (LR2) | C5; Q5.9 (a), Q5.14 (G40 (a)) | beside C8 (no shared file), the smoke runs one at a time (port 4173) |
+| C9 *(Done: `d468345`; 4 new tests net, `pnpm test` 9 745 in 124 files; new `recovery-panel.tsx` and a changed `main.tsx` beyond the files listed, `platform.ts` unchanged; LR2's lockfile diff one link)* | The playground uses `app-state` for its start-up: declares it, creates the session over the browser platform with `sweepStagedFiles`, a job worker factory (`media-jobs.worker.ts`, a second instance beside the hook's own client, *D*), and its composed profile; `globalThis.__moviemakerCapabilityProfile` goes (G40); shows the recovery offer with Restore and Discard, enough for H1 | `apps/playground/package.json`, `tsconfig.json`, `pnpm-lock.yaml` (*E*, LR2); new `apps/playground/src/app-session.ts`; `capability-profile.ts`, `capability-profile.test.ts`; `app.tsx`; `platform.ts` if the session's ports come from it; `tests/media/capabilities.spec.ts` (reads the profile through the playground's hook over the store) | the four; `--project playground`; `capabilities.spec.ts` alone as a smoke run; `git --no-pager diff --stat` of the lockfile (LR2) | C5; Q5.9 (a), Q5.14 (G40 (a)) | beside C8 (no shared file), the smoke runs one at a time (port 4173) |
 | C10 | The playground's asset locations under the running system's `AssetPlatform` key (found in this run: `media-plan.ts` writes `locations: { windows: location }`; `decode-benchmark-play.ts` does too and, being the benchmark's, stays); the feeding worker's host registered as a reopen target; the two new spec cases (G62 in `jobs.spec.ts`; the not-prepared tone in `mix-preview.spec.ts`) | `apps/playground/src/media-plan.ts`, `media-plan.test.ts`, `app-session.ts`, `mix-preview-check.ts`; `tests/media/jobs.spec.ts`, `tests/media/mix-preview.spec.ts` | the four; `--project playground`; the two specs alone as smoke runs | C9, C6; Q5.7 (a), Q5.16 (b) | none (playground files shared with C9) |
 | C11 | **The gate** over the integrated change: AGENTS.md *Definition of done* steps 1 to 5 (step 4 triggered by C6 and C7, *D*) | none, unless a failure needs a fix, which goes back to the session that owns the file | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm test:golden` headless once and the headed run (*Environment*'s command), each with what it printed and its counts (about 220 new unit tests, about 291 browser tests, 2 skipped; estimates); a failure under load is re-run and both runs reported, never loosened | C1 to C10 | none |
 | R | The Reviewer: a fresh clone of C11's head | — | `pnpm install` and the gate headless; *C*'s rules by reading against the code; mutations, each killed or explained, at least: undo through the store not `core`'s; a transient revision saved or autosaved; autosave during a gesture; the copy deleted on restore (RC4); the copy kept after Save; a read-only document autosaved; the sweep after the job worker; a fourth restart; an unrecorded fingerprint submitted; `reopen` on a failed job; a writer left open on a failure; the writer writing unlocked after a refused lock; *(added 2026-12-21, from C3's record; not tested by any session)* a test of the stale-record window: an earlier deletion of the recovery record failed (a diagnostic), then a crash between writing the new copy and its record, so the copy is offered with the previous document's `file`, and a restore onto it followed by Save would overwrite that file (*K*, after C4) | C11 | none |
-| H1 | The user, by hand (*D*): Windows, Chrome, the dev server; edit, wait past 5 s, kill the tab from Chrome's task manager, reopen: the offer appears and Restore gives the edit | — | — | C11, R | none |
+| H1 | The user, by hand (*D*): Windows, Chrome, the dev server; edit, wait past 5 s, kill the tab from Chrome's task manager, reopen: the offer appears and Restore gives the edit *(2026-12-21, after C9: in the playground's "Document" section, New document, then Edit document (the first photo clip 1 s longer); after the reopen, Restore in the "Restore dialog" section; "Document", "New document", and "Edit document" are not vocabulary names, *K*)* | — | — | C11, R | none |
 | P | The Planner: every exit criterion checked on disk; *Result*, §2, §6; the documents the stage made stale (architecture §2, §3, §4, §6, §9, §12, §13.1, §14.1; the glossary; the test instructions' `app-state` section; specification §1 drafted for the user, Q5.19; AGENTS.md *Current phase* and *Definition of done* counts; the roadmap) | this document; the files named | — (no build) | R, H1 | none |
 
 **C11 owns the stage's definition-of-done gate**; R re-runs it in a fresh clone; H1 is the
@@ -1201,7 +1202,9 @@ Added to stage 5.1's own, each testable, with its test or check from *D*:
 - `app-state` imports no third-party package (DH1: `pnpm lint`, the existing row) and reads no
   DOM global (DH2: every `app-state` test in Vitest's Node environment).
 - The registration changes are exactly *E*'s rows for the answers taken (LR1); the lockfile's
-  diff is one importer's link (LR2, C9's report).
+  diff is one importer's link (LR2, C9's report). *(2026-12-21: met by C9, `d468345`, read in
+  its commit: the playground's `package.json`, `tsconfig.json`, and three lockfile lines, one
+  `link:`; no other registration file.)*
 - A discarding restore keeps the recovery copy and a successful Save deletes it (RC4, RC5:
   `controller.test.ts`, `recovery.test.ts`); the crash test and its five companions pass
   (`session.test.ts`).
@@ -1214,7 +1217,9 @@ Added to stage 5.1's own, each testable, with its test or check from *D*:
   before the probe (G41: `media-source-open.test.ts`, 4 cases).
 - `globalThis.__moviemakerCapabilityProfile` appears nowhere in `apps/playground` (checked at
   step P by search) and the profile reaches the store (G40: `capability-profile.test.ts`,
-  `capabilities.spec.ts`).
+  `capabilities.spec.ts`). *(2026-12-21: met by C9, `d468345`: the search prints nothing at
+  that commit; the store half in `app-session.test.ts` and `capabilities.spec.ts`, its smoke
+  run 18 passed; step P searches again.)*
 - An asset the playground stores has its `opfs:media/…` location under the running system's
   `AssetPlatform` key (Q5.7 (a): `media-plan.test.ts`).
 - A tone not yet prepared plays as silence with its issue and is heard after the session's
@@ -1445,6 +1450,18 @@ C5 did not read `core`'s compiler; its no-audio handling is FI5's (*I*) whatever
 asks. Still open after C5: item 1's worker half (C9), items 3, 11, and 14 (known limits or
 hand checks), item 13 (stage 5.2), and item 15 (C11).
 
+After C9 (`d468345`): item 1's worker half is settled: the playground's `startJobWorker`
+returns `new Worker(new URL('./media-jobs.worker.ts', import.meta.url), { type: 'module' })`
+as a `JobWorker`, and the playground's typecheck compiled it, with no *B* change; item 1 is
+closed. Item 6 is settled: `app.tsx` needed a new component, `recovery-panel.tsx` (a file
+*G*'s C9 row did not name, with `main.tsx`, which installs the hook), and `platform.ts`
+supplied the ports unchanged (`createBrowserPlatform()`'s `projectFiles`, `appPaths`, and
+`mediaAccess`). Item 8 is settled: the hook is
+`globalThis.moviemakerPlayground.appSession.capabilities()`, reading the store's capability
+slice. Item 7 stays C10's: C9 hard-codes `ASSET_PLATFORM = 'windows'`, the key
+`media-plan.ts` writes under. Still open after C9: items 3, 11, and 14 (known limits or hand
+checks), item 7 (C10), item 13 (stage 5.2), and item 15 (C11).
+
 **Added after C4 for R, not tested** (from C3's record): if an earlier deletion of the
 recovery record failed (a `recovery-copy-delete-failed` diagnostic) and the app then crashes
 between writing a new copy and its record, the stale record names the previous document's
@@ -1468,6 +1485,14 @@ document once the answer is known):
   5.1's 2026-12-09 criterion: "this stage, which moves the composed capability profile into
   `app-state`". *B* keeps the profile's type generic in `app-state` (Q5.14 (a), answered
   2026-12-19; architecture §9 is the Planner's to amend at step P).
+- *The UI vocabulary versus the playground's recovery panel* (added 2026-12-21, C9,
+  `d468345`). The vocabulary names the **Restore dialog** ("offers to restore unsaved work at
+  startup when the recovery copy is newer") and the **New project button**; the playground's
+  `recovery-panel.tsx` labels a section "Restore dialog" (a vocabulary name) and also a
+  section "Document" and the buttons "New document" and "Edit document", which are not
+  vocabulary names. Its comment marks it a test surface, "not the product's Restore dialog"
+  (*J*). R and the user at H1 meet these names; a rename or a vocabulary entry is the
+  Designer's to decide, not a session's.
 - *Architecture §2 versus Q5.1 (c).* §2: "Framework-agnostic store (for example Zustand) with
   immutable updates (for example Immer)". Q5.1's recommendation: "A hand-written store in
   Zustand's style … no Immer." *(2026-12-19: Q5.1 (c) answered; architecture §2 is the
@@ -1498,10 +1523,11 @@ document once the answer is known):
 
 #### Result so far (2026-12-21; the stage is not Complete)
 
-Eight sessions done, C1 to C5 and C6 to C8, so the `app-state` chain is complete; each was
-committed by its Coder with its own `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
-`pnpm test` (the Planner read each commit, not only its report); all were pushed on
-2026-12-21 with their record up to C4's (`origin/main` `52940b0`, C5 itself). **C6** (`9253194`, `host.ts`, `protocol.test.ts`, 2 tests):
+Nine sessions done, C1 to C5, C6 to C8, and C9, so the `app-state` chain is complete and the
+playground chain begun; each was committed by its Coder with its own `pnpm typecheck`, `pnpm
+lint`, `pnpm format:check`, and `pnpm test` (the Planner read each commit, not only its
+report); all were pushed on 2026-12-21 with their record up to C5's (`origin/main` `d468345`,
+C9 itself). **C6** (`9253194`, `host.ts`, `protocol.test.ts`, 2 tests):
 `startMediaJobWorker` registers its own message listener that, on `dispose`, disposes both
 caches (`Promise.allSettled`), each writing its recency index (G62), with no change to
 `runJobHost`'s exported `JobHostDeps`; a job that has not opened a cache after a `dispose`
@@ -1666,6 +1692,50 @@ job, which answers `none` (FI5, *I*). The feed's diagnostics are keyed
 `feed:<code>:<fingerprint>`. Defects found and fixed before the commit: a synthetic `done`
 `{ audio: 'none' }` answered without a job (FI2 and *I* say one job is submitted); the job
 worker started after the controller (now straight after the sweep). Next: C9.
+
+**C9** (`d468345`; *B* unchanged; the Planner read the commit): the only standing-rule-file
+changes are Q5.9 (a)'s three (the playground's `package.json` gains `@moviemaker/app-state`
+`workspace:*`, its `tsconfig.json` a reference to `packages/app-state`, and `pnpm-lock.yaml`
+three lines, one `link:../../packages/app-state` under the playground's importer, no package
+added: LR2), with no `eslint.config.js` change (the apps' allowlist already admits every
+workspace entry point). New `app-session.ts` (65 lines): `startPlaygroundSession(ports)` over
+`startAppSession` with `ASSET_PLATFORM` `'windows'` (exported; the key `media-plan.ts` writes
+under until C10) and the default timers; `startBrowserSession()`, memoised, passes
+`createBrowserPlatform()`'s `projectFiles`, `appPaths`, and `mediaAccess` (`platform.ts`
+unchanged), `sweepStagedFiles()` as the sweep, a `startJobWorker` that creates a second
+instance of `media-jobs.worker.ts` beside the hook's own client, and the profile promise of
+`capabilityProfileSource`, made once by `createCapabilityProfileSource({ platform:
+browserSupport })`; `installAppSessionHook()` sets `moviemakerPlayground.appSession` with
+`capabilities()`, reading `current?.store.getState().capabilities`. `capability-profile.ts`:
+`publishCapabilityProfile` and `globalThis.__moviemakerCapabilityProfile` replaced by
+`createCapabilityProfileSource` (the first renderer and media parts count; composes once,
+logs once, resolves its promise); a search of `apps` and `packages` at `d468345` for
+`__moviemakerCapabilityProfile` or `publishCapabilityProfile` prints nothing (G40). `app.tsx`
+hands the parts to the source, starts the session, reads the profile from the store, and shows
+the new `recovery-panel.tsx` (102 lines) once the session has started; `main.tsx` installs the
+hook. `tests/media/capabilities.spec.ts` waits for and reads the profile through
+`moviemakerPlayground.appSession.capabilities()`, its assertions unchanged. Tests:
+`app-session.test.ts` (3: the profile reaches the store only when composed; the sweep, then
+one job worker; no document and no offer over an empty store), `capability-profile.test.ts`
+(15; `publishCapabilityProfile`'s one test replaced by two of the source's); `pnpm test` 9 745
+tests in 124 files (9 741 in 123 at `52940b0`); `capabilities.spec.ts` alone (`--project
+media`) as a smoke run, 18 passed. The playground's typecheck compiles the factory, so a
+`Worker` fits `JobWorker` with no *B* change (*K* item 1). **The recovery panel** is a test
+surface (*J*): a section named "Document" holding, when an offer is pending, a section named
+"Restore dialog" with Restore (disabled when the copy is not restorable) and Discard, and the
+buttons New document (disabled while an offer is pending; opens the `missing-photos` fixture
+through `documents.newDocument`) and Edit document (lengthens the first photo clip by 1 s
+through `store.execute('set-clip-duration', …)`), with lines for the open document and the
+last answer. A finisher found and fixed a defect before the commit: the fixture's assets have
+no locations, so the recovery copy parsed invalid and the offer was not restorable;
+`demoProject()` now gives each asset an `opfs:media/<fileName>` location under
+`ASSET_PLATFORM`; an H1-like smoke on the dev server (edit, kill, reopen, the offer, Restore)
+passed after the fix, by a throwaway script, not committed. Read in the code: the playground
+never calls `session.close()`, so its job worker gets no `dispose` at page close (*K* item 3's
+known limit). **For R and H1, a vocabulary note:** "Restore dialog" is a name of the UI
+vocabulary; "Document", "New document", and "Edit document" are not (the vocabulary's nearest
+is the **New project button**); the panel's comment marks it a playground test surface, and a
+rename is the Designer's (*K*, *Conflicts*). Next: C10.
 
 ### 5.2 Playback controller
 
@@ -2211,6 +2281,7 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 | 2026-12-21 | Session **C3** (`e461520`, autosave and the recovery copy, *B2*'s `recovery()`, `restore`, and `discardRecovery`; 136 new tests against about 45 estimated, `pnpm test` 9 606 in 120 files; 29 mutations, 27 killed, 2 equivalent) done, checked by the Planner against its commit; the first C3 Coder run ended without a report before its checks, and a finisher ran them (no defect found) and added one test (autosave resuming from a gesture) for a surviving mutant. `7a7ac7d` (C2's record) and `e461520` pushed: `origin/main` `e461520`. Recorded: *Result so far* (C3's internal names; RC2 kept by deletion, not times; a record without a copy offers nothing; RC8 through `ProjectFiles.read` and the parse; `RecoveryCopyPort.write` assumed never to reject; a stale-record window noted for R), *F*'s C3 Done mark, *D*'s as-built counts (autosave 41, recovery 81, controller 80, index 6) and C3's mapping notes, *K* (item 16 settled; item 1's timers half moved to C4); §2, §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C4. Stage 5.1 In progress. |
 | 2026-12-21 | Session **C4** (`ce7e86a`, the session's start-up and close, *B3* without the job seam; `startAppSession` exported from the root; 38 new tests against about 15 estimated, `pnpm test` 9 644 in 121 files; 21 mutations, all killed) done, checked by the Planner against its commit; C4 and C3's record (`9385bc8`) not pushed, `origin/main` `e461520`. Recorded: *Result so far* (the start-up order as built, the sweep's answers, the store facade, the inert job seam C5 replaces, the doc comment's order wording), *C*'s SU5 pinned by annotation (the store keeps working; `documents` answers `platform` `aborted` but `recovery()`; no `documents.close`), *F*'s C4 Done mark and R's added stale-record test, *D*'s as-built counts (session 37, index 7), *K* (item 1's timers half and the sweep order settled; the stale-record window added for R, not tested); §2, §7's State, Do next, and starting prompt (item 2) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C5. Stage 5.1 In progress. |
 | 2026-12-21 | Session **C5** (`52940b0`, the job worker seam and the feed path, *B3* unchanged; 97 new tests against about 42 estimated, `pnpm test` 9 741 in 123 files; 35 mutations, all killed, one after a test was added) done, checked by the Planner against its commit; the first C5 Coder run ended without a report and a finisher completed it, fixing two defects (a synthetic `none` answer without a job; the job worker started after the controller) and removing gap tags from comments. C1 to C5 and the record up to C4's pushed: `origin/main` `52940b0`. Recorded: *Result so far* (JW6 without terminating, JW5's trigger in the session's `documents` wrapper, the plain-data fake `JobWorker`, the results beyond the plan), *B3*'s and *I*'s no-audio notes (FI5 as built), JW5's note, *F*'s C5 Done mark, *D*'s as-built counts (media-jobs 49, feed-issues 27, session 58), *K* (item 2 settled; item 1's worker half moved to C9; item 13 to stage 5.2); §2, §7's State, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. The `app-state` chain is complete. Next: C9. Stage 5.1 In progress. |
+| 2026-12-21 | Session **C9** (`d468345`, the playground's start-up through `app-state`, *B* unchanged; 4 new tests net, `pnpm test` 9 745 in 124 files; `capabilities.spec.ts` alone 18 passed) done, checked by the Planner against its commit; two Coder runs ended mid-work and finishers completed C9, one fixing a defect (the `missing-photos` demo's assets had no locations, so the recovery copy was not restorable; `demoProject()` gives each an `opfs:media/<fileName>` location). C9 and C5's record (`1c02b7f`) pushed: `origin/main` `d468345`. Recorded: *Result so far* (the session's ports, the second job worker, the capability profile source, the hook, the recovery panel as a test surface, the vocabulary note), *F*'s C9 Done mark, *D*'s rows (`capability-profile.test.ts` as built; `app-session.test.ts` added, 3), *H*'s LR2 and G40 bullets marked met, *K* (items 1, 6, and 8 settled; item 7 stays C10's; a conflict added: the playground's "Document", "New document", and "Edit document" are not vocabulary names, the Designer's); §2, §7's State, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C10. Stage 5.1 In progress. |
 
 ## 7. Handoff
 
@@ -2271,6 +2342,14 @@ handoffs, all archived, keep their history.)*
   are done and pushed; the `app-state` chain is complete. **C9 next** (the playground's
   start-up through `app-state`), under way in a parallel Coder run when this was written;
   the Orchestrator records its landing. Then C10, C11 (the gate), R, H1, P.
+  *2026-12-21, last:* **session C9 (`d468345`, the playground's start-up through
+  `app-state`) is done**, and it and C5's record (`1c02b7f`) were pushed: **`origin/main` is
+  `d468345`**. `pnpm test` 9 745 tests in 124 files at `d468345`. C1 to C9 are done and
+  pushed. **C10 next** (the playground's asset locations under the running system's key, the
+  feeding worker's host as a reopen target, the two new spec cases), under way in a parallel
+  Coder run when this was written; the Orchestrator records its landing. Then C11 (the gate),
+  R, H1, P. The playground's recovery panel uses "Document", "New document", and "Edit
+  document", which are not UI vocabulary names (*K*, *Conflicts*).
   *Superseded 2026-12-19 by the lines above; kept for its history:* Which session waits for which (*F*): C1 on
   *B1*, Q5.1, Q5.6, Q5.17, Q5.18; C2 on C1, *B2*, Q5.8, Q5.12, Q5.21; C3 on C2, Q5.3,
   Q5.11, Q5.13 (G50), Q5.22 to Q5.25; C4 on C3, *B3*, Q5.13 (sweep), Q5.14 (G40); C5 on
@@ -2341,6 +2420,9 @@ handoffs, all archived, keep their history.)*
     `play.ts` (the 33 333 µs stepper, Phase 3 Q3.21, also replaced by stage 5.2). The
     playground does not declare `@moviemaker/app-state` today: declaring it is a manifest,
     tsconfig, lockfile, and `eslint.config.js` change, so stage 5.1's plan asks for it.
+    *(2026-12-21: declared in C9, `d468345`, with no `eslint.config.js` change, the apps'
+    allowlist already admitting every workspace entry point; `app-session.ts` and
+    `recovery-panel.tsx` are now part of the example.)*
 - **Decisions already made by the user** (do not re-ask; each is in the document named):
   - `app-state` imports `core`, `engine` (root and catalog), `audio`, `media`, and the
     `platform` root, never `@moviemaker/platform/browser` or `fonts` (Q5.5, Phase 0 Q0.11).
@@ -2404,15 +2486,15 @@ handoffs, all archived, keep their history.)*
     finisher; count commits with `git rev-list --count`, never by hand.
 - **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
   install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
-  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`), and, when a browser implementation, `media`, the renderer, the
+  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`; 9 745 in 124 at C9, `d468345`), and, when a browser implementation, `media`, the renderer, the
   mixer, or export changes, `pnpm test:golden` (Playwright's Chromium and Google Chrome both
   needed; 289 tests listed, 90 + 22 + 177, 287 passed and 2 skipped phone cases; about 4 to 5
   minutes headless) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
   test --headed --workers=2 --project chromium --project platform --project media`). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-21, after C1 to C5 and C6 to C8):** the Orchestrator runs the remaining
-  sessions of stage 5.1 in the order of *F*: **C9 next** (the playground chain's first; the
-  `app-state` chain is complete); then C10; C11
+- **Do next (2026-12-21, after C1 to C9):** the Orchestrator runs the remaining
+  sessions of stage 5.1 in the order of *F*: **C10 next** (the playground chain's second and
+  last; under way in a parallel Coder run when this was written); then C11
   runs the gate, R reviews in a fresh clone, H1 is the user's, and P is the Planner's. One
   Coder run per session, each committed locally, never pushed. Phase 7 continues alongside
   (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS
@@ -2427,6 +2509,7 @@ handoffs, all archived, keep their history.)*
   overwritten; items 2 and 3 updated again 2026-12-21 when C3 and its push were recorded,
   the file overwritten; items 2 and 3 updated 2026-12-21 when C4 was recorded, the file
   overwritten; items 2 and 3 updated 2026-12-21 when C5 and its push were recorded, the file
+  overwritten; items 2 and 3 updated 2026-12-21 when C9 and its push were recorded, the file
   overwritten*):
 
 ```text
@@ -2448,20 +2531,23 @@ the documents are the record.
    recommended (section 5), and the Planner finalised the Plan (parts A to K, under stage
    5.1 in section 3) on those answers. On 2026-12-21 I answered Q5.26 as recommended: (b),
    RecoveryOffer gains readOnly?: ReadOnlyReason (part B2, with a dated note); no question
-   is open. Sessions C6, C7, C8, C1, C2, C3, C4, and C5 are done, each committed (9253194,
-   49cd648, 214b4fe, 59d83a9, fb0c29b, e461520, ce7e86a, 52940b0; stage 5.1's Result so
-   far), so the app-state chain is complete; all were pushed, and origin/main was 52940b0
-   (C5 itself) when this was written, C5's record not yet committed. C9 (the playground's
-   start-up through app-state: the session over the browser platform, the job worker
-   factory, the recovery offer) is next, and was under way in a parallel Coder run; then
-   C10, C11 the gate, R, H1, P. Later local commits may be unpushed, and work may be
-   uncommitted (C9 may be under way or done). Check git log, git
+   is open. Sessions C6, C7, C8, C1, C2, C3, C4, C5, and C9 are done, each committed
+   (9253194, 49cd648, 214b4fe, 59d83a9, fb0c29b, e461520, ce7e86a, 52940b0, d468345; stage
+   5.1's Result so far), so the app-state chain is complete and the playground uses
+   app-state for its start-up; all were pushed, and origin/main was d468345 (C9 itself)
+   when this was written, C9's record not yet committed. C10 (the playground's asset
+   locations under the running system's key, the feeding worker's host as a reopen target,
+   the two new spec cases) is next, and was under way in a parallel Coder run; then C11 the
+   gate, R, H1, P. The playground's recovery panel uses "Document", "New document", and
+   "Edit document", which are not UI vocabulary names (Plan part K, Conflicts; the
+   Designer's). Later local commits may be unpushed, and work may be uncommitted (C10 may
+   be under way or done). Check git log, git
    status, the notes in C:/tmp/c51-*-notes.md, and origin/main first, and tell me what you
    find; assume nothing.
 
 3. Then: run the sessions of stage 5.1 in the order of Plan part F (section 3, stage 5.1),
    one Coder run per session, in small steps, each session committing its own work locally
-   (never pushing) and writing notes to C:/tmp/c51-cN-notes.md, C9 next; never two
+   (never pushing) and writing notes to C:/tmp/c51-cN-notes.md, C10 next; never two
    Playwright runs at once (port 4173). Each
    session's implementer runs typecheck, lint, format:check, and pnpm test for its change;
    the full gate, with pnpm test:golden headless and one headed run, runs once, at C11; the
