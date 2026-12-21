@@ -1,6 +1,5 @@
-import type { AssetPlatform, Fingerprint, Micros } from '@moviemaker/core';
+import type { AssetPlatform } from '@moviemaker/core';
 import type { MixFeed, MixFeedIssue } from '@moviemaker/audio';
-import type { JobKind, JobOutcome, JobPort, JobPriority, ThumbnailSide } from '@moviemaker/media';
 import type { AppPaths, MediaAccess, PlatformResult, ProjectFiles } from '@moviemaker/platform';
 
 import { createDocumentController } from '../document/controller';
@@ -11,8 +10,12 @@ import { selectGestureActive } from '../store/selectors';
 import type { AppStateStore } from '../store/state';
 import { createAppStateStore } from '../store/store';
 import type { InternalAppStateStore } from '../store/store';
+import { createFeedIssues } from './feed-issues';
+import { createMediaJobs } from './media-jobs';
+import type { InternalMediaJobs, JobWorker, MediaJobs } from './media-jobs';
 
 export type { SessionTimers };
+export type { JobWorker, MediaJob, MediaJobAnswer, MediaJobOptions, MediaJobs } from './media-jobs';
 
 /** What the app's sweep answers; `sweepStagedFiles` from `@moviemaker/platform/browser` fits. */
 export type StagedSweepResult = PlatformResult<{
@@ -20,11 +23,6 @@ export type StagedSweepResult = PlatformResult<{
   readonly kept: number;
   readonly failed: number;
 }>;
-
-/** A dedicated worker running the app's job worker file; a `Worker` fits. */
-export interface JobWorker extends JobPort {
-  terminate(): void;
-}
 
 export interface AppSessionOptions<P> {
   readonly projectFiles: ProjectFiles;
@@ -39,41 +37,6 @@ export interface AppSessionOptions<P> {
   /** The profile the app composes (B4); the store's slice is set when it resolves. */
   readonly capabilities: Promise<P>;
   readonly timers?: SessionTimers;
-}
-
-export type MediaJobAnswer<K extends JobKind> =
-  | JobOutcome<K>
-  | {
-      readonly status: 'refused';
-      /** unknown-fingerprint: this session never probed it (G56); no-picture: an audio asset's
-       *  thumbnail; closed: after AppSession.close. */
-      readonly reason: 'unknown-fingerprint' | 'no-picture' | 'closed';
-    };
-
-export interface MediaJob<K extends JobKind> {
-  /** Settles exactly once and never rejects. */
-  readonly outcome: Promise<MediaJobAnswer<K>>;
-  cancel(): void;
-}
-
-export interface MediaJobOptions {
-  /** Default `normal`. */
-  readonly priority?: JobPriority;
-  readonly onProgress?: (fraction: number) => void;
-}
-
-/** The only way the app submits media jobs (Q5.15 (a)). */
-export interface MediaJobs {
-  /** A successful probe records its fingerprint with this location, kind, and rotation (G55). */
-  probe(location: string, options?: MediaJobOptions): MediaJob<'probe'>;
-  thumbnail(
-    fingerprint: Fingerprint,
-    request: { readonly side: ThumbnailSide; readonly time?: Micros },
-    options?: MediaJobOptions,
-  ): MediaJob<'thumbnail'>;
-  prepareAudio(fingerprint: Fingerprint, options?: MediaJobOptions): MediaJob<'prepared-audio'>;
-  /** The location recorded for a fingerprint this session probed. */
-  location(fingerprint: Fingerprint): string | undefined;
 }
 
 export interface AppSession<P> {
@@ -95,36 +58,6 @@ const DEFAULT_TIMERS: SessionTimers = {
     clearTimeout(handle as ReturnType<typeof setTimeout>);
   },
 };
-
-/** The job worker, the media jobs, and the feed path, as far as the session sees them. */
-interface JobSeam {
-  readonly media: MediaJobs;
-  reportFeedIssues(issues: readonly MixFeedIssue[]): void;
-  addReopenTarget(target: Pick<MixFeed, 'reopen'>): () => void;
-  dispose(): Promise<void>;
-}
-
-function refusedJob<K extends JobKind>(): MediaJob<K> {
-  return {
-    outcome: Promise.resolve({ status: 'refused', reason: 'closed' }),
-    cancel: () => undefined,
-  };
-}
-
-// Inert until the job worker lands: it starts no worker and answers every job as refused.
-function startJobSeam(): JobSeam {
-  return {
-    media: {
-      probe: () => refusedJob<'probe'>(),
-      thumbnail: () => refusedJob<'thumbnail'>(),
-      prepareAudio: () => refusedJob<'prepared-audio'>(),
-      location: () => undefined,
-    },
-    reportFeedIssues: () => undefined,
-    addReopenTarget: () => () => undefined,
-    dispose: () => Promise.resolve(),
-  };
-}
 
 // The apps get the store's public interface only: the document setter and the capability slice's
 // setter stay with the session.
@@ -154,6 +87,16 @@ function publicStoreOf<P>(store: InternalAppStateStore<P>): AppStateStore<P> {
   };
 }
 
+// The apps get the media jobs' public interface only: the asset check and `dispose` stay with the session.
+function publicMediaOf(jobs: InternalMediaJobs): MediaJobs {
+  return {
+    probe: (location, options) => jobs.probe(location, options),
+    thumbnail: (fingerprint, request, options) => jobs.thumbnail(fingerprint, request, options),
+    prepareAudio: (fingerprint, options) => jobs.prepareAudio(fingerprint, options),
+    location: (fingerprint) => jobs.location(fingerprint),
+  };
+}
+
 function closedAnswer<T>(): Promise<DocumentResult<T>> {
   return Promise.resolve({
     ok: false,
@@ -165,17 +108,27 @@ function closedAnswer<T>(): Promise<DocumentResult<T>> {
 }
 
 // After `close` every operation answers `platform` `aborted` and touches nothing; `recovery()`
-// keeps answering the offer it had.
-function documentsOf(controller: DocumentController, isClosed: () => boolean): DocumentController {
+// keeps answering the offer it had. A New, Open, or restore that succeeds calls `onOpened`.
+function documentsOf(
+  controller: DocumentController,
+  isClosed: () => boolean,
+  onOpened: () => void,
+): DocumentController {
+  async function opened<T>(running: Promise<DocumentResult<T>>): Promise<DocumentResult<T>> {
+    const result = await running;
+    if (result.ok) onOpened();
+    return result;
+  }
   return {
     newDocument: (project, options) =>
-      isClosed() ? closedAnswer() : controller.newDocument(project, options),
-    open: (location, options) => (isClosed() ? closedAnswer() : controller.open(location, options)),
+      isClosed() ? closedAnswer() : opened(controller.newDocument(project, options)),
+    open: (location, options) =>
+      isClosed() ? closedAnswer() : opened(controller.open(location, options)),
     save: () => (isClosed() ? closedAnswer() : controller.save()),
     saveAs: (suggestedName) => (isClosed() ? closedAnswer() : controller.saveAs(suggestedName)),
     close: (options) => (isClosed() ? closedAnswer() : controller.close(options)),
     recovery: () => controller.recovery(),
-    restore: (options) => (isClosed() ? closedAnswer() : controller.restore(options)),
+    restore: (options) => (isClosed() ? closedAnswer() : opened(controller.restore(options))),
     discardRecovery: () => (isClosed() ? closedAnswer() : controller.discardRecovery()),
   };
 }
@@ -201,8 +154,8 @@ function reportSweep<P>(store: InternalAppStateStore<P>, swept: StagedSweepResul
 }
 
 /**
- * Starts the app's session: the sweep of staged files, the capability profile, and the recovery
- * check, in that order. Resolves with no document open.
+ * Starts the app's session: the sweep of staged files, the job worker, the capability profile,
+ * and the recovery check. Resolves with no document open.
  */
 export async function startAppSession<P>(options: AppSessionOptions<P>): Promise<AppSession<P>> {
   const timers = options.timers ?? DEFAULT_TIMERS;
@@ -229,15 +182,33 @@ export async function startAppSession<P>(options: AppSessionOptions<P>): Promise
   // The sweep runs before the controller exists, so before any writer can open.
   reportSweep(store, await attempt(() => options.sweep()));
 
+  // The job worker starts as soon as the sweep has settled: it writes cache files.
+  const jobs = createMediaJobs({
+    startJobWorker: options.startJobWorker,
+    assetPlatform: options.assetPlatform,
+    reportDiagnostic: (diagnostic) => {
+      store.reportDiagnostic(diagnostic);
+    },
+  });
+  const feed = createFeedIssues({
+    media: jobs,
+    diagnostics: {
+      has: (key) => store.getState().diagnostics.some((diagnostic) => diagnostic.key === key),
+      report: (diagnostic) => {
+        store.reportDiagnostic(diagnostic);
+      },
+      dismiss: (key) => {
+        store.dismissDiagnostic(key);
+      },
+    },
+  });
+
   const controller = createDocumentController({
     store,
     projectFiles: options.projectFiles,
     recoveryCopy: createRecoveryCopy({ appPaths: options.appPaths, access: options.access }),
     timers,
   });
-
-  // The job worker starts here, after the sweep and before the recovery check.
-  const jobs = startJobSeam();
 
   // Last, so that the offer reflects the storage after the sweep.
   await controller.checkRecovery();
@@ -249,17 +220,23 @@ export async function startAppSession<P>(options: AppSessionOptions<P>): Promise
     const autosaveStopped = controller.stopAutosave();
     if (selectGestureActive(store.getState())) store.cancelGesture();
     await autosaveStopped;
-    await jobs.dispose();
+    jobs.dispose();
+  }
+
+  // The file's fingerprints come from another run: probe them again, in the background.
+  function checkOpenedAssets(): void {
+    const revision = store.getState().document?.revision;
+    if (revision !== undefined) jobs.checkAssets(revision);
   }
 
   return {
     store: publicStoreOf(store),
-    documents: documentsOf(controller, () => closed),
-    media: jobs.media,
+    documents: documentsOf(controller, () => closed, checkOpenedAssets),
+    media: publicMediaOf(jobs),
     reportFeedIssues: (issues) => {
-      jobs.reportFeedIssues(issues);
+      feed.report(issues);
     },
-    addReopenTarget: (target) => jobs.addReopenTarget(target),
+    addReopenTarget: (target) => feed.addReopenTarget(target),
     close() {
       closing ??= shutDown();
       return closing;

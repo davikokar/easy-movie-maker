@@ -159,6 +159,7 @@ interface World {
   /** The paths the session is given: `platform.appPaths`, watched. */
   readonly appPaths: AppPaths;
   jobWorkerStarts: number;
+  readonly workers: ScriptedWorker[];
 }
 
 function createWorld(): World {
@@ -217,6 +218,7 @@ function createWorld(): World {
     writers,
     appPaths,
     jobWorkerStarts: 0,
+    workers: [],
     holdNextClose() {
       let release = (): void => undefined;
       held = new Promise<void>((resolve) => {
@@ -227,13 +229,35 @@ function createWorld(): World {
   };
 }
 
-function inertJobWorker(world: World): JobWorker {
+interface ScriptedWorker extends JobWorker {
+  /** Every message the session posted, as plain data. */
+  readonly posted: Record<string, unknown>[];
+  terminated: number;
+  emit(type: 'message' | 'error', data?: unknown): void;
+}
+
+function startScriptedWorker(world: World): ScriptedWorker {
   world.jobWorkerStarts += 1;
-  return {
-    postMessage: () => undefined,
-    addEventListener: () => undefined,
-    terminate: () => undefined,
+  world.events.push('job-worker:start');
+  const listeners = new Map<string, ((event: { data?: unknown }) => void)[]>();
+  const worker: ScriptedWorker = {
+    posted: [],
+    terminated: 0,
+    postMessage(message) {
+      worker.posted.push(message as Record<string, unknown>);
+    },
+    addEventListener(type, listener) {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    },
+    terminate() {
+      worker.terminated += 1;
+    },
+    emit(type, data) {
+      for (const listener of listeners.get(type) ?? []) listener({ data });
+    },
   };
+  world.workers.push(worker);
+  return worker;
 }
 
 function optionsOf(
@@ -251,7 +275,7 @@ function optionsOf(
       world.events.push('sweep:end');
       return Promise.resolve(OK_SWEEP);
     },
-    startJobWorker: () => inertJobWorker(world),
+    startJobWorker: () => startScriptedWorker(world),
     capabilities: Promise.resolve({ tag: 'profile' }),
     ...(timers === undefined ? {} : { timers }),
     ...overrides,
@@ -377,7 +401,14 @@ describe('start-up order (SU1, SU4)', () => {
     release();
     await starting;
 
-    expect(world.events).toEqual(['sweep:start', 'sweep:end', 'store:recovery', 'list:recovery']);
+    expect(world.jobWorkerStarts).toBe(1);
+    expect(world.events).toEqual([
+      'sweep:start',
+      'sweep:end',
+      'job-worker:start',
+      'store:recovery',
+      'list:recovery',
+    ]);
   });
 
   it('checks for a recovery copy last: a copy the sweep removes is not offered', async () => {
@@ -841,7 +872,7 @@ describe('the crash test: an edit autosaved, then the session lost without close
         return Promise.resolve(OK_SWEEP);
       },
     });
-    expect(world.events.slice(0, 2)).toEqual(['sweep', 'store:recovery']);
+    expect(world.events.slice(0, 3)).toEqual(['sweep', 'job-worker:start', 'store:recovery']);
     expect(b.session.store.getState().document).toBeUndefined();
     expect(b.session.documents.recovery()).toEqual({
       file: entry,
@@ -956,5 +987,432 @@ describe('the crash test: an edit autosaved, then the session lost without close
     const { session } = await start(world);
 
     expect(session.documents.recovery()).toBeUndefined();
+  });
+});
+
+const PHOTO_FINGERPRINT = `fp1-1000-${'a'.repeat(64)}`;
+const SONG_FINGERPRINT = `fp1-4000-${'d'.repeat(64)}`;
+
+const PHOTO_PROBE = {
+  ok: true,
+  value: {
+    fingerprint: PHOTO_FINGERPRINT,
+    size: 1000,
+    media: {
+      kind: 'photo',
+      metadata: { mimeType: 'image/jpeg', width: 4000, height: 3000, orientation: 1 },
+    },
+    diagnostics: [],
+  },
+};
+
+const SONG_PROBE = {
+  ok: true,
+  value: {
+    fingerprint: SONG_FINGERPRINT,
+    size: 4000,
+    media: {
+      kind: 'audio',
+      metadata: {
+        mimeType: 'audio/mp4',
+        duration: 30 * S,
+        codec: 'mp4a.40.2',
+        sampleRate: 48_000,
+        channels: 2,
+      },
+    },
+    diagnostics: [],
+  },
+};
+
+const SILENT_FINGERPRINT = `fp1-3000-${'c'.repeat(64)}`;
+
+const SILENT_PROBE = {
+  ok: true,
+  value: {
+    fingerprint: SILENT_FINGERPRINT,
+    size: 3000,
+    media: {
+      kind: 'video',
+      metadata: {
+        mimeType: 'video/mp4',
+        duration: 4 * S,
+        width: 1920,
+        height: 1080,
+        rotation: 0,
+        videoCodec: 'avc1.42E01E',
+      },
+    },
+    diagnostics: [],
+  },
+};
+
+function submitsOf(worker: ScriptedWorker): Record<string, unknown>[] {
+  return worker.posted.filter((message) => message.type === 'submit');
+}
+
+function workerOf(world: World): ScriptedWorker {
+  const worker = world.workers[world.workers.length - 1];
+  if (worker === undefined) throw new Error('no job worker was started');
+  return worker;
+}
+
+// Probes the song through the session and answers it, so the session has recorded its fingerprint.
+async function recordSong(world: World, session: AppSession<Profile>): Promise<void> {
+  const job = session.media.probe('opfs:media/song.m4a');
+  const worker = workerOf(world);
+  worker.emit('message', { type: 'done', id: submitsOf(worker).length - 1, output: SONG_PROBE });
+  await job.outcome;
+}
+
+async function openTrip(world: World, session: AppSession<Profile>): Promise<void> {
+  const location = await saveTrip(world.platform, serializeProject(projectNamed('Trip')));
+  valueOf(await session.documents.open(location));
+}
+
+describe('the job worker and the media jobs (JW1, JW2, JW6)', () => {
+  it('hands out the four media job methods and nothing of the session’s own', async () => {
+    const { session } = await start(createWorld());
+
+    expect(Object.keys(session.media).sort()).toEqual([
+      'location',
+      'prepareAudio',
+      'probe',
+      'thumbnail',
+    ]);
+  });
+
+  it('runs a job through the worker the session started', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    const job = session.media.probe('opfs:media/song.m4a');
+    workerOf(world).emit('message', { type: 'done', id: 0, output: SONG_PROBE });
+
+    expect(submitsOf(workerOf(world))).toEqual([
+      {
+        type: 'submit',
+        id: 0,
+        kind: 'probe',
+        input: { location: 'opfs:media/song.m4a' },
+        priority: 'normal',
+      },
+    ]);
+    expect(await job.outcome).toEqual({ status: 'done', output: SONG_PROBE });
+    expect(session.media.location(SONG_FINGERPRINT)).toBe('opfs:media/song.m4a');
+  });
+
+  it('restarts the worker through the factory it was given when the worker fails, and runs the job there', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    const job = session.media.probe('opfs:media/song.m4a');
+
+    world.workers[0]?.emit('error');
+    await settle();
+    workerOf(world).emit('message', { type: 'done', id: 0, output: SONG_PROBE });
+
+    expect(world.jobWorkerStarts).toBe(2);
+    expect(world.workers[0]?.terminated).toBe(1);
+    expect(await job.outcome).toMatchObject({ status: 'done' });
+  });
+
+  it('reports job-worker-stopped in the store after the fourth failure', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    for (let failure = 0; failure < 4; failure += 1) workerOf(world).emit('error');
+
+    expect(world.jobWorkerStarts).toBe(4);
+    expect(session.store.getState().diagnostics).toEqual([
+      expect.objectContaining({ key: 'job-worker-stopped', kind: 'job' }),
+    ]);
+  });
+
+  it('sends dispose to the worker at close and leaves it running, so its writes may finish', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    await session.close();
+    await session.close();
+
+    expect(workerOf(world).posted).toEqual([{ type: 'dispose' }]);
+    expect(workerOf(world).terminated).toBe(0);
+  });
+
+  it('refuses media jobs as closed after close, and starts no worker when the old one then fails', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await session.close();
+
+    workerOf(world).emit('error');
+
+    expect(await session.media.probe('opfs:media/song.m4a').outcome).toEqual({
+      status: 'refused',
+      reason: 'closed',
+    });
+    expect(world.jobWorkerStarts).toBe(1);
+  });
+
+  it('answers the jobs in flight at close as cancelled', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    const job = session.media.probe('opfs:media/song.m4a');
+
+    await session.close();
+
+    expect(await job.outcome).toEqual({ status: 'cancelled' });
+  });
+});
+
+describe('the probe of a document’s assets once it is open (JW5)', () => {
+  it('probes the assets of an opened file in the background: Open resolves before any answer', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    await openTrip(world, session);
+
+    expect(submitsOf(workerOf(world))).toEqual([
+      {
+        type: 'submit',
+        id: 0,
+        kind: 'probe',
+        input: { location: 'C:\\media\\photo-1.jpg' },
+        priority: 'background',
+      },
+    ]);
+  });
+
+  it('probes the assets of a new document', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    valueOf(await session.documents.newDocument(projectNamed('Fresh')));
+
+    expect(submitsOf(workerOf(world)).map((message) => message.input)).toEqual([
+      { location: 'C:\\media\\photo-1.jpg' },
+    ]);
+  });
+
+  it('probes the assets of a restored document', async () => {
+    const { world } = await editedAndAutosaved();
+    const { session } = await start(world);
+    const before = submitsOf(workerOf(world)).length;
+
+    valueOf(await session.documents.restore());
+
+    expect(submitsOf(workerOf(world)).slice(before)).toHaveLength(1);
+    expect(submitsOf(workerOf(world))[before]?.input).toEqual({
+      location: 'C:\\media\\photo-1.jpg',
+    });
+  });
+
+  it('probes nothing when the file is refused', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    const chosen = must(await world.platform.projectFiles.chooseToSave('broken'));
+    must(await world.platform.projectFiles.write(chosen.location, 'not a project'));
+
+    const answer = await session.documents.open(chosen.location);
+
+    expect(answer.ok).toBe(false);
+    expect(submitsOf(workerOf(world))).toEqual([]);
+  });
+
+  it('probes nothing again when a later Open is refused and the open document has an unrecorded asset', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await openTrip(world, session);
+    workerOf(world).emit('message', {
+      type: 'failed',
+      id: 0,
+      code: 'source-unavailable',
+      message: 'gone',
+    });
+    await settle();
+    const chosen = must(await world.platform.projectFiles.chooseToSave('broken'));
+    must(await world.platform.projectFiles.write(chosen.location, 'not a project'));
+
+    const answer = await session.documents.open(chosen.location);
+
+    expect(answer.ok).toBe(false);
+    expect(submitsOf(workerOf(world))).toHaveLength(1);
+  });
+
+  it('probes nothing for an operation that does not open a document', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await openTrip(world, session);
+    workerOf(world).emit('message', { type: 'done', id: 0, output: PHOTO_PROBE });
+    await settle();
+
+    valueOf(await session.documents.save());
+    valueOf(await session.documents.close());
+
+    expect(submitsOf(workerOf(world))).toHaveLength(1);
+  });
+
+  it('records the asset’s fingerprint once its probe answers the same one, so jobs for it are posted', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await openTrip(world, session);
+    expect(session.media.location(PHOTO_FINGERPRINT)).toBeUndefined();
+
+    workerOf(world).emit('message', { type: 'done', id: 0, output: PHOTO_PROBE });
+    await settle();
+    session.media.thumbnail(PHOTO_FINGERPRINT, { side: 192 });
+
+    expect(session.media.location(PHOTO_FINGERPRINT)).toBe('C:\\media\\photo-1.jpg');
+    expect(submitsOf(workerOf(world))[1]?.input).toMatchObject({
+      location: 'C:\\media\\photo-1.jpg',
+      fingerprint: PHOTO_FINGERPRINT,
+      media: 'photo',
+    });
+  });
+
+  it('reports a job diagnostic when the file’s fingerprint is not the project’s, and refuses jobs for it', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await openTrip(world, session);
+
+    workerOf(world).emit('message', {
+      type: 'done',
+      id: 0,
+      output: { ...PHOTO_PROBE, value: { ...PHOTO_PROBE.value, fingerprint: SONG_FINGERPRINT } },
+    });
+    await settle();
+
+    expect(session.store.getState().diagnostics).toEqual([
+      expect.objectContaining({ code: 'asset-fingerprint-mismatch', kind: 'job' }),
+    ]);
+    expect(await session.media.thumbnail(PHOTO_FINGERPRINT, { side: 192 }).outcome).toEqual({
+      status: 'refused',
+      reason: 'unknown-fingerprint',
+    });
+  });
+});
+
+describe('the feed path (FI1 to FI5)', () => {
+  const notPrepared = {
+    code: 'not-prepared',
+    fingerprint: SONG_FINGERPRINT,
+    message: 'The audio is not prepared',
+  } as const;
+
+  it('turns an issue into a feed diagnostic of the store', async () => {
+    const { session } = await start(createWorld());
+
+    session.reportFeedIssues([
+      { code: 'io-error', fingerprint: SONG_FINGERPRINT, message: 'read' },
+    ]);
+
+    expect(session.store.getState().diagnostics).toEqual([
+      {
+        key: `feed:io-error:${SONG_FINGERPRINT}`,
+        kind: 'feed',
+        code: 'io-error',
+        message: 'read',
+        fingerprint: SONG_FINGERPRINT,
+      },
+    ]);
+  });
+
+  it('prepares the audio of a recorded fingerprint, then clears the diagnostic and reopens each target', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await recordSong(world, session);
+    const reopened: string[] = [];
+    session.addReopenTarget({ reopen: (fingerprint) => reopened.push(fingerprint) });
+
+    session.reportFeedIssues([notPrepared]);
+    const worker = workerOf(world);
+
+    expect(submitsOf(worker)[1]).toMatchObject({
+      kind: 'prepared-audio',
+      input: { location: 'opfs:media/song.m4a', fingerprint: SONG_FINGERPRINT },
+    });
+    expect(reopened).toEqual([]);
+    worker.emit('message', {
+      type: 'done',
+      id: 1,
+      output: { audio: 'prepared', location: 'opfs:pcm/song', frames: 48_000, cached: false },
+    });
+    await settle();
+
+    expect(reopened).toEqual([SONG_FINGERPRINT]);
+    expect(session.store.getState().diagnostics).toEqual([]);
+  });
+
+  it('submits no job for a fingerprint the session never probed, and keeps the diagnostic', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+
+    session.reportFeedIssues([notPrepared]);
+
+    expect(submitsOf(workerOf(world))).toEqual([]);
+    expect(session.store.getState().diagnostics).toHaveLength(1);
+  });
+
+  it('does not call a target that was removed', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await recordSong(world, session);
+    const reopened: string[] = [];
+    const remove = session.addReopenTarget({ reopen: (fingerprint) => reopened.push(fingerprint) });
+    session.reportFeedIssues([notPrepared]);
+
+    remove();
+    workerOf(world).emit('message', {
+      type: 'done',
+      id: 1,
+      output: { audio: 'prepared', location: 'opfs:pcm/song', frames: 48_000, cached: false },
+    });
+    await settle();
+
+    expect(reopened).toEqual([]);
+  });
+
+  it('calls no target when the job fails', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await recordSong(world, session);
+    const reopened: string[] = [];
+    session.addReopenTarget({ reopen: (fingerprint) => reopened.push(fingerprint) });
+    session.reportFeedIssues([notPrepared]);
+
+    workerOf(world).emit('message', {
+      type: 'failed',
+      id: 1,
+      code: 'source-unavailable',
+      message: 'gone',
+    });
+    await settle();
+
+    expect(reopened).toEqual([]);
+    expect(session.store.getState().diagnostics.map((diagnostic) => diagnostic.key)).toEqual([
+      `feed:not-prepared:${SONG_FINGERPRINT}`,
+      `prepared-audio-failed:${SONG_FINGERPRINT}`,
+    ]);
+  });
+
+  it('clears the diagnostic of a video with no audio track once its one job answers none, with no reopen and no second job', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    const job = session.media.probe('opfs:media/silent.mp4');
+    workerOf(world).emit('message', { type: 'done', id: 0, output: SILENT_PROBE });
+    await job.outcome;
+    const reopened: string[] = [];
+    session.addReopenTarget({ reopen: (fingerprint) => reopened.push(fingerprint) });
+    const silent = { ...notPrepared, fingerprint: SILENT_FINGERPRINT };
+
+    session.reportFeedIssues([silent]);
+    expect(submitsOf(workerOf(world))).toHaveLength(2);
+    workerOf(world).emit('message', { type: 'done', id: 1, output: { audio: 'none' } });
+    await settle();
+    session.reportFeedIssues([]);
+
+    expect(session.store.getState().diagnostics).toEqual([]);
+    expect(reopened).toEqual([]);
+    session.reportFeedIssues([silent]);
+    expect(submitsOf(workerOf(world))).toHaveLength(2);
   });
 });
