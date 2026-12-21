@@ -37,8 +37,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
-2026-12-19; C6, C7, C8, C1, and C2 done on 2026-12-21 and pushed (`origin/main` `8ac1f64`),
-C3 next in the
+2026-12-19; C6, C7, C8, C1, C2, and C3 done on 2026-12-21 and pushed (`origin/main` `e461520`),
+C4 next in the
 `app-state` chain; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
@@ -275,8 +275,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   `io-error` when its Web Lock request is refused, G51 (b)), C8 (`214b4fe`: the playground's
   engine worker disposes a frame source made after a `dispose`, G41), and C1 (`59d83a9`:
   `app-state`'s store) were done, and C2 (`fb0c29b`: `app-state`'s document controller)
-  after them, all pushed with their record (`origin/main` `8ac1f64`); C3 (autosave and
-  recovery) is next, then C4 and C5.
+  after them, all pushed with their record (`origin/main` `8ac1f64`); C3 (`e461520`:
+  autosave and the recovery copy) followed, pushed (`origin/main` `e461520`); C4 (the
+  session's start-up and close) is next, then C5.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -332,8 +333,8 @@ playground being cross-origin isolated by its COOP and COEP headers, with the 20
 fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
 `mixFrameAt`; tested in Node), which the playground's *Play in sync* driver and its
 `syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), and
-`app-state`'s store and document controller, internal so far (no factory exported; §6,
-§14.1), exist as code.
+`app-state`'s store, document controller, autosave, and recovery copy, internal so far (no
+factory exported; §6, §14.1), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -470,7 +471,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 470 tests in
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 606 tests in
+   120 files at Phase 5 stage 5.1's C3 (`e461520`; the Coder's, 2026-12-21); 9 470 tests in
    118 files at Phase 5 stage 5.1's C2 (`fb0c29b`; the Coder's, 2026-12-21); 9 402 tests in
    117 files at Phase 5 stage 5.1's C1 (`59d83a9`; the Coder's, 2026-12-21); 9 278 tests in
    115 files at Phase 4 stage 4.4's remediation `561aafa` (the Coder's, 2026-12-17; 9 274 at
