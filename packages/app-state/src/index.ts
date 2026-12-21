@@ -20,3 +20,10 @@ export {
   selectRevision,
   selectUndoName,
 } from './store/selectors';
+export type {
+  DiscardOption,
+  DocumentController,
+  DocumentFailure,
+  DocumentResult,
+  RecoveryOffer,
+} from './document/controller';

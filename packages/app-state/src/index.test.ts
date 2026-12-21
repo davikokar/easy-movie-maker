@@ -2,6 +2,9 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as root from './index';
 import { DIAGNOSTIC_LIMIT, NOTICE_LIMIT, PACKAGE_NAME } from './index';
+import type { ReadOnlyReason } from '@moviemaker/core';
+import type { ProjectEntry } from '@moviemaker/platform';
+
 import type {
   AppNotice,
   AppState,
@@ -9,9 +12,14 @@ import type {
   CommandAnswer,
   Diagnostic,
   DiagnosticKind,
+  DiscardOption,
+  DocumentController,
+  DocumentFailure,
+  DocumentResult,
   EditAnswer,
   EditRefusal,
   OpenDocument,
+  RecoveryOffer,
 } from './index';
 
 describe('app-state entry point', () => {
@@ -21,7 +29,7 @@ describe('app-state entry point', () => {
     expect(name).toBe('@moviemaker/app-state');
   });
 
-  it('exports exactly the values of the store interface and the package name', () => {
+  it('exports exactly the values of the store interface and the package name (the controller adds types only)', () => {
     expect(Object.keys(root).sort()).toEqual([
       'DIAGNOSTIC_LIMIT',
       'NOTICE_LIMIT',
@@ -54,5 +62,32 @@ describe('app-state entry point', () => {
     expectTypeOf<AppState<number>['diagnostics']>().toEqualTypeOf<readonly Diagnostic[]>();
     expectTypeOf<AppStateStore<number>['getState']>().toBeFunction();
     expect('createAppStateStore' in root).toBe(false);
+  });
+
+  it('exports the document controller’s types and no controller factory', () => {
+    expectTypeOf<DocumentFailure['code']>().toEqualTypeOf<
+      | 'unsaved-changes'
+      | 'read-only'
+      | 'no-document'
+      | 'no-recovery'
+      | 'busy'
+      | 'invalid-file'
+      | 'platform'
+    >();
+    expectTypeOf<DocumentResult<ProjectEntry>>().toExtend<{ readonly ok: boolean }>();
+    expectTypeOf<DiscardOption['discard']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<RecoveryOffer['readOnly']>().toEqualTypeOf<ReadOnlyReason | undefined>();
+    expectTypeOf<RecoveryOffer['file']>().toEqualTypeOf<ProjectEntry | undefined>();
+    expectTypeOf<keyof DocumentController>().toEqualTypeOf<
+      | 'newDocument'
+      | 'open'
+      | 'save'
+      | 'saveAs'
+      | 'close'
+      | 'recovery'
+      | 'restore'
+      | 'discardRecovery'
+    >();
+    expect('createDocumentController' in root).toBe(false);
   });
 });
