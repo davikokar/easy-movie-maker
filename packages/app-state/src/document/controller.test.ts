@@ -14,12 +14,13 @@ import type { FakePlatform } from '@moviemaker/platform/testing';
 import type { AppState } from '../store/state';
 import { createAppStateStore } from '../store/store';
 import type { InternalAppStateStore } from '../store/store';
-import { createDocumentController } from './controller';
+import { NO_RECOVERY_COPY, createDocumentController } from './controller';
 import type {
   DocumentFailure,
-  DocumentOperations,
   DocumentResult,
+  InternalDocumentController,
   RecoveryCopyPort,
+  RecoveryOffer,
 } from './controller';
 
 const S = 1_000_000;
@@ -114,7 +115,7 @@ interface Calls {
 interface Setup {
   readonly platform: FakePlatform;
   readonly store: Store;
-  readonly controller: DocumentOperations;
+  readonly controller: InternalDocumentController;
   readonly calls: Calls;
   readonly copy: { deletions: number };
   /** Makes every later ProjectFiles call wait, after being recorded, until the answer is called. */
@@ -123,6 +124,8 @@ interface Setup {
 
 interface SetupOptions {
   readonly files?: (files: ProjectFiles) => ProjectFiles;
+  /** Replaces parts of the recovery copy port: the offer, its text, a rejection. */
+  readonly port?: Partial<RecoveryCopyPort>;
   readonly copyDelete?: () => Promise<PlatformFailure | undefined>;
 }
 
@@ -165,10 +168,12 @@ function setup(options: SetupOptions = {}): Setup {
     },
   };
   const recoveryCopy: RecoveryCopyPort = {
+    ...NO_RECOVERY_COPY,
     async delete() {
       copy.deletions += 1;
       return options.copyDelete === undefined ? undefined : options.copyDelete();
     },
+    ...options.port,
   };
   const store = createAppStateStore<Profile>();
   const controller = createDocumentController({
@@ -907,7 +912,7 @@ describe('close (DC8, DC10, DC11, RO5)', () => {
 describe('one operation at a time (DC9, DC1)', () => {
   const operations: readonly (readonly [
     string,
-    (controller: DocumentOperations, location: string) => Promise<DocumentResult<unknown>>,
+    (controller: InternalDocumentController, location: string) => Promise<DocumentResult<unknown>>,
   ])[] = [
     ['New', (controller) => controller.newDocument(projectNamed('Other'), { discard: true })],
     ['Open', (controller, location) => controller.open(location, { discard: true })],
@@ -1018,5 +1023,209 @@ describe('one operation at a time (DC9, DC1)', () => {
     }
 
     expect(codes).toEqual(['no-document', 'no-document', 'no-document', 'platform']);
+  });
+});
+
+describe('the recovery offer, restore, and discard through the copy port (DC1, DC8, DC9, RC3 to RC5)', () => {
+  const offer: RecoveryOffer = { file: undefined, modified: 77, restorable: true };
+  const copyText = serializeProject(projectNamed('Copy'));
+
+  function withCopy(extra: Partial<RecoveryCopyPort> = {}) {
+    return setup({
+      port: {
+        find: () => Promise.resolve({ ok: true, value: offer }),
+        read: () => Promise.resolve({ ok: true, value: copyText }),
+        ...extra,
+      },
+    });
+  }
+
+  it('has no offer before the check, and the port’s offer after it', async () => {
+    const { controller } = withCopy();
+
+    const before = controller.recovery();
+    await controller.checkRecovery();
+
+    expect([before, controller.recovery()]).toEqual([undefined, offer]);
+  });
+
+  it('has no offer when the port finds no copy', async () => {
+    const { controller } = setup();
+
+    await controller.checkRecovery();
+
+    expect(controller.recovery()).toBeUndefined();
+  });
+
+  it('reports a rejecting or failing look as a diagnostic, with no offer and no rejection', async () => {
+    const rejecting = withCopy({ find: () => Promise.reject(new Error('boom')) });
+    const failing = withCopy({
+      find: () => Promise.resolve({ ok: false, failure: { code: 'io-error', message: 'x' } }),
+    });
+
+    await rejecting.controller.checkRecovery();
+    await failing.controller.checkRecovery();
+
+    for (const { controller, store } of [rejecting, failing]) {
+      expect(controller.recovery()).toBeUndefined();
+      expect(store.getState().diagnostics).toMatchObject([
+        { kind: 'document', code: 'recovery-check-failed' },
+      ]);
+    }
+  });
+
+  it('restores the copy as a dirty document with the offer’s file dropped when that file is unknown, and deletes nothing', async () => {
+    const { controller, store, copy } = withCopy();
+    await controller.checkRecovery();
+
+    const result = await controller.restore();
+
+    const document = documentOf(store);
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect([document.dirty, document.file, document.cleanRevision]).toEqual([
+      true,
+      undefined,
+      undefined,
+    ]);
+    expect(document.history?.present.name).toBe('Copy');
+    expect(controller.recovery()).toBeUndefined();
+    expect(copy.deletions).toBe(0);
+  });
+
+  it('answers a copy core refuses as invalid-file, and a read that fails or rejects as platform, keeping the offer', async () => {
+    const invalid = withCopy({ read: () => Promise.resolve({ ok: true, value: '{}' }) });
+    const failing = withCopy({
+      read: () => Promise.resolve({ ok: false, failure: { code: 'io-error', message: 'x' } }),
+    });
+    const rejecting = withCopy({ read: () => Promise.reject(new Error('boom')) });
+    const codes: string[] = [];
+
+    for (const { controller } of [invalid, failing, rejecting]) {
+      await controller.checkRecovery();
+      codes.push(failureOf(await controller.restore()).code);
+      expect(controller.recovery()).toEqual(offer);
+    }
+
+    expect(codes).toEqual(['invalid-file', 'platform', 'platform']);
+  });
+
+  it('answers no-recovery for a restore and a discard without an offer, changing nothing', async () => {
+    const { controller, store, copy } = setup();
+
+    const codes = [
+      failureOf(await controller.restore()),
+      failureOf(await controller.discardRecovery()),
+    ];
+
+    expect(codes).toEqual([{ code: 'no-recovery' }, { code: 'no-recovery' }]);
+    expect([store.getState().document, copy.deletions]).toEqual([undefined, 0]);
+  });
+
+  it('answers unsaved-changes for a restore over a dirty document unless told to discard, deleting nothing either way', async () => {
+    const { controller, store, copy } = setup({
+      port: {
+        find: () => Promise.resolve({ ok: true, value: offer }),
+        read: () => Promise.resolve({ ok: true, value: copyText }),
+      },
+    });
+    await controller.newDocument(projectNamed('Open'));
+    edit(store, 'Work');
+    await controller.checkRecovery();
+
+    const refusal = failureOf(await controller.restore());
+    const replaced = await controller.restore({ discard: true });
+
+    expect(refusal).toEqual({ code: 'unsaved-changes' });
+    expect(replaced.ok).toBe(true);
+    expect(documentOf(store).history?.present.name).toBe('Copy');
+    expect(copy.deletions).toBe(0);
+  });
+
+  it('deletes the copy once for a discard, and clears the offer', async () => {
+    const { controller, copy } = withCopy();
+    await controller.checkRecovery();
+
+    const result = await controller.discardRecovery();
+
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(controller.recovery()).toBeUndefined();
+    expect(copy.deletions).toBe(1);
+  });
+
+  it('answers a failed or rejecting deletion of a discard as platform, with a diagnostic, keeping the offer', async () => {
+    const failing = setup({
+      port: { find: () => Promise.resolve({ ok: true, value: offer }) },
+      copyDelete: () => Promise.resolve({ code: 'io-error', message: 'x' }),
+    });
+    const rejecting = setup({
+      port: { find: () => Promise.resolve({ ok: true, value: offer }) },
+      copyDelete: () => Promise.reject(new Error('boom')),
+    });
+
+    for (const { controller, store } of [failing, rejecting]) {
+      await controller.checkRecovery();
+      expect(failureOf(await controller.discardRecovery()).code).toBe('platform');
+      expect(controller.recovery()).toEqual(offer);
+      expect(store.getState().diagnostics).toMatchObject([{ code: 'recovery-copy-delete-failed' }]);
+    }
+  });
+
+  it('refuses a New and an Open with unsaved-changes while the offer is pending, reading and deleting nothing', async () => {
+    const { controller, calls, copy } = withCopy();
+    await controller.checkRecovery();
+
+    const refusals = [
+      failureOf(await controller.newDocument(projectNamed('Fresh'))),
+      failureOf(await controller.open('memory://projects/x.mmproj')),
+    ];
+
+    expect(refusals).toEqual([{ code: 'unsaved-changes' }, { code: 'unsaved-changes' }]);
+    expect([calls.reads, copy.deletions]).toEqual([[], 0]);
+    expect(controller.recovery()).toEqual(offer);
+  });
+
+  it('lets a discarding New decline the offer: the copy is deleted once and the offer cleared', async () => {
+    const { controller, store, copy } = withCopy();
+    await controller.checkRecovery();
+
+    const result = await controller.newDocument(projectNamed('Fresh'), { discard: true });
+
+    expect(result.ok).toBe(true);
+    expect(documentOf(store).history?.present.name).toBe('Fresh');
+    expect(controller.recovery()).toBeUndefined();
+    expect(copy.deletions).toBe(1);
+  });
+
+  it('answers busy for a restore while a Save is running', async () => {
+    const { controller, store, block } = withCopy();
+    await controller.newDocument(projectNamed('Open'));
+    edit(store, 'Work');
+    await controller.checkRecovery();
+    const release = block();
+    const saving = controller.save();
+
+    const refused = failureOf(await controller.restore({ discard: true }));
+    release();
+    await saving;
+
+    expect(refused).toEqual({ code: 'busy' });
+  });
+
+  it('writes no autosave without timers: an edit leaves the copy port’s write uncalled', async () => {
+    let writes = 0;
+    const { controller, store } = setup({
+      port: {
+        write: () => {
+          writes += 1;
+          return Promise.resolve(undefined);
+        },
+      },
+    });
+    await controller.newDocument(projectNamed('Open'));
+    edit(store, 'Work');
+    await controller.stopAutosave();
+    await Promise.resolve();
+
+    expect(writes).toBe(0);
   });
 });

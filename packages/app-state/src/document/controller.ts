@@ -9,6 +9,9 @@ import type {
 
 import { selectGestureActive } from '../store/selectors';
 import type { InternalAppStateStore } from '../store/store';
+import { createAutosave } from './autosave';
+import type { Autosave, SessionTimers } from './autosave';
+import { attempt, thrownFailure } from './recovery';
 
 export type DocumentFailure =
   | { readonly code: 'unsaved-changes' }
@@ -57,26 +60,44 @@ export interface DocumentController {
   discardRecovery(): Promise<DocumentResult>;
 }
 
-/** What `createDocumentController` implements until the recovery offer, restore, and discard exist. */
-export type DocumentOperations = Omit<
-  DocumentController,
-  'recovery' | 'restore' | 'discardRecovery'
->;
+/** The controller as the session sees it: the public interface and start-up and shut-down. */
+export interface InternalDocumentController extends DocumentController {
+  /** Looks for a recovery copy and sets `recovery()`; a failed look is a diagnostic. */
+  checkRecovery(): Promise<void>;
+  /** Stops autosave and answers once the write in flight has settled; idempotent. */
+  stopAutosave(): Promise<void>;
+}
 
-/** The recovery copy as the controller sees it: deleting it (and its record) is all it asks. */
+/** The recovery copy and its record as the controller sees them. */
 export interface RecoveryCopyPort {
-  /** Idempotent; answers the failure when the copy could not be deleted. */
+  /** Replaces the copy by `text` and the record by `file`; answers the failure, if any. */
+  write(
+    text: string,
+    file: ProjectEntry | undefined,
+    cancelled?: () => boolean,
+  ): Promise<PlatformFailure | undefined>;
+  /** Idempotent; answers the failure when the copy or its record could not be deleted. */
   delete(): Promise<PlatformFailure | undefined>;
+  /** The offer for the copy there is; undefined without one. */
+  find(): Promise<PlatformResult<RecoveryOffer | undefined>>;
+  /** The copy's text. */
+  read(): Promise<PlatformResult<string>>;
 }
 
 export const NO_RECOVERY_COPY: RecoveryCopyPort = {
+  write: () => Promise.resolve(undefined),
   delete: () => Promise.resolve(undefined),
+  find: () => Promise.resolve({ ok: true, value: undefined }),
+  read: () =>
+    Promise.resolve({ ok: false, failure: { code: 'not-found', message: 'There is no copy' } }),
 };
 
 export interface DocumentControllerPorts<P> {
   readonly store: InternalAppStateStore<P>;
   readonly projectFiles: ProjectFiles;
   readonly recoveryCopy?: RecoveryCopyPort;
+  /** Autosave runs only when the copy and the timers are both given. */
+  readonly timers?: SessionTimers;
 }
 
 function refused<T = undefined>(failure: DocumentFailure): DocumentResult<T> {
@@ -87,23 +108,14 @@ function succeeded<T>(value: T): DocumentResult<T> {
   return { ok: true, value };
 }
 
-function thrownFailure(error: unknown): PlatformFailure {
-  return { code: 'io-error', message: error instanceof Error ? error.message : String(error) };
-}
-
-// An adapter breaking its contract by rejecting is answered like any other I/O failure.
-async function attempt<T>(call: () => Promise<PlatformResult<T>>): Promise<PlatformResult<T>> {
-  try {
-    return await call();
-  } catch (error) {
-    return { ok: false, failure: thrownFailure(error) };
-  }
-}
-
-export function createDocumentController<P>(ports: DocumentControllerPorts<P>): DocumentOperations {
+export function createDocumentController<P>(
+  ports: DocumentControllerPorts<P>,
+): InternalDocumentController {
   const { store, projectFiles } = ports;
   const recoveryCopy = ports.recoveryCopy ?? NO_RECOVERY_COPY;
   let running = false;
+  let offer: RecoveryOffer | undefined;
+  let autosave: Autosave | undefined;
 
   async function exclusive<T>(
     operation: () => Promise<DocumentResult<T>>,
@@ -121,19 +133,54 @@ export function createDocumentController<P>(ports: DocumentControllerPorts<P>): 
     return store.getState().document?.dirty === true && options?.discard !== true;
   }
 
-  async function deleteRecoveryCopy(): Promise<void> {
+  // New and Open also lose the changes of a pending offer, which a discard declines.
+  function loseUnsavedWork(options: DiscardOption | undefined): boolean {
+    return (
+      options?.discard !== true &&
+      (store.getState().document?.dirty === true || offer !== undefined)
+    );
+  }
+
+  async function deleteRecoveryCopy(): Promise<PlatformFailure | undefined> {
+    autosave?.copyRemoved();
     let failure: PlatformFailure | undefined;
     try {
       failure = await recoveryCopy.delete();
     } catch (error) {
       failure = thrownFailure(error);
     }
-    if (failure === undefined) return;
+    if (failure === undefined) return undefined;
     store.reportDiagnostic({
       key: 'recovery-copy-delete-failed',
       kind: 'document',
       code: 'recovery-copy-delete-failed',
       message: `The recovery copy could not be deleted (${failure.code}): ${failure.message}`,
+    });
+    return failure;
+  }
+
+  // Discarding work for a New, an Open, or a Close declines any pending offer: the copy goes.
+  async function declineOffer(): Promise<void> {
+    offer = undefined;
+    await deleteRecoveryCopy();
+  }
+
+  // Whether the file a restored copy belonged to may still be the document's file: it must exist
+  // and open as an editable project, so that a Save never replaces a file newer than this app.
+  async function fileStillEditable(file: ProjectEntry | undefined): Promise<boolean> {
+    if (file === undefined) return false;
+    const read = await attempt(() => projectFiles.read(file.location));
+    if (!read.ok) return false;
+    const parsed = parseProjectFile(read.value.text);
+    return parsed.ok && parsed.readOnly === undefined;
+  }
+
+  if (ports.timers !== undefined && ports.recoveryCopy !== undefined) {
+    autosave = createAutosave({
+      store,
+      copy: recoveryCopy,
+      timers: ports.timers,
+      deleteCopy: deleteRecoveryCopy,
     });
   }
 
@@ -173,24 +220,24 @@ export function createDocumentController<P>(ports: DocumentControllerPorts<P>): 
   return {
     newDocument(project, options) {
       return exclusive(async () => {
-        if (loseUnsavedChanges(options)) return refused({ code: 'unsaved-changes' });
+        if (loseUnsavedWork(options)) return refused({ code: 'unsaved-changes' });
 
         store.setDocument({ project, file: undefined, clean: true });
-        if (options?.discard === true) await deleteRecoveryCopy();
+        if (options?.discard === true) await declineOffer();
         return succeeded(undefined);
       });
     },
 
     open(location, options) {
       return exclusive(async () => {
-        if (loseUnsavedChanges(options)) return refused({ code: 'unsaved-changes' });
+        if (loseUnsavedWork(options)) return refused({ code: 'unsaved-changes' });
 
         const read = await attempt(() => projectFiles.read(location));
         if (!read.ok) return refused({ code: 'platform', failure: read.failure });
         const parsed = parseProjectFile(read.value.text);
         if (!parsed.ok) return refused({ code: 'invalid-file', error: parsed.error });
         // Edits are not blocked while the file is read, so the document may have changed since.
-        if (loseUnsavedChanges(options)) return refused({ code: 'unsaved-changes' });
+        if (loseUnsavedWork(options)) return refused({ code: 'unsaved-changes' });
 
         store.setDocument({
           project: parsed.project,
@@ -198,7 +245,7 @@ export function createDocumentController<P>(ports: DocumentControllerPorts<P>): 
           file: read.value.entry,
           clean: true,
         });
-        if (options?.discard === true) await deleteRecoveryCopy();
+        if (options?.discard === true) await declineOffer();
         return succeeded(read.value.entry);
       });
     },
@@ -229,9 +276,67 @@ export function createDocumentController<P>(ports: DocumentControllerPorts<P>): 
 
         if (selectGestureActive(store.getState())) store.cancelGesture();
         store.setDocument(undefined);
-        if (options?.discard === true) await deleteRecoveryCopy();
+        if (options?.discard === true) await declineOffer();
         return succeeded(undefined);
       });
     },
+
+    recovery: () => offer,
+
+    restore(options) {
+      return exclusive(async () => {
+        const pending = offer;
+        if (pending === undefined) return refused({ code: 'no-recovery' });
+        if (loseUnsavedChanges(options)) return refused({ code: 'unsaved-changes' });
+
+        const text = await attempt(() => recoveryCopy.read());
+        if (!text.ok) return refused({ code: 'platform', failure: text.failure });
+        const parsed = parseProjectFile(text.value);
+        if (!parsed.ok) return refused({ code: 'invalid-file', error: parsed.error });
+        // A copy of a newer schema never has a file: its Save is refused anyway, and the copy is kept.
+        const file =
+          parsed.readOnly === undefined && (await fileStillEditable(pending.file))
+            ? pending.file
+            : undefined;
+        if (loseUnsavedChanges(options)) return refused({ code: 'unsaved-changes' });
+
+        // The copy stays: it is the only copy of these changes until a Save or a discard.
+        store.setDocument({
+          project: parsed.project,
+          readOnly: parsed.readOnly,
+          file,
+          clean: false,
+        });
+        offer = undefined;
+        return succeeded(undefined);
+      });
+    },
+
+    discardRecovery() {
+      return exclusive(async () => {
+        if (offer === undefined) return refused({ code: 'no-recovery' });
+
+        const failure = await deleteRecoveryCopy();
+        if (failure !== undefined) return refused({ code: 'platform', failure });
+        offer = undefined;
+        return succeeded(undefined);
+      });
+    },
+
+    async checkRecovery() {
+      const found = await attempt(() => recoveryCopy.find());
+      if (!found.ok) {
+        store.reportDiagnostic({
+          key: 'recovery-check-failed',
+          kind: 'document',
+          code: 'recovery-check-failed',
+          message: `The recovery copy could not be looked for (${found.failure.code}): ${found.failure.message}`,
+        });
+        return;
+      }
+      offer = found.value;
+    },
+
+    stopAutosave: () => autosave?.stop() ?? Promise.resolve(),
   };
 }

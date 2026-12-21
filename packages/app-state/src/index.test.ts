@@ -90,4 +90,17 @@ describe('app-state entry point', () => {
     >();
     expect('createDocumentController' in root).toBe(false);
   });
+
+  it('exports no autosave, recovery copy, or timer value: they stay inside the package until the session', () => {
+    for (const name of [
+      'createAutosave',
+      'createRecoveryCopy',
+      'AUTOSAVE_INTERVAL_MS',
+      'AUTOSAVE_AFTER_ENTRY_MS',
+      'RECOVERY_COPY_NAME',
+      'NO_RECOVERY_COPY',
+    ]) {
+      expect(name in root).toBe(false);
+    }
+  });
 });
