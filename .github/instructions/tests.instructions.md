@@ -570,7 +570,9 @@ Architecture §13.1 describes the interfaces; this is how an implementation of t
 - **Staged-file locks and the sweep** (Phase 3 stage 3.5, SW and AB; architecture §13.1). In
   Node, `src/browser/staged-locks.test.ts` pins each writer's lock order over the fake OPFS and a
   fake `LockManager` (the `locks` option of `BrowserStorageOptions`): the lock before the file,
-  released only after the move or removal, on `close`, `abort`, and each failure; and
+  released only after the move or removal, on `close`, `abort`, and each failure; a lock
+  request that rejects or throws refuses the writer, `io-error` and no staged file, and an
+  aborted one answers `aborted` (Phase 5 stage 5.1, WL2); and
   `src/browser/staged-sweep.test.ts` the sweep: held kept, free removed, a file vanishing
   mid-sweep, a name that is no UUID left, a per-file failure counted `failed`, an abort, and
   `unsupported` without a lock manager. No case has a directory named like a UUID in `.tmp/`

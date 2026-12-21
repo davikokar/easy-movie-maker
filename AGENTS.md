@@ -37,8 +37,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
-2026-12-19; C6, C7, and C8 free to start, C1 first of the `app-state` chain, Q5.26 answered
-2026-12-21; the live handoff and the Orchestrator's starting prompt are in
+2026-12-19; C6, C7, C8, and C1 done and committed locally on 2026-12-21, C2 next in the
+`app-state` chain; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
 
@@ -268,9 +268,13 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
 - **Phase 5** (playback and export) is in progress since 2026-12-19: stage 5.1 (store and
   document lifecycle) is In progress, its file-level plan accepted (the user accepted its
   public interface, part *B*, as written and answered Q5.1 to Q5.25 as recommended on
-  2026-12-19); no session has started and no code is written. Sessions C6, C7, and C8 may
-  start now, and C1 first of the `app-state` chain; the user answered Q5.26 (a read-only
-  indication on the recovery offer) as recommended on 2026-12-21, so C3 needs only C2.
+  2026-12-19); the user answered Q5.26 (a read-only indication on the recovery offer) as
+  recommended on 2026-12-21. On 2026-12-21 sessions C6 (`9253194`: `media`'s job worker
+  disposes both caches on `dispose`, G62), C7 (`49cd648`: the browser writer answers
+  `io-error` when its Web Lock request is refused, G51 (b)), C8 (`214b4fe`: the playground's
+  engine worker disposes a frame source made after a `dispose`, G41), and C1 (`59d83a9`:
+  `app-state`'s store) were done, each committed locally and not pushed; C2 (the document
+  controller) is next, then C3, C4, and C5.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -460,7 +464,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 278 tests in
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 402 tests in
+   117 files at Phase 5 stage 5.1's C1 (`59d83a9`; the Coder's, 2026-12-21); 9 278 tests in
    115 files at Phase 4 stage 4.4's remediation `561aafa` (the Coder's, 2026-12-17; 9 274 at
    `ae37a46`, the stage's gate of record; 9 096 in 113 at stage 4.3's C12, `322b47a`; 8 673 in
    109 at stage 4.2's `371ade5`). Under the full suite's load a few cases that are fast alone can
