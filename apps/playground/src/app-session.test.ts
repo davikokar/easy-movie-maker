@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { JobWorker } from '@moviemaker/app-state';
+import type { AssetPlatform, Project } from '@moviemaker/core';
 import type { MediaCapabilities } from '@moviemaker/media';
 import type { BrowserSupport } from '@moviemaker/platform/browser';
 import { createFakePlatform } from '@moviemaker/platform/testing';
 
-import { startPlaygroundSession } from './app-session';
+import { ASSET_PLATFORM, startPlaygroundSession } from './app-session';
 import type { PlaygroundSessionPorts } from './app-session';
 import { createCapabilityProfileSource } from './capability-profile';
+import { fixtures } from './fixtures';
+import { RUNNING_ASSET_PLATFORM } from './media-plan';
 
 const media: MediaCapabilities = {
   webCodecs: { videoDecoder: true, videoEncoder: true, audioDecoder: true, audioEncoder: true },
@@ -87,5 +90,45 @@ describe('startPlaygroundSession', () => {
     expect(session.store.getState().document).toBeUndefined();
     expect(session.documents.recovery()).toBeUndefined();
     await session.close();
+  });
+
+  it('reads asset locations under the key media-plan writes: the running system’s', async () => {
+    expect(ASSET_PLATFORM).toBe(RUNNING_ASSET_PLATFORM);
+    const locatedUnder = (key: AssetPlatform): Project => {
+      const { assets, ...rest } = fixtures['missing-photos'];
+      return {
+        ...rest,
+        assets: Object.fromEntries(
+          Object.entries(assets).map(([id, asset]) => [
+            id,
+            { ...asset, locations: { [key]: `opfs:media/${asset.fileName}` } },
+          ]),
+        ),
+      };
+    };
+    const elsewhere: AssetPlatform = ASSET_PLATFORM === 'windows' ? 'macos' : 'windows';
+    const probed = async (project: Project) => {
+      const posted: unknown[] = [];
+      const session = await startPlaygroundSession(
+        ports([], {
+          startJobWorker: () => ({
+            ...fakeWorker(),
+            postMessage: (message) => posted.push(message),
+          }),
+        }).given,
+      );
+      await session.documents.newDocument(project);
+      const codes = session.store.getState().diagnostics.map((diagnostic) => diagnostic.code);
+      await session.close();
+      return { codes, posted: JSON.stringify(posted) };
+    };
+
+    const here = await probed(locatedUnder(ASSET_PLATFORM));
+    const there = await probed(locatedUnder(elsewhere));
+
+    expect(here.codes).not.toContain('asset-location-missing');
+    expect(here.posted).toContain('opfs:media/');
+    expect(there.codes).toContain('asset-location-missing');
+    expect(there.posted).not.toContain('opfs:media/');
   });
 });

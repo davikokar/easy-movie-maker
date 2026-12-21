@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { AssetPlatform } from '@moviemaker/core';
 
-import { MEDIA_PLAN_NAME, MEDIA_PLAN_TABLE, buildMediaPlan } from './media-plan';
+import { MEDIA_PLAN_NAME, MEDIA_PLAN_TABLE, assetPlatformOf, buildMediaPlan } from './media-plan';
 import type { StoredMedia } from './media-plan';
 
 const fingerprint = (digit: string) => `fp1-1000-${digit.repeat(64)}`;
@@ -124,5 +125,97 @@ describe('the media plan', () => {
     expect(() => buildMediaPlan(STORED.slice(1))).toThrow(
       'the media plan needs photo-orientation-6',
     );
+  });
+
+  it.each<AssetPlatform>(['windows', 'macos', 'linux', 'android'])(
+    'stores each location under the key it is given and reads it back from there: %s',
+    (platform) => {
+      const plan = buildMediaPlan(STORED, platform);
+
+      expect(plan.diagnostics).toEqual([]);
+      expect(plan.duration).toBe(5_502_000);
+      expect(
+        plan.visual.flatMap((segment) =>
+          segment.layer.kind === 'photo' || segment.layer.kind === 'video'
+            ? [segment.layer.media.source]
+            : [],
+        ),
+      ).toEqual([
+        'opfs:data/a.bin',
+        'opfs:data/b.bin',
+        'opfs:data/b.bin',
+        'opfs:data/c.bin',
+        'opfs:data/d.bin',
+      ]);
+    },
+  );
+
+  it('takes the running system from the navigator when the module loads, and uses it by default', async () => {
+    vi.resetModules();
+    vi.stubGlobal('navigator', { userAgentData: { platform: 'macOS' }, platform: 'MacIntel' });
+    try {
+      const loaded = await import('./media-plan');
+
+      expect(loaded.RUNNING_ASSET_PLATFORM).toBe('macos');
+      expect(loaded.buildMediaPlan(STORED)).toEqual(loaded.buildMediaPlan(STORED, 'macos'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('has a running system key even where there is no navigator', async () => {
+    vi.resetModules();
+    vi.stubGlobal('navigator', undefined);
+    try {
+      const loaded = await import('./media-plan');
+
+      expect(loaded.RUNNING_ASSET_PLATFORM).toBe('linux');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('assetPlatformOf', () => {
+  it.each<[string, Parameters<typeof assetPlatformOf>[0], AssetPlatform]>([
+    [
+      'Chromium on Windows',
+      { userAgentData: { platform: 'Windows' }, platform: 'Win32' },
+      'windows',
+    ],
+    ['Chromium on macOS', { userAgentData: { platform: 'macOS' }, platform: 'MacIntel' }, 'macos'],
+    [
+      'Chromium on Linux',
+      { userAgentData: { platform: 'Linux' }, platform: 'Linux x86_64' },
+      'linux',
+    ],
+    ['Chrome OS', { userAgentData: { platform: 'Chrome OS' } }, 'linux'],
+    [
+      'Chromium on Android, whose navigator.platform says Linux',
+      { userAgentData: { platform: 'Android' }, platform: 'Linux armv8l' },
+      'android',
+    ],
+    ['Firefox on Windows, with no user agent data', { platform: 'Win32' }, 'windows'],
+    ['Safari on macOS', { platform: 'MacIntel' }, 'macos'],
+    ['Node on macOS', { platform: 'darwin' }, 'macos'],
+    [
+      'a Linux user agent with nothing else',
+      { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/158.0' },
+      'linux',
+    ],
+    [
+      'an Android user agent with nothing else',
+      { userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-G990B) AppleWebKit/537.36 Chrome/158.0' },
+      'android',
+    ],
+    [
+      'empty user agent data falling through to the platform',
+      { userAgentData: { platform: '' }, platform: 'Win32' },
+      'windows',
+    ],
+    ['a system with no key', { userAgentData: { platform: 'Plan 9' } }, 'linux'],
+    ['hints that say nothing', {}, 'linux'],
+  ])('%s', (_name, hints, expected) => {
+    expect(assetPlatformOf(hints)).toBe(expected);
   });
 });

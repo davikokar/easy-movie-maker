@@ -84,6 +84,7 @@ const FIXTURE_FOLDER = resolve(import.meta.dirname, '../../../../packages/media/
 const MODULE_SUFFIX = '.fixture.ts';
 
 const INDEX_NAME = 'index-lru1.json';
+const PREPARED_INDEX_NAME = 'index-pcm1.json';
 const SIDES = [96, 192, 384] as const;
 const BUCKET_MICROS = 100_000;
 // The scheduler's default and the cache's, restated from the plan.
@@ -1025,6 +1026,46 @@ test.describe('the cache', () => {
     const hit = await thumbnail(lab, session, input);
     expect(hit.cached).toBe(true);
     expect(await cacheEntries(lab)).toHaveLength(1);
+    await expectQuiet(lab, session);
+  });
+
+  test('disposing the job worker writes the recency index of both caches, thumbnail and prepared audio, which were not on disk before', async () => {
+    const tone = await store(lab, 'audio-aac', fixtureBytes('audio-aac'));
+    const made = await thumbnail(lab, session, thumbnailInput(lab, 'photo-orientation-1', 96));
+    const preparation = await call<{ hasAudio: boolean; job?: number }>(
+      lab.page,
+      'jobs.prepareAudio',
+      session,
+      tone,
+    );
+    expect(preparation.hasAudio).toBe(true);
+    expect((await outcomeOf(lab, session, preparation.job as number)).status).toBe('done');
+    const names = async () =>
+      (await call<StoredFileInfo[]>(lab.page, 'jobs.store.list', 'cache')).map((file) => file.name);
+    const before = await names();
+    expect(before.filter((name) => name.startsWith('pcm1-')).length, 'a prepared file').toBe(1);
+    expect(before).not.toContain(INDEX_NAME);
+    expect(before).not.toContain(PREPARED_INDEX_NAME);
+
+    await call<void>(lab.page, 'jobs.dispose', session);
+    await waitFor(async () => {
+      const now = await names();
+      return now.includes(INDEX_NAME) && now.includes(PREPARED_INDEX_NAME);
+    }, 'both recency indexes to be written');
+
+    const indexText = async (name: string) =>
+      Buffer.from(
+        await call<string>(lab.page, 'jobs.store.read', 'cache', name),
+        'base64',
+      ).toString('utf8');
+    test.info().annotations.push({
+      type: 'indexes',
+      description: JSON.stringify({
+        thumbnail: await indexText(INDEX_NAME),
+        prepared: await indexText(PREPARED_INDEX_NAME),
+      }),
+    });
+    expect(await indexText(INDEX_NAME)).toContain(made.location.split('/').pop() as string);
     await expectQuiet(lab, session);
   });
 

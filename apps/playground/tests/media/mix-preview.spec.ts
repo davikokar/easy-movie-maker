@@ -53,6 +53,13 @@ interface Comparison {
   referenceMissing: number;
 }
 
+interface FeedLog {
+  reported: string[];
+  diagnostics: string[];
+  held: string[];
+  reopened: string[];
+}
+
 interface ScrubReport {
   captures: number;
   skipped: number;
@@ -90,6 +97,10 @@ interface Host {
 const FIXTURE_FOLDER = resolve(import.meta.dirname, '../../../../packages/media/src/fixtures');
 const TONE = 'audio-aac-stereo-20s';
 const EMBEDDED = 'video-h264-aac';
+// A 1 s tone nobody prepares before the case: the app session's job does it.
+const UNPREPARED = 'audio-aac';
+// The unprepared tone's body at full gain: its 1 s has a quarter-second fade at each end.
+const UNPREPARED_WINDOW = 20_000;
 // The media plan the picture is scrubbed over (src/media-plan.ts).
 const PLAN_MEDIA = ['photo-orientation-6', EMBEDDED, 'video-rotated-90', 'photo-png'] as const;
 const STORED = [TONE, ...PLAN_MEDIA];
@@ -123,10 +134,10 @@ const pageProblems: string[] = [];
 
 const executed: Record<
   Transport,
-  { isolation: number; tone: number; seek: number; crossfade: number }
+  { isolation: number; tone: number; seek: number; crossfade: number; unprepared: number }
 > = {
-  shared: { isolation: 0, tone: 0, seek: 0, crossfade: 0 },
-  port: { isolation: 0, tone: 0, seek: 0, crossfade: 0 },
+  shared: { isolation: 0, tone: 0, seek: 0, crossfade: 0, unprepared: 0 },
+  port: { isolation: 0, tone: 0, seek: 0, crossfade: 0, unprepared: 0 },
 };
 
 function fixtureBytes(name: string): Buffer {
@@ -518,6 +529,59 @@ for (const transport of ['shared', 'port'] as const) {
       executed[transport].seek += 1;
     });
 
+    test(`${transport}: a tone not yet prepared is reported by the host, shown by the session as a feed diagnostic, prepared by its job, and the reopened host delivers the tone`, async () => {
+      test.setTimeout(90_000);
+      const unprepared = await call<string>(
+        page,
+        'media.storeMedia',
+        `${UNPREPARED}.bin`,
+        fixtureBytes(UNPREPARED).toString('base64'),
+      );
+      const armed = await mix<{ fingerprints: string[] }>('arm', {
+        plan: 'tone',
+        locations: { ...locations, [UNPREPARED]: unprepared },
+        tone: UNPREPARED,
+      });
+      expect(armed.fingerprints, 'the tone is the only audio of the plan').toHaveLength(1);
+      const fingerprint = armed.fingerprints[0] as string;
+      await page.getByRole('button', { name: 'Play audio' }).click();
+      expect(await mix<Started>('started'), 'the preview started').toMatchObject({ ok: true });
+
+      const feedLog = () => mix<FeedLog>('feedLog');
+      await waitFor(
+        async () => (await feedLog()).reopened.includes(fingerprint),
+        'the session to reopen the host after its job',
+        30_000,
+      );
+      const log = await feedLog();
+      expect(log.reported, 'the issues the host reported, once').toEqual([
+        `not-prepared:${fingerprint}`,
+      ]);
+      expect(log.diagnostics, 'the feed diagnostics the session showed').toEqual([
+        `feed:not-prepared:${fingerprint}`,
+      ]);
+      expect(log.held, 'dismissed once the job is done').toEqual([]);
+      expect(log.reopened).toEqual([fingerprint]);
+
+      // The ring is flushed and refilled from the start, so the tone is heard whatever the preparation took.
+      await page.evaluate(() => {
+        (globalThis as Host).moviemakerPlayground?.mixPreview?.seek(0);
+      });
+      await mixing();
+      const window = await mix<Comparison>('compareTap', {
+        output: UNPREPARED_WINDOW,
+        frames: WINDOW_FRAMES,
+        quantaTolerance: QUANTA_TOLERANCE,
+      });
+      expect(windowProblems(window)).toEqual([]);
+
+      const { stats } = await counters();
+      expect(stats.issues, 'the host holds no issue after the reopen').toEqual([]);
+      expect(stats.failure).toBeNull();
+      expect((await feedLog()).reported, 'nothing reported again').toEqual(log.reported);
+      executed[transport].unprepared += 1;
+    });
+
     test(`${transport}: the crossfade of embedded audio plays with no missing frame and the mixer's own samples, within a quarter of a quantum a call`, async () => {
       test.setTimeout(60_000);
       await start('crossfade');
@@ -582,7 +646,7 @@ for (const transport of ['shared', 'port'] as const) {
 }
 
 test('the groups ran every case, and no page raised an error or a console warning', () => {
-  const ran = { isolation: 1, tone: 1, seek: 1, crossfade: 1 };
+  const ran = { isolation: 1, tone: 1, seek: 1, crossfade: 1, unprepared: 1 };
   expect(executed).toEqual({ shared: ran, port: ran });
   expect(pageProblems).toEqual([]);
 });

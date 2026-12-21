@@ -6,6 +6,7 @@ import { browserSupport, sweepStagedFiles } from '@moviemaker/platform/browser';
 
 import { createCapabilityProfileSource } from './capability-profile';
 import type { CapabilityProfile } from './capability-profile';
+import { RUNNING_ASSET_PLATFORM } from './media-plan';
 import { createBrowserPlatform } from './platform';
 
 export type PlaygroundSession = AppSession<CapabilityProfile>;
@@ -19,8 +20,8 @@ export interface PlaygroundSessionPorts {
   readonly capabilities: Promise<CapabilityProfile>;
 }
 
-// `media-plan.ts` writes its asset locations under the same key.
-export const ASSET_PLATFORM: AssetPlatform = 'windows';
+// The key `media-plan.ts` writes its asset locations under: the running system's.
+export const ASSET_PLATFORM: AssetPlatform = RUNNING_ASSET_PLATFORM;
 
 export function startPlaygroundSession(ports: PlaygroundSessionPorts): Promise<PlaygroundSession> {
   return startAppSession<CapabilityProfile>({ ...ports, assetPlatform: ASSET_PLATFORM });

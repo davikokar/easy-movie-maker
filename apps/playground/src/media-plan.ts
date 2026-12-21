@@ -7,6 +7,7 @@ import {
   setTransition,
 } from '@moviemaker/core';
 import type {
+  AssetPlatform,
   CommandApplied,
   CommandResult,
   EditPlan,
@@ -22,6 +23,33 @@ import { emptyProject } from './fixtures';
 export const MEDIA_PLAN_NAME = 'media-plan';
 
 const CROSSFADE = 'transition.blend.crossfade@1';
+
+/** What a browser says about the system it runs on: `navigator`, or `navigator.userAgentData` (Chromium) in `userAgentData`. */
+export interface SystemHints {
+  readonly userAgentData?: { readonly platform?: string };
+  readonly platform?: string;
+  readonly userAgent?: string;
+}
+
+// Schema version 1 has no key for a browser, so a location goes under the key of the system it runs on (Q5.7 (a)).
+// The first hint that says anything decides. Android is tested before Linux, whose name its user agent
+// carries, and macOS before Windows, since `darwin` holds `win`. A system with no key, or hints that say
+// nothing, count as Linux, the family the unlisted systems belong to.
+export function assetPlatformOf(hints: SystemHints): AssetPlatform {
+  const said = [hints.userAgentData?.platform, hints.platform, hints.userAgent].find(
+    (text) => text !== undefined && text !== '',
+  );
+  const system = (said ?? '').toLowerCase();
+  if (system.includes('android')) return 'android';
+  if (system.includes('mac') || system.includes('darwin')) return 'macos';
+  if (system.includes('win')) return 'windows';
+  return 'linux';
+}
+
+/** The key of the system this page or worker runs on. */
+export const RUNNING_ASSET_PLATFORM: AssetPlatform = assetPlatformOf(
+  typeof navigator === 'undefined' ? {} : (navigator as SystemHints),
+);
 
 interface PlanEntry {
   /** The fixture media's name; the asset's file name. */
@@ -53,8 +81,11 @@ function applied(result: CommandResult): CommandApplied {
   return result;
 }
 
-/** The plan of the fixture media: assets resolve to their stored locations, read through `media`. */
-export function buildMediaPlan(stored: readonly StoredMedia[]): EditPlan {
+/** The plan of the fixture media: assets resolve to their locations under `assetPlatform`, read through `media`. */
+export function buildMediaPlan(
+  stored: readonly StoredMedia[],
+  assetPlatform: AssetPlatform = RUNNING_ASSET_PLATFORM,
+): EditPlan {
   const byName = new Map(stored.map((media) => [media.name, media]));
   const find = (name: string): StoredMedia => {
     const media = byName.get(name);
@@ -64,14 +95,13 @@ export function buildMediaPlan(stored: readonly StoredMedia[]): EditPlan {
   let nextId = 0;
   const context = { newId: () => `media-plan-${(nextId += 1)}` };
 
-  // The model wants one platform location; the compiler's resolver reads the stored one instead.
   const newAssets: NewAsset[] = MEDIA_PLAN_TABLE.map(({ asset }) => {
     const { probed, location } = find(asset);
     return {
       ...probed.media,
       fingerprint: probed.fingerprint,
       fileName: asset,
-      locations: { windows: location },
+      locations: { [assetPlatform]: location },
     };
   });
   const withAssets = applied(
@@ -94,10 +124,9 @@ export function buildMediaPlan(stored: readonly StoredMedia[]): EditPlan {
     project = applied(setTransition(project, { clipId: asClipId(clipId), transition })).project;
   });
 
-  const locations = new Map(stored.map((media) => [media.name, media.location]));
   const compile = createCompiler({
     resolveAsset: (asset) => {
-      const source = locations.get(asset.fileName);
+      const source = asset.locations[assetPlatform];
       return source === undefined ? undefined : { variant: 'original', source };
     },
     isKnownPreset,

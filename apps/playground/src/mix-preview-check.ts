@@ -5,6 +5,7 @@ import {
   createMixPreviewHost,
 } from '@moviemaker/audio';
 import type {
+  MixFeedIssue,
   MixPreviewAnchor,
   MixPreviewHost,
   MixPreviewResult,
@@ -33,9 +34,11 @@ import { isKnownPreset } from '@moviemaker/engine/catalog';
 import { createPreparedAudioSource } from '@moviemaker/media';
 import { createBrowserAppPaths, createBrowserMediaAccess } from '@moviemaker/platform/browser';
 
+import { startBrowserSession } from './app-session';
 import { FIXTURE_SOURCE_NAMES } from './fixture-patterns';
 import { emptyProject } from './fixtures';
 import { runProbe } from './media-check-shared';
+import { RUNNING_ASSET_PLATFORM } from './media-plan';
 import { ISOLATION_REPLY, ISOLATION_REQUEST } from './mix-preview-shared';
 import workletUrl from './mix.worklet.ts?worker&url';
 
@@ -57,6 +60,8 @@ export interface MixPreviewArm {
   readonly locations: Readonly<Record<string, string>>;
   /** Default: the host's own choice from the page's isolation. */
   readonly transport?: MixTransport;
+  /** The fixture the tone plan's music is, probed by the app session as an import would; default the 20 s tone, which the page does not probe. */
+  readonly tone?: string;
 }
 
 export interface MixPreviewArmed {
@@ -119,6 +124,18 @@ export interface TapComparison {
   readonly referenceMissing: number;
 }
 
+/** What the app session did with the host's feed: the issues reported to it, the `feed` diagnostics its store held, and the `reopen` calls it made. */
+export interface MixFeedLog {
+  /** `code:fingerprint`, in the order reported. */
+  readonly reported: string[];
+  /** Keys of the `feed` diagnostics, in the order first seen. */
+  readonly diagnostics: string[];
+  /** Keys of the `feed` diagnostics the store holds now. */
+  held: string[];
+  /** The fingerprints the session called `reopen` for. */
+  readonly reopened: string[];
+}
+
 export interface ScrubReport {
   /** Pictures captured, and requests the engine answered as skipped. */
   readonly captures: number;
@@ -145,6 +162,8 @@ export interface MixPreviewHook {
   pause(): void;
   seek(frame: number): void;
   stats(): Promise<MixPreviewStats>;
+  /** The session's side of the host's feed since the last `arm`. */
+  feedLog(): MixFeedLog;
   /** The stats, the tap's last quantum, and the stats again, asked one after the other. */
   counters(): Promise<MixPreviewCounters>;
   /** Waits until the tap has the window, then compares it with the mixer's output for the same frames, mixed on the page. */
@@ -166,19 +185,27 @@ interface Armed {
   readonly transport: MixTransport | undefined;
   /** Whether the click's open plays at once; the sync preview seeks first. */
   readonly play: boolean;
+  /** Whether the host is a reopen target of the app session, which hears its feed's issues. */
+  readonly session: boolean;
   readonly plan: EditPlan;
 }
 
 interface Session {
   readonly context: AudioContext;
   readonly worker: Worker;
+  readonly feedLog: MixFeedLog;
   started: Promise<MixPreviewStarted> | undefined;
   host: MixPreviewHost | undefined;
   tap: Tap | undefined;
+  /** Ends the session's hold on the host's feed. */
+  unwire: (() => void) | undefined;
 }
+
+const emptyFeedLog = (): MixFeedLog => ({ reported: [], diagnostics: [], held: [], reopened: [] });
 
 let armed: Armed | undefined;
 let session: Session | undefined;
+let lastFeedLog: MixFeedLog = emptyFeedLog();
 
 // Restated from mix.worklet.ts, which cannot be imported here.
 const TAP_PROCESSOR_NAME = 'moviemaker-mix-tap';
@@ -272,7 +299,12 @@ async function probeStored(name: string, locations: MixPreviewArm['locations']):
   const { result } = await runProbe({ location, abort: 'none' });
   if (!result.ok) throw new Error(`probe ${name}: ${result.failure.code}`);
   const { fingerprint, media } = result.value;
-  return { ...media, fingerprint, fileName: name, locations: { windows: location } };
+  return {
+    ...media,
+    fingerprint,
+    fileName: name,
+    locations: { [RUNNING_ASSET_PLATFORM]: location },
+  };
 }
 
 function compilePlan(project: Project, locations: MixPreviewArm['locations']): EditPlan {
@@ -296,13 +328,16 @@ function newIds(prefix: string) {
   return { newId: () => `${prefix}-${(next += 1)}` };
 }
 
-export async function tonePlan(locations: MixPreviewArm['locations']): Promise<EditPlan> {
-  const tone = await probeStored(TONE_FIXTURE, locations);
+export async function tonePlan(
+  locations: MixPreviewArm['locations'],
+  toneName: string = TONE_FIXTURE,
+): Promise<EditPlan> {
+  const tone = await probeStored(toneName, locations);
   const backdrop: NewAsset = {
     kind: 'photo',
     fingerprint: `fp1-1000-${'0'.repeat(64)}`,
     fileName: BACKDROP,
-    locations: { windows: BACKDROP },
+    locations: { [RUNNING_ASSET_PLATFORM]: BACKDROP },
     metadata: { mimeType: 'image/jpeg', width: 4000, height: 3000, orientation: 1 },
   };
   const context = newIds('mix-tone');
@@ -322,6 +357,8 @@ export async function tonePlan(locations: MixPreviewArm['locations']): Promise<E
     'adding the picture',
   );
   const duration = tone.kind === 'audio' ? Math.min(TONE_LENGTH, tone.metadata.duration) : 0;
+  // A tone shorter than the two fades keeps a body at full gain.
+  const fade = Math.min(MEDIUM_FADE, Math.floor(duration / 4));
   const withMusic = applied(
     addMusicClip(
       withPicture.project,
@@ -334,7 +371,7 @@ export async function tonePlan(locations: MixPreviewArm['locations']): Promise<E
     ...withMusic.project,
     music: withMusic.project.music.map((track) => ({
       ...track,
-      clips: track.clips.map((clip) => ({ ...clip, fadeIn: MEDIUM_FADE, fadeOut: MEDIUM_FADE })),
+      clips: track.clips.map((clip) => ({ ...clip, fadeIn: fade, fadeOut: fade })),
     })),
   };
   return compilePlan(project, locations);
@@ -383,7 +420,7 @@ const solidAsset = (fileName: 'white' | 'black', digit: string): NewAsset => ({
   kind: 'photo',
   fingerprint: `fp1-1000-${digit.repeat(64)}`,
   fileName,
-  locations: { windows: fileName },
+  locations: { [RUNNING_ASSET_PLATFORM]: fileName },
   metadata: { mimeType: 'image/jpeg', width: 16, height: 9, orientation: 1 },
 });
 
@@ -448,12 +485,74 @@ export const silentPlan = (): Promise<EditPlan> => syncPlanWith({}, false);
 async function arm(request: MixPreviewArm): Promise<MixPreviewArmed> {
   const plan =
     request.plan === 'tone'
-      ? await tonePlan(request.locations)
+      ? await tonePlan(request.locations, request.tone)
       : await crossfadePlan(request.locations);
-  armed = { transport: request.transport, play: true, plan };
+  if (request.tone !== undefined) await probeInSession(request.tone, request.locations);
+  lastFeedLog = emptyFeedLog();
+  armed = { transport: request.transport, play: true, session: true, plan };
   return {
     duration: plan.duration,
     fingerprints: [...new Set(plan.audio.map((segment) => segment.fingerprint))],
+  };
+}
+
+// What an import does: the session learns the fingerprint and location of a file by a probe job.
+async function probeInSession(name: string, locations: MixPreviewArm['locations']): Promise<void> {
+  const location = locations[name];
+  if (location === undefined) throw new Error(`the mix preview needs ${name} stored`);
+  const answer = await (await startBrowserSession()).media.probe(location).outcome;
+  if (answer.status !== 'done' || !answer.output.ok) {
+    throw new Error(`the session's probe of ${name} did not succeed: ${answer.status}`);
+  }
+}
+
+const ISSUE_POLL_MS = 100;
+
+// The session is the host's reopen target, and hears each issue the host's stats carry once, until `reopen`.
+async function wireSession(host: MixPreviewHost, log: MixFeedLog): Promise<() => void> {
+  const appSession = await startBrowserSession();
+  const reported = new Set<string>();
+  let reopens = 0;
+  const removeTarget = appSession.addReopenTarget({
+    reopen: (fingerprint) => {
+      reopens += 1;
+      log.reopened.push(fingerprint);
+      for (const key of reported) if (key.endsWith(`:${fingerprint}`)) reported.delete(key);
+      host.reopen(fingerprint);
+    },
+  });
+  const unsubscribe = appSession.store.subscribe((state) => {
+    log.held = state.diagnostics.filter(({ kind }) => kind === 'feed').map(({ key }) => key);
+    for (const key of log.held) if (!log.diagnostics.includes(key)) log.diagnostics.push(key);
+  });
+  let asking = false;
+  const timer = setInterval(() => {
+    if (asking) return;
+    asking = true;
+    const before = reopens;
+    host.stats().then(
+      ({ issues }) => {
+        asking = false;
+        // A reply asked for before a `reopen` may still carry the issue it cleared.
+        if (reopens !== before) return;
+        const fresh: MixFeedIssue[] = issues.filter(
+          (issue) => !reported.has(`${issue.code}:${issue.fingerprint}`),
+        );
+        for (const issue of fresh) {
+          reported.add(`${issue.code}:${issue.fingerprint}`);
+          log.reported.push(`${issue.code}:${issue.fingerprint}`);
+        }
+        if (fresh.length > 0) appSession.reportFeedIssues(fresh);
+      },
+      () => {
+        asking = false;
+      },
+    );
+  }, ISSUE_POLL_MS);
+  return () => {
+    clearInterval(timer);
+    removeTarget();
+    unsubscribe();
   };
 }
 
@@ -475,6 +574,7 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
   if (!created.ok) return created;
   current.host = created.value;
   if (node === undefined) throw new Error('the host created no AudioWorkletNode');
+  if (ready.session) current.unwire = await wireSession(created.value, current.feedLog);
   // The tap sits between the mix node and the destination, and changes nothing the user hears.
   const tap = createTap(context);
   node.disconnect();
@@ -503,7 +603,15 @@ export function startMixPreview(): void {
   if (ready === undefined || session !== undefined) return;
   const context = new AudioContext({ sampleRate: MIX_SAMPLE_RATE });
   const worker = new Worker(new URL('./mix-feed.worker.ts', import.meta.url), { type: 'module' });
-  const current: Session = { context, worker, started: undefined, host: undefined, tap: undefined };
+  const current: Session = {
+    context,
+    worker,
+    feedLog: lastFeedLog,
+    started: undefined,
+    host: undefined,
+    tap: undefined,
+    unwire: undefined,
+  };
   current.started = open(current, ready).catch(failure);
   session = current;
 }
@@ -521,7 +629,7 @@ export function mixPreviewStarted(): Promise<MixPreviewStarted> | undefined {
 
 /** Arms *Play audio* to open the session without playing, for a caller that seeks and plays itself. */
 export function armMixPreview(plan: EditPlan, transport: MixTransport | undefined): void {
-  armed = { transport, play: false, plan };
+  armed = { transport, play: false, session: false, plan };
 }
 
 function hostOf(): MixPreviewHost {
@@ -801,6 +909,7 @@ export async function closeMixPreview(): Promise<void> {
   armed = undefined;
   if (scrubbing !== undefined) await stopScrub().catch(() => undefined);
   if (current === undefined) return;
+  current.unwire?.();
   current.host?.close();
   current.tap?.node.disconnect();
   current.worker.terminate();
@@ -816,6 +925,12 @@ export function installMixPreviewHook(): void {
     pause: () => hostOf().pause(),
     seek: (frame) => hostOf().seek(frame),
     stats: () => hostOf().stats(),
+    feedLog: () => ({
+      reported: [...lastFeedLog.reported],
+      diagnostics: [...lastFeedLog.diagnostics],
+      held: [...lastFeedLog.held],
+      reopened: [...lastFeedLog.reopened],
+    }),
     counters,
     compareTap,
     startScrub,
