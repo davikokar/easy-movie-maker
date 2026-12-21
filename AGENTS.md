@@ -37,9 +37,9 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.1's sessions** (plan accepted
-2026-12-19; C6, C7, C8, C1, C2, C3, and C4 done on 2026-12-21, all but C4 pushed (`origin/main`
-`e461520`; C4 `ce7e86a` local), C5 next in the
-`app-state` chain; the live handoff and the Orchestrator's starting prompt are in
+2026-12-19; C6, C7, C8, and C1 to C5 done and pushed on 2026-12-21 (`origin/main`
+`52940b0`), the `app-state` chain complete, C9 next in the
+playground chain; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
 
@@ -277,8 +277,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   `app-state`'s store) were done, and C2 (`fb0c29b`: `app-state`'s document controller)
   after them, all pushed with their record (`origin/main` `8ac1f64`); C3 (`e461520`:
   autosave and the recovery copy) followed, pushed (`origin/main` `e461520`); C4 (`ce7e86a`:
-  the session's start-up and close, `startAppSession`) followed, committed and not pushed;
-  C5 is next.
+  the session's start-up and close, `startAppSession`) and C5 (`52940b0`: the job worker
+  seam and the feed path) followed, both pushed (`origin/main` `52940b0`), completing the
+  `app-state` chain; C9 is next.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -336,8 +337,10 @@ fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`crea
 `syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), and
 `app-state`'s store, document controller, autosave, and recovery copy, internal, and its
 session's start-up and close (`startAppSession`, exported from its root with *B3*'s types;
-the sweep the app passes run first, the capability slice, the recovery check last; its job
-seam still an inert placeholder; §6, §14.1), exist as code.
+the sweep the app passes run first, then the job worker, the capability slice, the recovery
+check last; its media jobs over the app's job worker, restarted at most 3 times and sent
+`dispose` at `close`, and its feed path, which turns feed issues into diagnostics and
+prepared-audio jobs and reopens registered targets; §6, §12, §14.1), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -474,7 +477,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 644 tests in
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 741 tests in
+   123 files at Phase 5 stage 5.1's C5 (`52940b0`; the Coder's, 2026-12-21); 9 644 tests in
    121 files at Phase 5 stage 5.1's C4 (`ce7e86a`; the Coder's, 2026-12-21); 9 606 tests in
    120 files at Phase 5 stage 5.1's C3 (`e461520`; the Coder's, 2026-12-21); 9 470 tests in
    118 files at Phase 5 stage 5.1's C2 (`fb0c29b`; the Coder's, 2026-12-21); 9 402 tests in
