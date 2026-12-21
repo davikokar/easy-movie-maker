@@ -8,6 +8,7 @@
   "include": ["src"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [
+    { "path": "../../packages/app-state" },
     { "path": "../../packages/audio" },
     { "path": "../../packages/core" },
     { "path": "../../packages/engine" },

@@ -7,7 +7,7 @@ import type { BrowserSupport } from '@moviemaker/platform/browser';
 import {
   VIDEO_CODEC_UNSUPPORTED,
   composeCapabilityProfile,
-  publishCapabilityProfile,
+  createCapabilityProfileSource,
   readDevice,
   refusedVideoDiagnostics,
   rendererFromMessage,
@@ -144,24 +144,48 @@ describe('composeCapabilityProfile', () => {
   });
 });
 
-describe('publishCapabilityProfile', () => {
-  const profile = composeCapabilityProfile({
-    renderer: { webgl2: true, maxTextureSize: 4096, renderer: 'r' },
-    media,
-    platform,
-    device: { hardwareConcurrency: 1, deviceMemoryGiB: null, crossOriginIsolated: false },
+describe('createCapabilityProfileSource', () => {
+  const renderer = { webgl2: true, maxTextureSize: 4096, renderer: 'r' };
+  const device = { hardwareConcurrency: 1, deviceMemoryGiB: null, crossOriginIsolated: false };
+
+  function source() {
+    const logged: CapabilityProfile[] = [];
+    const made = createCapabilityProfileSource({
+      platform: () => platform,
+      device: () => device,
+      log: (_message, profile) => logged.push(profile),
+    });
+    return { made, logged };
+  }
+
+  it('composes the profile once both parts are given, in either order, and logs it once', async () => {
+    for (const order of ['renderer first', 'media first'] as const) {
+      const { made, logged } = source();
+      if (order === 'renderer first') made.setRenderer(renderer);
+      else made.setMedia(media);
+      expect(logged).toEqual([]);
+      if (order === 'renderer first') made.setMedia(media);
+      else made.setRenderer(renderer);
+
+      const profile = await made.profile;
+      expect(profile).toEqual(composeCapabilityProfile({ renderer, media, platform, device }));
+      expect(logged).toEqual([profile]);
+    }
   });
 
-  it('logs and exposes the profile once, and never changes it', () => {
-    const host: { __moviemakerCapabilityProfile?: CapabilityProfile } = {};
-    const logged: CapabilityProfile[] = [];
-    const log = (_message: string, logging: CapabilityProfile) => logged.push(logging);
-    const other = { ...profile, device: { ...profile.device, hardwareConcurrency: 2 } };
+  it('writes no global, and a later part changes nothing', async () => {
+    const globalsBefore = Object.getOwnPropertyNames(globalThis);
+    const { made, logged } = source();
+    made.setRenderer(renderer);
+    made.setMedia(media);
+    const profile = await made.profile;
+    made.setRenderer({ ...renderer, maxTextureSize: 8192 });
+    made.setMedia({ ...media, maxDecoders: 4 });
 
-    expect(publishCapabilityProfile(profile, host, log)).toBe(true);
-    expect(publishCapabilityProfile(other, host, log)).toBe(false);
-    expect(host.__moviemakerCapabilityProfile).toBe(profile);
-    expect(logged).toEqual([profile]);
+    expect(Object.getOwnPropertyNames(globalThis)).toEqual(globalsBefore);
+    expect(profile.renderer.maxTextureSize).toBe(4096);
+    expect(profile.media.maxDecoders).toBe(2);
+    expect(logged).toHaveLength(1);
   });
 });
 

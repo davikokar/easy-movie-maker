@@ -69,18 +69,57 @@ export function summarizeCapabilityProfile(profile: CapabilityProfile): string {
   return `WebGL 2 ${renderer.webgl2 ? 'yes' : 'no'}, texture ${renderer.maxTextureSize} px, ${media.maxDecoders} decoders, browser APIs missing: ${missing}`;
 }
 
-type ProfileHost = { __moviemakerCapabilityProfile?: CapabilityProfile };
+export interface CapabilityProfileSource {
+  /** Resolves once, when both parts have been given, and is the value the session hands to the store. */
+  readonly profile: Promise<CapabilityProfile>;
+  /** The first part given counts; later ones change nothing. */
+  setRenderer(part: RendererCapabilities): void;
+  setMedia(part: MediaCapabilities): void;
+}
 
-/** Logs and exposes the profile once; a second call changes nothing and answers false. */
-export function publishCapabilityProfile(
-  profile: CapabilityProfile,
-  host: ProfileHost = globalThis as ProfileHost,
-  log: (message: string, profile: CapabilityProfile) => void = console.info,
-): boolean {
-  if (host.__moviemakerCapabilityProfile !== undefined) return false;
-  host.__moviemakerCapabilityProfile = profile;
-  log('capability profile', profile);
-  return true;
+export interface CapabilityProfileSourceOptions {
+  readonly platform: () => BrowserSupport;
+  readonly device?: () => DeviceCapabilities;
+  readonly log?: (message: string, profile: CapabilityProfile) => void;
+}
+
+/** Composes the profile once from the parts the page gathers, and logs it once. */
+export function createCapabilityProfileSource(
+  options: CapabilityProfileSourceOptions,
+): CapabilityProfileSource {
+  const { platform, device = readDevice, log = console.info } = options;
+  let renderer: RendererCapabilities | undefined;
+  let media: MediaCapabilities | undefined;
+  let composed = false;
+  let resolveProfile: (profile: CapabilityProfile) => void = () => undefined;
+  const profile = new Promise<CapabilityProfile>((resolve) => {
+    resolveProfile = resolve;
+  });
+
+  function compose(): void {
+    if (composed || renderer === undefined || media === undefined) return;
+    composed = true;
+    const result = composeCapabilityProfile({
+      renderer,
+      media,
+      platform: platform(),
+      device: device(),
+    });
+    log('capability profile', result);
+    resolveProfile(result);
+  }
+
+  return {
+    profile,
+    setRenderer(part) {
+      renderer ??= part;
+      compose();
+    },
+    setMedia(part) {
+      media ??= part;
+      compose();
+    },
+  };
 }
 
 /** `video-codec-unsupported <assetId>` for each probed video the browser says it cannot decode; `unknown` is not a refusal. */

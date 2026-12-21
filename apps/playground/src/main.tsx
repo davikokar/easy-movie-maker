@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './app';
 import { PLAYGROUND_TITLE } from './app-info';
+import { installAppSessionHook } from './app-session';
 import { installPlatformHook } from './platform-check';
 
 document.title = PLAYGROUND_TITLE;
 installPlatformHook();
+installAppSessionHook();
 
 // Mediabunny and the fixture generator are large and only the Chrome specs need them, so they load on demand.
 void import('./media-check').then((module) => module.installMediaHook());

@@ -91,6 +91,7 @@ interface DecodeJob {
 }
 
 interface Hooks {
+  appSession?: { capabilities(): Profile | undefined };
   media?: {
     storeMedia(name: string, base64: string): Promise<string>;
     probeMedia(
@@ -125,7 +126,6 @@ interface Hooks {
 
 interface Host {
   moviemakerPlayground?: Hooks;
-  __moviemakerCapabilityProfile?: Profile;
   __engineReady?: { maxTextureSize: number; renderer: string }[];
 }
 
@@ -308,8 +308,8 @@ async function openPlayground(browser: Browser): Promise<Opened> {
   await page.waitForFunction(() => {
     const host = globalThis as Host;
     return (
-      host.__moviemakerCapabilityProfile !== undefined &&
-      host.moviemakerPlayground?.media !== undefined &&
+      host.moviemakerPlayground?.appSession?.capabilities() !== undefined &&
+      host.moviemakerPlayground.media !== undefined &&
       host.moviemakerPlayground.decode !== undefined &&
       host.moviemakerPlayground.mediaSource !== undefined
     );
@@ -318,7 +318,9 @@ async function openPlayground(browser: Browser): Promise<Opened> {
 }
 
 const readProfile = (page: Page): Promise<Profile> =>
-  page.evaluate(() => (globalThis as Host).__moviemakerCapabilityProfile as Profile);
+  page.evaluate(
+    () => (globalThis as Host).moviemakerPlayground?.appSession?.capabilities() as Profile,
+  );
 
 // What the browser itself says on the page, read without the app.
 const readBrowserFacts = (page: Page) =>
@@ -408,16 +410,17 @@ test('the profile appears once with every part, is logged once, and never change
   try {
     const first = await fresh.page.evaluate(() => {
       const host = globalThis as Host & { __firstProfile?: Profile };
-      host.__firstProfile = host.__moviemakerCapabilityProfile;
-      return JSON.stringify(host.__moviemakerCapabilityProfile);
+      host.__firstProfile = host.moviemakerPlayground?.appSession?.capabilities();
+      return JSON.stringify(host.__firstProfile);
     });
     // Everything the app does after the profile exists has had time to run again.
     await fresh.page.waitForTimeout(500);
     const after = await fresh.page.evaluate(() => {
       const host = globalThis as Host & { __firstProfile?: Profile };
+      const now = host.moviemakerPlayground?.appSession?.capabilities();
       return {
-        same: host.__moviemakerCapabilityProfile === host.__firstProfile,
-        json: JSON.stringify(host.__moviemakerCapabilityProfile),
+        same: now === host.__firstProfile,
+        json: JSON.stringify(now),
       };
     });
     expect(after).toEqual({ same: true, json: first });
@@ -511,7 +514,9 @@ test('device: the cores, memory, and isolation the browser reports', async () =>
 
 test('the profile is plain data: it survives a structured clone and a JSON round trip unchanged', async () => {
   const outcome = await page.evaluate(async () => {
-    const original = (globalThis as Host).__moviemakerCapabilityProfile as Profile;
+    const original = (
+      globalThis as Host
+    ).moviemakerPlayground?.appSession?.capabilities() as Profile;
     const through = await new Promise<string>((done) => {
       const { port1, port2 } = new MessageChannel();
       port2.onmessage = (event: MessageEvent<Profile>) => done(JSON.stringify(event.data));

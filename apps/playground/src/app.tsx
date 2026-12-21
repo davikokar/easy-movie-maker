@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkerMessage } from '@moviemaker/engine';
-import type { MediaCapabilities } from '@moviemaker/media';
-import { browserSupport } from '@moviemaker/platform/browser';
 
-import {
-  composeCapabilityProfile,
-  publishCapabilityProfile,
-  readDevice,
-  rendererFromMessage,
-  summarizeCapabilityProfile,
-} from './capability-profile';
-import type { CapabilityProfile, RendererCapabilities } from './capability-profile';
+import { capabilityProfileSource, startBrowserSession } from './app-session';
+import type { PlaygroundSession } from './app-session';
+import { rendererFromMessage, summarizeCapabilityProfile } from './capability-profile';
+import type { CapabilityProfile } from './capability-profile';
 import { installClockProbeHook } from './clock-probe';
 import { EngineView } from './engine-view';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
@@ -20,6 +14,7 @@ import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
 import { installMixPreviewHook, mixPreviewSession, startMixPreview } from './mix-preview-check';
 import { nextPlayTime, startPlayAt } from './play';
+import { RecoveryPanel } from './recovery-panel';
 import {
   installSyncPlayHook,
   pauseSyncPlay,
@@ -41,8 +36,7 @@ export function App() {
   const [renderer, setRenderer] = useState<string | undefined>(undefined);
   const [engineCodes, setEngineCodes] = useState<string[]>([]);
   const [playing, setPlaying] = useState(false);
-  const [rendererPart, setRendererPart] = useState<RendererCapabilities | undefined>(undefined);
-  const [mediaPart, setMediaPart] = useState<MediaCapabilities | undefined>(undefined);
+  const [session, setSession] = useState<PlaygroundSession | undefined>(undefined);
   const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
   const [syncLine, setSyncLine] = useState('none');
   const mediaPlan = useMediaPlan();
@@ -55,27 +49,30 @@ export function App() {
   useEffect(() => installSyncPlayHook(), []);
 
   useEffect(() => {
-    let live = true;
     askMediaCapabilities().then(
-      (capabilities) => live && setMediaPart(capabilities),
+      (capabilities) => capabilityProfileSource.setMedia(capabilities),
       (error: unknown) => console.warn('capability profile', error),
+    );
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    startBrowserSession().then(
+      (started) => live && setSession(started),
+      (error: unknown) => console.error('app session', error),
     );
     return () => {
       live = false;
     };
   }, []);
 
+  // The profile is whatever the session's store holds.
   useEffect(() => {
-    if (profile !== undefined || rendererPart === undefined || mediaPart === undefined) return;
-    const composed = composeCapabilityProfile({
-      renderer: rendererPart,
-      media: mediaPart,
-      platform: browserSupport(),
-      device: readDevice(),
-    });
-    publishCapabilityProfile(composed);
-    setProfile(composed);
-  }, [profile, rendererPart, mediaPart]);
+    if (session === undefined) return;
+    const read = () => setProfile(session.store.getState().capabilities);
+    read();
+    return session.store.subscribe(read);
+  }, [session]);
 
   const compiled = useMemo(
     () => compileFixture(fixture === MEDIA_PLAN_NAME ? DEFAULT_FIXTURE : fixture),
@@ -111,7 +108,7 @@ export function App() {
   const onMessage = useCallback(
     (message: WorkerMessage) => {
       const reported = rendererFromMessage(message);
-      if (reported !== undefined) setRendererPart((part) => part ?? reported);
+      if (reported !== undefined) capabilityProfileSource.setRenderer(reported);
       if (message.type === 'ready') setRenderer(message.renderer);
       else if (message.type === 'frame-ready') {
         answeredT.current = message.t;
@@ -248,6 +245,7 @@ export function App() {
       <p>Sync: {syncLine}</p>
       <p>Renderer: {renderer ?? 'none'}</p>
       <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>
+      {session !== undefined && <RecoveryPanel session={session} />}
       <p>Plan diagnostics:</p>
       <ul aria-label="Plan diagnostics">
         {plan.diagnostics.map((diagnostic, index) => (
