@@ -12,6 +12,7 @@ const EXPECTED_NAMES = [
   'video-h264',
   'video-rotated-90',
   'video-mirrored',
+  'video-h264-aac-660hz',
   'audio-aac',
   'audio-aac-stereo-20s',
   'photo-orientation-1',

@@ -167,6 +167,15 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
     media: video({ duration: 500_000, rotation: 0, frameRate: { num: 30, den: 1 } }),
     diagnostics: ['video-flip-dropped'],
   },
+  'video-h264-aac-660hz': {
+    media: video({
+      duration: 2_002_000,
+      rotation: 0,
+      frameRate: { num: 30000, den: 1001 },
+      audio: { codec: 'mp4a.40.2', sampleRate: 48000, channels: 2 },
+    }),
+    diagnostics: [],
+  },
   'audio-aac': {
     media: {
       kind: 'audio',
@@ -203,7 +212,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
   'photo-png': { media: photo('image/png', 40, 30, 1), diagnostics: [] },
 };
 const FIXTURE_NAMES = Object.keys(EXPECTED);
-const EXPECTED_FIXTURE_COUNT = 16;
+const EXPECTED_FIXTURE_COUNT = 17;
 const ORIENTATIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 interface VideoFixture {
@@ -712,7 +721,7 @@ test.describe('probe jobs', () => {
     await stopSession(lab, delayed);
   });
 
-  test('the fixture folder holds exactly the 16 expected modules, and each was probed by a job', async () => {
+  test('the fixture folder holds exactly the 17 expected modules, and each was probed by a job', async () => {
     expect(FIXTURE_NAMES).toHaveLength(EXPECTED_FIXTURE_COUNT);
     expect(executed.probe).toBe(EXPECTED_FIXTURE_COUNT);
   });
@@ -1453,7 +1462,7 @@ test.describe('scheduling', () => {
 
 test('the groups ran every case, and no page raised an error or a console warning', () => {
   expect(executed).toEqual({
-    probe: 16,
+    probe: 17,
     photoOrientations: 24,
     photoOthers: 5,
     videoFrames: 18,

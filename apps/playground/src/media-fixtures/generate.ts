@@ -44,6 +44,8 @@ interface AudioSpec {
   readonly seconds: number;
   /** Bits per second; without it the encoder runs at medium quality. */
   readonly bitrate?: number;
+  /** The first channel's tone; channel `n` sounds at this times `n + 1`. Without it, 440 Hz. */
+  readonly toneHz?: number;
 }
 
 interface VideoSpec {
@@ -93,6 +95,15 @@ const VIDEO_SPECS: readonly VideoSpec[] = [
     flipped: true,
     audio: null,
   },
+  {
+    name: 'video-h264-aac-660hz',
+    frames: 60,
+    rateNumerator: 30000,
+    rateDenominator: 1001,
+    rotation: 0,
+    flipped: false,
+    audio: { sampleRate: 48000, channels: 2, seconds: 1.9, toneHz: 660 },
+  },
 ];
 
 const AUDIO_ONLY_NAME = 'audio-aac';
@@ -130,7 +141,7 @@ function toneSample(audio: AudioSpec): AudioSample {
   const frames = Math.round(audio.sampleRate * audio.seconds);
   const data = new Float32Array(frames * audio.channels);
   for (let channel = 0; channel < audio.channels; channel += 1) {
-    const frequency = 440 * (channel + 1);
+    const frequency = (audio.toneHz ?? 440) * (channel + 1);
     for (let index = 0; index < frames; index += 1) {
       data[channel * frames + index] =
         TONE_AMPLITUDE * Math.sin((2 * Math.PI * frequency * index) / audio.sampleRate);
@@ -269,6 +280,7 @@ async function makeVideoFixture(spec: VideoSpec): Promise<GeneratedFixture> {
     made['audioSampleRate'] = spec.audio.sampleRate;
     made['audioChannels'] = spec.audio.channels;
     made['audioRequestedSeconds'] = spec.audio.seconds;
+    if (spec.audio.toneHz !== undefined) made['audioToneHz'] = spec.audio.toneHz;
   }
   return { name: spec.name, made, base64: toBase64(bytes) };
 }

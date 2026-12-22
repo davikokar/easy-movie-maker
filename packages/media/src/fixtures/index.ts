@@ -3,6 +3,7 @@ import { videoH264Aac } from './video-h264-aac.fixture';
 import { videoH264 } from './video-h264.fixture';
 import { videoRotated90 } from './video-rotated-90.fixture';
 import { videoMirrored } from './video-mirrored.fixture';
+import { videoH264Aac660hz } from './video-h264-aac-660hz.fixture';
 import { audioAac } from './audio-aac.fixture';
 import { audioAacStereo20s } from './audio-aac-stereo-20s.fixture';
 import { photoOrientation1 } from './photo-orientation-1.fixture';
@@ -28,6 +29,7 @@ export const FIXTURE_MEDIA: readonly FixtureMedia[] = [
   videoH264,
   videoRotated90,
   videoMirrored,
+  videoH264Aac660hz,
   audioAac,
   audioAacStereo20s,
   photoOrientation1,

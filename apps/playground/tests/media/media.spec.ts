@@ -92,6 +92,15 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
     media: video({ duration: 500_000, rotation: 0, frameRate: { num: 30, den: 1 } }),
     diagnostics: ['video-flip-dropped'],
   },
+  'video-h264-aac-660hz': {
+    media: video({
+      duration: 2_002_000,
+      rotation: 0,
+      frameRate: { num: 30000, den: 1001 },
+      audio: { codec: 'mp4a.40.2', sampleRate: 48000, channels: 2 },
+    }),
+    diagnostics: [],
+  },
   'audio-aac': {
     media: {
       kind: 'audio',
@@ -128,7 +137,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFixture>> = {
   'photo-png': { media: photo('image/png', 40, 30, 1), diagnostics: [] },
 };
 const FIXTURE_NAMES = Object.keys(EXPECTED);
-const EXPECTED_FIXTURE_COUNT = 16;
+const EXPECTED_FIXTURE_COUNT = 17;
 
 function fixtureBytes(name: string): Buffer {
   const text = readFileSync(resolve(FIXTURE_FOLDER, `${name}${MODULE_SUFFIX}`), 'utf8');
@@ -241,7 +250,7 @@ test.afterAll(async () => {
   await closePage(page as Page | undefined);
 });
 
-test('the fixture folder holds exactly the 16 expected modules, and each was probed on the page and in a worker', () => {
+test('the fixture folder holds exactly the 17 expected modules, and each was probed on the page and in a worker', () => {
   const modules = readdirSync(FIXTURE_FOLDER)
     .filter((file) => file.endsWith(MODULE_SUFFIX))
     .map((file) => file.slice(0, -MODULE_SUFFIX.length))
