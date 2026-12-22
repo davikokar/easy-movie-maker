@@ -1,5 +1,7 @@
 import { MIX_SAMPLE_RATE, mixFrameAt } from '@moviemaker/audio';
 import type {
+  MixFeedIssue,
+  MixPreviewFailure,
   MixPreviewHost,
   MixPreviewResult,
   MixPreviewStats,
@@ -17,6 +19,7 @@ import { startAppSession } from '../session/session';
 import type { AppSession, JobWorker } from '../session/session';
 import { createAppStateStore } from '../store/store';
 import type { Diagnostic } from '../store/state';
+import { PLAYBACK_MAX_PLAY_RETRIES } from './audio-preview';
 import type { PlaybackFeeder } from './audio-preview';
 import { createPlaybackControllerWith } from './controller';
 import type {
@@ -35,6 +38,7 @@ interface Profile {
 }
 
 type RenderPost = Extract<HostMessage, { type: 'render' }>;
+type SkipReason = Extract<WorkerMessage, { type: 'frame-skipped' }>['reason'];
 type Command = (project: Project) => CommandResult;
 
 interface Deferred<T> {
@@ -162,7 +166,7 @@ interface FakePort extends PlaybackEnginePort {
   /** Renders posted and not yet answered. */
   inFlight(): number;
   /** The engine answers the oldest unanswered render, as it would. */
-  answer(reason?: 'context-lost' | 'error'): void;
+  answer(reason?: SkipReason): void;
   /** Delivers any message, such as an answer to a capture of the app's. */
   emit(message: WorkerMessage): void;
   listeners(): number;
@@ -217,6 +221,8 @@ interface ClockScript {
   from: Micros;
   startedAt: number;
   readonly starts: Array<{ from: Micros; duration: Micros }>;
+  /** What the controller's last read of the clock answered. */
+  lastReading: PreviewClockReading | undefined;
 }
 
 type PlayAnswer = MixPreviewResult<void>;
@@ -257,10 +263,21 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
     from: 0,
     startedAt: 0,
     starts: [],
+    lastReading: undefined,
   };
   const calls = { createContext: 0, resume: 0, close: 0, feeders: 0, terminate: 0, hostPlays: 0 };
   const creations: Array<Deferred<MixPreviewResult<MixPreviewHost>>> = [];
   const hosts: MixPreviewHost[] = [];
+  // How many times each host was closed, in the order the hosts were made.
+  const hostCloses: number[] = [];
+  // How many times each host was played, in the same order.
+  const hostPlaysBy: number[] = [];
+  // Each `stats()` answers the next one as its `failure`, and null once none is left.
+  const failures: MixPreviewFailure[] = [];
+  // Each `stats()` carries the next batch of feed issues, and none once none is left.
+  const issueBatches: MixFeedIssue[][] = [];
+  // What the host was asked to reopen.
+  const reopened: string[] = [];
   const hostPlays: Array<PlayAnswer | Deferred<PlayAnswer>> = [];
   const setPlans: unknown[] = [];
 
@@ -295,6 +312,8 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
   };
 
   function fakeHost(): MixPreviewHost {
+    const index = hostCloses.push(0) - 1;
+    hostPlaysBy.push(0);
     const host: MixPreviewHost = {
       transport: 'port',
       setPlan(plan) {
@@ -303,6 +322,7 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
       },
       play() {
         calls.hostPlays += 1;
+        hostPlaysBy[index] = (hostPlaysBy[index] ?? 0) + 1;
         log.push('play');
         const next = hostPlays.shift() ?? OK;
         return 'promise' in next ? next.promise : Promise.resolve(next);
@@ -314,9 +334,17 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
         log.push(`seek:${frame}`);
       },
       anchors: () => [],
-      reopen: () => undefined,
-      stats: () => Promise.resolve(statsOf()),
+      reopen: (fingerprint) => {
+        reopened.push(fingerprint);
+      },
+      stats: () =>
+        Promise.resolve({
+          ...statsOf(),
+          failure: failures.shift() ?? null,
+          issues: issueBatches.shift() ?? [],
+        }),
       close: () => {
+        hostCloses[index] = (hostCloses[index] ?? 0) + 1;
         log.push('close');
       },
     };
@@ -359,14 +387,18 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
       createPreviewClock: (clockOptions?: PreviewClockOptions): PreviewClock => {
         script.mode = clockOptions?.audio === undefined ? 'system' : 'audio';
         log.push(clockOptions?.audio === undefined ? 'clock:system' : 'clock:audio');
-        const read = (at: number = time.ms): PreviewClockReading =>
-          script.state === 'holding'
-            ? { t: script.from, state: 'holding', mode: script.mode }
-            : {
-                t: script.from + Math.max(0, Math.round((at - script.startedAt) * 1000)),
-                state: 'running',
-                mode: script.mode,
-              };
+        const read = (at: number = time.ms): PreviewClockReading => {
+          const reading: PreviewClockReading =
+            script.state === 'holding'
+              ? { t: script.from, state: 'holding', mode: script.mode }
+              : {
+                  t: script.from + Math.max(0, Math.round((at - script.startedAt) * 1000)),
+                  state: 'running',
+                  mode: script.mode,
+                };
+          script.lastReading = reading;
+          return reading;
+        };
         return {
           start(from, duration) {
             log.push(`clock.start:${from}`);
@@ -412,6 +444,11 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
     calls,
     context,
     hosts,
+    hostCloses,
+    hostPlaysBy,
+    failures,
+    issueBatches,
+    reopened,
     hostPlays,
     setPlans,
     creations,
@@ -467,18 +504,32 @@ function statsOf(): MixPreviewStats {
 function localSession() {
   const store = createAppStateStore<Profile>();
   const diagnostics: Diagnostic[] = [];
+  const counts = { subscribed: 0, unsubscribed: 0, targetsAdded: 0, targetsRemoved: 0 };
   const session: PlaybackSession<Profile> = {
     store: {
       ...store,
+      subscribe: (listener) => {
+        counts.subscribed += 1;
+        const unsubscribe = store.subscribe(listener);
+        return () => {
+          counts.unsubscribed += 1;
+          unsubscribe();
+        };
+      },
       reportDiagnostic: (diagnostic) => {
         diagnostics.push(diagnostic);
         store.reportDiagnostic(diagnostic);
       },
     },
     reportFeedIssues: () => undefined,
-    addReopenTarget: () => () => undefined,
+    addReopenTarget: () => {
+      counts.targetsAdded += 1;
+      return () => {
+        counts.targetsRemoved += 1;
+      };
+    },
   };
-  return { store, session, diagnostics };
+  return { store, session, diagnostics, counts };
 }
 
 // A controller over the store of the test's own, with a document open and its plan sent and drawn.
@@ -493,7 +544,7 @@ function build(options: Options = {}) {
   }
   const world = makeWorld(local.session, options);
   if (options.open !== false) world.settleFirstPlan();
-  return { ...world, store: local.store, diagnostics: local.diagnostics };
+  return { ...world, store: local.store, diagnostics: local.diagnostics, counts: local.counts };
 }
 
 type World = ReturnType<typeof build>;
@@ -1294,12 +1345,18 @@ describe('edits while playing: a length change (ED3)', () => {
   });
 });
 
-// A session over the fake platform, with the job worker a plain recorder.
-async function realWorld(options: Options = {}) {
+// A session over the fake platform, with a job worker that records what is posted and delivers what the test emits.
+async function realWorld(options: Options = {}, source: 'new' | 'read-only' = 'new') {
   const platform = createFakePlatform({ now: () => 1_000 });
+  const posted: Array<Record<string, unknown>> = [];
+  const listeners: Array<(event: { data?: unknown }) => void> = [];
   const worker: JobWorker = {
-    postMessage: () => undefined,
-    addEventListener: () => undefined,
+    postMessage: (message) => {
+      posted.push(message as Record<string, unknown>);
+    },
+    addEventListener: (type, listener) => {
+      if (type === 'message') listeners.push(listener as (event: { data?: unknown }) => void);
+    },
     terminate: () => undefined,
   };
   const session: AppSession<Profile> = await startAppSession({
@@ -1313,11 +1370,32 @@ async function realWorld(options: Options = {}) {
     timers: { now: () => 1_000, setTimeout: () => 0, clearTimeout: () => undefined },
   });
   const world = makeWorld(session, options);
-  await session.documents.newDocument(projectOf('First', options.seconds ?? [4, 3, 5]), {
-    discard: true,
-  });
+  const project = projectOf('First', options.seconds ?? [4, 3, 5]);
+  if (source === 'new') {
+    await session.documents.newDocument(project, { discard: true });
+  } else {
+    // A file a later version wrote opens read-only.
+    const chosen = await platform.projectFiles.chooseToSave('future');
+    if (!chosen.ok) throw new Error('setup failed');
+    const newer = serializeProject(project).replace('"schemaVersion": 1', '"schemaVersion": 2');
+    await platform.projectFiles.write(chosen.value.location, newer);
+    const opened = await session.documents.open(chosen.value.location, { discard: true });
+    if (!opened.ok) throw new Error(`open failed: ${opened.failure.code}`);
+  }
   world.settleFirstPlan();
-  return { ...world, platform, documents: session.documents, closeSession: () => session.close() };
+  return {
+    ...world,
+    platform,
+    app: session,
+    documents: session.documents,
+    closeSession: () => session.close(),
+    /** What the session posted to its job worker. */
+    posted,
+    /** The job worker answers. */
+    emitJob(data: unknown): void {
+      for (const listener of listeners) listener({ data });
+    },
+  };
 }
 
 describe('document changes stop playback (DO1)', () => {
@@ -1771,5 +1849,1169 @@ describe('a throwing listener (ER3)', () => {
 
     expect(seen).toEqual(['paused', 'starting']);
     expect(() => vi.runAllTimers()).toThrow(failure);
+  });
+});
+
+// A port that goes on delivering to a listener it was told to remove.
+function stubbornPort(log: string[]): FakePort {
+  const inner = fakePort(log);
+  let asked = 0;
+  return {
+    ...inner,
+    removeEventListener: () => {
+      asked += 1;
+    },
+    removals: () => asked,
+  };
+}
+
+// The port's next post throws `failure`, once.
+function failNextPost(port: FakePort, failure: Error): void {
+  const post = port.postMessage.bind(port);
+  let armed = true;
+  port.postMessage = (message) => {
+    if (armed) {
+      armed = false;
+      throw failure;
+    }
+    post(message);
+  };
+}
+
+// The port's next request ID throws `failure`, once.
+function failNextId(port: FakePort, failure: Error): void {
+  const next = port.nextRequestId.bind(port);
+  let armed = true;
+  port.nextRequestId = () => {
+    if (armed) {
+      armed = false;
+      throw failure;
+    }
+    return next();
+  };
+}
+
+describe('the engine port: attach (EP1, EP2)', () => {
+  it('moves t with nothing posted before any attach, then posts the plan and one render at t', () => {
+    const world = build({ attach: false });
+    void world.controller.play();
+    world.frames(3, 100);
+    expect(world.state().t).toBe(300_000);
+    const stoppedAt = world.controller.pause();
+    expect(stoppedAt).toBeGreaterThan(0);
+    expect(world.state().t).toBe(stoppedAt);
+    expect(world.port.posts).toEqual([]);
+    world.log.length = 0;
+
+    world.controller.attachEngine(world.port);
+
+    expect(world.log).toEqual(['post:plan', `post:render:${stoppedAt}`]);
+    expect(world.port.posts[0]).toMatchObject({ type: 'plan', plan: world.state().plan });
+    expect(world.port.posts.every((post) => post.type === 'plan' || post.type === 'render')).toBe(
+      true,
+    );
+  });
+
+  it('posts nothing on attach before any document, and the plan the document gets later', () => {
+    const world = build({ open: false });
+    expect(world.port.posts).toEqual([]);
+
+    world.store.setDocument({ project: projectOf('Late', [4]), file: undefined, clean: true });
+    world.frame();
+
+    expect(world.port.posts.map((post) => post.type)).toEqual(['plan', 'render']);
+  });
+});
+
+describe('the engine port: one port (EP3)', () => {
+  it('detaches the first port, frees its slot for the second, and ignores the first port’s later answers', () => {
+    const world = build({ attach: false });
+    const first = stubbornPort(world.log);
+    world.controller.attachEngine(first);
+    world.controller.seek(1 * S);
+    expect(first.inFlight()).toBe(1);
+    const second = fakePort(world.log);
+
+    world.controller.attachEngine(second);
+
+    expect(first.removals()).toBe(1);
+    expect(second.posts.map((post) => post.type)).toEqual(['plan', 'render']);
+    expect(second.renders().map((post) => post.t)).toEqual([1 * S]);
+    // Both ports number their renders from 1: only the second port's answer is the one in flight.
+    const before = world.controller.counters();
+    first.answer();
+    expect(world.controller.counters()).toEqual(before);
+    second.answer();
+    expect(world.controller.counters().answered).toBe(before.answered + 1);
+  });
+});
+
+describe('the engine port: detach (EP4)', () => {
+  it('removes the listener, frees the slot, posts nothing more, and is idempotent', () => {
+    const world = build({ attach: false });
+    const detach = world.controller.attachEngine(world.port);
+    world.controller.seek(1 * S);
+    expect(world.port.inFlight()).toBe(1);
+
+    detach();
+
+    expect(world.port.listeners()).toBe(0);
+    expect(world.port.removals()).toBe(1);
+    const posted = world.port.posts.length;
+    void world.controller.play();
+    world.frames(3);
+    world.controller.pause();
+    execute(world, lastClipTakes(3, 6 * S));
+    world.frame();
+    world.controller.seek(2 * S);
+    world.controller.beginScrub();
+    world.controller.scrubTo(3 * S);
+    expect(world.port.posts).toHaveLength(posted);
+
+    // The slot is free: the next port gets its picture at once.
+    const next = fakePort(world.log);
+    world.controller.attachEngine(next);
+    expect(next.renders()).toHaveLength(1);
+
+    detach();
+
+    expect(world.port.removals()).toBe(1);
+    expect(next.listeners()).toBe(1);
+    expect(next.inFlight()).toBe(1);
+  });
+});
+
+describe('the engine port: a port that throws (ER5)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('answers the command as usual, rethrows a render post’s error asynchronously, and posts again at the next request', () => {
+    vi.useFakeTimers();
+    const world = build();
+    const failure = new Error('postMessage threw');
+    failNextPost(world.port, failure);
+
+    expect(world.controller.seek(1 * S)).toEqual({ ok: true });
+
+    expect(world.renderTimes()).toEqual([]);
+    expect(() => vi.runAllTimers()).toThrow(failure);
+    world.controller.seek(2 * S);
+    expect(world.renderTimes()).toEqual([2 * S]);
+  });
+
+  it.each(['postMessage', 'nextRequestId'] as const)(
+    'a run’s frame whose %s throws is rethrown asynchronously and the next frame posts',
+    async (method) => {
+      vi.useFakeTimers();
+      const world = build();
+      const failure = new Error(`${method} threw`);
+      const started = world.controller.play();
+      if (method === 'postMessage') failNextPost(world.port, failure);
+      else failNextId(world.port, failure);
+
+      expect(() => world.frame()).not.toThrow();
+
+      expect(world.renderTimes()).toEqual([]);
+      expect(world.state().status).toBe('playing');
+      await expect(started).resolves.toMatchObject({ ok: true });
+      expect(() => vi.runAllTimers()).toThrow(failure);
+      world.frame();
+      expect(world.renderTimes()).toHaveLength(1);
+    },
+  );
+
+  it('frees the slot when the post an answer makes throws', () => {
+    vi.useFakeTimers();
+    const world = build();
+    world.controller.beginScrub();
+    world.controller.scrubTo(1 * S);
+    world.controller.scrubTo(2 * S);
+    const failure = new Error('postMessage threw');
+    failNextPost(world.port, failure);
+
+    expect(() => world.port.answer()).not.toThrow();
+
+    expect(() => vi.runAllTimers()).toThrow(failure);
+    expect(world.renderTimes()).toEqual([1 * S]);
+    world.controller.scrubTo(3 * S);
+    expect(world.renderTimes()).toEqual([1 * S, 3 * S]);
+  });
+
+  it('rethrows the error of a plan post, which a frame and an attach go on past', () => {
+    vi.useFakeTimers();
+    const world = build();
+    execute(world, lastClipTakes(3, 6 * S));
+    const failure = new Error('the plan post threw');
+    failNextPost(world.port, failure);
+
+    expect(() => world.frame()).not.toThrow();
+
+    expect(() => vi.runAllTimers()).toThrow(failure);
+    expect(world.renderTimes()).toEqual([0]);
+
+    const second = fakePort(world.log);
+    failNextPost(second, failure);
+    world.controller.attachEngine(second);
+    expect(second.renders().map((post) => post.t)).toEqual([0]);
+    expect(() => vi.runAllTimers()).toThrow(failure);
+  });
+});
+
+describe('the engine’s diagnostics and the controller’s (DG1, DG3)', () => {
+  it('reports each engine diagnostic once, keyed by its code and its asset or preset, as kind engine', () => {
+    const world = build();
+
+    world.port.emit({
+      type: 'diagnostic',
+      diagnostic: {
+        code: 'source-unavailable',
+        severity: 'warning',
+        assetId: 'photo-1',
+        reason: 'none',
+      },
+    });
+    world.port.emit({
+      type: 'diagnostic',
+      diagnostic: {
+        code: 'preset-unavailable',
+        severity: 'warning',
+        presetId: 'zoom-in@1',
+        slot: 'pan-zoom',
+        reason: 'unknown',
+      },
+    });
+    world.port.emit({
+      type: 'diagnostic',
+      diagnostic: { code: 'context-lost', severity: 'warning' },
+    });
+
+    expect(
+      world.store.getState().diagnostics.map(({ key, kind, code }) => ({ key, kind, code })),
+    ).toEqual([
+      { key: 'engine:source-unavailable:photo-1', kind: 'engine', code: 'source-unavailable' },
+      { key: 'engine:preset-unavailable:zoom-in@1', kind: 'engine', code: 'preset-unavailable' },
+      { key: 'engine:context-lost', kind: 'engine', code: 'context-lost' },
+    ]);
+    expect(world.diagnostics).toHaveLength(3);
+  });
+
+  it('reports nothing for the answers of a detached port, and nothing of another message', () => {
+    const world = build({ attach: false });
+    const port = stubbornPort(world.log);
+    const detach = world.controller.attachEngine(port);
+    detach();
+
+    port.emit({ type: 'diagnostic', diagnostic: { code: 'context-lost', severity: 'warning' } });
+
+    expect(world.diagnostics).toEqual([]);
+  });
+
+  it('reports a host’s failure and a refused context as kind playback, with the keys of B8’s table', async () => {
+    const failed = build({ audio: true });
+    failed.failures.push({ code: 'processor-failed', message: 'the processor stopped' });
+    void failed.controller.play();
+    await settle();
+    failed.scheduler.advance(100);
+    await settle();
+
+    expect(failed.store.getState().diagnostics).toEqual([
+      expect.objectContaining({
+        key: 'playback:host-failed',
+        kind: 'playback',
+        code: 'processor-failed',
+      }),
+    ]);
+
+    const refused = build({ audio: true, sampleRate: 44_100 });
+    void refused.controller.play();
+    await settle();
+
+    expect(refused.store.getState().diagnostics).toEqual([
+      expect.objectContaining({
+        key: 'playback:host-unavailable',
+        kind: 'playback',
+        code: 'wrong-sample-rate',
+      }),
+    ]);
+  });
+});
+
+describe('counters are not diagnostics (DG4)', () => {
+  it('reports nothing for 10 late frames, 10 waits, and 10 skipped answers', () => {
+    const world = build();
+    void world.controller.play();
+    // A frame may hold instead of posting, as the lead shrinks.
+    for (let n = 0; n < 50 && world.controller.counters().skipped < 10; n += 1) {
+      world.frame(16);
+      world.port.answer('error');
+    }
+    world.frame(16);
+    for (let n = 0; n < 10; n += 1) world.frame(16);
+    world.port.answer();
+    // Three quick answers to one slow one keep the lead short, so the slow ones are late.
+    for (let n = 0; n < 100 && world.controller.counters().late < 10; n += 1) {
+      world.frame(16);
+      if (n % 4 === 3) world.time.ms += 200;
+      world.port.answer();
+    }
+
+    const counters = world.controller.counters();
+    expect(counters.skipped).toBe(10);
+    expect(counters.waits).toBeGreaterThanOrEqual(10);
+    expect(counters.late).toBeGreaterThanOrEqual(10);
+    expect(world.diagnostics).toEqual([]);
+    expect(world.store.getState().diagnostics).toEqual([]);
+  });
+});
+
+describe('a picture lost with the context is asked again while stopped (RQ11)', () => {
+  const lostAt = (world: World, t: Micros): void => {
+    world.controller.seek(t);
+    world.port.answer('context-lost');
+  };
+
+  it('asks again at the same time after 100 ms, and after each such answer, until one is drawn', () => {
+    const world = build();
+    lostAt(world, 1 * S);
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+
+    world.scheduler.advance(99);
+    expect(world.renderTimes()).toEqual([1 * S]);
+    world.scheduler.advance(1);
+    expect(world.renderTimes()).toEqual([1 * S, 1 * S]);
+    world.port.answer('context-lost');
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    world.scheduler.advance(100);
+    expect(world.renderTimes()).toEqual([1 * S, 1 * S, 1 * S]);
+
+    world.port.answer();
+
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    world.scheduler.advance(1000);
+    expect(world.renderTimes()).toHaveLength(3);
+  });
+
+  it('keeps at most one timeout pending, through a scrub whose two pictures were both lost', () => {
+    const world = build();
+    world.controller.beginScrub();
+    world.controller.scrubTo(1 * S);
+    world.controller.scrubTo(2 * S);
+
+    world.port.answer('context-lost');
+    expect(world.renderTimes()).toEqual([1 * S, 2 * S]);
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    world.port.answer('context-lost');
+
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    world.scheduler.advance(100);
+    expect(world.renderTimes().at(-1)).toBe(2 * S);
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+  });
+
+  it('schedules nothing for a skip for another reason, or for one answered while playing', () => {
+    const world = build();
+    world.controller.seek(1 * S);
+    world.port.answer('error');
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+
+    void world.controller.play();
+    world.frame();
+    world.port.answer('context-lost');
+
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    world.frame();
+    expect(world.port.inFlight()).toBe(1);
+  });
+
+  const clearers: Array<[string, (world: World & { detach(): void }) => Promise<void> | void]> = [
+    ['play', (world) => void world.controller.play()],
+    ['seek', (world) => void world.controller.seek(2 * S)],
+    ['beginScrub', (world) => void world.controller.beginScrub()],
+    [
+      'a new plan',
+      (world) => {
+        execute(world, lastClipTakes(3, 6 * S));
+        world.frame();
+      },
+    ],
+    [
+      'a detach',
+      (world) => {
+        world.detach();
+      },
+    ],
+    ['dispose', (world) => world.controller.dispose()],
+  ];
+
+  it.each(clearers)('%s clears the pending timeout', async (_name, act) => {
+    const local = build({ attach: false });
+    const detach = local.controller.attachEngine(local.port);
+    const world = Object.assign(local, { detach });
+    lostAt(world, 1 * S);
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    await act(world);
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    world.port.answer();
+    const posted = world.port.renders().length;
+
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    world.scheduler.advance(1000);
+
+    expect(world.port.renders()).toHaveLength(posted);
+  });
+
+  it('is cleared by a drawn picture, such as the next step of a scrub whose earlier picture was lost', () => {
+    const world = build();
+    world.controller.beginScrub();
+    world.controller.scrubTo(1 * S);
+    world.port.answer('context-lost');
+    world.controller.scrubTo(2 * S);
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+
+    world.port.answer();
+
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    world.scheduler.advance(1000);
+    expect(world.renderTimes()).toEqual([1 * S, 2 * S]);
+  });
+
+  it('asks nothing when it falls due in a run a scrub’s end restarted', () => {
+    const world = build();
+    void world.controller.play();
+    world.frames(2);
+    world.controller.beginScrub();
+    world.controller.scrubTo(1 * S);
+    world.port.answer('context-lost');
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    world.controller.endScrub();
+    expect(world.state().status).toBe('starting');
+    const posted = world.port.renders().length;
+
+    world.scheduler.advance(100);
+
+    expect(world.port.renders()).toHaveLength(posted);
+  });
+
+  it('asks nothing when it falls due after a new document, or a closed one', () => {
+    const replaced = build();
+    lostAt(replaced, 1 * S);
+    replaced.store.setDocument({
+      project: projectOf('Second', [6]),
+      file: undefined,
+      clean: false,
+    });
+    replaced.frame();
+    replaced.port.answer();
+    const afterReplace = replaced.port.renders().length;
+    replaced.scheduler.advance(1000);
+    expect(replaced.port.renders()).toHaveLength(afterReplace);
+
+    const closed = build();
+    lostAt(closed, 1 * S);
+    closed.store.setDocument(undefined);
+    closed.frame();
+    const afterClose = closed.port.renders().length;
+    closed.scheduler.advance(1000);
+    expect(closed.port.renders()).toHaveLength(afterClose);
+    expect(closed.scheduler.pendingTimeouts()).toBe(0);
+  });
+
+  it('ignores a timeout it could not clear, which still falls due', () => {
+    vi.useFakeTimers();
+    try {
+      const world = build();
+      lostAt(world, 1 * S);
+      const failure = new Error('clearTimeout threw');
+      const real = world.scheduler.clearTimeout.bind(world.scheduler);
+      world.scheduler.clearTimeout = () => {
+        throw failure;
+      };
+
+      world.controller.seek(2 * S);
+      world.port.answer();
+      world.scheduler.clearTimeout = real;
+      const posted = world.port.renders().length;
+      world.scheduler.advance(1000);
+
+      expect(world.port.renders()).toHaveLength(posted);
+      expect(() => vi.runAllTimers()).toThrow(failure);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// What dispose itself may call, in any order.
+const CLOSING = ['pause', 'clock.stop', 'close', 'terminate', 'context.close'];
+
+describe('dispose closes everything (DP1)', () => {
+  it('closes the host, feeder, context, listener, subscription, reopen target, frame, and timeout once each, settles play() stopped, and answers a second call with the same promise', async () => {
+    const world = build({ audio: true, holding: true });
+    const pending = world.controller.play();
+    await settle();
+    expect(world.state().status).toBe('starting');
+    expect(world.scheduler.pendingFrames()).toBe(1);
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    expect(world.counts.targetsAdded).toBe(1);
+    expect(world.counts.subscribed).toBeGreaterThan(0);
+    world.log.length = 0;
+
+    const first = world.controller.dispose();
+    await first;
+
+    expect(world.hostCloses).toEqual([1]);
+    expect(world.calls.terminate).toBe(1);
+    expect(world.calls.close).toBe(1);
+    expect(world.port.listeners()).toBe(0);
+    expect(world.port.removals()).toBe(1);
+    expect(world.counts.unsubscribed).toBe(world.counts.subscribed);
+    expect(world.counts.targetsRemoved).toBe(1);
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    expect(world.scheduler.pendingTimeouts()).toBe(0);
+    expect(world.log.filter((entry) => entry === 'pause')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry === 'clock.stop')).toHaveLength(1);
+    await expect(pending).resolves.toEqual({ ok: false, refused: 'stopped' });
+    const entries = world.log.length;
+
+    const second = world.controller.dispose();
+
+    expect(second).toBe(first);
+    await second;
+    expect(world.log).toHaveLength(entries);
+    expect(world.hostCloses).toEqual([1]);
+    expect(world.calls.close).toBe(1);
+    expect(world.calls.terminate).toBe(1);
+    expect(world.port.removals()).toBe(1);
+    expect(world.counts.unsubscribed).toBe(world.counts.subscribed);
+    expect(world.counts.targetsRemoved).toBe(1);
+  });
+});
+
+describe('a dispose inside an await (DP2)', () => {
+  interface Mark {
+    readonly world: World;
+    readonly port: FakePort;
+    /** The log's length, and the port's posts, when dispose was called. */
+    readonly at: number;
+    readonly posted: number;
+  }
+
+  const rows: Array<[string, () => Promise<Mark>]> = [
+    [
+      'the frame that compiles a pending revision',
+      async () => {
+        const world = build({ audio: true });
+        void world.controller.play();
+        await settle();
+        world.frames(2);
+        execute(world, lastClipTakes(3, 6 * S));
+        let mark: Mark | undefined;
+        world.controller.subscribe((state, previous) => {
+          if (state.plan === previous.plan || mark !== undefined) return;
+          mark = { world, port: world.port, at: world.log.length, posted: world.port.posts.length };
+          void world.controller.dispose();
+        });
+        world.frame();
+        if (mark === undefined) throw new Error('the frame did not compile the revision');
+        return mark;
+      },
+    ],
+    [
+      'a render answer held across it',
+      async () => {
+        const world = build({ attach: false });
+        const port = stubbornPort(world.log);
+        world.controller.attachEngine(port);
+        world.controller.beginScrub();
+        world.controller.scrubTo(1 * S);
+        world.controller.scrubTo(2 * S);
+        expect(port.inFlight()).toBe(1);
+        const mark = { world, port, at: world.log.length, posted: port.posts.length };
+
+        void world.controller.dispose();
+        port.answer();
+        await settle();
+
+        expect(port.posts).toHaveLength(mark.posted);
+        return mark;
+      },
+    ],
+    [
+      'the host’s creation',
+      async () => {
+        const world = build({ audio: true, held: true });
+        const pending = world.controller.play();
+        await settle();
+        expect(world.creations).toHaveLength(1);
+        const mark = {
+          world,
+          port: world.port,
+          at: world.log.length,
+          posted: world.port.posts.length,
+        };
+
+        void world.controller.dispose();
+        await world.arrive();
+
+        expect(world.hostCloses).toEqual([1]);
+        expect(world.setPlans).toEqual([]);
+        await expect(pending).resolves.toEqual({ ok: false, refused: 'stopped' });
+        return mark;
+      },
+    ],
+  ];
+
+  it.each(rows)(
+    '%s: nothing is posted or called after it, but what it closes',
+    async (_name, run) => {
+      const { world, port, at, posted } = await run();
+      await settle();
+      await world.controller.dispose();
+
+      expect(world.log.slice(at).filter((entry) => !CLOSING.includes(entry))).toEqual([]);
+      expect(port.posts).toHaveLength(posted);
+      expect(world.calls.close).toBeLessThanOrEqual(1);
+      expect(world.hostCloses.every((closes) => closes <= 1)).toBe(true);
+    },
+  );
+
+  it('leaves no host open when it comes before the creation is even asked for', async () => {
+    const world = build({ audio: true, held: true });
+    const pending = world.controller.play();
+
+    void world.controller.dispose();
+    await settle();
+    await world.arrive();
+
+    await expect(pending).resolves.toEqual({ ok: false, refused: 'stopped' });
+    expect(world.hostCloses.every((closes) => closes === 1)).toBe(true);
+    expect(world.log.filter((entry) => /^(seek|play|clock\.start|setPlan)/.test(entry))).toEqual(
+      [],
+    );
+  });
+});
+
+describe('after dispose (DP3)', () => {
+  type Row = [string, (world: World, other: FakePort) => unknown, unknown];
+  const rows: Row[] = [
+    ['play', (world) => world.controller.play(), { ok: false, refused: 'disposed' }],
+    ['seek', (world) => world.controller.seek(1 * S), { ok: false, refused: 'disposed' }],
+    ['beginScrub', (world) => world.controller.beginScrub(), { ok: false, refused: 'disposed' }],
+    ['endScrub', (world) => world.controller.endScrub(), { ok: false, refused: 'disposed' }],
+    ['pause', (world) => world.controller.pause(), 2 * S],
+    [
+      'scrubTo',
+      (world) => {
+        world.controller.scrubTo(3 * S);
+        return undefined;
+      },
+      undefined,
+    ],
+    [
+      'setHidden(true)',
+      (world) => {
+        world.controller.setHidden(true);
+        return undefined;
+      },
+      undefined,
+    ],
+    [
+      'setHidden(false)',
+      (world) => {
+        world.controller.setHidden(false);
+        return undefined;
+      },
+      undefined,
+    ],
+    [
+      'attachEngine',
+      (world, other) => {
+        const detach = world.controller.attachEngine(other);
+        detach();
+        return 'detached';
+      },
+      'detached',
+    ],
+  ];
+
+  it.each(rows)(
+    '%s answers as DP3 says and changes and posts nothing',
+    async (_name, act, expected) => {
+      const world = build({ audio: true });
+      world.controller.seek(2 * S);
+      await world.controller.dispose();
+      const state = world.state();
+      const entries = world.log.length;
+      const other = fakePort(world.log);
+
+      await expect(Promise.resolve(act(world, other))).resolves.toEqual(expected);
+
+      expect(world.state()).toBe(state);
+      expect(world.log).toHaveLength(entries);
+      expect(other.posts).toEqual([]);
+      expect(other.listeners()).toBe(0);
+    },
+  );
+
+  it('still answers getState, counters, and stats', async () => {
+    const world = build({ audio: true });
+    world.controller.seek(2 * S);
+    await world.controller.dispose();
+
+    expect(world.controller.getState()).toMatchObject({ status: 'paused', t: 2 * S });
+    expect(world.controller.counters().posted).toBeGreaterThan(0);
+    expect(await world.controller.stats()).toMatchObject({ state: world.state(), host: null });
+  });
+});
+
+describe('a session closed first (DP4)', () => {
+  it('still closes the context, the host, and the feeder in dispose', async () => {
+    const world = await realWorld({ audio: true });
+    void world.controller.play();
+    await settle();
+    world.frames(2);
+    expect(world.hosts).toHaveLength(1);
+
+    await world.closeSession();
+    await world.controller.dispose();
+
+    expect(world.hostCloses).toEqual([1]);
+    expect(world.calls.terminate).toBe(1);
+    expect(world.calls.close).toBe(1);
+    expect(world.state().status).toBe('paused');
+  });
+});
+
+describe('the seeded walk (RQ1, RQ5, RQ10, EP2, CL2, AU5, DP1, ED5)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // mulberry32: a small seeded generator, so a failing seed reproduces.
+  const generator = (seed: number): (() => number) => {
+    let state = seed;
+    return () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let value = Math.imul(state ^ (state >>> 15), 1 | state);
+      value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  const STEPS = 100;
+
+  interface Coverage {
+    renders: number;
+    hosts: number;
+    playingSteps: number;
+    endedSteps: number;
+    skips: number;
+  }
+
+  // 'frame' and 'answer' steps may post within a run; any other step may restart it.
+  type Kind = 'frame' | 'answer' | 'store' | 'other';
+
+  async function walk(seed: number, failures: string[], coverage: Coverage): Promise<void> {
+    vi.useFakeTimers();
+    const random = generator(seed);
+    const whole = (below: number): number => Math.floor(random() * below);
+    const world = build({ audio: true, attach: false });
+    const fail = (step: number, what: string): void => {
+      failures.push(`seed ${seed} step ${step}: ${what}`);
+    };
+
+    const ports: FakePort[] = [];
+    const seen = new Map<FakePort, number>();
+    const usedIds = new Map<FakePort, Set<number>>();
+    let attached: { readonly port: FakePort; readonly detach: () => void } | undefined;
+    const attach = (): void => {
+      const port = fakePort(world.log);
+      ports.push(port);
+      attached = { port, detach: world.controller.attachEngine(port) };
+    };
+    attach();
+
+    const unsupported: PlayAnswer = {
+      ok: false,
+      failure: { code: 'unsupported', message: 'scripted' },
+    };
+    const actions: Array<[Kind, () => Promise<void> | void]> = [
+      [
+        'other',
+        () => {
+          void world.controller.play();
+        },
+      ],
+      [
+        'other',
+        () => {
+          void world.controller.play();
+        },
+      ],
+      ['other', () => void world.controller.pause()],
+      ['other', () => void world.controller.seek(whole(14 * S))],
+      ['other', () => void world.controller.seek(9 * S + whole(3 * S))],
+      ['other', () => void world.controller.beginScrub()],
+      ['other', () => void world.controller.scrubTo(whole(14 * S))],
+      ['other', () => void world.controller.endScrub()],
+      [
+        'store',
+        () =>
+          void world.store.execute(
+            'set-clip-duration',
+            lastClipTakes(1 + whole(3), (1 + whole(5)) * S),
+          ),
+      ],
+      ['store', () => void world.store.undo()],
+      ['store', () => void world.store.redo()],
+      ['other', () => world.controller.setHidden(random() < 0.5)],
+      ['frame', () => world.frame(16)],
+      ['frame', () => world.frame(16)],
+      ['frame', () => world.frame(16)],
+      ['frame', () => world.frame(400)],
+      ['frame', () => world.frame(2500)],
+      ['answer', () => attached?.port.answer()],
+      ['answer', () => attached?.port.answer()],
+      ['answer', () => attached?.port.answer(random() < 0.5 ? 'error' : 'context-lost')],
+      ['other', () => void world.hostPlays.push(unsupported)],
+      ['other', () => void world.failures.push({ code: 'processor-failed', message: 'scripted' })],
+      ['other', attach],
+      ['other', () => attached?.detach()],
+      ['other', () => world.scheduler.advance(50)],
+      ['other', () => world.scheduler.advance(150)],
+      [
+        'other',
+        () => {
+          world.script.state = world.script.state === 'running' ? 'holding' : 'running';
+        },
+      ],
+    ];
+
+    // Half the seeds dispose somewhere in the walk; the others run to its end.
+    const disposeAt = seed % 2 === 0 ? whole(STEPS) : -1;
+    let disposedLog: number | undefined;
+    let lastHistory = world.store.getState().document?.history;
+    let runPostT: number | undefined;
+    let baseline: number[] = [];
+
+    for (let step = 0; step < STEPS; step += 1) {
+      let kind: Kind = 'other';
+      if (step === disposeAt) {
+        await world.controller.dispose();
+      } else {
+        const [chosen, act] = actions[whole(actions.length)] ??
+          actions[0] ?? ['other', () => undefined];
+        kind = chosen;
+        await act();
+      }
+      await settle();
+      if (step === disposeAt) disposedLog = world.log.length;
+
+      const state = world.controller.getState();
+      const running = state.status === 'starting' || state.status === 'playing';
+      if (!Number.isSafeInteger(state.t) || state.t < 0 || state.t > state.duration) {
+        fail(step, `t ${state.t} outside [0, ${state.duration}]`);
+      }
+      if (state.status === 'playing' && world.script.lastReading?.state !== 'running') {
+        fail(step, 'playing though the last reading was not running (CL2)');
+      }
+      if (state.status === 'playing') coverage.playingSteps += 1;
+      if (state.status === 'ended') coverage.endedSteps += 1;
+
+      if (attached !== undefined && attached.port.inFlight() > 1) fail(step, 'RQ1: two in flight');
+      for (const port of ports) {
+        const posts = port.posts.slice(seen.get(port) ?? 0);
+        seen.set(port, port.posts.length);
+        const used = usedIds.get(port) ?? new Set<number>();
+        usedIds.set(port, used);
+        for (const post of posts) {
+          const type: string = post.type;
+          if (type !== 'plan' && type !== 'render') fail(step, `EP2: posted ${type}`);
+          if (post.type !== 'render') continue;
+          coverage.renders += 1;
+          if (used.has(post.requestId)) fail(step, `RQ10: ID ${post.requestId} posted twice`);
+          used.add(post.requestId);
+          if (running && (kind === 'frame' || kind === 'answer')) {
+            if (runPostT !== undefined && post.t < runPostT) {
+              fail(step, `RQ5: ${post.t} posted after ${runPostT} in a run`);
+            }
+            runPostT = post.t;
+          }
+        }
+      }
+      if (!running || kind === 'other' || kind === 'store') runPostT = undefined;
+
+      if (world.hostCloses.filter((closes) => closes === 0).length > 1)
+        fail(step, 'two live hosts');
+      if (running) {
+        world.hostPlaysBy.forEach((plays, index) => {
+          if (plays - (baseline[index] ?? 0) > 1 + PLAYBACK_MAX_PLAY_RETRIES) {
+            fail(
+              step,
+              `AU5: host ${index} played ${plays - (baseline[index] ?? 0)} times in a run`,
+            );
+          }
+        });
+      } else {
+        baseline = [...world.hostPlaysBy];
+      }
+      if (
+        world.hostCloses.some((closes) => closes > 1) ||
+        world.calls.close > 1 ||
+        world.calls.terminate > world.calls.feeders ||
+        ports.some((port) => port.removals() > 1)
+      ) {
+        fail(step, 'DP1: a fake was closed twice');
+      }
+      if (disposedLog !== undefined) {
+        if (world.log.length !== disposedLog) fail(step, 'DP1: called after dispose');
+        if (world.scheduler.pendingFrames() + world.scheduler.pendingTimeouts() > 0) {
+          fail(step, 'DP1: a frame or timeout pending after dispose');
+        }
+      }
+
+      const history = world.store.getState().document?.history;
+      if (kind === 'store') lastHistory = history;
+      else if (history !== lastHistory) fail(step, 'ED5: the history changed without the test');
+    }
+
+    coverage.hosts += world.hosts.length;
+    coverage.skips += world.controller.counters().skipped;
+    try {
+      vi.runAllTimers();
+    } catch (error) {
+      fail(STEPS, `an error was rethrown: ${String(error)}`);
+    }
+    vi.useRealTimers();
+  }
+
+  it('keeps every invariant after every step: 3 000 steps, 30 seeds', async () => {
+    const failures: string[] = [];
+    const coverage: Coverage = { renders: 0, hosts: 0, playingSteps: 0, endedSteps: 0, skips: 0 };
+    for (let seed = 1; seed <= 30; seed += 1) await walk(seed, failures, coverage);
+
+    expect(failures).toEqual([]);
+    // The walk reaches what it checks.
+    expect(coverage.renders).toBeGreaterThan(150);
+    expect(coverage.hosts).toBeGreaterThan(20);
+    expect(coverage.playingSteps).toBeGreaterThan(100);
+    expect(coverage.endedSteps).toBeGreaterThan(0);
+    expect(coverage.skips).toBeGreaterThan(20);
+  });
+});
+
+describe('a read-only document is played, never edited (ED5)', () => {
+  it('plays, seeks, scrubs, and ends, and leaves the store as it was, with no history', async () => {
+    const world = await realWorld({ audio: true }, 'read-only');
+    const before = world.app.store.getState();
+    expect(before.document?.history).toBeUndefined();
+    expect(before.document?.readOnly).toBeDefined();
+
+    const pending = world.controller.play();
+    await settle();
+    world.frames(3);
+    world.controller.seek(2 * S);
+    await settle();
+    world.controller.pause();
+    world.controller.beginScrub();
+    world.controller.scrubTo(5 * S);
+    world.controller.endScrub();
+    void world.controller.play();
+    await settle();
+    world.frames(1, 20_000);
+    world.frames(1, 20_000);
+    await pending;
+
+    expect(world.state().status).toBe('ended');
+    expect(world.state().t).toBe(world.state().duration);
+    expect(world.app.store.getState()).toBe(before);
+    expect(world.app.store.getState().document?.history).toBeUndefined();
+  });
+});
+
+describe('no DOM global is read (PD1)', () => {
+  it('makes, plays, scrubs, and disposes a controller that reads no window, document, performance, requestAnimationFrame, AudioContext, or Worker', async () => {
+    const names = [
+      'window',
+      'document',
+      'performance',
+      'requestAnimationFrame',
+      'AudioContext',
+      'Worker',
+    ];
+    const reads: string[] = [];
+    const saved = new Map<string, PropertyDescriptor | undefined>();
+    for (const name of names) {
+      const descriptor = Object.getOwnPropertyDescriptor(globalThis, name);
+      saved.set(name, descriptor);
+      const value: unknown =
+        descriptor === undefined
+          ? undefined
+          : descriptor.get === undefined
+            ? descriptor.value
+            : descriptor.get.call(globalThis);
+      Object.defineProperty(globalThis, name, {
+        configurable: true,
+        get() {
+          reads.push(name);
+          return value;
+        },
+      });
+    }
+
+    try {
+      const world = build({ audio: true });
+      void world.controller.play();
+      await settle();
+      world.frames(3);
+      world.controller.seek(1 * S);
+      world.controller.beginScrub();
+      world.controller.scrubTo(2 * S);
+      world.controller.endScrub();
+      world.controller.setHidden(true);
+      await world.controller.dispose();
+    } finally {
+      for (const [name, descriptor] of saved) {
+        if (descriptor === undefined) Reflect.deleteProperty(globalThis, name);
+        else Object.defineProperty(globalThis, name, descriptor);
+      }
+    }
+
+    expect(reads).toEqual([]);
+  });
+});
+
+describe('the feed path through the real session (FE2)', () => {
+  const SONG = `fp1-4000-${'d'.repeat(64)}`;
+  const SONG_PROBE = {
+    ok: true,
+    value: {
+      fingerprint: SONG,
+      size: 4000,
+      media: {
+        kind: 'audio',
+        metadata: {
+          mimeType: 'audio/mp4',
+          duration: 30 * S,
+          codec: 'mp4a.40.2',
+          sampleRate: 48_000,
+          channels: 2,
+        },
+      },
+      diagnostics: [],
+    },
+  };
+  const PREPARED = { audio: 'prepared', location: 'opfs:pcm/song', frames: 48_000, cached: false };
+
+  const submits = (world: { posted: Array<Record<string, unknown>> }) =>
+    world.posted.filter((message) => message.type === 'submit');
+
+  // The session has probed the song, so it can prepare it; the run is playing.
+  async function started() {
+    const world = await realWorld({ audio: true });
+    const probe = world.app.media.probe('opfs:media/song.m4a');
+    world.emitJob({ type: 'done', id: submits(world).length - 1, output: SONG_PROBE });
+    await probe.outcome;
+    void world.controller.play();
+    await settle();
+    world.frames(2);
+    return world;
+  }
+
+  it('turns a polled issue into a feed diagnostic of the store and posts a prepared-audio job', async () => {
+    const world = await started();
+    const jobs = submits(world).length;
+    world.issueBatches.push([{ code: 'not-prepared', fingerprint: SONG, message: 'not prepared' }]);
+
+    world.scheduler.advance(100);
+    await settle();
+
+    expect(world.app.store.getState().diagnostics).toEqual([
+      expect.objectContaining({
+        key: `feed:not-prepared:${SONG}`,
+        kind: 'feed',
+        code: 'not-prepared',
+        fingerprint: SONG,
+      }),
+    ]);
+    expect(submits(world)).toHaveLength(jobs + 1);
+    expect(submits(world).at(-1)).toMatchObject({
+      kind: 'prepared-audio',
+      input: { location: 'opfs:media/song.m4a', fingerprint: SONG },
+    });
+  });
+
+  it('reopens the controller’s host when the job is done, clears the diagnostic, and reopens nothing after dispose', async () => {
+    const world = await started();
+    world.issueBatches.push([{ code: 'not-prepared', fingerprint: SONG, message: 'not prepared' }]);
+    world.scheduler.advance(100);
+    await settle();
+    expect(world.reopened).toEqual([]);
+    const id = submits(world).length - 1;
+
+    world.emitJob({ type: 'done', id, output: PREPARED });
+    await settle();
+
+    expect(world.reopened).toEqual([SONG]);
+    expect(world.app.store.getState().diagnostics).toEqual([]);
+
+    world.issueBatches.push([{ code: 'not-prepared', fingerprint: SONG, message: 'not prepared' }]);
+    world.scheduler.advance(100);
+    await settle();
+    await world.controller.dispose();
+    world.emitJob({ type: 'done', id: submits(world).length - 1, output: PREPARED });
+    await settle();
+
+    expect(world.reopened).toEqual([SONG]);
+  });
+});
+
+describe('the pending retry at the moment a document changes (RQ11, DO1)', () => {
+  it('is already cleared when the playhead goes back to 0, before the new plan is sent', () => {
+    const world = build();
+    world.controller.seek(1 * S);
+    world.port.answer('context-lost');
+    expect(world.scheduler.pendingTimeouts()).toBe(1);
+    const pendingAtReset: number[] = [];
+    world.controller.subscribe((state, previous) => {
+      if (state.t === 0 && previous.t !== 0) pendingAtReset.push(world.scheduler.pendingTimeouts());
+    });
+
+    world.store.setDocument({ project: projectOf('Second', [6]), file: undefined, clean: false });
+    world.frame();
+
+    expect(pendingAtReset).toEqual([0]);
+  });
+});
+
+describe('dispose: what it waits for and ends (DP1, DP2)', () => {
+  it('does not settle before the context has closed', async () => {
+    const world = build({ audio: true });
+    void world.controller.play();
+    await settle();
+    const closing = deferred<void>();
+    world.context.close = () => closing.promise;
+    let settled = false;
+
+    const disposal = world.controller.dispose().then(() => {
+      settled = true;
+    });
+    await settle();
+
+    expect(settled).toBe(false);
+    closing.resolve();
+    await disposal;
+    expect(settled).toBe(true);
+  });
+
+  it('ends a scrub in progress', async () => {
+    const world = build();
+    world.controller.beginScrub();
+    expect(world.state().scrubbing).toBe(true);
+
+    await world.controller.dispose();
+
+    expect(world.state().scrubbing).toBe(false);
   });
 });

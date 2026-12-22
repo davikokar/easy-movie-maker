@@ -8,7 +8,7 @@ import type {
   PreviewClockStats,
 } from '@moviemaker/audio';
 import type { Asset, CompileMode, EditPlan, Micros, ResolvedMedia } from '@moviemaker/core';
-import type { HostMessage, WorkerMessage } from '@moviemaker/engine';
+import type { EngineDiagnostic, HostMessage, WorkerMessage } from '@moviemaker/engine';
 
 import type { AppSession } from '../session/session';
 import { createAudioPreview } from './audio-preview';
@@ -161,6 +161,22 @@ function rethrowLater(error: unknown): void {
 const isRunning = (status: PlaybackStatus): boolean =>
   status === 'starting' || status === 'playing';
 
+// A paused picture lost with the engine's context is asked for again after this long (RQ11).
+const CONTEXT_LOST_RETRY_MS = 100;
+
+// B8: `engine:<code>[:<assetId or presetId>]`.
+function engineDiagnosticKey(diagnostic: EngineDiagnostic): string {
+  const subject =
+    'assetId' in diagnostic
+      ? diagnostic.assetId
+      : 'presetId' in diagnostic
+        ? diagnostic.presetId
+        : undefined;
+  return subject === undefined
+    ? `engine:${diagnostic.code}`
+    : `engine:${diagnostic.code}:${subject}`;
+}
+
 export function createPlaybackController<P>(options: PlaybackOptions<P>): PlaybackController {
   return createPlaybackControllerWith(options, {});
 }
@@ -285,9 +301,52 @@ export function createPlaybackControllerWith<P>(
   const driver = createRenderDriver({ now });
   const sender = createRenderSender(driver, sink);
 
+  // ER5: an engine port that throws has its error raised on the next task and the render slot freed.
+  function guardEngine<T>(action: () => T): T | undefined {
+    try {
+      return action();
+    } catch (error) {
+      sender.abandon();
+      rethrowLater(error);
+      return undefined;
+    }
+  }
+
+  // RQ11: the pending retry of a picture the engine lost with its context; at most one.
+  let retryTimer: { handle: unknown } | undefined;
+
+  function clearRetry(): void {
+    const timer = retryTimer;
+    retryTimer = undefined;
+    if (timer === undefined) return;
+    try {
+      scheduler.clearTimeout(timer.handle);
+    } catch (error) {
+      rethrowLater(error);
+    }
+  }
+
+  function scheduleRetry(): void {
+    if (retryTimer !== undefined) return;
+    const timer: { handle: unknown } = { handle: undefined };
+    try {
+      timer.handle = scheduler.setTimeout(() => {
+        if (retryTimer !== timer) return;
+        retryTimer = undefined;
+        // A run asks at its next frame (RQ5).
+        if (disposed || port === undefined || isRunning(state.status)) return;
+        requestPicture(state.t);
+      }, CONTEXT_LOST_RETRY_MS);
+    } catch (error) {
+      rethrowLater(error);
+      return;
+    }
+    retryTimer = timer;
+  }
+
   // One picture at `t` while stopped or scrubbing (RQ2); nothing with no engine attached.
   function requestPicture(t: Micros): void {
-    if (port !== undefined) sender.request(drawTime(t));
+    if (port !== undefined) guardEngine(() => sender.request(drawTime(t)));
   }
 
   // The clock the driver reads ends at the current plan's `duration`: the run's own duration is the largest safe time (Q5.39 (d)).
@@ -377,8 +436,8 @@ export function createPlaybackControllerWith<P>(
       // Nothing is drawn; the playhead follows the clock.
       if (reading.t > state.t) setState({ t: reading.t });
     } else {
-      const tick = sender.frame(frameTime);
-      if (tick.action === 'render') setState({ t: tick.t });
+      const tick = guardEngine(() => sender.frame(frameTime));
+      if (tick?.action === 'render') setState({ t: tick.t });
     }
     scheduleFrame();
   }
@@ -419,12 +478,14 @@ export function createPlaybackControllerWith<P>(
       // DO1: a new document stops the run and the scrub, and starts at 0.
       documentChanged() {
         stopRunning();
+        clearRetry();
         scrubResume = false;
         setState({ status: 'paused', scrubbing: false, t: 0 });
       },
       // The engine's plan, then the driver's mark, then the host's (RV5).
       sendPlan(plan) {
-        port?.postMessage({ type: 'plan', plan });
+        clearRetry();
+        postPlan(plan);
         driver.planPosted();
         preview.setPlan(plan);
         setState({
@@ -435,6 +496,7 @@ export function createPlaybackControllerWith<P>(
       },
       // DO2: the engine has no message to clear its plan, so nothing is posted.
       clearPlan() {
+        clearRetry();
         preview.clearPlan();
         setState({ plan: undefined, duration: 0 });
       },
@@ -449,8 +511,31 @@ export function createPlaybackControllerWith<P>(
     remove?.();
   }
 
+  // A plan the engine port refuses is not retried: the next revision sends again (ER5).
+  function postPlan(plan: EditPlan): void {
+    try {
+      port?.postMessage({ type: 'plan', plan });
+    } catch (error) {
+      rethrowLater(error);
+    }
+  }
+
+  // RQ11: a skip for the lost context asks again while stopped; a drawn picture ends the retries.
   function answerRender(message: RenderAnswer): void {
-    sender.answer(message);
+    const taken = guardEngine(() => sender.answer(message));
+    if (taken !== true) return;
+    if (message.type === 'frame-ready') clearRetry();
+    else if (message.reason === 'context-lost' && !isRunning(state.status)) scheduleRetry();
+  }
+
+  // DG3: the engine's own report, through the store.
+  function reportEngine(diagnostic: EngineDiagnostic): void {
+    session.store.reportDiagnostic({
+      key: engineDiagnosticKey(diagnostic),
+      kind: 'engine',
+      code: diagnostic.code,
+      message: JSON.stringify(diagnostic),
+    });
   }
 
   function counters(): PlaybackCounters {
@@ -488,6 +573,7 @@ export function createPlaybackControllerWith<P>(
       if (isRunning(state.status)) return runAnswer();
       // The gesture: the context is made and resumed here, before anything is awaited (AU1).
       preview.gesture();
+      clearRetry();
       if (state.duration === 0) return refusedStart('empty');
 
       const from = playbackStartTime(state.t, state.duration);
@@ -509,6 +595,7 @@ export function createPlaybackControllerWith<P>(
       feed.flush();
       if (session.store.getState().document === undefined) return refused('no-document');
       if (state.scrubbing) return refused('scrubbing');
+      clearRetry();
       const target = Math.min(t, state.duration);
       if (!isRunning(state.status)) {
         setState({ status: 'paused', t: target });
@@ -529,6 +616,7 @@ export function createPlaybackControllerWith<P>(
       feed.flush();
       if (session.store.getState().document === undefined) return refused('no-document');
       if (state.scrubbing) return refused('scrubbing');
+      clearRetry();
       const resume = isRunning(state.status);
       let t = state.t;
       if (resume) {
@@ -577,6 +665,8 @@ export function createPlaybackControllerWith<P>(
         const message = event.data;
         if (message.type === 'frame-ready' || message.type === 'frame-skipped') {
           answerRender(message);
+        } else if (message.type === 'diagnostic') {
+          reportEngine(message.diagnostic);
         }
       };
       port = next;
@@ -587,6 +677,7 @@ export function createPlaybackControllerWith<P>(
         attached = false;
         if (port === next) {
           port = undefined;
+          clearRetry();
           sender.abandon();
         }
         next.removeEventListener('message', listener);
@@ -594,7 +685,7 @@ export function createPlaybackControllerWith<P>(
       detachPort = remove;
       const plan = state.plan;
       if (plan !== undefined) {
-        next.postMessage({ type: 'plan', plan });
+        postPlan(plan);
         driver.planPosted();
         requestPicture(state.t);
       }
@@ -621,6 +712,7 @@ export function createPlaybackControllerWith<P>(
         disposed = true;
         scrubResume = false;
         stopRunning();
+        clearRetry();
         setState({ scrubbing: false });
         feed.dispose();
         detach();
