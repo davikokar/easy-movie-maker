@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlaybackState } from '@moviemaker/app-state';
 import type { WorkerMessage } from '@moviemaker/engine';
 
@@ -22,6 +22,14 @@ import {
 } from './mix-preview-check';
 import { nextStepTime, startStepAt } from './frame-stepper';
 import type { PlaygroundPlayback } from './playback-controller';
+import {
+  hookedController,
+  installPlaybackHook,
+  noteMoviePlay,
+  recordAudioParts,
+  subscribeHookedController,
+  viewOf,
+} from './playback-hook';
 import { RecoveryPanel } from './recovery-panel';
 import {
   installSyncPlayHook,
@@ -31,6 +39,11 @@ import {
   useSyncPlay,
 } from './sync-check';
 import { syncStartTime } from './sync-play';
+
+const AUDIO_PARTS = recordAudioParts({
+  workletUrl: MIX_WORKLET_URL,
+  startFeeder: startMixFeedWorker,
+});
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
 const describeMovie = (state: PlaybackState): string =>
@@ -57,7 +70,9 @@ export function App() {
   // The controller draws once a document is open; a fixture chosen detaches it.
   const [movieView, setMovieView] = useState(false);
   const [movie, setMovie] = useState<PlaybackState | undefined>(undefined);
-  const controller = playback?.controller;
+  // The hook's `arm` replaces the controller; the page follows the one it made.
+  const hooked = useSyncExternalStore(subscribeHookedController, hookedController);
+  const controller = hooked ?? playback?.controller;
   const movieBusy = movie?.status === 'starting' || movie?.status === 'playing';
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
@@ -67,6 +82,7 @@ export function App() {
   useEffect(() => installMixPreviewHook(), []);
   useEffect(() => installClockProbeHook(mixPreviewSession), []);
   useEffect(() => installSyncPlayHook(), []);
+  useEffect(() => installPlaybackHook(AUDIO_PARTS), []);
 
   useEffect(() => {
     askMediaCapabilities().then(
@@ -100,7 +116,7 @@ export function App() {
 
   useEffect(() => {
     let live = true;
-    startBrowserPlayback({ workletUrl: MIX_WORKLET_URL, startFeeder: startMixFeedWorker }).then(
+    startBrowserPlayback(AUDIO_PARTS).then(
       (started) => live && setPlayback(started),
       (error: unknown) => console.error('playback controller', error),
     );
@@ -116,8 +132,8 @@ export function App() {
   }, [controller]);
 
   useEffect(() => {
-    if (documentOpen) setMovieView(true);
-  }, [documentOpen]);
+    if (documentOpen || hooked !== undefined) setMovieView(true);
+  }, [documentOpen, hooked]);
 
   const compiled = useMemo(
     () => compileFixture(fixture === MEDIA_PLAN_NAME ? DEFAULT_FIXTURE : fixture),
@@ -226,7 +242,7 @@ export function App() {
     if (movieBusy) controller.pause();
     else {
       setMovieView(true);
-      void controller.play();
+      noteMoviePlay(controller, controller.play());
     }
   };
   const viewPlan = movieView && movie?.plan !== undefined ? movie.plan : plan;
@@ -312,7 +328,7 @@ export function App() {
         renderToken={renderToken}
         lossToken={lossToken}
         onMessage={onMessage}
-        {...(controller === undefined ? {} : { controller })}
+        {...(controller === undefined ? {} : { controller: viewOf(controller) })}
         controlled={movieView && controller !== undefined}
         hidden={movieView && !documentOpen}
       />
