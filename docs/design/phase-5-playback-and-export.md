@@ -1,6 +1,6 @@
 # Phase 5 — Playback and Export
 
-**Status:** In progress (stage 5.1: Implemented 2026-12-22 at `d1bc95e`, awaiting the push and the user's report of CI's green run (the user closes stages on CI's green run of the pushed head, as for Phase 4); next, stage 5.2's plan) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (stage 5.1: Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; next, stage 5.2's plan) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ export preset list (Phase 8).
 
 | Stage | Title | Status |
 |---|---|---|
-| 5.1 | Store and document lifecycle | Implemented, awaiting the push and the user's report of CI's green run (the user closes stages on CI's green run of the pushed head, as for Phase 4) (2026-12-22: C1 to C11, R, remediation 1 `d1bc95e`, H1, and P done; `origin/main` `875c5c0`, `d1bc95e` and P's record unpushed). *(History: plan accepted 2026-12-19; C1 to C10 done and pushed 2026-12-21, `origin/main` `a649f56`.)* |
+| 5.1 | Store and document lifecycle | **Complete (2026-12-22)**, on the user's report that CI's run of the pushed head `6f2873a` (which includes remediation 1 `d1bc95e`) was green (no run id); H1 passed the same day. *(History: Implemented 2026-12-22 after C1 to C11, R, remediation 1 `d1bc95e`, H1, and P, awaiting the push and CI; plan accepted 2026-12-19; C1 to C10 done and pushed 2026-12-21, `origin/main` `a649f56`.)* |
 | 5.2 | Playback controller | Not started |
 | 5.3 | Export controller | Not started |
 | 5.4 | Export presets and smoke tests | Not started |
@@ -1662,7 +1662,9 @@ document once the answer is known):
   host as the playground does"; Q5.16 (b) moves the host's creation to stage 5.2. *(Settled
   2026-12-19: Q5.16 (b) answered and the criterion moved, *H*.)*
 
-#### Result (2026-12-22; Implemented, awaiting the push and the user's report of CI's green run; not Complete)
+#### Result (2026-12-22; Complete)
+
+*(Headed "Implemented, awaiting the push and the user's report of CI's green run; not Complete" until the stage closed on 2026-12-22.)*
 
 *(Headed "Result so far" until 2026-12-22; the C1 to C10 paragraphs below are kept as written, and C11, R, remediation 1, H1, and P follow them.)*
 
@@ -1990,6 +1992,13 @@ criteria*, "Checked on disk 2026-12-22"); the plan texts the re-review named ann
 added (72 rules); specification §1 text drafted under Q5.19's options for the user, not applied;
 §2, §6, §7, `AGENTS.md`, and the roadmap updated. The architecture, the glossary, and the test
 instructions' `app-state` section are updated by a second Planner run in parallel.
+
+**Closed (2026-12-22).** The user pushed `d1bc95e` and P's record (`origin/main` `6f2873a`) and
+reported CI's run of `6f2873a` green (no run id given); that run is the browser check of
+`d1bc95e`. With H1 passed and every exit criterion checked on disk, **stage 5.1 is Complete
+(2026-12-22)**. Carried, for the user (§7 *Do next*): the specification §1 draft under Q5.19,
+*K* item 17, and the two small items of R's re-review (the untested `recorded = undefined` and
+T10).
 
 ### 5.2 Playback controller
 
@@ -2572,6 +2581,7 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 | 2026-12-21 | Session **C9** (`d468345`, the playground's start-up through `app-state`, *B* unchanged; 4 new tests net, `pnpm test` 9 745 in 124 files; `capabilities.spec.ts` alone 18 passed) done, checked by the Planner against its commit; two Coder runs ended mid-work and finishers completed C9, one fixing a defect (the `missing-photos` demo's assets had no locations, so the recovery copy was not restorable; `demoProject()` gives each an `opfs:media/<fileName>` location). C9 and C5's record (`1c02b7f`) pushed: `origin/main` `d468345`. Recorded: *Result so far* (the session's ports, the second job worker, the capability profile source, the hook, the recovery panel as a test surface, the vocabulary note), *F*'s C9 Done mark, *D*'s rows (`capability-profile.test.ts` as built; `app-session.test.ts` added, 3), *H*'s LR2 and G40 bullets marked met, *K* (items 1, 6, and 8 settled; item 7 stays C10's; a conflict added: the playground's "Document", "New document", and "Edit document" are not vocabulary names, the Designer's); §2, §7's State, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C10. Stage 5.1 In progress. |
 | 2026-12-21 | Session **C10** (`e8ede8a`, `a649f56`: the playground's asset locations under the running system's key, `RUNNING_ASSET_PLATFORM`; the feeding worker's host a reopen target of the app session; two new Chrome cases, G62's in `jobs.spec.ts` and the not-prepared tone in `mix-preview.spec.ts`; *B* unchanged; 21 new unit tests, `pnpm test` 9 766 in 124 files; `jobs.spec.ts` 52 and `mix-preview.spec.ts` 11 passed alone; mutations all killed) done, checked by the Planner against its commits; the first Coder run ended with nothing done and finishers completed it. C10 and C9's record (`f12e8d9`) pushed: `origin/main` `a649f56`. Recorded: *Result so far*, *F*'s C10 Done mark, *D*'s rows (`media-plan.test.ts` as built; `app-session.test.ts`'s C10 row), *H*'s asset-location, not-prepared-tone, and G62 bullets marked met (smoke runs; the gate is C11's) and C11's expected browser listing (292, 290 passed, 2 skipped; to be confirmed), *K* (item 7 settled; the import-code conflict settled); §2, §7's State, gate, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C11, the gate. Stage 5.1 In progress. |
 | 2026-12-22 | Stage 5.1's **C11** (the gate at `875c5c0`: 9 766 unit tests in 124 files; 292 listed; headless and headed `pnpm test:golden` 290 passed, 2 skipped), **R** (part A, a fresh clone: passed; part B: one blocking finding, a stale recovery record pairing another document's copy with a file, so Restore then Save overwrote that file; 36 mutations, 1 equivalent), **remediation 1** (`d1bc95e`, `recovery.ts`: the record removed before a copy for a file it is not known to name; 17 tests, 12 mutations killed; 9 783 tests in 124 files; local, unpushed), R's re-review (resolved; notes T10 and an untested line), **H1** (the user, Windows, Chrome: passed; the note that Edit document is disabled until New document) and **P** (the Planner) recorded. Stage 5.1 **Implemented**, awaiting the push and the user's report of CI's green run; `pnpm test:golden` not re-run at `d1bc95e` (no browser code changed). Recorded: *Result* (renamed from *Result so far*), the exit criteria checked on disk, *C*'s RC10 (72 rules) and dated notes on RC7, AS8, *B3*'s FI5 note, *I*'s two lines, C3's line, and the "Added after C4 for R" item; *D*'s `recovery.test.ts` row; *K* items 17 (a newer-schema copy replaced without a prompt, for the user) and 18 (the playground's start state, the Designer's and Phase 6's); a draft of specification §1 under Q5.19 for the user; §2, §7 (State, gate, Do next, what stage 5.2 needs, starting prompt), and `C:/tmp/phase5-start-prompt.md` overwritten. Next: the user pushes and reports CI; then stage 5.2's plan. |
+| 2026-12-22 | **Stage 5.1 Complete**, on the user's report that CI's run of the pushed head `6f2873a` (`origin/main`, with remediation 1 `d1bc95e` and P's record) was green (no run id); H1 had passed the same day. Recorded: the status line, §2, the *Result*'s heading and closing paragraph, §7 (State, Do next, the lessons of the stage 5.1 run, the starting prompt for a new chat), `AGENTS.md`, the roadmap's Phase 5 row, and the architecture-docs instructions' exists-as-code note; `C:/tmp/phase5-start-prompt.md` overwritten. Next: stage 5.2's file-level plan, questions from Q5.27. |
 
 ## 7. Handoff
 
@@ -2579,7 +2589,18 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 handoff, written so that a new chat with no memory can start from it. The Phase 2, 3, and 4
 handoffs, all archived, keep their history.)*
 
-- **State (2026-12-18, rewritten when stage 5.1's plan was finished).** Phases 0 to 4
+- **State (2026-12-22, rewritten when stage 5.1 closed).** Phases 0 to 4 Complete. **Stage
+  5.1 is Complete (2026-12-22)**, on the user's report that CI's run of the pushed head
+  `6f2873a` was green (no run id); H1 passed. **`origin/main` is `6f2873a`** (remediation 1
+  `d1bc95e` and P's record included); nothing was unpushed when this was written, and this
+  closing record (this document, `AGENTS.md`, the roadmap, the architecture-docs
+  instructions) is uncommitted in the working copy. **Check `git --no-pager log --oneline
+  -5`, `git --no-pager status --short`, and `origin/main` first.** `pnpm test` 9 783 tests in
+  124 files at `d1bc95e`; the browser gate 292 listed, 290 passed, 2 skipped at `875c5c0`.
+  **Stage 5.2 (playback controller) is not started**: no plan, no code. No question is open
+  in §5; **the next free number is Q5.27**. Open for the user from stage 5.1 (*Do next*): the
+  specification §1 draft under Q5.19, *K* item 17, and R's re-review's two small items.
+  *History, kept as written (2026-12-18 to 2026-12-22):* Phases 0 to 4
   Complete (Phase 4 closed on CI's green run of the pushed head `5abf084`). Local commits
   `f489d80` and `e320c50` (Phase 4's closing and archive) were not pushed when this was
   written, and this document's stage 5.1 plan is uncommitted in the working copy. **Check
@@ -2668,7 +2689,9 @@ handoffs, all archived, keep their history.)*
   additions are *C*'s DC11, AS10, RC8, RC9, and FI5 (71 rules in all; 72 since 2026-12-22,
   RC10 added by remediation 1). Phase 7
   stage 7.1 passed on Windows (2026-11-26), as stage 5.3 needs.
-- **Read first:** [AGENTS.md](../../AGENTS.md); this section and stage 5.1's text (§3);
+- **Read first:** [AGENTS.md](../../AGENTS.md); this section and stage 5.2's text (§3;
+  *2026-12-22:* was stage 5.1's), with stage 5.1's *Result* and *Plan* part *B* for what
+  stage 5.2 builds on;
   architecture §5.3 and §6 (project files, commands, history), §8 (the engine, §8.2's drawing
   rule), §10 (prepared audio, the mixer, the preview clock, the preview host), §11 (export),
   §12 (jobs and caches), §13 (platform adapters, Electron security, Android), and §14 (the UI
@@ -2677,6 +2700,8 @@ handoffs, all archived, keep their history.)*
   [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md), and
   [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md). For the style of a
   stage plan, read [Phase 4](phase-4-audio.md) stage 4.3's or 4.4's *Plan* (archived).
+  *2026-12-22:* stage 5.1's *Plan* (parts *A* to *K*) is now the model for the plan style;
+  the Phase 4 document only for comparison.
 - **What Phases 1 to 4 give this phase** (public names as exported at `5abf084`; each package
   has one root entry point unless named):
   - `@moviemaker/core`: timing; the model types; `parseProjectFile`, `serializeProject`,
@@ -2701,7 +2726,8 @@ handoffs, all archived, keep their history.)*
     `createBrowserAppPaths`, `createBrowserProjectFiles`, `createBrowserMediaAccess`,
     `createBrowserAssetPicker`, `createBrowserExportSink`, `createBrowserKeepAwake`,
     `browserSupport`, `sweepStagedFiles` (nothing calls the sweep at start-up yet: stage
-    5.1); `@moviemaker/platform/testing` (test-only fakes and contract suites).
+    5.1; *2026-12-22:* the session runs the sweep the app passes, and the playground's
+    session runs it at start-up); `@moviemaker/platform/testing` (test-only fakes and contract suites).
   - `@moviemaker/media`: `probeAsset` and the `fp1` fingerprint; `createMediaFrameSource`
     (`DEFAULT_MAX_DECODERS`, `FRAME_SOURCE_TUNING`); `probeMediaCapabilities`,
     `checkVideoDecode`, `CAPABILITY_CHECKS`; the job worker `startMediaJobWorker` and
@@ -2792,6 +2818,22 @@ handoffs, all archived, keep their history.)*
   - Long Coder, Reviewer, and Planner runs often end without a report, their work on disk:
     check `git status`, `git log`, the step's files, and the notes in `C:/tmp`, then run a
     finisher; count commits with `git rev-list --count`, never by hand.
+- **Lessons of the stage 5.1 run (2026-12-19 to 2026-12-22):**
+  - Planner runs that read everything before writing ended empty. Split Planner work into
+    parts, write each part early, keep notes in `C:/tmp`, and run a finisher after an empty
+    end. The same for Coder sessions: one session per run, commit-pending protocol (notes
+    say what is done and what is not yet committed), a finisher after an empty end.
+  - Run sessions one after another. Parallel agents share a terminal and `node_modules`; a
+    Planner's command once interrupted a Playwright smoke run. Only docs-only Planner work
+    may run beside a Coder that runs no browser.
+  - Long gates run as background scripts writing to `C:/tmp` with a `.done` marker; read
+    the files, waiting with `sleep 45` at most between reads.
+  - An agent run can end mid-work with files on disk: always have the Scout check the tree
+    (`git status`, `git log`, the step's files, `C:/tmp`) before the next step.
+  - The Reviewer's attack on the recovery write ordering found a real defect after a green
+    gate (remediation 1). Keep R's fault-injection step (orderings, crashes, a `close()`
+    mid-write) for stage 5.2's and 5.3's state-machine code.
+  - The user pushes on request only; each push is an explicit step the Coder is asked for.
 - **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
   install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
   115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`; 9 745 in 124 at C9, `d468345`; 9 766 in 124 at C10, `a649f56`; 9 783 in 124 at stage 5.1's remediation 1, `d1bc95e`), and, when a browser implementation, `media`, the renderer, the
@@ -2801,7 +2843,24 @@ handoffs, all archived, keep their history.)*
   Phase 4's `561aafa`) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
   test --headed --workers=2 --project chromium --project platform --project media`). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-22, stage 5.1 Implemented):** (1) **the user** pushes `d1bc95e` and P's
+- **Do next (2026-12-22, stage 5.1 Complete):** (1) **The Planner** writes stage 5.2's
+  file-level plan (playback controller) in the style of stage 5.1's *Plan* (parts *A* to
+  *K*), in small parts written one at a time (questions first, then the public interface,
+  rules, tests, lint and registration, sessions, shared files, exit criteria added, edge
+  cases, not in this stage, not checked and conflicts), built on *What stage 5.2 needs from
+  stage 5.1* below and stage 5.2's carried criteria (§3). Every *What to ask before doing*
+  item and every behaviour choice is a question in §5 numbered from **Q5.27**, with options
+  and a recommendation; the Planner decides none. Then **stop for the user**; no code
+  before the plan is accepted. (2) **The user** decides, when convenient, three items left
+  by stage 5.1: the specification §1 draft under Q5.19 (approve, amend, or reject; not
+  applied); *K* item 17 (a newer-schema recovery copy restored read-only replaced by New and
+  an edit 5 s later without a prompt: a known limit of 5.1, a proposal, or a change); and
+  whether R's re-review's two small items (the untested `recorded = undefined` in
+  `recovery.ts`; T10, the first write after start-up removing the record even for the same
+  file) are recorded as known limits. (3) Phase 7 continues alongside (its handoff): the 7.5
+  offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS and Linux; 7.9 and
+  7.11 with their Phase 8 tracks.
+  *Superseded 2026-12-22 when stage 5.1 closed; kept for its history:* (1) **the user** pushes `d1bc95e` and P's
   record and reports CI's run of the pushed head; green closes stage 5.1 (the Planner marks it
   Complete and adds the stage-log line), red stops for the user. The user may also answer *K*
   item 17, approve or amend the specification draft under Q5.19, and review the second P run's
@@ -2846,7 +2905,8 @@ handoffs, all archived, keep their history.)*
   overwritten; items 2 and 3 updated 2026-12-21 when C9 and its push were recorded, the file
   overwritten; items 2 and 3 updated 2026-12-21 when C10 and its push were recorded, the file
   overwritten; items 1 to 3 rewritten 2026-12-22 when stage 5.1 was Implemented, for stage
-  5.2's plan, the file overwritten*):
+  5.2's plan, the file overwritten; items 1 to 4 rewritten 2026-12-22 when stage 5.1 closed,
+  item 3b added, the file overwritten*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -2855,62 +2915,71 @@ the documents are the record.
 
 1. Read, in this order: AGENTS.md (all of it, above all Current phase, Conventions, What to
    ask before doing, Definition of done, and Environment); then
-   docs/design/phase-5-playback-and-export.md section 7 (Handoff: State, Do next, What stage
-   5.2 needs from stage 5.1, what Phases 1 to 4 give Phase 5, the decisions already made,
-   the carried criteria, the traps, the gate), stage 5.1's Result and Plan part B (the
-   interface stage 5.2 builds on), stage 5.2's text (outcome and every exit criterion), and
-   section 5 (the questions); then, as stage 5.2 needs them,
-   docs/moviemaker-architecture.md sections 6 (commands, history, the store), 8 (the
-   engine, 8.2's drawing rule), 10 (audio: the mixer, the preview clock, the preview host),
-   12 (jobs), 13 (platform), and 14 (UI and tests).
+   docs/design/phase-5-playback-and-export.md section 7 (Handoff: State, Do next, the
+   lessons of the stage 5.1 run, the traps, the gate, What stage 5.2 needs from stage 5.1,
+   what Phases 1 to 4 give Phase 5, the decisions already made), stage 5.2's text in
+   section 3 (outcome and every exit criterion, carried ones included), and section 5 (the
+   questions); then docs/moviemaker-architecture.md sections 8.2 (the drawing rule), 10
+   (audio: the mixer, the preview clock, the preview host), and 6 (commands, history, the
+   store), and others as stage 5.2 needs them. For the plan style, stage 5.1's Plan (parts
+   A to K) in the Phase 5 document is the model; read the archived
+   docs/design/phase-4-audio.md only for comparison.
 
-2. State (2026-12-22): Phases 0 to 4 are Complete. Stage 5.1 (store and document
-   lifecycle) is Implemented, awaiting the push and my report of CI's green run (I close
-   stages on CI's green run of the pushed head, as for Phase 4): sessions C1 to C11 done;
-   C11's gate passed at 875c5c0 (9 766 unit tests; 292 browser tests listed, 290 passed
-   and 2 skipped, headless and headed); the Reviewer's blocking finding (a stale recovery
-   record) was fixed by remediation 1, d1bc95e (9 783 unit tests in 124 files; the
-   browser gate not re-run, no browser code changed) and found resolved; my hand check H1
-   passed; the Planner recorded it all (stage 5.1's Result). origin/main was 875c5c0 when
-   this was written; d1bc95e and the Planner's record may be unpushed or uncommitted.
-   Open for me: Plan part K item 17 (a newer-schema recovery copy replaced without a
-   prompt), the specification draft under Q5.19, and the second Planner run's
-   architecture, glossary, and test-instruction updates. Check git status, git log, the
-   notes in C:/tmp, and origin/main first, and tell me what you find; assume nothing. If
-   I have reported CI green for the pushed head, the Planner first marks stage 5.1
-   Complete (checking every exit criterion on disk) before anything else.
+2. State (2026-12-22): Phases 0 to 4 are Complete. Phase 5 is in progress: stage 5.1
+   (store and document lifecycle) is Complete (2026-12-22), on my report that CI's run of
+   the pushed head 6f2873a was green; my hand check H1 passed. origin/main was 6f2873a
+   when this was written, with nothing unpushed; stage 5.1's closing record (the Phase 5
+   document, AGENTS.md, the roadmap, the architecture-docs instructions) may be
+   uncommitted. Stage 5.2 (playback controller) is not started: no plan, no code. No
+   question is open; the next free number is Q5.27. Check git log, git status, and
+   origin/main first, and tell me what you find; assume nothing.
 
-3. Then: ask the Planner for stage 5.2's (playback controller) file-level plan, in the
-   style of stage 5.1's Plan (parts A to K: scope, the public interface, rules with tags,
-   tests mapped to rules, lint and registration, sessions with their files and order,
-   shared files, exit criteria added, edge cases, not checked and conflicts), built on
-   section 7's "What stage 5.2 needs from stage 5.1" and stage 5.2's carried criteria;
-   any question for me goes into section 5 numbered from Q5.27 (check the table), with
-   options and a recommendation; nobody decides it for me. The Planner works in small
-   parts, writing each into the document before reading further, with notes in C:/tmp.
-   Then STOP and report to me: the plan's summary, its questions, and what blocks which
-   session. No session starts before I accept the plan.
+3. First task: ask the Planner for stage 5.2's file-level plan, in the style of stage
+   5.1's Plan (parts A to K: summary, public interface, rules with tags, tests mapped to
+   rules, lint and registration, sessions with their files and order, shared files, exit
+   criteria added, edge cases and known limits, not in this stage, not checked and
+   conflicts), built on section 7's "What stage 5.2 needs from stage 5.1" and stage 5.2's
+   carried criteria. Run the Planner in small parts, one run per part, each written into
+   the document before the next is read: questions first, then the interface, rules,
+   tests, lint and registration, sessions, shared files, exit criteria, edge cases, not in
+   this stage, could not check; notes in C:/tmp; a finisher after an empty end. Every
+   AGENTS.md "What to ask before doing" item and every behaviour choice is an open
+   question in section 5, numbered from Q5.27, with options and a recommendation; the
+   Planner decides none. Then STOP and report to me: the plan's summary, its questions,
+   and what blocks which session. No session starts before I accept the plan.
+
+3b. In that first report, also put to me three decisions still open from stage 5.1:
+   (i) the specification section 1 draft under Q5.19: approve, amend, or reject (it is
+   not applied; the specification is mine);
+   (ii) Plan part K item 17: a newer-schema recovery copy restored read-only is replaced
+   by New plus an edit 5 s later without a prompt: keep it as a known limit of 5.1,
+   propose a change for later, or change it now;
+   (iii) whether stage 5.1's two small carried items are recorded as known limits: the
+   untested line `recorded = undefined` in app-state's recovery.ts, and T10 (the first
+   write after start-up removes the record even when it names the same file).
 
 4. Standing rules for the whole run:
-   - Never push. Commit locally only when I or an accepted plan say so.
+   - Never push. I push on request only, by an explicit instruction; each push is then
+     the Coder's explicit step. Commit locally only when I or an accepted plan say so.
    - No code before I accept a plan.
    - Stop and report to me before going on if anything changes beyond an accepted plan's
-     public interface; if anyone edits eslint.config.js, tools/, a package.json, a tsconfig,
-     pnpm-lock.yaml, a Playwright configuration, CI (.github/workflows), or a vite.config.ts
-     beyond what I approved; if any assertion is loosened or any threshold or tolerance
-     changed; or if I report a red CI run.
+     public interface; if anyone edits eslint.config.js, tools/, a package.json, a
+     tsconfig, pnpm-lock.yaml, a Playwright configuration, CI (.github/workflows), or a
+     vite.config.ts beyond what I approved; if any assertion is loosened or any threshold
+     or tolerance changed; or if I report a red CI run.
    - A failure under machine load is re-run, and both runs are reported; nothing is
      loosened to make it pass.
-   - Long agent runs sometimes end without a report. Then check the repository state (git
-     status, git log, the files the step names, the notes and logs in C:/tmp) and re-run a
-     finisher for what is missing, instead of assuming nothing happened.
-   - Keep Coder and Reviewer work in small steps, each committed separately, and have them
-     write notes to C:/tmp as they go, so a lost report can be recovered.
-   - Use the Scout for facts about the repository. You, the Orchestrator, never implement:
-     you do not edit code or documents; each document goes to its owner.
-   - Run long gates (the full gate, pnpm test:golden) as background scripts that write their
-     output to files in C:/tmp and a .done marker when they finish; read those files rather
-     than polling with sleep.
+   - Long agent runs sometimes end without a report, their work on disk. Then have the
+     Scout check the state (git status, git log, the step's files, the notes in C:/tmp)
+     and run a finisher for what is missing; never assume nothing happened.
+   - Small steps, each committed locally by its session; one session per run; notes in
+     C:/tmp as they go. Run sessions one after another: only docs-only Planner work may
+     run beside a Coder that runs no browser.
+   - Use the Scout for facts about the repository. You, the Orchestrator, never edit code
+     or documents; each document goes to its owner.
+   - Run long gates (the full gate, pnpm test:golden) as background scripts that write
+     their output to files in C:/tmp and a .done marker; read those files, waiting at most
+     sleep 45 between reads.
    - Report a gate only with the commands that ran and what they printed.
 
 5. Alongside Phase 5, Phase 7 continues as its handoff says: the 7.5 A/V offset on Android

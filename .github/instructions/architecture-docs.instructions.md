@@ -42,7 +42,8 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > `checkVideoDecode`, `browserSupport` in `@moviemaker/platform/browser`, composed by the
 > playground), and `media`'s job scheduler, thumbnail cache, and probe and thumbnail jobs, run
 > by the playground's job worker (`startMediaJobWorker`, `createMediaJobClient`), with the
-> browser writers' staged-file locks and `sweepStagedFiles` (not yet called at start-up), and
+> browser writers' staged-file locks and `sweepStagedFiles` (run at start-up by the session the
+> app starts, as the playground's does), and
 > `media`'s prepared-audio job (the third built-in job kind: decoding through Mediabunny, the
 > in-house resampler, the `pcm1` format, and the prepared-audio cache beside the thumbnail cache
 > in the `cache` store) and its reader `createPreparedAudioSource`, which implements the reader
@@ -53,7 +54,9 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > `createMixPreviewHost` with `chooseMixTransport`), run by the playground's worklet module and
 > feeding worker, the playground cross-origin isolated by its COOP and COEP headers, and
 > `audio`'s preview clock (`createPreviewClock`, `mixFrameAt`) with the processor's clock
-> anchors and the host's `anchors()`, which the playground's sync driver draws by, exist as
+> anchors and the host's `anchors()`, which the playground's sync driver draws by, and
+> `app-state`'s store, document controller, autosave and recovery copy, and session
+> (`startAppSession`), through which the playground starts, exist as
 > code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.

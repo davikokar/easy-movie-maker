@@ -36,9 +36,9 @@ transition compositing are in `packages/engine`, and the golden-frame harness, c
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.2's plan** (stage 5.1 Implemented on
-2026-12-22 at `d1bc95e`, awaiting the push and the user's report of CI's green run; the live
-handoff and the Orchestrator's starting prompt are in
+on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.2's plan** (stage 5.1 Complete on
+2026-12-22, on the user's report that CI's run of the pushed head `6f2873a`, `origin/main`, was
+green; the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
 
@@ -285,10 +285,11 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   gate, passed at `875c5c0` (pushed) on 2026-12-21 (9 766 unit tests; 292 browser tests
   listed, 290 passed and 2 skipped, headless and headed); R found one blocking defect (a
   stale recovery record could link another document's copy to a file), fixed by remediation
-  1 (`d1bc95e`, local: the record is removed before a copy for a file it is not known to
+  1 (`d1bc95e`: the record is removed before a copy for a file it is not known to
   name; 9 783 unit tests) and found resolved; the user's hand check H1 passed on 2026-12-22.
-  **Stage 5.1 is Implemented (2026-12-22), awaiting the push and the user's report of CI's
-  green run**; next, stage 5.2's plan.
+  **Stage 5.1 is Complete (2026-12-22)**, on the user's report that CI's run of the pushed
+  head `6f2873a` (`origin/main`, with `d1bc95e`) was green; next, stage 5.2's plan, its
+  questions numbered from Q5.27.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
