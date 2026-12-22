@@ -32,13 +32,16 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > `browser/support.test.ts`, and the playground's `src/capability-profile.test.ts` and
 > `src/media-source-open.test.ts`; and the audio-level tests of `packages/audio/src/` (Phase 4
 > stage 4.2): the frame arithmetic, the mixer, the mix feed, and the mix of compiled plans,
-> and (stage 4.3) the mix ring, the processor, the feeder, and the preview host.
+> and (stage 4.3) the mix ring, the processor, the feeder, and the preview host; and the
+> `app-state` tests of `packages/app-state/src/` (Phase 5 stage 5.1): the store, the document
+> controller, autosave, the recovery copy, the session's media jobs and feed path, and the
+> session, with the playground's tests of its session start-up and asset platform key.
 > Besides them there are only
 > the placeholder tests of each other package's entry point (`src/index.test.ts`) and of the
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
-> *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, *Media tests*, and *Audio
-> tests* below are
+> *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, *Media tests*, *Audio
+> tests*, and *app-state tests* below are
 > what these established. The six
 > browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
 > check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
@@ -687,13 +690,15 @@ capability profile, and §14.2 the level.
   `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
-  line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 51 (*The job
+  line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 52 (*The job
   tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), `mix-preview.spec.ts`
-  9 (*The preview host's tests*), and `preview-clock.spec.ts` 17 (*The preview clock's tests*).
-  So the `media` project has 177 tests, 25 + 34 + 7 + 18 + 51 + 16 + 9 + 17 (Phase 4 stage
+  11 (*The preview host's tests*), and `preview-clock.spec.ts` 17 (*The preview clock's tests*).
+  So the `media` project has 180 tests, 25 + 34 + 7 + 18 + 52 + 16 + 11 + 17, and
+  `pnpm test:golden` 292, 90 + 22 + 180, as Phase 5 stage 5.1's C10 (`a649f56`) counts them,
+  to be confirmed by `playwright test --list` at its gate C11 (177 and 289 at Phase 4 stage
   4.4, `220e0ec` to `561aafa`; 160 from stage 4.3's `322b47a`, 149 from stage 4.1's `e4694ca`,
   133 from Phase 3 stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's
-  `349ec81`), and `pnpm test:golden` 289, 90 + 22 + 177, of which 2 are skipped (272 at
+  `349ec81`); 2 are skipped (`pnpm test:golden` 272 at
   `322b47a`, 261 at `e4694ca`, 245 at `7f5c3c8`). The sixteenth fixture, `audio-aac-stereo-20s`
   (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`.
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
@@ -765,7 +770,10 @@ capability profile, and §14.2 the level.
   turned clockwise; the cache's hits, reuse of one entry for the same bytes under two locations,
   corrupt entries, a reload, the area deleted with `data` and `recovery` byte-identical, and a
   small budget's eviction; priorities, the concurrency limit, cancels (20 seeded delays) leaving
-  no partial entry and no staged file, and dispose; and a last test that every group ran and no
+  no partial entry and no staged file, and dispose; disposing the job worker writing the recency
+  index of both caches, thumbnail and prepared audio, which were not on disk before (Phase 5
+  stage 5.1, G62: the test lists the `cache` store before and after `jobs.dispose` and polls for
+  both index files); and a last test that every group ran and no
   page logged an error or a warning. Thumbnail colours are compared with computed values within
   stated bounds, never with references (stage 3.5, T9). Two fixed waits (150 ms and 400 ms) break
   *No sleeps* (Phase 3 G64); a new case polls instead.
@@ -794,8 +802,8 @@ capability profile, and §14.2 the level.
   test that every group ran with no page error or warning. The tones' level is asserted within
   0.0005 and their frequency within 1 Hz, bounds measured on Windows, and a failure beyond them is
   reported, not widened. A reader in a worker is tested only in Node (stage 4.1 D7).
-- **The preview host's tests** (Phase 4 stage 4.3). In Chrome, `mix-preview.spec.ts` (9 tests:
-  four per transport and a last test that every group ran with no page error or warning)
+- **The preview host's tests** (Phase 4 stage 4.3). In Chrome, `mix-preview.spec.ts` (11 tests:
+  five per transport and a last test that every group ran with no page error or warning)
   drives the hook `moviemakerPlayground.mixPreview` (`src/mix-preview-check.ts`), after the
   tone and `video-h264-aac` are prepared by the job worker. Each transport is a
   `test.describe` on a page of its own: on the `'port'` page every response goes through
@@ -831,6 +839,13 @@ capability profile, and §14.2 the level.
     bracket in a full parallel run is re-run and both runs reported; the thresholds are never
     loosened (stage 4.3 G1, G2). Since stage 4.4 (CT7) the spec also checks `gapQuanta`
     against the processor's `'jump'` anchors.
+  - **A tone not yet prepared** (Phase 5 stage 5.1, C10), one case per transport: the host is
+    armed, through the hook's `arm`, with a fixture stored but never prepared, and so a reopen
+    target of the playground's session. Since Chrome is muted, the case asserts what it can
+    read: the hook's feed log (the issue the host reported, once; the session's `feed`
+    diagnostic; none held once the job is done; the host reopened for that fingerprint), then,
+    after a seek to 0, the tap's samples equal to the mixer's (*The tap*), and no issue held or
+    reported again.
 - **The preview clock's tests** (Phase 4 stage 4.4). In Chrome, `preview-clock.spec.ts` (17
   tests: eight per transport, each transport a `test.describe` on its own page as in
   `mix-preview.spec.ts`, and a last test) drives the hooks `moviemakerPlayground.clockProbe`
@@ -960,6 +975,43 @@ local to each test file.
   default; that run is re-run and both are reported, and no assertion is loosened. Four such
   cases have an explicit 60 s timeout since `d0afabc` (approved by the user; stage 4.3 D5).
 
+## app-state tests
+
+Established by the tests of `packages/app-state/src/` in `store/`, `document/`, and `session/`
+(Phase 5 stage 5.1). They run in Node with Vitest, in `pnpm test`. Architecture §6 and §14.1
+describe what they check.
+
+- **No DOM global.** `app-state` runs on the page and in Node alike; a session test replaces
+  `window`, `document`, `Worker`, `navigator`, and `performance` with getters that record reads
+  and asserts none happened.
+- **The platform is `platform`'s fakes.** `ProjectFiles`, `AppPaths`, and `MediaAccess` come from
+  `createFakePlatform` in `@moviemaker/platform/testing`, the only test-only entry point the
+  package may import (*Layout and commands*). A test that needs a failure wraps the fake: the
+  recovery tests' `spyOnAppPaths` records every writer and injects one fault at a time (a
+  failed `create`, `list`, `delete`, or `close`, a throw on write, a `close` held until the
+  test releases it, or a failure or hang for one store name), each taken once, and lists the
+  writers left neither closed nor aborted.
+- **The job worker is plain data.** A local fake `JobWorker` records the messages posted to it
+  and emits `message`, `error`, and `messageerror` events the test writes, so the real
+  `createMediaJobClient` inside the session's media jobs is driven message by message, restarts
+  included; no worker thread runs.
+- **Time is injected.** Autosave and the session take their clock and timers through
+  `SessionTimers`; a local fake advances them by hand (`advance(ms)`), with
+  `AUTOSAVE_INTERVAL_MS` and `AUTOSAVE_AFTER_ENTRY_MS` imported, never restated. Vitest's fake
+  timers are used only for the session's default timers (`Date.now`, `setTimeout`, and
+  `clearTimeout` when none are given).
+- **The store is checked against `core`'s history alone.** Seeded walks of commands, undo,
+  redo, and gestures run on the store and on `core`'s functions side by side, and after each step
+  the store's history must be the same, by identity; the selectors are checked against `core`'s
+  own functions the same way.
+- **Imports.** `app-state` has one `index`, its root, which `index.test.ts` checks name by name;
+  every other test imports from the module that defines the name (`../store/state`,
+  `./autosave`, `./media-jobs`), as *Unit test style* allows for names no folder `index`
+  re-exports. `prepared-audio-compat.test.ts` checks by types only (*Media tests*, *The
+  prepared-audio tests*).
+- **Rule tags** of the plan (`ST2`, `AS7`, `RO1`) name the rule in a test's title or its
+  `describe`, as *Unit test style* says; they are not written in source comments.
+
 ## Test levels
 
 The levels and their tools are defined in architecture §14.2. Pick the lowest level that can prove
@@ -967,7 +1019,7 @@ the behaviour.
 
 | Level | Proves | Tool |
 |---|---|---|
-| Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes | Vitest |
+| Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes; `app-state`'s store, document controller, autosave, recovery copy, and session | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
 | Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker; the preview host and the preview clock on both transports | Vitest; Playwright in the playground on Google Chrome |

@@ -1,6 +1,6 @@
 # Phase 5 — Playback and Export
 
-**Status:** In progress (stage 5.1: plan accepted 2026-12-19; sessions not started) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (stage 5.1: Implemented 2026-12-22 at `d1bc95e`, awaiting the push and the user's report of CI's green run (the user closes stages on CI's green run of the pushed head, as for Phase 4); next, stage 5.2's plan) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -18,7 +18,7 @@ export preset list (Phase 8).
 
 | Stage | Title | Status |
 |---|---|---|
-| 5.1 | Store and document lifecycle | In progress (plan accepted 2026-12-19; sessions C1 to C10 done and pushed 2026-12-21 (`origin/main` `a649f56`), both chains complete; C11, the gate, next, then R, H1, P) |
+| 5.1 | Store and document lifecycle | Implemented, awaiting the push and the user's report of CI's green run (the user closes stages on CI's green run of the pushed head, as for Phase 4) (2026-12-22: C1 to C11, R, remediation 1 `d1bc95e`, H1, and P done; `origin/main` `875c5c0`, `d1bc95e` and P's record unpushed). *(History: plan accepted 2026-12-19; C1 to C10 done and pushed 2026-12-21, `origin/main` `a649f56`.)* |
 | 5.2 | Playback controller | Not started |
 | 5.3 | Export controller | Not started |
 | 5.4 | Export presets and smoke tests | Not started |
@@ -109,6 +109,73 @@ export preset list (Phase 8).
     stage the session reports a feed's issues as diagnostics and calls `reopen(fingerprint)` on
     each reopen target the app registered once that asset's `prepared-audio` job is done (FI1
     to FI5); the playground registers its feeding worker's host.
+  - **Checked on disk 2026-12-22** (the Planner, at `d1bc95e`, reading the code and the tests;
+    no build run; the gate's counts are the *Result*'s). Each criterion above, in order, and
+    *H*'s:
+    - *Undo and redo match `core`:* met. `packages/app-state/src/store/store.test.ts`, "the
+      store against core's history alone (ST2)", "execute (ST1, ST2)", "undo and redo (ST1,
+      ST3)", "gestures (ST4)".
+    - *Autosave at an interval and after significant commands, never blocking a gesture:* met.
+      `document/autosave.test.ts`, "at the interval, and after a failure (AS1, AS8)", "after a
+      new history entry (AS2, AS7)", "during a gesture (AS4, AS5, AS7)", "waits are timer
+      delays (AS9, AS10)". Chrome's throttling of a hidden tab is not checked (*K* item 14).
+    - *After a simulated crash, the recovery copy is offered:* met. `session/session.test.ts`,
+      "the crash test: an edit autosaved, then the session lost without close", and its
+      companions; `document/recovery.test.ts` (RC1 to RC10, remediation 1's two `describe`
+      blocks); by hand: H1 (2026-12-22, passed).
+    - *Read-only (2026-11-27):* met in `app-state`. `store.test.ts`, "a read-only document (RO1,
+      RO2, RO5, RO6)"; `controller.test.ts`, "save (DC4, DC5, DC7, RO3)", "saveAs (DC6, RO3)",
+      "open (DC2, RO1, RO5)"; `autosave.test.ts`, "when autosave writes nothing (AS3, RO4,
+      RC6)". Play, seek, and export staying available is RO6's `selectRevision` here; the
+      controllers that play and export it are stages 5.2's and 5.3's.
+    - *The browser's `AssetPlatform` key (2026-12-03):* met by Q5.7 (a), no schema change: the
+      playground stores `opfs:media/…` under the running system's key (`RUNNING_ASSET_PLATFORM`);
+      `apps/playground/src/media-plan.test.ts`, "assetPlatformOf" and "the media plan";
+      `app-session.test.ts`, "reads asset locations under the key media-plan writes: the
+      running system's" and "follows the system the navigator names, not a fixed key".
+    - *The sweep at start-up (2026-12-06, G1; G49 to G51):* met, run by the session rather than
+      the controller (*Conflicts*). `session.test.ts`, "start-up order (SU1, SU4)" ("runs the
+      sweep before anything touches AppPaths, …"), "the sweep's answer (SU2)";
+      `app-session.test.ts`, "sweeps the staged files, then starts one job worker". G49:
+      decided (b), `.crswap` files left alone. G50: WL1 (`autosave.test.ts`,
+      `recovery.test.ts`, `controller.test.ts`), the export's writers stage 5.3's. G51: (b),
+      `packages/platform/src/browser/staged-locks.test.ts` (C7, 3 cases).
+    - *G40 and G41 (2026-12-09):* met. G40: a search of `apps` and `packages` for
+      `__moviemakerCapabilityProfile` or `publishCapabilityProfile` prints nothing;
+      `app-session.test.ts`, "hands the composed capability profile to the store, and only when
+      it is composed"; `session.test.ts`, "the capability slice (SU3)";
+      `tests/media/capabilities.spec.ts` (in the gate). G41:
+      `apps/playground/src/media-source-open.test.ts` (C8, 8 cases).
+    - *The job worker (noted 2026-12-08; G55, G56, G58, G62):* met, G62 best effort.
+      `session/media-jobs.test.ts`, "thumbnail and prepareAudio fill the job from the record
+      (G55)", "only fingerprints the session computed (JW4)" (G56), "the worker dying (JW2)"
+      (G58: restart on `error`, at most 3), "dispose at close (JW6)";
+      `packages/media/src/jobs/protocol.test.ts` (C6) and `tests/media/jobs.spec.ts`, "disposing
+      the job worker writes the recency index of both caches, …" (G62). **Partly:** the
+      playground never calls `session.close()`, so at page close the index write is best
+      effort, not guaranteed (*K* item 3, a known limit).
+    - *The prepared-audio job kind and reader (2026-12-09):* met for the playground; the
+      session submits `prepared-audio` jobs (FI2) and the playground's feeding worker reads
+      through `createPreparedAudioSource`; `app-state`'s types are checked against `media`'s and
+      `audio`'s by `src/prepared-audio-compat.test.ts`. **Deferred:** the desktop and mobile
+      apps do not exist yet (Phase 6, Phase 9); the export's reader is stage 5.3's. Q4.14 (a)
+      revisited with G51: readers unchanged (WL3, the reader's tests unchanged).
+    - *The mix feed and its issues (2026-12-10):* met for the playground's feeding worker:
+      `session/feed-issues.test.ts` (FI1 to FI5), `session.test.ts`, "the feed path (FI1 to
+      FI5)", and `tests/media/mix-preview.spec.ts`'s two C10 cases (a tone not yet prepared,
+      its job, and `reopen`). **Deferred:** one feed per export is stage 5.3's.
+    - *The preview host (2026-12-16; moved 2026-12-19):* the host's creation, resume, and
+      recovery are **stage 5.2's** (Q5.16 (b)); what stays here, issues as diagnostics and
+      `reopen` on registered targets, is met as in the previous item (the playground registers
+      its *Play audio* host in `mix-preview-check.ts`; the *Play in sync* host is not wired,
+      stage 5.2 replacing it).
+    - *H*'s criteria: rules pinned (*D*'s mapping; R's 36 mutations and remediation 1's 12,
+      every survivor explained); the root's exports (`src/index.test.ts`); DH1 (`pnpm lint`)
+      and DH2 (`session.test.ts`, "the default timers (DH3) and the dependencies (DH2)"); LR1
+      and LR2 (C9's three files); RC4 and RC5 with the crash test; WL2 to WL4; G62; G41; G40;
+      the running system's key; the tone not yet prepared; C11's listing of 292 (confirmed);
+      C11's gate (headless and headed, at `875c5c0`; not re-run at `d1bc95e`, *Result*); H1
+      (passed). All met.
 
 #### Plan (2026-12-18; finalised 2026-12-19): *B* accepted by the user as written on 2026-12-19; *A* and *C* to *K* finalised on the recorded answers to §5 (Q5.1 to Q5.25, every one answered as recommended); one new question, Q5.26 (a read-only indication on the recovery offer), open and blocking session C3 only
 
@@ -564,7 +631,9 @@ feed does not open it again); `audio: 'none'` and a failed job leave a diagnosti
 nothing. *(2026-12-21, as built in C5, `52940b0`, under *C*'s FI5: `audio: 'none'` dismisses
 the `not-prepared` diagnostic and calls no target; a failed job keeps it, adds a `job`
 diagnostic `prepared-audio-failed`, calls nothing, and is forgotten, so a later report
-submits again.)* An unrecorded fingerprint gets a diagnostic and no job (G56). In 5.1 the target is
+submits again.)* *(2026-12-22, R's note: that `job` diagnostic is keyed
+`prepared-audio-failed:<fingerprint>` and carries the failed job's own code, not the code
+`prepared-audio-failed`.)* An unrecorded fingerprint gets a diagnostic and no job (G56). In 5.1 the target is
 whatever the playground registers (its preview host of *Play audio* and *Play in sync*);
 stage 5.2's controller registers its host. The feeds and the reader stay in the app's workers
 (B5). `assetPlatform` is the running operating system's key of schema version 1's
@@ -650,7 +719,8 @@ tags already in it are CP, DR, FD, HO, MP, MX, PL, PR, SK, and SW): **ST** the s
 read-only, **DC** the document controller, **AS** autosave, **RC** recovery, **SU** start-up,
 **JW** the job worker, **FI** feed issues, **WL** writers and locks, **DH** dependency hygiene.
 71 rules: the 66 first written and five added on 2026-12-18 from *I* (DC11, AS10, RC8, RC9,
-FI5).
+FI5). *(2026-12-22: 72 rules, RC10 added from R's blocking finding and remediation 1,
+`d1bc95e`.)*
 Checked at `e320c50` against `core`'s `src/history/history.ts`: `execute`, `updateGesture` throw
 `gesture-active` or `no-gesture`; `undo` and `redo` with nothing to do, and `execute` or
 `updateGesture` whose result is rejected or returns the same project, return the history object
@@ -779,7 +849,11 @@ default (H3).
 - **AS6 One write at a time.** A tick during a write is coalesced into one write after it.
 - **AS7 Committed revisions only.** The copy's text is `serializeProject(history.present)`.
 - **AS8 Failure** is an `autosave-failed` `document` diagnostic, retried at the next tick; the
-  saved file is never touched by autosave. Protects the user's saved file.
+  saved file is never touched by autosave. Protects the user's saved file. *(2026-12-22, as
+  built by remediation 1, `d1bc95e`: a new cause, a refused removal of a recovery record that
+  may name another file (RC10) is answered as a failure and writes nothing, so it too is
+  `autosave-failed`; while the removal keeps failing, every autosave of a document with another
+  file fails so.)*
 - **AS9 Timers injected.** Every wait goes through `SessionTimers`; `close` clears them all.
 - **AS10 Waits are delays.** Every autosave wait (AS1, AS2) is a `SessionTimers` delay, never
   a difference of `now()` readings; `now()` only stamps the copy. A test moves the injected
@@ -814,7 +888,12 @@ The third exit criterion.
   delete is a `document` diagnostic.
 - **RC6 No copy for a read-only document**, nor for a clean one.
 - **RC7 A newer copy replaces the old** through the atomic `AppStore.create` writer, so a crash
-  during an autosave leaves the previous copy (G50, WL1).
+  during an autosave leaves the previous copy (G50, WL1). *(2026-12-22, as built by remediation
+  1, `d1bc95e`: the copy is atomic, the pair of copy and record is not. When the record may name
+  another file, it is removed before the new copy is written (RC10), so a crash during that
+  autosave leaves the previous copy with no record, offered with `file` undefined; when the
+  record is known to name the same file, the previous copy keeps its link. R's re-review T10:
+  the first write after start-up always removes the record, so a crash then loses the link.)*
 - **RC8 A vanished file.** A restore whose record names a file that `ProjectFiles.list()` no
   longer answers opens the copy with `file` undefined, so its Save is Save As. Added 2026-12-18
   from *I*; with Q5.24 (b), also a file that now opens read-only (RC4). Protects the user from
@@ -825,6 +904,17 @@ The third exit criterion.
   diagnostic (Q5.11 (a): the copy's existence as "newer", RC2; Q5.12 (a): dirty by
   identity, DC7). Added 2026-12-18 from *I*. Protects RC2: without it, a copy of an undone
   state would outlive the change and be offered at the next start-up.
+- **RC10 A copy is never linked to a file it was not made from.** The recovery copy's port
+  knows which file the record names only from its own writes in this session; before a copy is
+  committed for a file not known to be the record's (another file, no file, or any write after
+  start-up), the record is removed, and if the removal fails nothing is written and the write
+  fails (AS8). The order is: remove the record when needed, write the copy, write the record,
+  so a crash, an abort, or a failed record write leaves a copy with no record, offered with
+  `file` undefined (RC3), whose Save is Save As. On any doubt the link is dropped, never
+  guessed. Added 2026-12-22 from R's blocking finding (remediation 1, `d1bc95e`;
+  `recovery.test.ts`, "a copy is never offered with a file it was not made from" and "a
+  restored copy never overwrites the file of an earlier record"). Protects the user's saved
+  file from another document's content.
 
 **Start-up (SU).** The session's order (*B3*).
 
@@ -948,7 +1038,7 @@ its `code` (*Unit test style*). Counts are **estimates** for sizing the sessions
 | `packages/app-state/src/store/selectors.test.ts` | the six selectors against `core`'s `canUndo`, `undoName`, … over the same histories; no document; read-only | 10 |
 | `packages/app-state/src/document/controller.test.ts` | DC1 to DC11, RO1, RO3, RO5, WL1 (Save's path) *(2026-12-21, as built in C2, `fb0c29b`: Save opens no writer, `ProjectFiles.write` being one call, so WL1 on Save's path is a test that the storage holds only the project file after a failed and a successful Save; the copy's writer is C3's)* *(C3, `e461520`, added the controller's `checkRecovery`, restore and discard over a stub port, and the timers port)* | 45 *(67 at `fb0c29b`; 80 at `e461520`)* |
 | `packages/app-state/src/document/autosave.test.ts` | AS1 to AS10, RO4, RC6, WL1 (the copy's writer) *(2026-12-21, as built in C3, `e461520`: over a stub `AutosaveCopy`; RC9's deletion through autosave's `deleteCopy`; WL1 for the copy's writer is in `recovery.test.ts`, which drives the real `createRecoveryCopy` over the memory fake)* | 30 *(41 at `e461520`)* |
-| `packages/app-state/src/document/recovery.test.ts` | RC1 to RC5, RC7 to RC9; the cases of Q5.23 (c) (New and Open refused while an offer is pending), Q5.24 (b) (a record's file that now opens read-only: `file` undefined), and Q5.25 (b) (a newer-schema copy restored read-only and kept); RC3's `readOnly` (Q5.26 (b)) *(2026-12-21, as built in C3, `e461520`: also WL1 for the copy's writer and the controller-level restore, discard, pending offer, and RC9 over `createRecoveryCopy`; RC8's vanished file through `ProjectFiles.read` and the parse, not `list()`)* | 15 *(81 at `e461520`)* |
+| `packages/app-state/src/document/recovery.test.ts` | RC1 to RC5, RC7 to RC9; the cases of Q5.23 (c) (New and Open refused while an offer is pending), Q5.24 (b) (a record's file that now opens read-only: `file` undefined), and Q5.25 (b) (a newer-schema copy restored read-only and kept); RC3's `readOnly` (Q5.26 (b)) *(2026-12-21, as built in C3, `e461520`: also WL1 for the copy's writer and the controller-level restore, discard, pending offer, and RC9 over `createRecoveryCopy`; RC8's vanished file through `ProjectFiles.read` and the parse, not `list()`)* *(2026-12-22: RC10, remediation 1 `d1bc95e`, 17 cases in two `describe` blocks)* | 15 *(81 at `e461520`; +17 at `d1bc95e`)* |
 | `packages/app-state/src/session/session.test.ts` | SU1 to SU5, DC11 (the session's `close`), the crash test (below), DH2, DH3 *(2026-12-21, as built in C4, `ce7e86a`: the crash test, its five companions, and two more (a restore when the saved file is now newer than this app reads; a read-only project writes no copy) in one `describe`; DH2 by recording getters on `globalThis`'s `window`, `document`, `Worker`, `navigator`, and `performance`, which a later Vitest reading `performance` itself could trip)* *(C5, `52940b0`: the job worker's start-up order, JW5's background probes, and `close`'s `dispose`)* | 15 *(37 at `ce7e86a`; 58 at `52940b0`)* |
 | `packages/app-state/src/session/media-jobs.test.ts` | JW1 to JW7 *(2026-12-21, as built in C5, `52940b0`: the fake `JobWorker` is plain data, recording each posted message and firing scripted `message` and `error` events, under the real `createMediaJobClient`)* | 30 *(49 at `52940b0`)* |
 | `packages/app-state/src/session/feed-issues.test.ts` | FI1 to FI5 | 12 *(27 at `52940b0`)* |
@@ -1268,7 +1358,10 @@ the user are §5's Q5.22 to Q5.25 (both 2026-12-18).
   the previous copy stays (RC7) and the staged file is swept (SU1). Staged files live in `.tmp/`,
   not in the area `list()` reads (checked at `e320c50`, `platform/src/browser/app-paths.ts`), so
   the recovery check (SU4) never sees one. Changes since the last autosave are lost: at most
-  60 s, or 5 s after a command (Q5.3).
+  60 s, or 5 s after a command (Q5.3). *(2026-12-22, as built by remediation 1, `d1bc95e`:
+  when the record may name another file it is removed first (RC10), so a crash during that
+  autosave leaves the previous copy without a record, offered with `file` undefined; see RC7's
+  note.)*
 - **A recovery copy whose saved file was moved or deleted.** The offer carries the record's
   `file` as written (RC3); 5.1 does not check that it still exists. A restore opens the copy
   with that `file` (RC4); a Save that fails leaves everything as it was, the copy included (DC5,
@@ -1315,6 +1408,10 @@ the user are §5's Q5.22 to Q5.25 (both 2026-12-18).
   `platform`; an autosave is one `autosave-failed` diagnostic, replaced at each retry rather
   than added (ST9), the previous copy kept (RC7) and the staged file aborted (WL1), so a full
   store holds no extra quota. Tested with `createMemoryFiles`' `refuseNextWrite` (*D*).
+  *(2026-12-22, as built by remediation 1, `d1bc95e`: when the record was removed before the
+  copy (RC10) and the copy's write is then refused, the previous copy stays without its record
+  (offered with `file` undefined); when the record's write is refused, the new copy stays
+  without one, and the next successful write links its own file.)*
 - **The job worker dying during a burst of jobs.** Every live job is resubmitted once (JW2),
   however many; a file that crashes the worker each time costs one restart per death, so two such
   files can use the three restarts and stop the worker for the session (one `job-worker-stopped`
@@ -1417,6 +1514,17 @@ it is settled:
     written, has no such field, and adding one is an interface change beyond *B*. Put to the
     user as **Q5.26** (§5; options (a) no field, (b) `readOnly?: ReadOnlyReason`; recommended
     (b)); it blocks session C3 only. *B* is unchanged until it is answered.
+17. *(Added 2026-12-22, R's part B note.)* A newer-schema copy restored read-only (Q5.25 (b))
+    is kept, but New followed by an edit replaces it 5 s later with no prompt (Q5.23 (c)'s
+    refusal holds only while the offer is pending, and a restore clears it). Within Q5.25
+    (b)'s letter, against Q5.23 (c)'s aim that losing the copy is the user's choice: **for the
+    user**, to answer before stage 5.2's plan or to carry as a known limit (proposed: a known
+    limit of 5.1, revisited with Phase 6's Restore dialog).
+18. *(Added 2026-12-22, the user's note at H1.)* In the playground, the Edit document button is
+    disabled on first opening the tab until New document is clicked: the session starts with
+    no document open (SU4's promise resolves with none) and Edit needs one. As built, not a
+    defect; what the app shows at start-up (an empty project, the last one, a start screen) is
+    for the Designer and for stage 5.2's and Phase 6's UIs to decide.
 
 Settled in this plan, no longer open: `media`'s client settles live jobs `worker-failed` on the
 port's `error` (*D*); the import code's test is `apps/playground/src/media-plan.test.ts`
@@ -1484,12 +1592,21 @@ to `{}` (so `linux`), once, when the module loads; `app-session.ts`'s `ASSET_PLA
 Q5.7 (a) holds as built (no schema change). Still open after C10: items 3, 11, and 14 (known
 limits or hand checks), item 13 (stage 5.2), and item 15 (C11).
 
+After C11, R, and H1 (2026-12-22): item 15 is settled by C11's real counts (*Result*); item 12
+stays read, not tested (R did not pin it). Still open at the stage's end: items 3, 11, and 14
+(known limits or hand checks; 14 is stage 5.2's hidden-tab check), item 13 (stage 5.2), item
+17 (the user's), and item 18 (the Designer's and Phase 6's).
+
 **Added after C4 for R, not tested** (from C3's record): if an earlier deletion of the
 recovery record failed (a `recovery-copy-delete-failed` diagnostic) and the app then crashes
 between writing a new copy and its record, the stale record names the previous document's
 file, so the new copy is offered with that `file`; a restore keeps it when it opens editable,
 and a Save then overwrites that file with the other document's content. No session tests this;
 *F*'s R row asks R to test it and, if it holds, to report it as a defect for the user.
+*(2026-12-22: resolved and tested. R's part B confirmed it, a blocking finding (also through
+`session.close()` aborting the record's write); remediation 1, `d1bc95e`, removes such a record
+before the copy (RC10), with 17 tests in `recovery.test.ts`, two of them this scenario's two
+routes through restore and Save; R's re-review found it resolved.)*
 
 **Conflicts** (each quoted; none resolved here; the user decides, or the owner fixes the
 document once the answer is known):
@@ -1545,7 +1662,9 @@ document once the answer is known):
   host as the playground does"; Q5.16 (b) moves the host's creation to stage 5.2. *(Settled
   2026-12-19: Q5.16 (b) answered and the criterion moved, *H*.)*
 
-#### Result so far (2026-12-21; the stage is not Complete)
+#### Result (2026-12-22; Implemented, awaiting the push and the user's report of CI's green run; not Complete)
+
+*(Headed "Result so far" until 2026-12-22; the C1 to C10 paragraphs below are kept as written, and C11, R, remediation 1, H1, and P follow them.)*
 
 Ten sessions done, C1 to C10, so the `app-state` chain and the playground chain are complete
 and only C11 (the gate), R, H1, and P remain; each was committed by its Coder with its own
@@ -1638,7 +1757,9 @@ the record's `file` only when that file still opens editable and the copy is not
 the copy stays after a restore (RC4); with an offer pending, New and Open answer
 `unsaved-changes` unless `{ discard: true }`, which declines and deletes it (Q5.23 (c));
 writes and deletions of the copy run one after the other, the copy before its record (a
-deletion removes the copy first); an `autosave-failed` diagnostic is dismissed by the next
+deletion removes the copy first) *(2026-12-22: since remediation 1, `d1bc95e`, a write removes
+a record that may name another file before the copy, then writes the copy and its record,
+RC10)*; an `autosave-failed` diagnostic is dismissed by the next
 successful write; `RecoveryCopyPort.write` is assumed never to reject (true of
 `createRecoveryCopy`, which answers failures; no defence added). Noted for R, not tested: a
 crash between the copy's write and its record's, after an earlier deletion of the record
@@ -1792,6 +1913,83 @@ the gate. Mutations, all killed, none surviving: the key hard-coded to `windows`
 `reopenAll` not called when the job is done, `reportFeedIssues` skipped, and the playground's
 `jobs.dispose` not sending `dispose` (G62). The spec-side key can be exercised only on the
 machine's own system (Windows here); `media-plan.test.ts` covers the other keys. Next: C11.
+
+**C11, the gate** (the Coder, at `875c5c0`, C10's record on `a649f56`; 2026-12-21): `pnpm
+typecheck`, `tsc -b --force`, `pnpm lint`, and `pnpm format:check` exit 0; `pnpm test` 9 766
+tests in 124 files; `playwright test --list` 292 (90 + 22 + 180), as *H* computed; headless
+`pnpm test:golden` 290 passed and 2 skipped (4.2 min); the headed run (`--headed --workers=2
+--project chromium --project platform --project media`) 290 passed and 2 skipped (5.1 min). The
+keep-awake cases ran and passed in the headed run; whether a wake lock was actually granted was
+not checked. Standing-rule audit: since `5abf084` the only guarded files changed are the
+playground's `package.json` (+1 line), its `tsconfig.json` (+1), `pnpm-lock.yaml` (+3; Q5.9
+(a), LR2) and the test instructions' sentence (WL2).
+
+**R, part A** (the Reviewer, a fresh clone of `875c5c0`): the gate passed (`pnpm test` 9 766
+tests in 124 files; `--list` 292; headless `pnpm test:golden` 290 passed and 2 skipped, 3.7
+min); scope audit clean. Notes: a few source comments cite question IDs, as earlier stages'
+code does; `store.ts` line 144 rethrows a listener's error through the global `setTimeout(0)`,
+as documented (ST6).
+
+**R, part B** (attacks and mutations): **one blocking finding.** A recovery record naming
+document A's file could be paired with document B's newer copy after a failed deletion of the
+record, when the app crashed between the copy's write and the record's, or when `session.close()`
+aborted the record's write; Restore then kept A's `file`, and Save overwrote A with B's content.
+36 mutations: 35 killed, 1 equivalent (the autosave text taken from `document.revision`; a write
+starts only with no gesture open, when it is `history.present`). Attacks (a) to (i) passed. Four
+notes: (1) FI5's failed-job diagnostic is keyed `prepared-audio-failed:<fingerprint>` and carries
+the job's own failure code, where *B3*'s note says a `job` diagnostic `prepared-audio-failed`
+(*B3* annotated 2026-12-22); (2) a newer-schema copy restored read-only (Q5.25 (b)) is replaced,
+with no prompt, by New and an edit 5 s later: within Q5.25 (b)'s letter, against Q5.23 (c)'s aim
+(losing the copy is the user's choice), so it is for the user (*K* item 17); (3) a note on the
+root's exports (no change asked); (4) an unreachable guard in `controller.ts` (left).
+
+**Remediation 1** (the Coder, `d1bc95e`, local, unpushed; `recovery.ts` +19/-2,
+`recovery.test.ts` +264/-2): the recovery copy's port remembers which file the record in the
+store names, as it wrote it (nothing is remembered at start-up: the record then is the previous
+session's). Before committing a copy, `write()` removes the record unless it is known to name
+the same file (same `location`, `name`, and `modified`); if the removal fails, nothing is written
+and the failure is answered (an `autosave-failed` diagnostic, AS8). The order is: remove the
+record when needed, write the copy, write the record. A crash, an abort, or a failed record write
+after the removal leaves a copy with no record, which `find()` offers with `file` undefined (its
+Save becomes Save As). `find()`, `autosave.ts`, and `controller.ts` are unchanged. 17 new tests
+in two `describe` blocks of `recovery.test.ts` ("a copy is never offered with a file it was not
+made from (RC1, RC3, RC7)", 15 cases with an `it.each`; "a restored copy never overwrites the
+file of an earlier record (RC4)", 2 cases: a crash between a new document's copy and its record
+after a failed record deletion, and the session closed during that write); 12 mutations, all
+killed; no existing expectation changed; `pnpm test` 9 783 tests in 124 files. Costs accepted:
+a different document's failed write after the record was removed keeps the earlier copy but
+drops its link; a record deletion that keeps failing makes every autosave of a document with
+another file fail `autosave-failed` until it succeeds; two tabs sharing the store remain RC1's
+limit. The rule is *C*'s RC10 (added 2026-12-22).
+
+**R, re-review of `d1bc95e`**: the blocking finding is resolved; both routes (crash, and
+`close()` during the record's write) pass, and 12 further orderings pass; the clone gate passed
+(`pnpm test` 9 783 tests in 124 files). Notes: **T10**, the first write after start-up removes
+the record even when it names the same file, so a crash before the new copy is written leaves
+the old copy without its file link (safe: the link is lost, never wrong); the line `recorded =
+undefined` after a successful removal is untested (removing it passes every test; a throwaway
+test fails without it); and RC7's text, *I*'s lines on a crash during an autosave and on a full
+store, C3's line on the copy before its record, the "Added after C4 for R" item, and AS8 no
+longer described the behaviour (each annotated 2026-12-22).
+
+**H1** (the user, 2026-12-22, Windows, Google Chrome, the dev server): **passed.** An edit,
+the tab killed, the tab reopened: the Restore dialog offered the copy, and Restore gave the
+edit back. The user's note: on first opening the tab, the Edit document button is disabled
+until New document is clicked. That is the playground as built (the session starts with no
+document open, and Edit document needs one), not a defect in `app-state`; the start state is
+for stage 5.2's and Phase 6's UIs (*K* item 18).
+
+**The gate of record.** Unit: 9 783 tests in 124 files at `d1bc95e` (the Coder's and R's
+re-review clone). Browser: 292 listed, 290 passed and 2 skipped (the phone cases), headless and
+headed, at `875c5c0`. Remediation 1 changed only `app-state`'s recovery code and its tests, no
+browser code and nothing the playground's specs load differently, so `pnpm test:golden` was
+**not re-run at `d1bc95e`**; CI's run of the pushed head is the browser check of `d1bc95e`.
+
+**P** (the Planner, 2026-12-22, documents only): every exit criterion checked on disk (*Exit
+criteria*, "Checked on disk 2026-12-22"); the plan texts the re-review named annotated; RC10
+added (72 rules); specification §1 text drafted under Q5.19's options for the user, not applied;
+§2, §6, §7, `AGENTS.md`, and the roadmap updated. The architecture, the glossary, and the test
+instructions' `app-state` section are updated by a second Planner run in parallel.
 
 ### 5.2 Playback controller
 
@@ -2199,6 +2397,40 @@ otherwise.
 restore, and the unsaved-changes prompt from the answers, for the user's approval; (b) leave
 them to architecture §6. **Recommended: (a).**
 
+*Draft of specification §1 text (2026-12-22, step P), **a draft for the user's approval, not
+applied; the specification is the user's.*** Written from Q5.3, Q5.11, Q5.12, Q5.23 to Q5.26,
+and stage 5.1 as built (`d1bc95e`). Two changes to §1's bullets:
+
+1. Replace the bullet "**Save** updates the current project. **Save As** writes a separate
+   editable project under a different name or location." with:
+
+   > - **Save** updates the current project; a project never saved asks for a name and place,
+   >   as Save As does. **Save As** writes the current edit as a separate editable project
+   >   under a different name or location, which becomes the current project. A project that
+   >   opened read-only cannot be saved, with Save As or otherwise (see below).
+
+2. Add after the read-only bullet:
+
+   > - **Autosave and recovery.** While a project has unsaved changes, MovieMaker keeps a
+   >   recovery copy of its latest edit: a few seconds after each edit, undo, or redo, and at
+   >   least once a minute. The copy never replaces the saved project, and it is removed when
+   >   the project is saved, when its changes are discarded, or when undo or redo returns it to
+   >   its saved state. If MovieMaker closes without saving, the next start offers to restore
+   >   that work; restoring opens it with unsaved changes, and discarding removes the copy. A
+   >   restored project saves to its original file unless that file is gone, or now opens
+   >   read-only, or cannot be known for sure, in which case Save asks for a new name and place.
+   >   A recovery copy from a newer version of MovieMaker restores read-only, and the offer says
+   >   so. Changes made in the last few seconds before a crash may be lost.
+   > - **Unsaved changes.** New Project, Open Project, closing the project, and restoring a
+   >   recovery copy ask before discarding unsaved changes; while a recovery offer is waiting,
+   >   New Project and Open Project ask before discarding it.
+
+Notes for the user: the first replacement corrects the conflict recorded in *K*, *Conflicts*
+(ADR-0010: a read-only project is never written, Save As included; Q5.12 (a)). The timings
+("a few seconds", "once a minute") are Q5.3's 5 s and 60 s, kept unnumbered as product text;
+the provisional numbers stay in architecture §6. Two tabs or windows sharing one copy (Q5.22
+(a)) is a known limit and is left out.
+
 **Q5.20 (an opened project's fingerprints).** *Answered 2026-12-19: (a), the session probes.*
 Stage 5.1's G56 (Phase 3 stage 3.5) says the app
 passes to a job only fingerprints it computed, and Phase 4 stage 4.1 D3 relies on it: the
@@ -2339,6 +2571,7 @@ so before the user restores. Blocks: session C3 only (RC3, RC4); the sessions af
 | 2026-12-21 | Session **C5** (`52940b0`, the job worker seam and the feed path, *B3* unchanged; 97 new tests against about 42 estimated, `pnpm test` 9 741 in 123 files; 35 mutations, all killed, one after a test was added) done, checked by the Planner against its commit; the first C5 Coder run ended without a report and a finisher completed it, fixing two defects (a synthetic `none` answer without a job; the job worker started after the controller) and removing gap tags from comments. C1 to C5 and the record up to C4's pushed: `origin/main` `52940b0`. Recorded: *Result so far* (JW6 without terminating, JW5's trigger in the session's `documents` wrapper, the plain-data fake `JobWorker`, the results beyond the plan), *B3*'s and *I*'s no-audio notes (FI5 as built), JW5's note, *F*'s C5 Done mark, *D*'s as-built counts (media-jobs 49, feed-issues 27, session 58), *K* (item 2 settled; item 1's worker half moved to C9; item 13 to stage 5.2); §2, §7's State, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. The `app-state` chain is complete. Next: C9. Stage 5.1 In progress. |
 | 2026-12-21 | Session **C9** (`d468345`, the playground's start-up through `app-state`, *B* unchanged; 4 new tests net, `pnpm test` 9 745 in 124 files; `capabilities.spec.ts` alone 18 passed) done, checked by the Planner against its commit; two Coder runs ended mid-work and finishers completed C9, one fixing a defect (the `missing-photos` demo's assets had no locations, so the recovery copy was not restorable; `demoProject()` gives each an `opfs:media/<fileName>` location). C9 and C5's record (`1c02b7f`) pushed: `origin/main` `d468345`. Recorded: *Result so far* (the session's ports, the second job worker, the capability profile source, the hook, the recovery panel as a test surface, the vocabulary note), *F*'s C9 Done mark, *D*'s rows (`capability-profile.test.ts` as built; `app-session.test.ts` added, 3), *H*'s LR2 and G40 bullets marked met, *K* (items 1, 6, and 8 settled; item 7 stays C10's; a conflict added: the playground's "Document", "New document", and "Edit document" are not vocabulary names, the Designer's); §2, §7's State, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C10. Stage 5.1 In progress. |
 | 2026-12-21 | Session **C10** (`e8ede8a`, `a649f56`: the playground's asset locations under the running system's key, `RUNNING_ASSET_PLATFORM`; the feeding worker's host a reopen target of the app session; two new Chrome cases, G62's in `jobs.spec.ts` and the not-prepared tone in `mix-preview.spec.ts`; *B* unchanged; 21 new unit tests, `pnpm test` 9 766 in 124 files; `jobs.spec.ts` 52 and `mix-preview.spec.ts` 11 passed alone; mutations all killed) done, checked by the Planner against its commits; the first Coder run ended with nothing done and finishers completed it. C10 and C9's record (`f12e8d9`) pushed: `origin/main` `a649f56`. Recorded: *Result so far*, *F*'s C10 Done mark, *D*'s rows (`media-plan.test.ts` as built; `app-session.test.ts`'s C10 row), *H*'s asset-location, not-prepared-tone, and G62 bullets marked met (smoke runs; the gate is C11's) and C11's expected browser listing (292, 290 passed, 2 skipped; to be confirmed), *K* (item 7 settled; the import-code conflict settled); §2, §7's State, gate, Do next, and starting prompt (items 2 and 3) updated, and `C:/tmp/phase5-start-prompt.md` overwritten. Next: C11, the gate. Stage 5.1 In progress. |
+| 2026-12-22 | Stage 5.1's **C11** (the gate at `875c5c0`: 9 766 unit tests in 124 files; 292 listed; headless and headed `pnpm test:golden` 290 passed, 2 skipped), **R** (part A, a fresh clone: passed; part B: one blocking finding, a stale recovery record pairing another document's copy with a file, so Restore then Save overwrote that file; 36 mutations, 1 equivalent), **remediation 1** (`d1bc95e`, `recovery.ts`: the record removed before a copy for a file it is not known to name; 17 tests, 12 mutations killed; 9 783 tests in 124 files; local, unpushed), R's re-review (resolved; notes T10 and an untested line), **H1** (the user, Windows, Chrome: passed; the note that Edit document is disabled until New document) and **P** (the Planner) recorded. Stage 5.1 **Implemented**, awaiting the push and the user's report of CI's green run; `pnpm test:golden` not re-run at `d1bc95e` (no browser code changed). Recorded: *Result* (renamed from *Result so far*), the exit criteria checked on disk, *C*'s RC10 (72 rules) and dated notes on RC7, AS8, *B3*'s FI5 note, *I*'s two lines, C3's line, and the "Added after C4 for R" item; *D*'s `recovery.test.ts` row; *K* items 17 (a newer-schema copy replaced without a prompt, for the user) and 18 (the playground's start state, the Designer's and Phase 6's); a draft of specification §1 under Q5.19 for the user; §2, §7 (State, gate, Do next, what stage 5.2 needs, starting prompt), and `C:/tmp/phase5-start-prompt.md` overwritten. Next: the user pushes and reports CI; then stage 5.2's plan. |
 
 ## 7. Handoff
 
@@ -2412,6 +2645,18 @@ handoffs, all archived, keep their history.)*
   and C9's record (`f12e8d9`) were pushed: **`origin/main` is `a649f56`**. `pnpm test` 9 766
   tests in 124 files at `a649f56`. C1 to C10 are done and pushed; both chains are complete.
   **C11, the gate, is next** (*The gate* and *Do next* below), then R, H1, P.
+  *2026-12-22:* **stage 5.1 is Implemented, awaiting the push and the user's report of CI's
+  green run** (the user closes stages on CI's green run of the pushed head, as for Phase 4).
+  C11's gate passed at `875c5c0` (C10's record, pushed: **`origin/main` is `875c5c0`**); R
+  found one blocking defect (a stale recovery record), fixed by remediation 1, **`d1bc95e`,
+  committed locally and not pushed**, and found resolved by R's re-review; H1 passed; P
+  recorded it all (stage 5.1's *Result*), uncommitted when this was written. `pnpm test`
+  9 783 tests in 124 files at `d1bc95e`; the browser gate (292 listed, 290 passed, 2
+  skipped) ran at `875c5c0` and was not re-run at `d1bc95e`, which changed no browser code.
+  **Next: the user pushes `d1bc95e` and P's record and reports CI's run; then the Planner
+  writes stage 5.2's file-level plan** (*Do next*). Open for the user: *K* item 17 (a
+  newer-schema copy replaced without a prompt), the specification draft under Q5.19, and the
+  architecture, glossary, and test-instruction updates of P's second run.
   *Superseded 2026-12-19 by the lines above; kept for its history:* Which session waits for which (*F*): C1 on
   *B1*, Q5.1, Q5.6, Q5.17, Q5.18; C2 on C1, *B2*, Q5.8, Q5.12, Q5.21; C3 on C2, Q5.3,
   Q5.11, Q5.13 (G50), Q5.22 to Q5.25; C4 on C3, *B3*, Q5.13 (sweep), Q5.14 (G40); C5 on
@@ -2420,7 +2665,8 @@ handoffs, all archived, keep their history.)*
   under (a) or (c); Q5.14 G41 (a)) and may run before, between, or beside C1 to C5. Part *I*'s
   four points for the user (two tabs on one app, an unanswered recovery offer, a restore onto
   a file now newer, a newer-schema recovery copy) are §5's Q5.22 to Q5.25, and its five rule
-  additions are *C*'s DC11, AS10, RC8, RC9, and FI5 (71 rules in all). Phase 7
+  additions are *C*'s DC11, AS10, RC8, RC9, and FI5 (71 rules in all; 72 since 2026-12-22,
+  RC10 added by remediation 1). Phase 7
   stage 7.1 passed on Windows (2026-11-26), as stage 5.3 needs.
 - **Read first:** [AGENTS.md](../../AGENTS.md); this section and stage 5.1's text (§3);
   architecture §5.3 and §6 (project files, commands, history), §8 (the engine, §8.2's drawing
@@ -2548,39 +2794,45 @@ handoffs, all archived, keep their history.)*
     finisher; count commits with `git rev-list --count`, never by hand.
 - **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
   install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
-  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`; 9 745 in 124 at C9, `d468345`; 9 766 in 124 at C10, `a649f56`), and, when a browser implementation, `media`, the renderer, the
+  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`; 9 745 in 124 at C9, `d468345`; 9 766 in 124 at C10, `a649f56`; 9 783 in 124 at stage 5.1's remediation 1, `d1bc95e`), and, when a browser implementation, `media`, the renderer, the
   mixer, or export changes, `pnpm test:golden` (Playwright's Chromium and Google Chrome both
-  needed; 289 tests listed, 90 + 22 + 177, 287 passed and 2 skipped phone cases; about 4 to 5
-  minutes headless; *(2026-12-21: 292 expected after C10, 90 + 22 + 180, 290 passed and 2
-  skipped, computed from the specs, to be confirmed by `playwright test --list`)*) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
+  needed; 292 tests listed, 90 + 22 + 180, 290 passed and 2 skipped phone cases, at stage
+  5.1's C11, `875c5c0`, headless 4.2 min and headed 5.1 min; 289 listed, 90 + 22 + 177, at
+  Phase 4's `561aafa`) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
   test --headed --workers=2 --project chromium --project platform --project media`). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-21, after C1 to C10):** the Orchestrator runs **C11, the gate**, over
-  the integrated change at `a649f56` (or the head holding this record): AGENTS.md *Definition
-  of done* steps 1 to 5, from the repository root after `pnpm install`: `pnpm typecheck`,
-  `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm test:golden` headless once, then the
-  headed run (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2
-  --project chromium --project platform --project media`). The verification Coder runs each
-  as a background script writing its output to `C:/tmp` and a `.done` marker, never two
-  Playwright runs at once (port 4173), and reports each command with what it printed. Counts
-  to compare: `pnpm test` 9 766 tests in 124 files (C10's); `pnpm test:golden` expected 292
-  listed (90 golden + 22 platform + 180 media: `media.spec.ts` 25, `decode.spec.ts` 34,
-  `playback.spec.ts` 7, `capabilities.spec.ts` 18, `jobs.spec.ts` 52, `prepared-audio.spec.ts`
-  16, `mix-preview.spec.ts` 11, `preview-clock.spec.ts` 17), 290 passed and 2 skipped (the
-  phone cases), an expectation computed from the specs to be confirmed by `pnpm --filter
-  @moviemaker/playground exec playwright test --list`. The headed run needs a hardware GPU
-  and a display, so it may have to run on the user's machine. A failure under load is re-run
-  and both runs reported; nothing loosened; a red gate stops for the user. Then R reviews in
-  a fresh clone, H1 is the user's, and P is the Planner's. Phase 7 continues alongside
-  (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS
-  and Linux; 7.9 and 7.11 with their Phase 8 tracks.
-  *Superseded 2026-12-21 by the lines above:* the Orchestrator runs the remaining
-  sessions of stage 5.1 in the order of *F*: **C10 next** (the playground chain's second and
-  last; under way in a parallel Coder run when this was written); then C11
-  runs the gate, R reviews in a fresh clone, H1 is the user's, and P is the Planner's. One
-  Coder run per session, each committed locally, never pushed. Phase 7 continues alongside
-  (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other phones, 7.1 on macOS
-  and Linux; 7.9 and 7.11 with their Phase 8 tracks.
+- **Do next (2026-12-22, stage 5.1 Implemented):** (1) **the user** pushes `d1bc95e` and P's
+  record and reports CI's run of the pushed head; green closes stage 5.1 (the Planner marks it
+  Complete and adds the stage-log line), red stops for the user. The user may also answer *K*
+  item 17, approve or amend the specification draft under Q5.19, and review the second P run's
+  architecture, glossary, and test-instruction changes. (2) **The Planner** writes stage 5.2's
+  file-level plan (playback controller) in the style of stage 5.1's *Plan* (parts *A* to *K*,
+  sessions, shared files, exit criteria added), with any question for the user numbered from
+  **Q5.27**, and stops for the user's answers; no code before the plan is accepted. Phase 7
+  continues alongside (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4 on other
+  phones, 7.1 on macOS and Linux; 7.9 and 7.11 with their Phase 8 tracks.
+- **What stage 5.2 needs from stage 5.1** (as built at `d1bc95e`; read the code, not only
+  this):
+  - The store's state shape: `AppState`, `OpenDocument`, `AppStateStore` (`getState`,
+    `subscribe` with the new and previous state, one notification per change, ST6), and the
+    selectors (`selectRevision` answers the transient revision during a gesture, so stage
+    5.2 recompiles on `updateGesture`; revisions kept by identity, ST11). **No playhead or
+    playing state in the store** (Q5.18 (b), ST10): the controller holds them outside it.
+  - `startAppSession(options)`'s API (*B3*; `packages/app-state/src/session/session.ts`):
+    `session.store`, `session.documents`, `session.media` (`MediaJobs`), `reportFeedIssues`,
+    `addReopenTarget` (the controller registers its preview host there, FI4), and `close()`.
+    A session starts with no document open (*K* item 18).
+  - The preview host's creation, its resume, and its recovery from a `failure` are stage
+    5.2's (Q5.16 (b); the criterion moved, §3 stage 5.2); stage 5.1 wires only the
+    playground's *Play audio* host as a reopen target (`mix-preview-check.ts`), not the *Play
+    in sync* one.
+  - Still to replace in the playground: `sync-play.ts` and `sync-check.ts` (the *Play in
+    sync* driver) and `play.ts` (the 33 333 µs stepper, Phase 3 Q3.21), with the
+    controller's rules; stage 5.2's carried criteria are under *Decisions already made* above
+    and in §3 stage 5.2.
+  - Open from 5.1 that touches 5.2: *K* items 13 (a no-audio video's audio item) and 14
+    (Chrome's timers in a hidden tab, with 5.2's hidden-tab hand check); the playground's
+    recovery panel names (*K*, *Conflicts*; the Designer's).
 - **Starting prompt** for the Orchestrator in a new chat (*written 2026-12-18 at Phase 4's
   archive, rewritten the same day when stage 5.1's plan was finished, and its numbering
   updated when Q5.22 to Q5.25 were added; the only one; items 2 and 3 rewritten 2026-12-19
@@ -2593,7 +2845,8 @@ handoffs, all archived, keep their history.)*
   overwritten; items 2 and 3 updated 2026-12-21 when C5 and its push were recorded, the file
   overwritten; items 2 and 3 updated 2026-12-21 when C9 and its push were recorded, the file
   overwritten; items 2 and 3 updated 2026-12-21 when C10 and its push were recorded, the file
-  overwritten*):
+  overwritten; items 1 to 3 rewritten 2026-12-22 when stage 5.1 was Implemented, for stage
+  5.2's plan, the file overwritten*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -2602,45 +2855,41 @@ the documents are the record.
 
 1. Read, in this order: AGENTS.md (all of it, above all Current phase, Conventions, What to
    ask before doing, Definition of done, and Environment); then
-   docs/design/phase-5-playback-and-export.md section 7 (Handoff: what Phases 1 to 4 give
-   Phase 5, the decisions already made, the carried criteria, the traps, the gate) and the
-   text of its stage 5.1 (outcome, every exit criterion, and its Plan, parts A to K) and
-   section 5 (the questions and their Options); then, as stage 5.1 needs them,
-   docs/moviemaker-architecture.md sections 5.3 and 6 (project files, commands, history),
-   8 (the engine), 10 (audio), 12 (jobs and caches), 13 (platform), and 14 (UI and tests).
+   docs/design/phase-5-playback-and-export.md section 7 (Handoff: State, Do next, What stage
+   5.2 needs from stage 5.1, what Phases 1 to 4 give Phase 5, the decisions already made,
+   the carried criteria, the traps, the gate), stage 5.1's Result and Plan part B (the
+   interface stage 5.2 builds on), stage 5.2's text (outcome and every exit criterion), and
+   section 5 (the questions); then, as stage 5.2 needs them,
+   docs/moviemaker-architecture.md sections 6 (commands, history, the store), 8 (the
+   engine, 8.2's drawing rule), 10 (audio: the mixer, the preview clock, the preview host),
+   12 (jobs), 13 (platform), and 14 (UI and tests).
 
-2. State (2026-12-21): Phases 0 to 4 are Complete. Stage 5.1 is In progress: I accepted
-   its Plan's part B (the public interface) as written and answered Q5.1 to Q5.25 as
-   recommended (section 5), and the Planner finalised the Plan (parts A to K, under stage
-   5.1 in section 3) on those answers. On 2026-12-21 I answered Q5.26 as recommended: (b),
-   RecoveryOffer gains readOnly?: ReadOnlyReason (part B2, with a dated note); no question
-   is open. Sessions C6, C7, C8, C1, C2, C3, C4, C5, C9, and C10 are done, each committed
-   (9253194, 49cd648, 214b4fe, 59d83a9, fb0c29b, e461520, ce7e86a, 52940b0, d468345, and
-   e8ede8a with a649f56; stage 5.1's Result so far), so both the app-state chain and the
-   playground chain are complete; all were pushed, and origin/main was a649f56 (C10 itself)
-   when this was written, C10's record not yet committed. C11, the gate, is next (section
-   7, Do next: the commands, the counts to compare, 9 766 unit tests in 124 files and an
-   expected 292 browser tests listed, 290 passed and 2 skipped, to be confirmed by
-   playwright test --list; the headed run may need my machine); then R, H1, P. The
-   playground's recovery panel uses "Document", "New document", and "Edit document", which
-   are not UI vocabulary names (Plan part K, Conflicts; the Designer's). Later local
-   commits may be unpushed, and work may be uncommitted (C11 may be under way or done).
-   Check git log, git status, the notes and gate outputs in C:/tmp, and origin/main first,
-   and tell me what you find; assume nothing.
+2. State (2026-12-22): Phases 0 to 4 are Complete. Stage 5.1 (store and document
+   lifecycle) is Implemented, awaiting the push and my report of CI's green run (I close
+   stages on CI's green run of the pushed head, as for Phase 4): sessions C1 to C11 done;
+   C11's gate passed at 875c5c0 (9 766 unit tests; 292 browser tests listed, 290 passed
+   and 2 skipped, headless and headed); the Reviewer's blocking finding (a stale recovery
+   record) was fixed by remediation 1, d1bc95e (9 783 unit tests in 124 files; the
+   browser gate not re-run, no browser code changed) and found resolved; my hand check H1
+   passed; the Planner recorded it all (stage 5.1's Result). origin/main was 875c5c0 when
+   this was written; d1bc95e and the Planner's record may be unpushed or uncommitted.
+   Open for me: Plan part K item 17 (a newer-schema recovery copy replaced without a
+   prompt), the specification draft under Q5.19, and the second Planner run's
+   architecture, glossary, and test-instruction updates. Check git status, git log, the
+   notes in C:/tmp, and origin/main first, and tell me what you find; assume nothing. If
+   I have reported CI green for the pushed head, the Planner first marks stage 5.1
+   Complete (checking every exit criterion on disk) before anything else.
 
-3. Then: finish stage 5.1 in the order of Plan part F (section 3, stage 5.1): C11 next,
-   the verification Coder running the full gate once over the integrated change (typecheck,
-   lint, format:check, pnpm test, pnpm test:golden headless once and one headed run), each
-   as a background script writing to C:/tmp with a .done marker, never two Playwright runs
-   at once (port 4173), and reporting each command with what it printed; a failure needing
-   a fix goes back to the session that owns the file. Then the Reviewer at R (a fresh
-   clone, mutations); the hand check H1 is mine; the Planner closes at P. Part F lists the
-   only edits to standing-rule files my answers approve. Stop and
-   report to me at the points the plan says (any change beyond part B or part E, a question
-   a session cannot settle, a red gate, the end of C11, R, and P) and whenever a standing
-   rule below is hit. Any new question goes to me in section 5, numbered from the next free
-   number (Q5.27 when this was written; check the table), with options and a
-   recommendation; nobody decides it for me.
+3. Then: ask the Planner for stage 5.2's (playback controller) file-level plan, in the
+   style of stage 5.1's Plan (parts A to K: scope, the public interface, rules with tags,
+   tests mapped to rules, lint and registration, sessions with their files and order,
+   shared files, exit criteria added, edge cases, not checked and conflicts), built on
+   section 7's "What stage 5.2 needs from stage 5.1" and stage 5.2's carried criteria;
+   any question for me goes into section 5 numbered from Q5.27 (check the table), with
+   options and a recommendation; nobody decides it for me. The Planner works in small
+   parts, writing each into the document before reading further, with notes in C:/tmp.
+   Then STOP and report to me: the plan's summary, its questions, and what blocks which
+   session. No session starts before I accept the plan.
 
 4. Standing rules for the whole run:
    - Never push. Commit locally only when I or an accepted plan say so.
@@ -2667,6 +2916,6 @@ the documents are the record.
 5. Alongside Phase 5, Phase 7 continues as its handoff says: the 7.5 A/V offset on Android
    (an external recording or a native audio probe), 7.10, 7.2 and 7.4 on other phones when
    available, and 7.1 on macOS and Linux when a machine or CI runner exists; 7.9 and 7.11
-   wait for their Phase 8 tracks. None of them blocks stage 5.1; stage 5.3 needs 7.1 passed
+   wait for their Phase 8 tracks. None of them blocks stage 5.2; stage 5.3 needs 7.1 passed
    on Windows, which it has.
 ```
