@@ -89,9 +89,10 @@ function withHistory(document: OpenDocument, history: History): OpenDocument {
   };
 }
 
-function openDocumentFrom(init: DocumentInit): OpenDocument {
+function openDocumentFrom(init: DocumentInit, opened: number): OpenDocument {
   if (init.readOnly !== undefined) {
     return {
+      opened,
       history: undefined,
       readOnly: init.readOnly,
       revision: init.project,
@@ -103,6 +104,7 @@ function openDocumentFrom(init: DocumentInit): OpenDocument {
   const history = createHistory(init.project);
   return withHistory(
     {
+      opened,
       history,
       readOnly: undefined,
       revision: init.project,
@@ -123,6 +125,7 @@ export function createAppStateStore<P>(): InternalAppStateStore<P> {
     capabilities: undefined,
   };
   let nextNoticeId = 1;
+  let nextOpened = 1;
   // The notices of the gesture's last applied update, added to the notices when it commits.
   let gestureNotices: readonly Notice[] = [];
 
@@ -307,7 +310,7 @@ export function createAppStateStore<P>(): InternalAppStateStore<P> {
       gestureNotices = [];
       setState({
         ...state,
-        document: init === undefined ? undefined : openDocumentFrom(init),
+        document: init === undefined ? undefined : openDocumentFrom(init, nextOpened++),
         selection: [],
       });
     },

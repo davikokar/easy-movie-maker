@@ -264,6 +264,7 @@ describe('selectors over a hand-made state', () => {
     const history = createHistory(project);
     const state: AppState<string> = {
       document: {
+        opened: 1,
         history,
         readOnly: undefined,
         revision: project,

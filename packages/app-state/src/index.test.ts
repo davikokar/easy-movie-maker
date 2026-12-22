@@ -63,7 +63,7 @@ describe('app-state entry point', () => {
       'no-document' | 'read-only' | 'gesture-active' | 'no-gesture'
     >();
     expectTypeOf<DiagnosticKind>().toEqualTypeOf<
-      'document' | 'platform' | 'job' | 'feed' | 'engine'
+      'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback'
     >();
     expectTypeOf<EditAnswer>().toExtend<{ readonly ok: boolean }>();
     expectTypeOf<CommandAnswer>().toExtend<{ readonly ok: boolean }>();

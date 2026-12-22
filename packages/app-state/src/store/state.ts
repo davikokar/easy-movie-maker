@@ -12,6 +12,9 @@ import type { ProjectEntry } from '@moviemaker/platform';
 
 /** The open document. Exactly one of `history` and `readOnly` is set. */
 export interface OpenDocument {
+  /** Increasing per store from 1, set at each New, Open, or restore; every edit, undo, redo, and
+   *  Save keeps it, so a change of it is a different document. */
+  readonly opened: number;
   /** `core`'s history; undefined for a read-only project, for which none is created. */
   readonly history: History | undefined;
   /** Present for a project newer than this app (`ProjectFileResult.readOnly`). */
@@ -35,7 +38,7 @@ export interface AppNotice {
   readonly notice: Notice;
 }
 
-export type DiagnosticKind = 'document' | 'platform' | 'job' | 'feed' | 'engine';
+export type DiagnosticKind = 'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback';
 
 /** A problem for logs and a developer's view; never UI text. */
 export interface Diagnostic {

@@ -1229,3 +1229,106 @@ describe('the recovery offer, restore, and discard through the copy port (DC1, D
     expect(writes).toBe(0);
   });
 });
+
+describe('the document’s opened count (Q5.51)', () => {
+  const offer: RecoveryOffer = { file: undefined, modified: 77, restorable: true };
+
+  function openedOf(store: Store): number | undefined {
+    return store.getState().document?.opened;
+  }
+
+  it('counts from 1 and rises at each New, Open, read-only Open, and restore that succeeds', async () => {
+    const { platform, store, controller } = setup({
+      port: {
+        find: () => Promise.resolve({ ok: true, value: offer }),
+        read: () => Promise.resolve({ ok: true, value: serializeProject(projectNamed('Copy')) }),
+      },
+    });
+    const editable = await seedFile(platform, serializeProject(projectNamed('Trip')), 'trip');
+    const newer = await seedFile(platform, newerText(projectNamed('Newer')), 'newer');
+    const seen: (number | undefined)[] = [openedOf(store)];
+
+    await controller.newDocument(projectNamed('New'));
+    seen.push(openedOf(store));
+    await controller.open(editable.location);
+    seen.push(openedOf(store));
+    await controller.open(newer.location);
+    seen.push(openedOf(store));
+    await controller.checkRecovery();
+    await controller.restore();
+    seen.push(openedOf(store));
+
+    expect(seen).toEqual([undefined, 1, 2, 3, 4]);
+  });
+
+  it('is kept by every edit, gesture, undo, redo, Save, and Save As', async () => {
+    const { store, controller } = await openSaved();
+    const opened = openedOf(store);
+    const seen: (number | undefined)[] = [];
+
+    edit(store, 'One');
+    seen.push(openedOf(store));
+    store.beginGesture();
+    store.updateGesture((base) => renaming('Two')(base));
+    seen.push(openedOf(store));
+    store.commitGesture('trim-clip');
+    seen.push(openedOf(store));
+    store.undo();
+    seen.push(openedOf(store));
+    store.redo();
+    seen.push(openedOf(store));
+    await controller.save();
+    seen.push(openedOf(store));
+    await controller.saveAs('Copy');
+    seen.push(openedOf(store));
+
+    expect(opened).toBe(1);
+    expect(seen).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  });
+
+  it('is unchanged by a New or Open that is refused or fails, and by a refused restore', async () => {
+    const { platform, store, controller } = setup({
+      port: {
+        find: () => Promise.resolve({ ok: true, value: offer }),
+        read: () => Promise.resolve({ ok: true, value: serializeProject(projectNamed('Copy')) }),
+      },
+    });
+    await controller.newDocument(projectNamed('Current'));
+    edit(store, 'Edited');
+    await controller.checkRecovery();
+    const broken = await seedFile(platform, '{ not json', 'broken');
+    const fine = await seedFile(platform, serializeProject(projectNamed('Fine')), 'fine');
+    const gone = await seedFile(platform, serializeProject(projectNamed('Gone')), 'gone');
+    platform.memory.files.delete(gone.location);
+    const before = store.getState();
+
+    const codes = [
+      failureOf(await controller.newDocument(projectNamed('Other'))).code,
+      failureOf(await controller.open(fine.location)).code,
+      failureOf(await controller.restore()).code,
+      failureOf(await controller.open(broken.location, { discard: true })).code,
+      failureOf(await controller.open(gone.location, { discard: true })).code,
+    ];
+
+    expect(codes).toEqual([
+      'unsaved-changes',
+      'unsaved-changes',
+      'unsaved-changes',
+      'invalid-file',
+      'platform',
+    ]);
+    expect(store.getState()).toBe(before);
+    expect(openedOf(store)).toBe(1);
+  });
+
+  it('goes with Close and goes on counting at the next document', async () => {
+    const { store, controller } = setup();
+    await controller.newDocument(projectNamed('First'));
+
+    await controller.close();
+    const closed = openedOf(store);
+    await controller.newDocument(projectNamed('Second'));
+
+    expect([closed, openedOf(store)]).toEqual([undefined, 2]);
+  });
+});

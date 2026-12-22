@@ -1222,6 +1222,25 @@ describe('diagnostics (ST9)', () => {
     expect(store.getState().diagnostics[0]?.fingerprint).toBe(fingerprint('a'));
   });
 
+  it('keeps a playback report like the others, by key and in order', () => {
+    const store = openStore();
+    const playback: Diagnostic = {
+      key: 'playback:host-failed',
+      kind: 'playback',
+      code: 'feeder-failed',
+      message: 'the feeding worker stopped',
+    };
+
+    store.reportDiagnostic(diagnostic('a'));
+    store.reportDiagnostic(playback);
+    store.reportDiagnostic({ ...playback, code: 'processor-failed' });
+
+    expect(store.getState().diagnostics).toEqual([
+      diagnostic('a'),
+      { ...playback, code: 'processor-failed' },
+    ]);
+  });
+
   it('removes a dismissed report, and ignores an unknown key', () => {
     const store = openStore();
     store.reportDiagnostic(diagnostic('a'));
