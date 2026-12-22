@@ -27,6 +27,22 @@ import type {
   MediaJobOptions,
   MediaJobs,
   OpenDocument,
+  PlaybackAnswer,
+  PlaybackAudioPorts,
+  PlaybackController,
+  PlaybackCounters,
+  PlaybackEnginePort,
+  PlaybackFeeder,
+  PlaybackOptions,
+  PlaybackRefusal,
+  PlaybackScheduler,
+  PlaybackSession,
+  PlaybackSilence,
+  PlaybackSound,
+  PlaybackStart,
+  PlaybackState,
+  PlaybackStats,
+  PlaybackStatus,
   RecoveryOffer,
   SessionTimers,
   StagedSweepResult,
@@ -39,11 +55,16 @@ describe('app-state entry point', () => {
     expect(name).toBe('@moviemaker/app-state');
   });
 
-  it('exports exactly the values of the store interface, the session factory, and the package name (the controller adds types only)', () => {
+  it('exports exactly the values of the store interface, the session factory, the playback controller and its constants, and the package name', () => {
     expect(Object.keys(root).sort()).toEqual([
       'DIAGNOSTIC_LIMIT',
       'NOTICE_LIMIT',
       'PACKAGE_NAME',
+      'PLAYBACK_FEED_POLL_MS',
+      'PLAYBACK_LATE_AFTER_US',
+      'PLAYBACK_MAX_HOST_RECOVERIES',
+      'PLAYBACK_MAX_PLAY_RETRIES',
+      'createPlaybackController',
       'selectCanRedo',
       'selectCanUndo',
       'selectGestureActive',
@@ -135,6 +156,95 @@ describe('app-state entry point', () => {
       'unknown-fingerprint' | 'no-picture' | 'closed'
     >();
     expect(typeof root.startAppSession).toBe('function');
+  });
+
+  it('exports the playback controller’s factory, its four constants with their values, and its types', () => {
+    expect(typeof root.createPlaybackController).toBe('function');
+    expect([
+      root.PLAYBACK_LATE_AFTER_US,
+      root.PLAYBACK_MAX_PLAY_RETRIES,
+      root.PLAYBACK_MAX_HOST_RECOVERIES,
+      root.PLAYBACK_FEED_POLL_MS,
+    ]).toEqual([45_000, 3, 3, 100]);
+    expectTypeOf<PlaybackStatus>().toEqualTypeOf<'paused' | 'starting' | 'playing' | 'ended'>();
+    expectTypeOf<PlaybackRefusal>().toEqualTypeOf<
+      'no-document' | 'scrubbing' | 'no-scrub' | 'empty' | 'disposed'
+    >();
+    expectTypeOf<PlaybackSilence>().toEqualTypeOf<
+      'no-audio-ports' | 'not-started' | 'wrong-sample-rate' | 'unsupported' | 'host-failed'
+    >();
+    expectTypeOf<PlaybackSound>().toEqualTypeOf<
+      | { readonly on: true; readonly mode: 'audio' }
+      | { readonly on: false; readonly silence: PlaybackSilence }
+    >();
+    expectTypeOf<keyof PlaybackState>().toEqualTypeOf<
+      'status' | 'scrubbing' | 't' | 'duration' | 'plan' | 'sound'
+    >();
+    expectTypeOf<keyof PlaybackController>().toEqualTypeOf<
+      | 'getState'
+      | 'subscribe'
+      | 'play'
+      | 'pause'
+      | 'seek'
+      | 'beginScrub'
+      | 'scrubTo'
+      | 'endScrub'
+      | 'setHidden'
+      | 'attachEngine'
+      | 'readClock'
+      | 'counters'
+      | 'stats'
+      | 'dispose'
+    >();
+    expectTypeOf<keyof PlaybackOptions<number>>().toEqualTypeOf<
+      'session' | 'resolveAsset' | 'audio' | 'scheduler'
+    >();
+    expectTypeOf<keyof PlaybackSession<number>>().toEqualTypeOf<
+      'store' | 'reportFeedIssues' | 'addReopenTarget'
+    >();
+    expectTypeOf<keyof PlaybackScheduler>().toEqualTypeOf<
+      'now' | 'requestFrame' | 'cancelFrame' | 'setTimeout' | 'clearTimeout'
+    >();
+    expectTypeOf<keyof PlaybackAudioPorts>().toEqualTypeOf<
+      'createContext' | 'workletUrl' | 'startFeeder'
+    >();
+    expectTypeOf<keyof PlaybackEnginePort>().toEqualTypeOf<
+      'postMessage' | 'addEventListener' | 'removeEventListener' | 'nextRequestId'
+    >();
+    expectTypeOf<PlaybackFeeder>().toHaveProperty('terminate');
+    expectTypeOf<keyof PlaybackCounters>().toEqualTypeOf<
+      | 'posted'
+      | 'answered'
+      | 'skipped'
+      | 'late'
+      | 'maxLatenessUs'
+      | 'lastLatenessUs'
+      | 'waits'
+      | 'replaced'
+      | 'holds'
+      | 'behindClock'
+      | 'leadMs'
+    >();
+    expectTypeOf<keyof PlaybackStats>().toEqualTypeOf<'state' | 'counters' | 'clock' | 'host'>();
+    expectTypeOf<PlaybackAnswer>().toEqualTypeOf<
+      { readonly ok: true } | { readonly ok: false; readonly refused: PlaybackRefusal }
+    >();
+    expectTypeOf<Extract<PlaybackStart, { ok: false }>['refused']>().toEqualTypeOf<
+      PlaybackRefusal | 'stopped'
+    >();
+  });
+
+  it('exports neither the controller’s internal seam nor the factories of its three modules', () => {
+    for (const name of [
+      'createPlaybackControllerWith',
+      'createRenderDriver',
+      'createRenderSender',
+      'createPlanFeed',
+      'createAudioPreview',
+      'playbackStartTime',
+    ]) {
+      expect(name in root).toBe(false);
+    }
   });
 
   it('exports no autosave, recovery copy, or timer value: they stay inside the package until the session', () => {

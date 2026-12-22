@@ -39,3 +39,30 @@ export type {
   SessionTimers,
   StagedSweepResult,
 } from './session/session';
+export { createPlaybackController } from './playback/controller';
+export type {
+  PlaybackAnswer,
+  PlaybackController,
+  PlaybackEnginePort,
+  PlaybackOptions,
+  PlaybackRefusal,
+  PlaybackScheduler,
+  PlaybackSession,
+  PlaybackStart,
+  PlaybackState,
+  PlaybackStats,
+  PlaybackStatus,
+} from './playback/controller';
+export {
+  PLAYBACK_FEED_POLL_MS,
+  PLAYBACK_MAX_HOST_RECOVERIES,
+  PLAYBACK_MAX_PLAY_RETRIES,
+} from './playback/audio-preview';
+export type {
+  PlaybackAudioPorts,
+  PlaybackFeeder,
+  PlaybackSilence,
+  PlaybackSound,
+} from './playback/audio-preview';
+export { PLAYBACK_LATE_AFTER_US } from './playback/render-driver';
+export type { PlaybackCounters } from './playback/render-driver';
