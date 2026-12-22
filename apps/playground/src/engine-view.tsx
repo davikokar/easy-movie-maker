@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PlaybackController, PlaybackEnginePort } from '@moviemaker/app-state';
 import type { EditPlan, Micros } from '@moviemaker/core';
 import type { HostMessage, WorkerMessage } from '@moviemaker/engine';
 
 import { askMediaSource } from './media-source-report';
 import type { MediaSourceCommand, MediaSourceReport } from './media-source-report';
+import { enginePortOver } from './playback-controller';
 import { RENDER_DELAY_MESSAGE } from './sync-play';
 
 const CANVAS_WIDTH = 640;
@@ -73,12 +75,29 @@ interface EngineViewProps {
   lossToken: number;
   /** Must be stable: the worker is created once. */
   onMessage: (message: WorkerMessage) => void;
+  /** The playback controller, attached to the worker while `controlled`. */
+  controller?: Pick<PlaybackController, 'attachEngine'>;
+  /** The controller draws: the view posts no `plan` and no `render` of its own, and `plan` only sizes the canvas. */
+  controlled?: boolean;
+  /** No picture to show: the canvas is hidden, since the engine cannot clear it. */
+  hidden?: boolean;
 }
 
 // The canvas is controlled by the worker, so only the worker draws on it (architecture 8.2).
-export function EngineView({ plan, t, renderToken, lossToken, onMessage }: EngineViewProps) {
+export function EngineView({
+  plan,
+  t,
+  renderToken,
+  lossToken,
+  onMessage,
+  controller,
+  controlled = false,
+  hidden = false,
+}: EngineViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const worker = useRef<Worker | undefined>(undefined);
+  const [port, setPort] = useState<PlaybackEnginePort | undefined>(undefined);
+  const attached = useRef(false);
   const size = canvasSizeFor(plan.canvas.aspect);
   const sizeRef = useRef(size);
   sizeRef.current = size;
@@ -90,12 +109,21 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
   const post = (message: HostMessage, transfer: Transferable[] = []) =>
     worker.current?.postMessage(message, transfer);
 
-  const postRender = (t: Micros): number => {
+  const nextRequestId = (): number => {
     requestId.current += 1;
-    renderIds.current.add(requestId.current);
-    renderLog.push({ event: 'post', requestId: requestId.current, t });
-    post({ type: 'render', requestId: requestId.current, t });
     return requestId.current;
+  };
+
+  const noteRender = (id: number, t: Micros) => {
+    renderIds.current.add(id);
+    renderLog.push({ event: 'post', requestId: id, t });
+  };
+
+  const postRender = (t: Micros): number => {
+    const id = nextRequestId();
+    noteRender(id, t);
+    post({ type: 'render', requestId: id, t });
+    return id;
   };
 
   // A fresh canvas for each worker: a canvas can be transferred only once, also under StrictMode.
@@ -110,6 +138,11 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     worker.current = created;
     postedSize.current = sizeRef.current;
     post({ type: 'init', canvas: offscreen, ...sizeRef.current }, [offscreen]);
+    setPort(
+      enginePortOver(created, nextRequestId, (message) => {
+        if (message.type === 'render') noteRender(message.requestId, message.t);
+      }),
+    );
 
     const pending = new Map<number, PendingCapture>();
     const renders = new Map<number, PendingRender>();
@@ -141,12 +174,16 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
       ...hookHost.moviemakerPlayground,
       capture: (t) =>
         new Promise<CapturedFrame>((resolve, reject) => {
-          requestId.current += 1;
-          pending.set(requestId.current, { resolve, reject });
-          post({ type: 'capture', requestId: requestId.current, t });
+          const id = nextRequestId();
+          pending.set(id, { resolve, reject });
+          post({ type: 'capture', requestId: id, t });
         }),
       renderAt: (t) =>
         new Promise<RenderAnswer>((resolve, reject) => {
+          if (attached.current) {
+            reject(new Error('the playback controller is attached: it draws'));
+            return;
+          }
           renders.set(postRender(t), { resolve, reject });
         }),
       delayRenders: (ms) => {
@@ -172,12 +209,13 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
       created.terminate();
       canvas.remove();
       worker.current = undefined;
+      setPort(undefined);
     };
   }, [onMessage]);
 
   useEffect(() => {
-    post({ type: 'plan', plan });
-  }, [plan]);
+    if (!controlled) post({ type: 'plan', plan });
+  }, [plan, controlled]);
 
   useEffect(() => {
     const { width, height } = size;
@@ -186,13 +224,24 @@ export function EngineView({ plan, t, renderToken, lossToken, onMessage }: Engin
     post({ type: 'resize', width, height });
   }, [size.width, size.height]);
 
+  // After the resize, which clears the canvas: attaching posts the plan and a render again.
   useEffect(() => {
-    postRender(t);
-  }, [plan, t, renderToken]);
+    if (!controlled || controller === undefined || port === undefined) return;
+    attached.current = true;
+    const detach = controller.attachEngine(port);
+    return () => {
+      attached.current = false;
+      detach();
+    };
+  }, [controller, controlled, port, size.width, size.height]);
+
+  useEffect(() => {
+    if (!controlled) postRender(t);
+  }, [plan, t, renderToken, controlled]);
 
   useEffect(() => {
     if (lossToken > 0) post({ type: 'simulate-context-loss' });
   }, [lossToken]);
 
-  return <div ref={container} />;
+  return <div ref={container} hidden={hidden} />;
 }

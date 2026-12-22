@@ -42,6 +42,14 @@ import { RUNNING_ASSET_PLATFORM } from './media-plan';
 import { ISOLATION_REPLY, ISOLATION_REQUEST } from './mix-preview-shared';
 import workletUrl from './mix.worklet.ts?worker&url';
 
+/** The bundled worklet module's URL, for the playback controller's audio ports. */
+export const MIX_WORKLET_URL: string = workletUrl;
+
+/** A feeding worker, as the Phase 4 checks and the playback controller's audio ports start one. */
+export function startMixFeedWorker(): Worker {
+  return new Worker(new URL('./mix-feed.worker.ts', import.meta.url), { type: 'module' });
+}
+
 export const TONE_FIXTURE = 'audio-aac-stereo-20s';
 export const EMBEDDED_FIXTURE = 'video-h264-aac';
 
@@ -602,7 +610,7 @@ export function startMixPreview(): void {
   const ready = armed;
   if (ready === undefined || session !== undefined) return;
   const context = new AudioContext({ sampleRate: MIX_SAMPLE_RATE });
-  const worker = new Worker(new URL('./mix-feed.worker.ts', import.meta.url), { type: 'module' });
+  const worker = startMixFeedWorker();
   const current: Session = {
     context,
     worker,

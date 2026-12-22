@@ -8,6 +8,8 @@ import { createCapabilityProfileSource } from './capability-profile';
 import type { CapabilityProfile } from './capability-profile';
 import { RUNNING_ASSET_PLATFORM } from './media-plan';
 import { createBrowserPlatform } from './platform';
+import { createPlaygroundPlayback } from './playback-controller';
+import type { PlaybackAudioParts, PlaygroundPlayback } from './playback-controller';
 
 export type PlaygroundSession = AppSession<CapabilityProfile>;
 
@@ -51,6 +53,16 @@ export function startBrowserSession(): Promise<PlaygroundSession> {
     });
   })();
   return started;
+}
+
+let startedPlayback: Promise<PlaygroundPlayback> | undefined;
+
+/** The page's one playback controller, made on the first call once the session has started. */
+export function startBrowserPlayback(audio: PlaybackAudioParts): Promise<PlaygroundPlayback> {
+  startedPlayback ??= startBrowserSession().then((session) =>
+    createPlaygroundPlayback({ session, assetPlatform: ASSET_PLATFORM, audio, page: document }),
+  );
+  return startedPlayback;
 }
 
 /** What the Chrome specs call on the page. */

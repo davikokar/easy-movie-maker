@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PlaybackState } from '@moviemaker/app-state';
 import type { WorkerMessage } from '@moviemaker/engine';
 
-import { capabilityProfileSource, startBrowserSession } from './app-session';
+import { capabilityProfileSource, startBrowserPlayback, startBrowserSession } from './app-session';
 import type { PlaygroundSession } from './app-session';
 import { rendererFromMessage, summarizeCapabilityProfile } from './capability-profile';
 import type { CapabilityProfile } from './capability-profile';
@@ -12,8 +13,15 @@ import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
 import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
-import { installMixPreviewHook, mixPreviewSession, startMixPreview } from './mix-preview-check';
+import {
+  MIX_WORKLET_URL,
+  installMixPreviewHook,
+  mixPreviewSession,
+  startMixFeedWorker,
+  startMixPreview,
+} from './mix-preview-check';
 import { nextStepTime, startStepAt } from './frame-stepper';
+import type { PlaygroundPlayback } from './playback-controller';
 import { RecoveryPanel } from './recovery-panel';
 import {
   installSyncPlayHook,
@@ -25,6 +33,11 @@ import {
 import { syncStartTime } from './sync-play';
 
 // A development tool: the UI vocabulary of the desktop and mobile apps does not apply here.
+const describeMovie = (state: PlaybackState): string =>
+  `${state.status}${state.scrubbing ? ' (scrubbing)' : ''}, t ${state.t} of ${state.duration} µs, sound ${
+    state.sound.on ? state.sound.mode : `off (${state.sound.silence})`
+  }`;
+
 export function App() {
   const [fixture, setFixture] = useState<FixtureName | typeof MEDIA_PLAN_NAME>(() =>
     fixtureFromSearch(location.search),
@@ -39,6 +52,13 @@ export function App() {
   const [session, setSession] = useState<PlaygroundSession | undefined>(undefined);
   const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
   const [syncLine, setSyncLine] = useState('none');
+  const [playback, setPlayback] = useState<PlaygroundPlayback | undefined>(undefined);
+  const [documentOpen, setDocumentOpen] = useState(false);
+  // The controller draws once a document is open; a fixture chosen detaches it.
+  const [movieView, setMovieView] = useState(false);
+  const [movie, setMovie] = useState<PlaybackState | undefined>(undefined);
+  const controller = playback?.controller;
+  const movieBusy = movie?.status === 'starting' || movie?.status === 'playing';
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
   const sync = useSyncPlay();
@@ -69,10 +89,35 @@ export function App() {
   // The profile is whatever the session's store holds.
   useEffect(() => {
     if (session === undefined) return;
-    const read = () => setProfile(session.store.getState().capabilities);
+    const read = () => {
+      const state = session.store.getState();
+      setProfile(state.capabilities);
+      setDocumentOpen(state.document !== undefined);
+    };
     read();
     return session.store.subscribe(read);
   }, [session]);
+
+  useEffect(() => {
+    let live = true;
+    startBrowserPlayback({ workletUrl: MIX_WORKLET_URL, startFeeder: startMixFeedWorker }).then(
+      (started) => live && setPlayback(started),
+      (error: unknown) => console.error('playback controller', error),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (controller === undefined) return;
+    setMovie(controller.getState());
+    return controller.subscribe((state) => setMovie(state));
+  }, [controller]);
+
+  useEffect(() => {
+    if (documentOpen) setMovieView(true);
+  }, [documentOpen]);
 
   const compiled = useMemo(
     () => compileFixture(fixture === MEDIA_PLAN_NAME ? DEFAULT_FIXTURE : fixture),
@@ -134,6 +179,8 @@ export function App() {
 
   const chooseFixture = (name: FixtureName | typeof MEDIA_PLAN_NAME) => {
     stopPlay();
+    controller?.pause();
+    setMovieView(false);
     setFixture(name);
     setT(0);
   };
@@ -168,8 +215,22 @@ export function App() {
   // Starts in the click, which creates the audio context.
   const startSync = () => {
     stopPlay();
+    controller?.pause();
+    setMovieView(false);
     void startSyncPlay(syncStartTime(t, plan.duration));
   };
+
+  // `play()` runs in the click itself: it creates the audio context there.
+  const toggleMovie = () => {
+    if (controller === undefined) return;
+    if (movieBusy) controller.pause();
+    else {
+      setMovieView(true);
+      void controller.play();
+    }
+  };
+  const viewPlan = movieView && movie?.plan !== undefined ? movie.plan : plan;
+  const fixtureControlsOff = syncBusy || movieView;
 
   return (
     <main>
@@ -200,7 +261,7 @@ export function App() {
             max={plan.duration}
             step={1}
             value={Math.min(t, plan.duration)}
-            disabled={syncBusy}
+            disabled={fixtureControlsOff}
             onChange={(event) => {
               stopPlay();
               setT(Number(event.target.value));
@@ -210,12 +271,16 @@ export function App() {
         {t} µs of {plan.duration} µs
       </p>
       <p>
-        <button type="button" disabled={syncBusy} onClick={playing ? stopPlay : startPlay}>
+        <button
+          type="button"
+          disabled={fixtureControlsOff}
+          onClick={playing ? stopPlay : startPlay}
+        >
           {playing ? 'Pause' : 'Play'}
         </button>{' '}
         <button
           type="button"
-          disabled={syncBusy}
+          disabled={fixtureControlsOff}
           onClick={() => setRenderToken((token) => token + 1)}
         >
           Render again
@@ -232,17 +297,28 @@ export function App() {
           onClick={syncBusy ? () => void pauseSyncPlay() : startSync}
         >
           {syncBusy ? 'Pause in sync' : 'Play in sync'}
+        </button>{' '}
+        <button
+          type="button"
+          disabled={controller === undefined || !documentOpen || syncBusy}
+          onClick={toggleMovie}
+        >
+          {movieBusy ? 'Pause movie' : 'Play movie'}
         </button>
       </p>
       <EngineView
-        plan={plan}
+        plan={viewPlan}
         t={Math.min(t, plan.duration)}
         renderToken={renderToken}
         lossToken={lossToken}
         onMessage={onMessage}
+        {...(controller === undefined ? {} : { controller })}
+        controlled={movieView && controller !== undefined}
+        hidden={movieView && !documentOpen}
       />
       <p role="status">Last frame: t {lastFrameT ?? 'none'}</p>
       <p>Sync: {syncLine}</p>
+      <p>Movie: {movie === undefined ? 'none' : describeMovie(movie)}</p>
       <p>Renderer: {renderer ?? 'none'}</p>
       <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>
       {session !== undefined && <RecoveryPanel session={session} />}
