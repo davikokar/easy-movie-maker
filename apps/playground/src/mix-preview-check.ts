@@ -27,7 +27,6 @@ import type {
   CommandResult,
   EditPlan,
   NewAsset,
-  NewVisualClip,
   Project,
 } from '@moviemaker/core';
 import { isKnownPreset } from '@moviemaker/engine/catalog';
@@ -191,10 +190,6 @@ export interface MixPreviewHook {
 
 interface Armed {
   readonly transport: MixTransport | undefined;
-  /** Whether the click's open plays at once; the sync preview seeks first. */
-  readonly play: boolean;
-  /** Whether the host is a reopen target of the app session, which hears its feed's issues. */
-  readonly session: boolean;
   readonly plan: EditPlan;
 }
 
@@ -419,77 +414,6 @@ async function crossfadePlan(locations: MixPreviewArm['locations']): Promise<Edi
   return compilePlan(withTransition.project, locations);
 }
 
-const SYNC_SECOND = 1_000_000;
-const SYNC_FLASH = 100_000;
-/** Flashes in the sync plan, one a second. */
-export const SYNC_FLASHES = 20;
-
-const solidAsset = (fileName: 'white' | 'black', digit: string): NewAsset => ({
-  kind: 'photo',
-  fingerprint: `fp1-1000-${digit.repeat(64)}`,
-  fileName,
-  locations: { [RUNNING_ASSET_PLATFORM]: fileName },
-  metadata: { mimeType: 'image/jpeg', width: 16, height: 9, orientation: 1 },
-});
-
-// A white 100 ms photo clip and a black 900 ms one, 20 times; with music, a 100 ms beep from the tone under each white one.
-async function syncPlanWith(
-  locations: MixPreviewArm['locations'],
-  withMusic: boolean,
-): Promise<EditPlan> {
-  const tone = withMusic ? await probeStored(TONE_FIXTURE, locations) : undefined;
-  const context = newIds('sync');
-  const withAssets = applied(
-    addAssets(
-      emptyProject('sync', { w: 16, h: 9 }, 'black', 'fill'),
-      [solidAsset('white', 'a'), solidAsset('black', 'b'), ...(tone === undefined ? [] : [tone])],
-      context,
-    ),
-    'adding the assets',
-  );
-  const [whiteId, blackId, toneId] = withAssets.created;
-  if (whiteId === undefined || blackId === undefined)
-    throw new Error('the assets were not created');
-  const clips: NewVisualClip[] = [];
-  for (let second = 0; second < SYNC_FLASHES; second += 1) {
-    clips.push(
-      { kind: 'photo', assetId: asAssetId(whiteId), duration: SYNC_FLASH },
-      { kind: 'photo', assetId: asAssetId(blackId), duration: SYNC_SECOND - SYNC_FLASH },
-    );
-  }
-  let { project } = applied(
-    addClips(withAssets.project, { at: 0, clips }, context),
-    'adding the pictures',
-  );
-  if (toneId !== undefined) {
-    for (let second = 0; second < SYNC_FLASHES; second += 1) {
-      const start = second * SYNC_SECOND;
-      ({ project } = applied(
-        addMusicClip(
-          project,
-          {
-            trackId: 'music-1',
-            assetId: asAssetId(toneId),
-            start,
-            in: start,
-            out: start + SYNC_FLASH,
-          },
-          context,
-        ),
-        `adding beep ${second}`,
-      ));
-    }
-  }
-  return compilePlan(project, locations);
-}
-
-/** Flash and beep `k` both start at `k` seconds, for 20 s. */
-export const syncPlan = (locations: MixPreviewArm['locations']): Promise<EditPlan> =>
-  syncPlanWith(locations, true);
-
-/** The sync plan's pictures with no audio segment. */
-export const silentPlan = (): Promise<EditPlan> => syncPlanWith({}, false);
-
 async function arm(request: MixPreviewArm): Promise<MixPreviewArmed> {
   const plan =
     request.plan === 'tone'
@@ -497,7 +421,7 @@ async function arm(request: MixPreviewArm): Promise<MixPreviewArmed> {
       : await crossfadePlan(request.locations);
   if (request.tone !== undefined) await probeInSession(request.tone, request.locations);
   lastFeedLog = emptyFeedLog();
-  armed = { transport: request.transport, play: true, session: true, plan };
+  armed = { transport: request.transport, plan };
   return {
     duration: plan.duration,
     fingerprints: [...new Set(plan.audio.map((segment) => segment.fingerprint))],
@@ -582,7 +506,7 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
   if (!created.ok) return created;
   current.host = created.value;
   if (node === undefined) throw new Error('the host created no AudioWorkletNode');
-  if (ready.session) current.unwire = await wireSession(created.value, current.feedLog);
+  current.unwire = await wireSession(created.value, current.feedLog);
   // The tap sits between the mix node and the destination, and changes nothing the user hears.
   const tap = createTap(context);
   node.disconnect();
@@ -590,10 +514,8 @@ async function open(current: Session, ready: Armed): Promise<MixPreviewStarted> 
   tap.node.connect(context.destination);
   current.tap = tap;
   created.value.setPlan(ready.plan);
-  if (ready.play) {
-    const played = await created.value.play();
-    if (!played.ok) return played;
-  }
+  const played = await created.value.play();
+  if (!played.ok) return played;
   return {
     ok: true,
     transport: created.value.transport,
@@ -628,16 +550,6 @@ export function startMixPreview(): void {
 export function mixPreviewSession():
   { readonly context: AudioContext; readonly host: MixPreviewHost | undefined } | undefined {
   return session === undefined ? undefined : { context: session.context, host: session.host };
-}
-
-/** What the click's open resolved to; undefined before the click. */
-export function mixPreviewStarted(): Promise<MixPreviewStarted> | undefined {
-  return session?.started;
-}
-
-/** Arms *Play audio* to open the session without playing, for a caller that seeks and plays itself. */
-export function armMixPreview(plan: EditPlan, transport: MixTransport | undefined): void {
-  armed = { transport, play: false, session: false, plan };
 }
 
 function hostOf(): MixPreviewHost {
@@ -911,7 +823,7 @@ async function measureMixCost(): Promise<MixCost> {
   }
 }
 
-export async function closeMixPreview(): Promise<void> {
+async function closeMixPreview(): Promise<void> {
   const current = session;
   session = undefined;
   armed = undefined;

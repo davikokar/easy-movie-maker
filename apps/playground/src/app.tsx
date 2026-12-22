@@ -31,14 +31,6 @@ import {
   viewOf,
 } from './playback-hook';
 import { RecoveryPanel } from './recovery-panel';
-import {
-  installSyncPlayHook,
-  pauseSyncPlay,
-  startSyncPlay,
-  syncPlayStatus,
-  useSyncPlay,
-} from './sync-check';
-import { syncStartTime } from './sync-play';
 
 const AUDIO_PARTS = recordAudioParts({
   workletUrl: MIX_WORKLET_URL,
@@ -64,7 +56,6 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [session, setSession] = useState<PlaygroundSession | undefined>(undefined);
   const [profile, setProfile] = useState<CapabilityProfile | undefined>(undefined);
-  const [syncLine, setSyncLine] = useState('none');
   const [playback, setPlayback] = useState<PlaygroundPlayback | undefined>(undefined);
   const [documentOpen, setDocumentOpen] = useState(false);
   // The controller draws once a document is open; a fixture chosen detaches it.
@@ -76,12 +67,9 @@ export function App() {
   const movieBusy = movie?.status === 'starting' || movie?.status === 'playing';
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
-  const sync = useSyncPlay();
-  const syncBusy = sync.state === 'starting' || sync.state === 'running';
 
   useEffect(() => installMixPreviewHook(), []);
   useEffect(() => installClockProbeHook(mixPreviewSession), []);
-  useEffect(() => installSyncPlayHook(), []);
   useEffect(() => installPlaybackHook(AUDIO_PARTS), []);
 
   useEffect(() => {
@@ -212,30 +200,6 @@ export function App() {
     setRenderToken((token) => token + 1);
   };
 
-  // The sync plan is the media plan, so an armed one is shown at once.
-  useEffect(() => {
-    if (sync.armCount > 0) chooseFixture(MEDIA_PLAN_NAME);
-  }, [sync.armCount]);
-
-  useEffect(() => {
-    if (sync.state === 'paused' || sync.state === 'ended') setT(sync.t);
-  }, [sync.state, sync.t]);
-
-  useEffect(() => {
-    setSyncLine(syncPlayStatus());
-    if (!syncBusy) return;
-    const timer = setInterval(() => setSyncLine(syncPlayStatus()), 250);
-    return () => clearInterval(timer);
-  }, [syncBusy, sync.armCount]);
-
-  // Starts in the click, which creates the audio context.
-  const startSync = () => {
-    stopPlay();
-    controller?.pause();
-    setMovieView(false);
-    void startSyncPlay(syncStartTime(t, plan.duration));
-  };
-
   // `play()` runs in the click itself: it creates the audio context there.
   const toggleMovie = () => {
     if (controller === undefined) return;
@@ -246,7 +210,7 @@ export function App() {
     }
   };
   const viewPlan = movieView && movie?.plan !== undefined ? movie.plan : plan;
-  const fixtureControlsOff = syncBusy || movieView;
+  const fixtureControlsOff = movieView;
 
   return (
     <main>
@@ -309,14 +273,7 @@ export function App() {
         </button>{' '}
         <button
           type="button"
-          disabled={!sync.armed}
-          onClick={syncBusy ? () => void pauseSyncPlay() : startSync}
-        >
-          {syncBusy ? 'Pause in sync' : 'Play in sync'}
-        </button>{' '}
-        <button
-          type="button"
-          disabled={controller === undefined || !documentOpen || syncBusy}
+          disabled={controller === undefined || !documentOpen}
           onClick={toggleMovie}
         >
           {movieBusy ? 'Pause movie' : 'Play movie'}
@@ -333,7 +290,6 @@ export function App() {
         hidden={movieView && !documentOpen}
       />
       <p role="status">Last frame: t {lastFrameT ?? 'none'}</p>
-      <p>Sync: {syncLine}</p>
       <p>Movie: {movie === undefined ? 'none' : describeMovie(movie)}</p>
       <p>Renderer: {renderer ?? 'none'}</p>
       <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>

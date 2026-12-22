@@ -32,7 +32,7 @@ import {
 import type { PlaybackAudioParts } from './playback-controller';
 import { buildPlaybackProject, playbackEdit } from './playback-projects';
 import type { PlaybackEditKind, PlaybackProjectName } from './playback-projects';
-import { DEFAULT_FRAME_INTERVAL_MS, createFlashLog, median } from './sync-play';
+import { DEFAULT_FRAME_INTERVAL_MS, createFlashLog } from './sync-play';
 import type { FlashLog, FlashRecord } from './sync-play';
 
 export interface PlaybackArm {
@@ -156,6 +156,13 @@ interface Recorder {
   posted(requestId: number, t: Micros): void;
   answered(requestId: number, skipped: boolean): void;
   stop(): void;
+}
+
+// The animation-frame interval estimate: the median of the last frames, which are never empty here.
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
 // The flash log's inputs, seen from outside the controller: the clock at each animation frame, each render posted, and its answer.

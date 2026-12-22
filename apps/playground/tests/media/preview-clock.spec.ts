@@ -52,6 +52,8 @@ interface Watch {
   samples: Sample[];
   posts: Post[];
   clickAt: number | null;
+  // The renders watched when the click came: the pictures drawn for the open document, before the run.
+  postsAtClick: number;
   inFlight: number;
   maxInFlight: number;
   answers: number;
@@ -60,16 +62,30 @@ interface Watch {
 
 interface WatchScope {
   moviemakerPlayground?: {
-    renderAt?: (t: number) => Promise<{ t: number; skipped: boolean }>;
-    syncPlay?: {
+    playback?: {
       read: () => Reading;
       setRenderDelay: (ms: number) => void;
-      seek: (t: number) => void;
+      seek: (t: number) => unknown;
       pause: () => number;
       suspendContext: () => Promise<void>;
+      state: () => { status: string };
     };
   };
   clockWatch?: Watch;
+  frameGate?: FrameGate;
+  contextRecord?: ContextRecord;
+}
+
+// The page's animation frames held back, so the controller's frame cannot read the clock until the gate opens.
+interface FrameGate {
+  open(): void;
+  restore(): void;
+}
+
+// The audio context the page made last, for a resume the hook has no method for.
+interface ContextRecord {
+  native: typeof AudioContext;
+  last: AudioContext | undefined;
 }
 
 interface WatchReport {
@@ -77,20 +93,20 @@ interface WatchReport {
   posts: Post[];
   maxInFlight: number;
   clickAt: number | null;
+  postsAtClick: number;
 }
 
-interface SyncArmed {
+interface PlaybackArmed {
   duration: number;
   fingerprints: string[];
   flashes: number;
 }
 
-type SyncStarted =
+type PlaybackStarted =
   | { ok: true; mode: ClockMode; transport: Transport | null }
   | { ok: false; failure: { code: string; message: string } };
 
-interface DriverCounters {
-  ticks: number;
+interface PlaybackCounters {
   posted: number;
   answered: number;
   skipped: number;
@@ -98,12 +114,14 @@ interface DriverCounters {
   maxLatenessUs: number;
   lastLatenessUs: number | null;
   waits: number;
+  replaced: number;
   holds: number;
   behindClock: number;
+  leadMs: number | null;
 }
 
-interface SyncStats {
-  phase: string;
+interface PlaybackStats {
+  counters: PlaybackCounters;
   clock: {
     mode: ClockMode;
     fallbacks: number;
@@ -112,7 +130,6 @@ interface SyncStats {
     baseLatency: number | null;
     outputLatency: number | null;
   } | null;
-  driver: DriverCounters | null;
   leadMs: number | null;
   host: {
     anchors: unknown[];
@@ -154,6 +171,7 @@ const SEEK_TO_US = 12_000_000;
 const SAMPLE_INTERVAL_MS = 10;
 const LONG_TEST_MS = 90_000;
 const RESUME_WAIT_MS = 10_000;
+const RESUME_ATTEMPT_MS = 1_000;
 
 // What went wrong on a page the specs did not expect: a console warning or error, an uncaught error.
 const pageProblems: string[] = [];
@@ -223,54 +241,74 @@ async function withoutIsolationHeaders(route: Route): Promise<void> {
   await route.fulfill({ response, headers });
 }
 
-// The page samples the clock every few milliseconds, and wraps the driver's render path to see each post.
+// The page samples the clock every few milliseconds, and sees each render the controller posts to the engine worker and each answer.
 async function watchClock(page: Page): Promise<void> {
   await page.evaluate((intervalMs) => {
     const scope = globalThis as unknown as WatchScope;
     scope.clockWatch?.restore();
-    const hooks = scope.moviemakerPlayground;
-    const original = hooks?.renderAt;
-    if (hooks === undefined || original === undefined || hooks.syncPlay === undefined) {
-      throw new Error('the playground has no renderAt or syncPlay hook');
+    if (scope.moviemakerPlayground?.playback === undefined) {
+      throw new Error('the playground has no playback hook');
     }
-    const read = (): Reading => scope.moviemakerPlayground?.syncPlay?.read() as Reading;
+    const read = (): Reading => scope.moviemakerPlayground?.playback?.read() as Reading;
+    interface Message {
+      type?: string;
+      requestId?: number;
+      t?: number;
+    }
+    const original = Worker.prototype.postMessage;
+    const tapped = new WeakSet<Worker>();
+    const byId = new Map<number, Post>();
+    const onAnswer = (event: MessageEvent<Message>): void => {
+      const { type, requestId } = event.data;
+      if (type !== 'frame-ready' && type !== 'frame-skipped') return;
+      const post = byId.get(requestId as number);
+      if (post === undefined) return;
+      byId.delete(requestId as number);
+      watch.inFlight -= 1;
+      watch.answers += 1;
+      post.answerSeq = watch.answers;
+      post.skipped = type === 'frame-skipped';
+      post.lateness = read().t - post.t;
+    };
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const watch: Watch = {
       samples: [],
       posts: [],
       clickAt: null,
+      postsAtClick: 0,
       inFlight: 0,
       maxInFlight: 0,
       answers: 0,
       restore() {
         stopped = true;
         clearTimeout(timer);
-        const current = scope.moviemakerPlayground;
-        if (current !== undefined) current.renderAt = original;
+        Worker.prototype.postMessage = original;
       },
     };
     scope.clockWatch = watch;
-    hooks.renderAt = (t) => {
-      const post: Post = { t, clockT: read().t, answerSeq: null, lateness: null, skipped: false };
-      watch.posts.push(post);
-      watch.inFlight += 1;
-      watch.maxInFlight = Math.max(watch.maxInFlight, watch.inFlight);
-      return original(t).then(
-        (answer) => {
-          watch.inFlight -= 1;
-          watch.answers += 1;
-          post.answerSeq = watch.answers;
-          post.skipped = answer.skipped;
-          post.lateness = read().t - t;
-          return answer;
-        },
-        (error: unknown) => {
-          watch.inFlight -= 1;
-          throw error;
-        },
-      );
-    };
+    // The patch is on the prototype, so it sees the engine worker the page already made; its answers are heard from the first render posted to each worker.
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const message = args[0] as Message | null;
+      if (message?.type === 'render') {
+        if (!tapped.has(this)) {
+          tapped.add(this);
+          this.addEventListener('message', onAnswer as EventListener);
+        }
+        const post: Post = {
+          t: message.t as number,
+          clockT: read().t,
+          answerSeq: null,
+          lateness: null,
+          skipped: false,
+        };
+        watch.posts.push(post);
+        byId.set(message.requestId as number, post);
+        watch.inFlight += 1;
+        watch.maxInFlight = Math.max(watch.maxInFlight, watch.inFlight);
+      }
+      return (original as (...rest: unknown[]) => void).apply(this, args);
+    } as typeof original;
     const loop = (): void => {
       if (stopped) return;
       const before = performance.now();
@@ -284,8 +322,69 @@ async function watchClock(page: Page): Promise<void> {
 
 async function unwatchClock(page: Page): Promise<void> {
   await page
-    .evaluate(() => (globalThis as unknown as WatchScope).clockWatch?.restore())
+    .evaluate(() => {
+      const scope = globalThis as unknown as WatchScope;
+      scope.clockWatch?.restore();
+      scope.frameGate?.restore();
+      scope.frameGate = undefined;
+      if (scope.contextRecord !== undefined) globalThis.AudioContext = scope.contextRecord.native;
+      scope.contextRecord = undefined;
+    })
     .catch(() => undefined);
+}
+
+// Holds every animation frame the page asks for until `open()`: the page's callbacks run late, never lost.
+async function holdFrames(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scope = globalThis as unknown as WatchScope;
+    scope.frameGate?.restore();
+    const nativeRequest = window.requestAnimationFrame.bind(window);
+    const nativeCancel = window.cancelAnimationFrame.bind(window);
+    const restoreRequest = window.requestAnimationFrame;
+    const restoreCancel = window.cancelAnimationFrame;
+    const held = new Map<number, FrameRequestCallback>();
+    const released = new Map<number, number>();
+    let open = false;
+    let nextHandle = -1;
+    window.requestAnimationFrame = (callback) => {
+      if (open) return nativeRequest(callback);
+      const handle = nextHandle;
+      nextHandle -= 1;
+      held.set(handle, callback);
+      return handle;
+    };
+    window.cancelAnimationFrame = (handle) => {
+      if (held.delete(handle)) return;
+      nativeCancel(released.get(handle) ?? handle);
+    };
+    scope.frameGate = {
+      open() {
+        open = true;
+        for (const [handle, callback] of held) released.set(handle, nativeRequest(callback));
+        held.clear();
+      },
+      restore() {
+        window.requestAnimationFrame = restoreRequest;
+        window.cancelAnimationFrame = restoreCancel;
+      },
+    };
+  });
+}
+
+async function recordAudioContext(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scope = globalThis as unknown as WatchScope;
+    if (scope.contextRecord !== undefined) return;
+    const Native = globalThis.AudioContext;
+    const record: ContextRecord = { native: Native, last: undefined };
+    globalThis.AudioContext = class extends Native {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        record.last = this;
+      }
+    };
+    scope.contextRecord = record;
+  });
 }
 
 async function readWatch(page: Page): Promise<WatchReport> {
@@ -297,23 +396,27 @@ async function readWatch(page: Page): Promise<WatchReport> {
       posts: watch.posts,
       maxInFlight: watch.maxInFlight,
       clickAt: watch.clickAt,
+      postsAtClick: watch.postsAtClick,
     };
   });
 }
 
-// The click on Play in sync, a real gesture, with the page's instant of the click recorded.
-async function clickPlayInSync(page: Page): Promise<void> {
+// The click on Play movie, a real gesture, with the page's instant of the click recorded.
+async function clickPlayMovie(page: Page): Promise<void> {
   await page.evaluate(() => {
     document.addEventListener(
       'click',
       () => {
         const watch = (globalThis as unknown as WatchScope).clockWatch;
-        if (watch !== undefined) watch.clickAt = performance.now();
+        if (watch !== undefined) {
+          watch.clickAt = performance.now();
+          watch.postsAtClick = watch.posts.length;
+        }
       },
       { capture: true, once: true },
     );
   });
-  await page.getByRole('button', { name: 'Play in sync' }).click();
+  await page.getByRole('button', { name: 'Play movie' }).click();
 }
 
 async function waitInPage<Arg>(
@@ -424,6 +527,9 @@ function expectPostsOrderly(report: WatchReport): void {
 const answeredPosts = (posts: Post[]): Post[] =>
   posts.filter((post) => post.answerSeq !== null && !post.skipped);
 
+// The renders posted for the run: the pictures drawn for the open document before the click are not its frames.
+const runPosts = (report: WatchReport): Post[] => report.posts.slice(report.postsAtClick);
+
 function expectIncreasing(posts: Post[]): void {
   const times = posts.map((post) => post.t);
   expect(
@@ -461,8 +567,7 @@ for (const transport of ['shared', 'port'] as const) {
           hooks.jobs !== undefined &&
           hooks.mixPreview !== undefined &&
           hooks.clockProbe !== undefined &&
-          hooks.syncPlay !== undefined &&
-          hooks.renderAt !== undefined
+          hooks.playback !== undefined
         );
       });
       locations[TONE] = await call<string>(
@@ -492,7 +597,7 @@ for (const transport of ['shared', 'port'] as const) {
     test.afterEach(async () => {
       await unwatchClock(page);
       // Closes the run and the preview, so the next case arms afresh.
-      await call(page, 'syncPlay.close').catch(() => undefined);
+      await call(page, 'playback.close').catch(() => undefined);
       await call(page, 'mixPreview.close').catch(() => undefined);
     });
 
@@ -537,30 +642,29 @@ for (const transport of ['shared', 'port'] as const) {
     });
 
     const hook = <Result>(method: string, ...args: unknown[]) =>
-      call<Result>(page, `syncPlay.${method}`, ...args);
+      call<Result>(page, `playback.${method}`, ...args);
 
-    const driverOf = (stats: SyncStats): DriverCounters => {
-      if (stats.driver === null) throw new Error('the sync driver has no counters');
-      return stats.driver;
-    };
-
-    // Arms the plan, watches the page, clicks Play in sync, and returns once the clock reads 'running'.
-    async function begin(plan: 'sync' | 'silent' | 'tone', audio?: 'none') {
-      const armed = await hook<SyncArmed>('arm', {
-        plan,
-        locations,
-        ...(audio === undefined ? {} : { audio }),
-      });
+    // Watches the page, then arms the project: the watch sees every render the controller posts, the pictures it draws before the click too.
+    async function armWatched(plan: 'sync' | 'silent' | 'tone', audio?: 'none') {
       await watchClock(page);
-      await clickPlayInSync(page);
-      const started = await hook<SyncStarted>('started');
-      expect(started, 'Play in sync started').toMatchObject({ ok: true });
+      return hook<PlaybackArmed>('arm', plan, {
+        locations,
+        ...(audio === undefined ? {} : { audio: false }),
+      });
+    }
+
+    // Arms the project, watches the page, clicks Play movie, and returns once the clock reads 'running'.
+    async function begin(plan: 'sync' | 'silent' | 'tone', audio?: 'none') {
+      const armed = await armWatched(plan, audio);
+      await clickPlayMovie(page);
+      const started = await hook<PlaybackStarted>('started');
+      expect(started, 'Play movie started').toMatchObject({ ok: true });
       await untilRunning(page);
       const watched = await readWatch(page);
       const running = firstRunning(watched.samples);
       return {
         armed,
-        started: started as Extract<SyncStarted, { ok: true }>,
+        started: started as Extract<PlaybackStarted, { ok: true }>,
         running,
         clickToRunningMs: watched.clickAt === null ? null : running.before - watched.clickAt,
       };
@@ -574,18 +678,18 @@ for (const transport of ['shared', 'port'] as const) {
       expect(running.mode, 'the first reading of a running clock').toBe('audio');
 
       await untilTime(page, DURATION_US);
-      let stats = await hook<SyncStats>('stats');
+      let stats = await hook<PlaybackStats>('stats');
       await waitFor(
         async () => {
-          stats = await hook<SyncStats>('stats');
-          return stats.driver !== null && stats.driver.answered === stats.driver.posted;
+          stats = await hook<PlaybackStats>('stats');
+          return stats.counters.answered === stats.counters.posted;
         },
         'the last render to be answered',
         5_000,
       );
       const watched = await readWatch(page);
       const flashes = await hook<Flash[]>('flashes');
-      const driver = driverOf(stats);
+      const { counters } = stats;
       const { samples } = watched;
 
       expectNone(
@@ -593,14 +697,14 @@ for (const transport of ['shared', 'port'] as const) {
         'readings on the system clock',
       );
       expect(stats.clock, 'the clock after the run').toMatchObject({ mode: 'audio', fallbacks: 0 });
-      expectIncreasing(watched.posts);
+      expectIncreasing(runPosts(watched));
       const rate = expectRateWithin(samples, running.before + RATE_SETTLE_MS, 'the sync pattern');
       const first = rateBetween(running, sampleAt(samples, running.before + RATE_SETTLE_MS));
       expectPostsOrderly(watched);
       expect(watched.posts.length, 'renders posted, by the page and by the driver').toBe(
-        driver.posted,
+        counters.posted,
       );
-      expect(driver.answered, 'renders answered').toBe(driver.posted);
+      expect(counters.answered, 'renders answered').toBe(counters.posted);
       expect(stats.host?.stats.failure, "the host's failure").toBeNull();
       expect(stats.host?.stats.framesMissing, 'source frames the ring did not hold').toBe(0);
 
@@ -632,7 +736,7 @@ for (const transport of ['shared', 'port'] as const) {
         offsetMeanMs: meanOffset,
         offsetMinMs: Math.min(...offsets),
         offsetMaxMs: Math.max(...offsets),
-        driver,
+        counters,
         leadMs: stats.leadMs,
         clock: stats.clock,
         anchorJumps: stats.host?.stats.anchorJumps,
@@ -664,18 +768,18 @@ for (const transport of ['shared', 'port'] as const) {
       expect(running.mode).toBe(clock);
 
       await untilWall(page, running.before + RATE_SETTLE_MS + RATE_WINDOW_MS + 500);
-      const stats = await hook<SyncStats>('stats');
+      const stats = await hook<PlaybackStats>('stats');
       const watched = await readWatch(page);
-      const driver = driverOf(stats);
+      const { counters } = stats;
 
-      expectIncreasing(watched.posts);
+      expectIncreasing(runPosts(watched));
       const rate = expectRateWithin(
         watched.samples,
         running.before + RATE_SETTLE_MS,
         `the ${clock} clock of a plan with no audio`,
       );
       expectPostsOrderly(watched);
-      const answered = answeredPosts(watched.posts);
+      const answered = answeredPosts(runPosts(watched));
       expect(answered.length, 'frames answered').toBeGreaterThan(1);
       expectIncreasing(answered);
       // The last frame answered was posted for about the lead after the clock's time then.
@@ -692,7 +796,7 @@ for (const transport of ['shared', 'port'] as const) {
       annotate(`silent ${clock} ${transport}`, {
         clickToRunningMs,
         rate,
-        driver,
+        counters,
         leadMs: stats.leadMs,
         lastFrame: { t: last.t, clockT: last.clockT, lateness: last.lateness },
         anchorJumps: stats.host?.stats.anchorJumps,
@@ -712,18 +816,18 @@ for (const transport of ['shared', 'port'] as const) {
       test.setTimeout(LONG_TEST_MS);
       await begin('sync');
       const delayedAt = await page.evaluate((ms) => {
-        (globalThis as unknown as WatchScope).moviemakerPlayground?.syncPlay?.setRenderDelay(ms);
+        (globalThis as unknown as WatchScope).moviemakerPlayground?.playback?.setRenderDelay(ms);
         return performance.now();
       }, RENDER_DELAY_MS);
       await untilWall(page, delayedAt + DELAYED_PLAY_MS);
-      const slow = driverOf(await hook<SyncStats>('stats'));
+      const slow = (await hook<PlaybackStats>('stats')).counters;
       // The lead grows with the round trips, so only the first frames are late: some, not all.
       expect(slow.late, 'frames counted late while renders took 100 ms').toBeGreaterThan(0);
       expect(slow.late, 'frames counted late, of those answered').toBeLessThan(slow.answered);
 
       const reset = await page.evaluate(() => {
         const scope = globalThis as unknown as WatchScope;
-        scope.moviemakerPlayground?.syncPlay?.setRenderDelay(0);
+        scope.moviemakerPlayground?.playback?.setRenderDelay(0);
         const watch = scope.clockWatch as Watch;
         return { posted: watch.posts.length, answers: watch.answers };
       });
@@ -737,7 +841,7 @@ for (const transport of ['shared', 'port'] as const) {
             .filter((post) => post.answerSeq !== null).length >= count,
         { posted: reset.posted, count: RECOVERED_RENDERS },
       );
-      const recovered = driverOf(await hook<SyncStats>('stats'));
+      const recovered = (await hook<PlaybackStats>('stats')).counters;
       const watched = await readWatch(page);
 
       expectPostsOrderly(watched);
@@ -786,12 +890,12 @@ for (const transport of ['shared', 'port'] as const) {
       await untilTime(page, 1_000_000);
       const seek = await page.evaluate((to) => {
         const scope = globalThis as unknown as WatchScope;
-        const syncPlay = scope.moviemakerPlayground?.syncPlay as NonNullable<
-          NonNullable<WatchScope['moviemakerPlayground']>['syncPlay']
+        const playback = scope.moviemakerPlayground?.playback as NonNullable<
+          NonNullable<WatchScope['moviemakerPlayground']>['playback']
         >;
         const posted = (scope.clockWatch as Watch).posts.length;
-        syncPlay.seek(to);
-        return { at: performance.now(), posted, reading: syncPlay.read() };
+        playback.seek(to);
+        return { at: performance.now(), posted, reading: playback.read() };
       }, SEEK_TO_US);
       expect(seek.reading, 'the clock right after the seek').toEqual({
         t: SEEK_TO_US,
@@ -802,7 +906,7 @@ for (const transport of ['shared', 'port'] as const) {
       const resumedRunning = firstRunning((await readWatch(page)).samples, seek.at);
       await untilWall(page, resumedRunning.before + 500);
       const afterSeek = await readWatch(page);
-      const seekStats = await hook<SyncStats>('stats');
+      const seekStats = await hook<PlaybackStats>('stats');
       const sinceSeek = afterSeek.samples.filter((sample) => sample.before >= seek.at);
       // A hold reads the floor, which the driver's read ahead of now may have raised by up to the lead.
       const leadUs = (seekStats.leadMs as number) * 1000;
@@ -843,10 +947,10 @@ for (const transport of ['shared', 'port'] as const) {
       );
 
       const paused = await page.evaluate(() => {
-        const syncPlay = (globalThis as unknown as WatchScope).moviemakerPlayground
-          ?.syncPlay as NonNullable<NonNullable<WatchScope['moviemakerPlayground']>['syncPlay']>;
-        const t = syncPlay.pause();
-        return { t, at: performance.now(), reading: syncPlay.read() };
+        const playback = (globalThis as unknown as WatchScope).moviemakerPlayground
+          ?.playback as NonNullable<NonNullable<WatchScope['moviemakerPlayground']>['playback']>;
+        const t = playback.pause();
+        return { t, at: performance.now(), reading: playback.read() };
       });
       expect(paused.reading, 'the clock right after the pause').toMatchObject({
         t: paused.t,
@@ -862,14 +966,14 @@ for (const transport of ['shared', 'port'] as const) {
       );
 
       const resumeAt = await page.evaluate(() => performance.now());
-      expect(await hook<SyncStarted>('resume'), 'the resume').toMatchObject({ ok: true });
+      expect(await hook<PlaybackStarted>('play'), 'the resume').toMatchObject({ ok: true });
       await untilRunning(page, resumeAt);
       const resumed = firstRunning((await readWatch(page)).samples, resumeAt);
       await untilWall(page, resumed.before + 500);
       const sinceResume = (await readWatch(page)).samples.filter(
         (sample) => sample.before >= resumeAt,
       );
-      const resumeStats = await hook<SyncStats>('stats');
+      const resumeStats = await hook<PlaybackStats>('stats');
       const resumeCeiling =
         paused.t + (resumeStats.leadMs as number) * 1000 + SAMPLE_INTERVAL_MS * 1000;
       const resumeHolds = sinceResume.filter((sample) => sample.before < resumed.before);
@@ -929,15 +1033,20 @@ for (const transport of ['shared', 'port'] as const) {
 
     test(`${transport}: with the context suspended the clock holds, falls to the system clock at the hold limit with t continuous, and stays there`, async () => {
       test.setTimeout(LONG_TEST_MS);
-      const { running } = await begin('tone');
-      await untilWall(page, running.before + RATE_SETTLE_MS);
+      // The page's frames are held until the fall, so the controller has not yet seen the clock run (Q5.62 (b), CL6): the context is suspended in a run that is still 'starting'.
+      await armWatched('tone');
+      await recordAudioContext(page);
+      await holdFrames(page);
+      await clickPlayMovie(page);
+      await untilRunning(page);
       const suspend = await page.evaluate(async () => {
-        const syncPlay = (globalThis as unknown as WatchScope).moviemakerPlayground
-          ?.syncPlay as NonNullable<NonNullable<WatchScope['moviemakerPlayground']>['syncPlay']>;
+        const playback = (globalThis as unknown as WatchScope).moviemakerPlayground
+          ?.playback as NonNullable<NonNullable<WatchScope['moviemakerPlayground']>['playback']>;
         const calledAt = performance.now();
-        await syncPlay.suspendContext();
-        return { calledAt, resolvedAt: performance.now() };
+        await playback.suspendContext();
+        return { calledAt, resolvedAt: performance.now(), status: playback.state().status };
       });
+      expect(suspend.status, 'the run when the context was suspended').toBe('starting');
       await waitInPage(
         page,
         "the clock to fall to 'system'",
@@ -957,21 +1066,34 @@ for (const transport of ['shared', 'port'] as const) {
       ) as Sample;
       await untilWall(page, fell.before + RATE_WINDOW_MS + 500);
 
+      // The frames run again: the controller finds the clock running on the system clock, and its `play()` settles.
+      await page.evaluate(() => (globalThis as unknown as WatchScope).frameGate?.open());
       // Resuming the context lets the host answer `stats`; the clock stays on the system clock.
       const resumedAt = await page.evaluate(() => performance.now());
-      // Chrome takes about 1 s to resume a context suspended this long, as long as the host's own wait, so the host may refuse a play that the next one finds running.
+      // Chrome takes about 1 s to resume a context suspended this long, so one attempt may wait out its second and the next finds it running.
       let resumeAttempts = 0;
       await waitFor(
         async () => {
           resumeAttempts += 1;
-          return (await call<{ ok: boolean }>(page, 'mixPreview.play')).ok;
+          return page.evaluate(async (waitMs) => {
+            const context = (globalThis as unknown as WatchScope).contextRecord?.last;
+            if (context === undefined) throw new Error('no audio context has been made');
+            await Promise.race([
+              context.resume(),
+              new Promise((resolveWait) => setTimeout(resolveWait, waitMs)),
+            ]);
+            return context.state === 'running';
+          }, RESUME_ATTEMPT_MS);
         },
         'the context to resume',
         RESUME_WAIT_MS,
       );
       const resumeMs = (await page.evaluate(() => performance.now())) - resumedAt;
+      expect(await hook<PlaybackStarted>('started'), 'Play movie started').toMatchObject({
+        ok: true,
+      });
       await untilWall(page, resumedAt + 1_000);
-      const stats = await hook<SyncStats>('stats');
+      const stats = await hook<PlaybackStats>('stats');
       const { samples } = await readWatch(page);
 
       const heldAt = samples.findIndex(
