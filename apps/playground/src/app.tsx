@@ -13,7 +13,7 @@ import { MEDIA_PLAN_NAME } from './media-plan';
 import { useMediaPlan, useMediaPlanDiagnostics } from './media-plan-store';
 import { askMediaCapabilities } from './media-source-report';
 import { installMixPreviewHook, mixPreviewSession, startMixPreview } from './mix-preview-check';
-import { nextPlayTime, startPlayAt } from './play';
+import { nextStepTime, startStepAt } from './frame-stepper';
 import { RecoveryPanel } from './recovery-panel';
 import {
   installSyncPlayHook,
@@ -97,7 +97,7 @@ export function App() {
   const answered = useCallback(
     (answeredT: number) => {
       if (!play.current.playing || answeredT !== play.current.waitingFor) return;
-      const next = nextPlayTime(answeredT, play.current.duration);
+      const next = nextStepTime(answeredT, play.current.duration);
       if (next === undefined) return stopPlay();
       play.current.waitingFor = next;
       setT(next);
@@ -140,7 +140,7 @@ export function App() {
 
   // From the current time, or from 0 at the movie's end.
   const startPlay = () => {
-    const { from, post } = startPlayAt(t, plan.duration, answeredT.current);
+    const { from, post } = startStepAt(t, plan.duration, answeredT.current);
     play.current.playing = true;
     play.current.waitingFor = from;
     setPlaying(true);

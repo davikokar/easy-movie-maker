@@ -7,7 +7,7 @@ import { summarizeLatencies } from './decode-benchmark-stats';
 import type { LatencySummary } from './decode-benchmark-stats';
 import { emptyProject } from './fixtures';
 import { runProbe } from './media-check-shared';
-import { PLAY_STEP_US, nextPlayTime } from './play';
+import { FRAME_STEP_US, nextStepTime } from './frame-stepper';
 
 /** Play stops after this many frames, so a long phone video does not make the run long. */
 const MAX_PLAY_FRAMES = 300;
@@ -64,7 +64,7 @@ function playOnce(plan: EditPlan): Promise<PlayRun> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
     const canvas = new OffscreenCanvas(CANVAS.width, CANVAS.height);
-    const end = Math.min(plan.duration, MAX_PLAY_FRAMES * PLAY_STEP_US);
+    const end = Math.min(plan.duration, MAX_PLAY_FRAMES * FRAME_STEP_US);
     const latencies: number[] = [];
     let skipped = 0;
     let requestId = 0;
@@ -96,7 +96,7 @@ function playOnce(plan: EditPlan): Promise<PlayRun> {
       if (firstAnswerAt === undefined) firstAnswerAt = now;
       else latencies.push(now - postedAt);
       if (message.type === 'frame-skipped') skipped += 1;
-      const next = nextPlayTime(t, end);
+      const next = nextStepTime(t, end);
       if (next === undefined) {
         finish({ latencies, seconds: (now - firstAnswerAt) / 1000, skipped });
         return;

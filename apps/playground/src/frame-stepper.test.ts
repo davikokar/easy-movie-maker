@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLAY_STEP_US, nextPlayTime, startPlayAt } from './play';
+import { FRAME_STEP_US, nextStepTime, startStepAt } from './frame-stepper';
 
 const timesOf = (duration: number): number[] => {
   const times = [0];
   for (
-    let next = nextPlayTime(0, duration);
+    let next = nextStepTime(0, duration);
     next !== undefined;
-    next = nextPlayTime(next, duration)
+    next = nextStepTime(next, duration)
   ) {
     times.push(next);
   }
   return times;
 };
 
-describe('Play', () => {
+describe('the frame stepper', () => {
   it('steps 33 333 µs per frame', () => {
-    expect(PLAY_STEP_US).toBe(33_333);
-    expect(nextPlayTime(0, 1_000_000)).toBe(33_333);
-    expect(nextPlayTime(33_333, 1_000_000)).toBe(66_666);
+    expect(FRAME_STEP_US).toBe(33_333);
+    expect(nextStepTime(0, 1_000_000)).toBe(33_333);
+    expect(nextStepTime(33_333, 1_000_000)).toBe(66_666);
   });
 
   it.each([
@@ -34,28 +34,30 @@ describe('Play', () => {
 
       expect(times).toHaveLength(count);
       expect(times.every((time) => time === 0 || time < duration)).toBe(true);
-      expect(times.map((time, index) => time - index * PLAY_STEP_US)).toEqual(Array(count).fill(0));
+      expect(times.map((time, index) => time - index * FRAME_STEP_US)).toEqual(
+        Array(count).fill(0),
+      );
     },
   );
 
   it('ends at the last frame before the duration', () => {
-    expect(nextPlayTime(5_499_978, 5_502_000)).toBeUndefined();
-    expect(nextPlayTime(5_466_645, 5_502_000)).toBe(5_499_978);
+    expect(nextStepTime(5_499_978, 5_502_000)).toBeUndefined();
+    expect(nextStepTime(5_466_645, 5_502_000)).toBe(5_499_978);
   });
 });
 
-describe('startPlayAt', () => {
+describe('startStepAt', () => {
   it('posts nothing while the render at t is unanswered, so the answer drives Play', () => {
-    expect(startPlayAt(66_666, 1_000_000, 33_333)).toEqual({ from: 66_666, post: false });
-    expect(startPlayAt(0, 1_000_000, undefined)).toEqual({ from: 0, post: false });
+    expect(startStepAt(66_666, 1_000_000, 33_333)).toEqual({ from: 66_666, post: false });
+    expect(startStepAt(0, 1_000_000, undefined)).toEqual({ from: 0, post: false });
   });
 
   it('resumes from the same time once it is answered', () => {
-    expect(startPlayAt(66_666, 1_000_000, 66_666)).toEqual({ from: 66_666, post: true });
+    expect(startStepAt(66_666, 1_000_000, 66_666)).toEqual({ from: 66_666, post: true });
   });
 
   it('starts again from 0 once the movie has ended', () => {
-    expect(startPlayAt(999_990, 1_000_000, 999_990)).toEqual({ from: 0, post: true });
-    expect(startPlayAt(0, 0, 0)).toEqual({ from: 0, post: true });
+    expect(startStepAt(999_990, 1_000_000, 999_990)).toEqual({ from: 0, post: true });
+    expect(startStepAt(0, 0, 0)).toEqual({ from: 0, post: true });
   });
 });
