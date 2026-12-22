@@ -1,0 +1,401 @@
+import {
+  MIX_SAMPLE_RATE,
+  createMixPreviewHost,
+  createPreviewClock,
+  mixFrameAt,
+} from '@moviemaker/audio';
+import type {
+  MixPreviewFailure,
+  MixPreviewHost,
+  PreviewClock,
+  PreviewClockReading,
+  PreviewClockStats,
+} from '@moviemaker/audio';
+import type { EditPlan, Fingerprint, Micros } from '@moviemaker/core';
+
+import type { Diagnostic } from '../store/state';
+
+/** Attempts after the first when a host's `play()` answers `unsupported` (Q5.33 (a)). */
+export const PLAYBACK_MAX_PLAY_RETRIES = 3;
+
+/** The feeding worker the app starts: a module worker running `startMixFeeder`; `Worker` fits. */
+export type PlaybackFeeder = Pick<
+  Worker,
+  'postMessage' | 'addEventListener' | 'removeEventListener' | 'terminate'
+>;
+
+/** The audio's factories; the preview calls them and owns what they answer (Q5.31 (b)). */
+export interface PlaybackAudioPorts {
+  /** `new AudioContext({ sampleRate: MIX_SAMPLE_RATE })`; called inside `play()`'s gesture. */
+  createContext(): AudioContext;
+  /** The app's bundled worklet module, which registers `defineMixProcessor` as `MIX_PROCESSOR_NAME`. */
+  readonly workletUrl: string | URL;
+  /** Called once per host the preview creates. */
+  startFeeder(): PlaybackFeeder;
+}
+
+/** Why there is no sound; for logs and a developer's view, never UI text. */
+export type PlaybackSilence =
+  'no-audio-ports' | 'not-started' | 'wrong-sample-rate' | 'unsupported' | 'host-failed';
+
+export type PlaybackSound =
+  | { readonly on: true; readonly mode: 'audio' }
+  | { readonly on: false; readonly silence: PlaybackSilence };
+
+/** What the controller answers to the audio's events; each is called synchronously. */
+export interface AudioPreviewTarget {
+  /** A run waits for the host being created: where it starts now, or undefined when none waits any more. */
+  waitingRunStart(): Micros | undefined;
+  /** A run began, or restarted at `from`, on `clock`: the render path restarts on it. */
+  runStarted(clock: PreviewClock, from: Micros): void;
+  /** `sound()` changed. */
+  soundChanged(): void;
+}
+
+export interface AudioPreviewOptions {
+  /** Absent: no sound ever; every run is on the system clock. */
+  readonly audio: PlaybackAudioPorts | undefined;
+  /** Milliseconds in `performance.now()`'s origin, the clock's. */
+  readonly now: () => number;
+  /** The session's feed path: the host is a reopen target while it lives; answers the removal. */
+  readonly addReopenTarget: (target: { reopen(fingerprint: Fingerprint): void }) => () => void;
+  readonly reportDiagnostic: (diagnostic: Diagnostic) => void;
+  readonly target: AudioPreviewTarget;
+}
+
+/** Test hooks of `createAudioPreview`; the controller passes its own through. */
+export interface AudioPreviewInternals {
+  readonly createMixPreviewHost?: typeof createMixPreviewHost;
+  readonly createPreviewClock?: typeof createPreviewClock;
+}
+
+export interface AudioPreview {
+  /** In `play()`'s gesture, before any await: makes the context the first time and resumes it if suspended. */
+  gesture(): void;
+  /** Records the plan last sent; a host gets it now and when it is made. */
+  setPlan(plan: EditPlan): void;
+  /** No document: forgets the plan. */
+  clearPlan(): void;
+  /** Starts a run at `from`, or restarts the one under way (the host seeked, never played twice). With no host yet, makes it first and starts the run once it exists, if the target still wants one. */
+  startRun(from: Micros): void;
+  /** Pauses the host and stops the clock together; answers the time, or undefined without a run. */
+  stopRun(): Micros | undefined;
+  /** The current run's clock read now; undefined without a run. */
+  readClock(): PreviewClockReading | undefined;
+  /** The statistics of the clock last chosen; null before one. */
+  clockStats(): PreviewClockStats | null;
+  sound(): PlaybackSound;
+  /** Stops a run, closes the host, terminates the feeder, closes the context; idempotent. */
+  dispose(): Promise<void>;
+}
+
+// A rejection of the context's `resume` or `close` is ignored (the host's `play` answers for it).
+async function settled(action: () => unknown): Promise<void> {
+  try {
+    await action();
+  } catch {
+    // Ignored.
+  }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+}
+
+export function createAudioPreview(
+  options: AudioPreviewOptions,
+  internals: AudioPreviewInternals = {},
+): AudioPreview {
+  const { audio, now, target } = options;
+  const makeHost = internals.createMixPreviewHost ?? createMixPreviewHost;
+  const makeClock = internals.createPreviewClock ?? createPreviewClock;
+
+  let context: AudioContext | undefined;
+  // A silence that lasts (wrong sample rate, a refused or failed host, play's retries spent).
+  let lasting: PlaybackSilence | undefined;
+  let host: MixPreviewHost | undefined;
+  let feeder: PlaybackFeeder | undefined;
+  let removeTarget: (() => void) | undefined;
+  let hostClock: PreviewClock | undefined;
+  let systemClock: PreviewClock | undefined;
+  // The clock of the mode last chosen, and the clock of the run under way.
+  let chosen: PreviewClock | undefined;
+  let active: PreviewClock | undefined;
+  let hostPlaying = false;
+  // The host's `play()` has answered ok: the sound is on.
+  let played = false;
+  let creating = false;
+  // Changes at each start and stop of a run, so an answer to an earlier run's `play()` stops retrying.
+  let runToken = 0;
+  let plan: EditPlan | undefined;
+  let disposed = false;
+  let disposal: Promise<void> | undefined;
+  let current: PlaybackSound = soundNow();
+
+  function soundNow(): PlaybackSound {
+    if (host !== undefined && played) return { on: true, mode: 'audio' };
+    return {
+      on: false,
+      silence: lasting ?? (audio === undefined ? 'no-audio-ports' : 'not-started'),
+    };
+  }
+
+  function refreshSound(): void {
+    const next = soundNow();
+    const same =
+      next.on === current.on && (next.on || (!current.on && next.silence === current.silence));
+    if (same) return;
+    current = next;
+    target.soundChanged();
+  }
+
+  function report(key: string, code: string, message: string): void {
+    options.reportDiagnostic({ key, kind: 'playback', code, message });
+  }
+
+  function beginSystem(from: Micros): void {
+    systemClock ??= makeClock({ now });
+    chosen = systemClock;
+    active = systemClock;
+    systemClock.start(from, Number.MAX_SAFE_INTEGER);
+    target.runStarted(systemClock, from);
+  }
+
+  function beginHost(openHost: MixPreviewHost, clock: PreviewClock, from: Micros): void {
+    openHost.seek(mixFrameAt(from));
+    if (!hostPlaying) {
+      hostPlaying = true;
+      void playHost(openHost, runToken);
+    }
+    chosen = clock;
+    active = clock;
+    clock.start(from, Number.MAX_SAFE_INTEGER);
+    target.runStarted(clock, from);
+  }
+
+  function beginRun(from: Micros): void {
+    if (host !== undefined && hostClock !== undefined) beginHost(host, hostClock, from);
+    else beginSystem(from);
+  }
+
+  // The run that waited for the host, if the target still wants one (AU3).
+  function resumeWaiting(): void {
+    if (disposed) return;
+    const from = target.waitingRunStart();
+    if (from !== undefined) beginRun(from);
+  }
+
+  // The host is gone and the run, if one is live, goes on on the system clock.
+  function retire(silence: PlaybackSilence, key: string, code: string, message: string): void {
+    const closing = host;
+    const from = active?.stop();
+    removeTarget?.();
+    closing?.close();
+    feeder?.terminate();
+    host = undefined;
+    feeder = undefined;
+    removeTarget = undefined;
+    hostClock = undefined;
+    hostPlaying = false;
+    played = false;
+    active = undefined;
+    lasting = silence;
+    report(key, code, message);
+    refreshSound();
+    if (from !== undefined) beginSystem(from);
+  }
+
+  function hostFailed(failure: MixPreviewFailure): void {
+    // Recovery by a new host is the next session's; until then a failed host ends the sound.
+    retire('host-failed', 'playback:host-failed', failure.code, failure.message);
+  }
+
+  function lateRestart(openHost: MixPreviewHost, clock: PreviewClock): void {
+    const reading = clock.read();
+    if (reading.mode !== 'system') return;
+    openHost.seek(mixFrameAt(reading.t));
+    clock.start(reading.t, Number.MAX_SAFE_INTEGER);
+    target.runStarted(clock, reading.t);
+  }
+
+  async function playHost(openHost: MixPreviewHost, token: number): Promise<void> {
+    for (let attempt = 0; ; attempt += 1) {
+      const result = await openHost.play();
+      if (disposed || host !== openHost) return;
+      if (result.ok) {
+        played = true;
+        refreshSound();
+        if (token === runToken && hostClock !== undefined) lateRestart(openHost, hostClock);
+        return;
+      }
+      // A pause, a seek, or the end stopped the run: no more attempts.
+      if (token !== runToken) return;
+      if (result.failure.code !== 'unsupported') {
+        hostFailed(result.failure);
+        return;
+      }
+      if (attempt === PLAYBACK_MAX_PLAY_RETRIES) {
+        retire(
+          'unsupported',
+          'playback:play-failed',
+          'unsupported',
+          `the host's play() answered unsupported ${attempt + 1} times: ${result.failure.message}`,
+        );
+        return;
+      }
+    }
+  }
+
+  // The context is refused, or no host can run: silent from now on (AU4, ER5).
+  function refuse(code: 'unsupported' | 'wrong-sample-rate', message: string): void {
+    lasting = code;
+    report('playback:host-unavailable', code, message);
+    refreshSound();
+  }
+
+  async function createHost(ports: PlaybackAudioPorts, openContext: AudioContext): Promise<void> {
+    let made: PlaybackFeeder;
+    try {
+      made = ports.startFeeder();
+    } catch (error) {
+      creating = false;
+      refuse('unsupported', `startFeeder threw: ${errorText(error)}`);
+      resumeWaiting();
+      return;
+    }
+
+    let result: Awaited<ReturnType<typeof createMixPreviewHost>>;
+    try {
+      result = await makeHost({ context: openContext, workletUrl: ports.workletUrl, feeder: made });
+    } catch (error) {
+      creating = false;
+      made.terminate();
+      if (disposed) return;
+      refuse('unsupported', `createMixPreviewHost threw: ${errorText(error)}`);
+      resumeWaiting();
+      return;
+    }
+    creating = false;
+
+    if (disposed) {
+      if (result.ok) result.value.close();
+      made.terminate();
+      return;
+    }
+    if (!result.ok) {
+      made.terminate();
+      if (result.failure.code === 'unsupported') {
+        refuse('unsupported', result.failure.message);
+      } else {
+        lasting = 'host-failed';
+        report('playback:host-failed', result.failure.code, result.failure.message);
+        refreshSound();
+      }
+      resumeWaiting();
+      return;
+    }
+
+    const created = result.value;
+    host = created;
+    feeder = made;
+    removeTarget = options.addReopenTarget({
+      reopen: (fingerprint) => created.reopen(fingerprint),
+    });
+    if (plan !== undefined) created.setPlan(plan);
+    hostClock = makeClock({ audio: { context: openContext, host: created }, now });
+    chosen = hostClock;
+    hostPlaying = false;
+    played = false;
+    resumeWaiting();
+  }
+
+  return {
+    gesture() {
+      if (disposed || audio === undefined) return;
+      if (context !== undefined) {
+        const open = context;
+        if (open.state === 'suspended') void settled(() => open.resume());
+        return;
+      }
+      if (lasting !== undefined) return;
+      let made: AudioContext;
+      try {
+        made = audio.createContext();
+      } catch (error) {
+        refuse('unsupported', `createContext threw: ${errorText(error)}`);
+        return;
+      }
+      if (made.sampleRate !== MIX_SAMPLE_RATE) {
+        refuse(
+          'wrong-sample-rate',
+          `the context runs at ${made.sampleRate} Hz, not ${MIX_SAMPLE_RATE}`,
+        );
+        void settled(() => made.close());
+        return;
+      }
+      context = made;
+      void settled(() => made.resume());
+    },
+
+    setPlan(next) {
+      plan = next;
+      host?.setPlan(next);
+    },
+
+    clearPlan() {
+      plan = undefined;
+    },
+
+    startRun(from) {
+      if (disposed) return;
+      runToken += 1;
+      if (host !== undefined) {
+        beginRun(from);
+      } else if (creating) {
+        // The run waits for the host (resumeWaiting).
+      } else if (audio !== undefined && context !== undefined && lasting === undefined) {
+        creating = true;
+        void createHost(audio, context);
+      } else {
+        beginSystem(from);
+      }
+    },
+
+    stopRun() {
+      if (active === undefined) return undefined;
+      runToken += 1;
+      host?.pause();
+      hostPlaying = false;
+      const stoppedAt = active.stop();
+      active = undefined;
+      return stoppedAt;
+    },
+
+    readClock: () => active?.read(),
+    clockStats: () => chosen?.stats() ?? null,
+    sound: () => current,
+
+    dispose() {
+      disposal ??= (async () => {
+        disposed = true;
+        runToken += 1;
+        if (active !== undefined) {
+          host?.pause();
+          active.stop();
+          active = undefined;
+        }
+        removeTarget?.();
+        host?.close();
+        feeder?.terminate();
+        host = undefined;
+        feeder = undefined;
+        removeTarget = undefined;
+        hostClock = undefined;
+        const closing = context;
+        context = undefined;
+        if (closing !== undefined) await settled(() => closing.close());
+      })();
+      return disposal;
+    },
+  };
+}
