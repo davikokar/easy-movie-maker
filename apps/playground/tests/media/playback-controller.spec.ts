@@ -52,7 +52,7 @@ interface Counters {
 interface HookStats {
   state: { status: string; t: number; duration: number };
   counters: Counters;
-  clock: { mode: ClockMode; fallbacks: number } | null;
+  clock: { mode: ClockMode; fallbacks: number; lastFallback: string | null } | null;
   host: {
     anchors: Anchor[];
     stats: {
@@ -149,11 +149,13 @@ const FEED_POLL_MS = 100;
 const RENDER_DELAY_MS = 100;
 const BURST_STEPS = 200;
 const LONG_TEST_MS = 90_000;
+// The preview clock's default hold limit: a clock that is not heard by then falls to the system clock.
+const HOLD_LIMIT_MS = 2_000;
 
 // What went wrong on a page the specs did not expect: a console warning or error, an uncaught error.
 const pageProblems: string[] = [];
 
-const CASES = ['gesture', 'edit', 'scrub', 'recovery', 'feed', 'close'] as const;
+const CASES = ['cold', 'gesture', 'edit', 'scrub', 'recovery', 'feed', 'close'] as const;
 const ONCE_CASES = ['burst', 'end', 'document', 'hidden'] as const;
 
 // Counted in the worker process that runs the case: a failed case restarts the worker, and the last test then fails too.
@@ -518,8 +520,56 @@ for (const transport of ['shared', 'port'] as const) {
       await closePage(page as Page | undefined);
     });
 
+    // Keep this case first in its describe: it needs the page's first play, with the context, the worklet module and the feeding worker cold.
+    test(`${transport}: a cold start resolves play() ok, with the audio clock, or with the system clock only through the hold limit's fall`, async () => {
+      test.setTimeout(LONG_TEST_MS);
+      await watchEngine(page);
+      await hook<PlaybackArmed>('arm', 'sync', { locations });
+      await clickPlayMovie();
+      const started = await hook<PlaybackStarted>('started');
+      expect(started, 'Play movie started').toMatchObject({ ok: true });
+      const stats = await hook<HookStats>('stats');
+      const log = await hook<StateChange[]>('stateLog');
+      const starting = log.find((change) => change.status === 'starting');
+      const playing = log.find((change) => change.status === 'playing');
+      expect(starting, `a change to starting in ${JSON.stringify(log)}`).toBeDefined();
+      expect(playing, `a change to playing in ${JSON.stringify(log)}`).toBeDefined();
+      const toPlayingMs = (playing as StateChange).at - (starting as StateChange).at;
+      const { mode } = started as Extract<PlaybackStarted, { ok: true }>;
+      test.info().annotations.push({
+        type: `cold start ${transport}`,
+        description: JSON.stringify({ mode, toPlayingMs, clock: stats.clock }),
+      });
+      if (mode === 'audio') {
+        expect(
+          stats.clock,
+          'the clock after a cold start that played on the audio clock',
+        ).toMatchObject({ mode: 'audio', fallbacks: 0, lastFallback: null });
+      } else {
+        expect(
+          stats.clock,
+          'the clock after a cold start that fell to the system clock',
+        ).toMatchObject({ mode: 'system', fallbacks: 1, lastFallback: 'output-stalled' });
+        expect(
+          toPlayingMs,
+          'milliseconds from the click to the first change to playing, which is the fall',
+        ).toBeGreaterThanOrEqual(HOLD_LIMIT_MS);
+      }
+      ran(transport, 'cold');
+    });
+
     test(`${transport}: the click on Play resolves play() with the sound on, the audio clock, a 48 000 Hz context and the ${transport} transport; no playing before the clock runs`, async () => {
       test.setTimeout(LONG_TEST_MS);
+      // A warm-up play, unasserted: a cold start may legitimately fall back to the system clock after the hold limit (K52), so the asserted play is on a warm page.
+      await hook<PlaybackArmed>('arm', 'sync', { locations });
+      await clickPlayMovie();
+      await hook<PlaybackStarted>('started');
+      await waitFor(
+        async () => (await hook<HookStats>('stats')).state.status === 'playing',
+        'the warm-up play to run',
+        20_000,
+      ).catch(() => undefined);
+      await hook('close');
       await watchAudio(page);
       const { started } = await begin('sync');
       expect(started).toMatchObject({
