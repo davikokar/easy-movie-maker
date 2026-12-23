@@ -12,7 +12,7 @@ import { isKnownPreset } from '@moviemaker/engine/catalog';
 import { selectRevision } from '../store/selectors';
 import type { AppState, AppStateStore } from '../store/state';
 
-/** The animation-frame members of `PlaybackScheduler` (B2) the feed uses; the scheduler fits. */
+/** The animation-frame members of `PlaybackScheduler` the feed uses; the scheduler fits. */
 export interface PlanFeedScheduler {
   requestFrame(callback: (frameTime: number) => void): unknown;
   cancelFrame(handle: unknown): void;
@@ -28,15 +28,15 @@ export interface PlanFeedPlayhead {
 /** What the controller does with the feed's decisions; each is called synchronously from `flush`. */
 export interface PlanFeedTarget {
   playhead(): PlanFeedPlayhead;
-  /** The document appeared, went, or was replaced (DO1): called before the new plan is sent. */
+  /** The document appeared, went, or was replaced: called before the new plan is sent. */
   documentChanged(): void;
   /** A plan to send, once: the engine's `plan` message, then the host's `setPlan`, then the state. */
   sendPlan(plan: EditPlan): void;
-  /** The document went: no plan (DO2); nothing is posted. */
+  /** The document went: no plan; nothing is posted. */
   clearPlan(): void;
-  /** RV6: a stopped playhead moved because the plan changed. */
+  /** A stopped playhead moved because the plan changed. */
   settle(t: Micros, status: 'paused' | 'ended'): void;
-  /** RV6: one picture at the playhead `t` (RQ2); a playhead at the end is mapped by the target (TR11). */
+  /** One picture at the playhead `t`; a playhead at the end is mapped by the target. */
   draw(t: Micros): void;
 }
 
@@ -50,7 +50,7 @@ export interface PlanFeedOptions<P> {
 export interface PlanFeed {
   /** Compiles and sends the latest revision now if it is not the one sent; the controller calls
    *  it at the start of a run's frame and before a run's first `host.seek`, so a plan is always
-   *  sent before its use (RV5). A marked revision's own frame is cancelled by it. */
+   *  sent before its use. A marked revision's own frame is cancelled by it. */
   flush(): void;
   /** The plan last sent; undefined without a document. */
   plan(): EditPlan | undefined;

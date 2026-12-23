@@ -3112,3 +3112,286 @@ describe('dispose: what it waits for and ends (DP1, DP2)', () => {
     expect(world.state().scrubbing).toBe(false);
   });
 });
+
+describe('a listener that calls a command (ER6)', () => {
+  const stopping = ['pause', 'beginScrub', 'setHidden', 'dispose'] as const;
+
+  it.each(stopping)(
+    'stops the run a play() began when a listener calls %s on starting, and play() does not throw',
+    async (command) => {
+      const world = build();
+      world.controller.subscribe((state, previous) => {
+        if (state.status !== 'starting' || previous.status === 'starting') return;
+        if (command === 'pause') world.controller.pause();
+        else if (command === 'beginScrub') world.controller.beginScrub();
+        else if (command === 'setHidden') world.controller.setHidden(true);
+        else void world.controller.dispose();
+      });
+      let started: ReturnType<typeof world.controller.play> | undefined;
+
+      expect(() => {
+        started = world.controller.play();
+      }).not.toThrow();
+
+      await expect(started).resolves.toEqual({ ok: false, refused: 'stopped' });
+      world.frames(3);
+      expect(world.state().status).toBe('paused');
+      expect(world.state().scrubbing).toBe(command === 'beginScrub');
+      expect(world.scheduler.pendingFrames()).toBe(0);
+      expect(world.log.filter((entry) => entry.startsWith('clock.start'))).toHaveLength(1);
+      expect(world.log.filter((entry) => entry === 'clock.stop')).toHaveLength(1);
+      expect(world.controller.readClock().state).toBe('paused');
+      await world.controller.dispose();
+    },
+  );
+
+  it('leaves a seek’s run stopped when a listener pauses on playing to starting', () => {
+    const world = build();
+    void world.controller.play();
+    world.frames(2);
+    expect(world.state().status).toBe('playing');
+    world.controller.subscribe((state, previous) => {
+      if (state.status === 'starting' && previous.status === 'playing') world.controller.pause();
+    });
+
+    world.controller.seek(2 * S);
+    world.frames(3);
+    world.frame(500);
+
+    expect(world.state()).toMatchObject({ status: 'paused', scrubbing: false, t: 2 * S });
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    const lastStart = world.log.findLastIndex((entry) => entry.startsWith('clock.start'));
+    expect(world.log.findLastIndex((entry) => entry === 'clock.stop')).toBeGreaterThan(lastStart);
+    expect(world.controller.readClock().state).toBe('paused');
+  });
+
+  it('posts no render after a pause a listener makes on starting to playing', () => {
+    const world = build();
+    void world.controller.play();
+    let postsAtPause = -1;
+    world.controller.subscribe((state, previous) => {
+      if (state.status !== 'playing' || previous.status === 'playing') return;
+      world.controller.pause();
+      postsAtPause = world.port.posts.length;
+    });
+
+    world.frame();
+    world.frames(2);
+
+    expect(postsAtPause).toBeGreaterThanOrEqual(0);
+    expect(world.port.posts.slice(postsAtPause)).toEqual([]);
+    expect(world.state().status).toBe('paused');
+    expect(world.scheduler.pendingFrames()).toBe(0);
+  });
+});
+
+describe('a listener that calls a command in a frame (ER6)', () => {
+  it('posts no render after a pause a listener makes on playing to starting', () => {
+    const world = build();
+    void world.controller.play();
+    world.frames(2);
+    expect(world.state().status).toBe('playing');
+    let postsAtPause = -1;
+    world.controller.subscribe((state, previous) => {
+      if (state.status !== 'starting' || previous.status !== 'playing') return;
+      world.controller.pause();
+      postsAtPause = world.port.posts.length;
+      world.script.state = 'running';
+    });
+    world.script.state = 'holding';
+
+    world.frame();
+    world.frames(2);
+
+    expect(postsAtPause).toBeGreaterThanOrEqual(0);
+    expect(world.port.posts.slice(postsAtPause)).toEqual([]);
+    expect(world.state().status).toBe('paused');
+  });
+
+  it('goes no further with the frame when a listener seeks on starting to playing', () => {
+    const world = build();
+    void world.controller.play();
+    let postsAtSeek = -1;
+    world.controller.subscribe((state, previous) => {
+      if (state.status !== 'playing' || previous.status === 'playing') return;
+      world.controller.seek(2 * S);
+      postsAtSeek = world.port.posts.length;
+    });
+
+    world.frame();
+
+    expect(postsAtSeek).toBeGreaterThanOrEqual(0);
+    expect(world.port.posts.slice(postsAtSeek)).toEqual([]);
+    expect(world.state()).toMatchObject({ status: 'starting', t: 2 * S });
+    expect(world.scheduler.pendingFrames()).toBe(1);
+  });
+
+  it('gives every listener each change in order when one of them calls a command', () => {
+    const world = build();
+    const first = world.controller.subscribe((state, previous) => {
+      if (state.status === 'starting' && previous.status !== 'starting') world.controller.pause();
+    });
+    const seen: PlaybackStatus[] = [];
+    world.controller.subscribe((state, previous) => {
+      if (state.status !== previous.status) seen.push(state.status);
+    });
+
+    void world.controller.play();
+
+    expect(seen).toEqual(['starting', 'paused']);
+    first();
+  });
+});
+
+describe('a host play() that a seek superseded and that answers unsupported (TR12)', () => {
+  const UNSUPPORTED: PlayAnswer = { ok: false, failure: { code: 'unsupported', message: 'no' } };
+
+  it('is played again by the next run on that host', async () => {
+    const world = build({ audio: true });
+    const held = deferred<PlayAnswer>();
+    world.hostPlays.push(held);
+    void world.controller.play();
+    await settle();
+    world.frame();
+    expect(world.calls.hostPlays).toBe(1);
+    world.controller.seek(3 * S);
+    await settle();
+    expect(world.calls.hostPlays).toBe(1);
+
+    held.resolve(UNSUPPORTED);
+    await settle();
+    world.frames(5);
+    expect(world.calls.hostPlays).toBe(1);
+    world.controller.seek(4 * S);
+    await settle();
+    world.frame();
+
+    expect(world.calls.hostPlays).toBe(2);
+    expect(world.state().sound).toEqual({ on: true, mode: 'audio' });
+    expect(world.state().status).toBe('playing');
+  });
+
+  it('does not take the host from a later play() still pending', async () => {
+    const world = build({ audio: true });
+    const first = deferred<PlayAnswer>();
+    const second = deferred<PlayAnswer>();
+    world.hostPlays.push(first, second);
+    void world.controller.play();
+    await settle();
+    world.controller.pause();
+    void world.controller.play();
+    await settle();
+    expect(world.calls.hostPlays).toBe(2);
+
+    first.resolve(UNSUPPORTED);
+    await settle();
+    world.controller.seek(2 * S);
+    await settle();
+
+    expect(world.calls.hostPlays).toBe(2);
+  });
+});
+
+describe('a render pending when the port is detached is never posted (EP3, EP4)', () => {
+  it('posts the playhead’s picture after a re-attach, not the one that was pending', () => {
+    const world = build({ attach: false });
+    const detach = world.controller.attachEngine(world.port);
+    world.port.answer();
+    world.controller.beginScrub();
+    world.controller.scrubTo(1 * S);
+    expect(world.port.renders().at(-1)?.t).toBe(1 * S);
+    world.controller.scrubTo(2 * S);
+    expect(world.port.renders().map((post) => post.t)).not.toContain(2 * S);
+
+    detach();
+    world.controller.scrubTo(3 * S);
+    world.controller.attachEngine(world.port);
+
+    const last = world.port.renders().at(-1);
+    expect(last?.t).toBe(3 * S);
+    if (last !== undefined) {
+      world.port.emit({ type: 'frame-ready', requestId: last.requestId, t: last.t });
+    }
+    expect(world.port.renders().map((post) => post.t)).not.toContain(2 * S);
+    expect(world.port.renders().at(-1)?.t).toBe(3 * S);
+  });
+});
+
+describe('a new plan while ended (RV6)', () => {
+  it.each([
+    {
+      name: 'a shorter plan',
+      seconds: 2,
+      expected: { status: 'paused', t: 9 * S, duration: 9 * S },
+    },
+    {
+      name: 'a longer plan',
+      seconds: 9,
+      expected: { status: 'paused', t: 12 * S, duration: 16 * S },
+    },
+    {
+      name: 'a plan of the same duration',
+      seconds: 5,
+      expected: { status: 'ended', t: 12 * S, duration: 12 * S },
+    },
+  ])('with $name gives $expected.status', async ({ seconds, expected }) => {
+    const world = build();
+    world.controller.seek(12 * S);
+    void world.controller.play();
+    await settle();
+    world.frames(800);
+    expect(world.state()).toMatchObject({ status: 'ended', t: 12 * S, duration: 12 * S });
+
+    execute(world, lastClipTakes(3, seconds * S));
+    world.frame();
+    world.port.answer();
+
+    expect(world.state()).toMatchObject(expected);
+    if (expected.status === 'paused' && expected.duration === expected.t) {
+      expect(world.renderTimes().at(-1)).toBe(expected.t - 1);
+    }
+  });
+});
+
+describe('a clock that falls to the system clock after playing (CL4)', () => {
+  it('restarts neither the clock nor the host', async () => {
+    const world = build({ audio: true });
+    void world.controller.play();
+    await settle();
+    world.frames(2);
+    expect(world.state().status).toBe('playing');
+    expect(world.script.mode).toBe('audio');
+    const starts = world.script.starts.length;
+    const logged = world.log.length;
+
+    world.script.mode = 'system';
+    world.frames(5);
+
+    expect(world.state().status).toBe('playing');
+    expect(world.script.starts).toHaveLength(starts);
+    expect(world.log.slice(logged).filter((entry) => /^(clock\.start|seek:)/.test(entry))).toEqual(
+      [],
+    );
+  });
+});
+
+describe('minus zero is zero (TR13)', () => {
+  it.each(['seek', 'scrubTo'] as const)('%s(-0) leaves t at 0 and draws 0', (command) => {
+    const world = build();
+    if (command === 'seek') {
+      world.controller.seek(3 * S);
+    } else {
+      world.controller.beginScrub();
+      world.controller.scrubTo(3 * S);
+    }
+    world.port.answer();
+
+    expect(() => {
+      if (command === 'seek') world.controller.seek(-0);
+      else world.controller.scrubTo(-0);
+    }).not.toThrow();
+
+    expect(Object.is(world.state().t, 0)).toBe(true);
+    expect(Object.is(world.renderTimes().at(-1), 0)).toBe(true);
+  });
+});

@@ -17,13 +17,13 @@ import type { EditPlan, Fingerprint, Micros } from '@moviemaker/core';
 
 import type { Diagnostic } from '../store/state';
 
-/** Attempts after the first when a host's `play()` answers `unsupported` (Q5.33 (a)). */
+/** Attempts after the first when a host's `play()` answers `unsupported`. */
 export const PLAYBACK_MAX_PLAY_RETRIES = 3;
 
-/** New hosts per controller, after the first: for a failure or for `play()` after the retries (Q5.43 (a)). */
+/** New hosts per controller, after the first: for a failure or for `play()` after the retries. */
 export const PLAYBACK_MAX_HOST_RECOVERIES = 3;
 
-/** How often a host's `stats()` is read, in milliseconds (Q5.44 (a)). */
+/** How often a host's `stats()` is read, in milliseconds. */
 export const PLAYBACK_FEED_POLL_MS = 100;
 
 /** The feeding worker the app starts: a module worker running `startMixFeeder`; `Worker` fits. */
@@ -32,7 +32,7 @@ export type PlaybackFeeder = Pick<
   'postMessage' | 'addEventListener' | 'removeEventListener' | 'terminate'
 >;
 
-/** The audio's factories; the preview calls them and owns what they answer (Q5.31 (b)). */
+/** The audio's factories; the preview calls them and owns what they answer. */
 export interface PlaybackAudioPorts {
   /** `new AudioContext({ sampleRate: MIX_SAMPLE_RATE })`; called inside `play()`'s gesture. */
   createContext(): AudioContext;
@@ -67,9 +67,9 @@ export interface AudioPreviewOptions {
   readonly now: () => number;
   /** The session's feed path: the host is a reopen target while it lives; answers the removal. */
   readonly addReopenTarget: (target: { reopen(fingerprint: Fingerprint): void }) => () => void;
-  /** The session's feed path: each issue a host's `stats()` carries, once (FE2). */
+  /** The session's feed path: each issue a host's `stats()` carries, once. */
   readonly reportFeedIssues: (issues: readonly MixFeedIssue[]) => void;
-  /** The scheduler's, for the feed poll and nothing else (FE1). */
+  /** The scheduler's, for the feed poll and nothing else. */
   readonly setTimeout: (callback: () => void, ms: number) => unknown;
   readonly clearTimeout: (handle: unknown) => void;
   readonly reportDiagnostic: (diagnostic: Diagnostic) => void;
@@ -83,7 +83,7 @@ export interface AudioPreviewInternals {
 }
 
 export interface AudioPreview {
-  /** In `play()`'s gesture, before any await: makes the context the first time, resumes it if suspended, and lifts the silence `play()`'s retries left (AU6). */
+  /** In `play()`'s gesture, before any await: makes the context the first time, resumes it if suspended, and lifts the silence `play()`'s retries left. */
   gesture(): void;
   /** Records the plan last sent; a host gets it now and when it is made. */
   setPlan(plan: EditPlan): void;
@@ -141,7 +141,7 @@ export function createAudioPreview(
   let context: AudioContext | undefined;
   // A silence that lasts (wrong sample rate, a refused or failed host, play's retries spent).
   let lasting: PlaybackSilence | undefined;
-  // `lasting` is the one AU5's retries left, which the next play() lifts (AU6).
+  // `lasting` is the one `play()`'s retries left, which the next play() lifts.
   let retriable = false;
   let host: MixPreviewHost | undefined;
   let feeder: PlaybackFeeder | undefined;
@@ -152,17 +152,19 @@ export function createAudioPreview(
   let chosen: PreviewClock | undefined;
   let active: PreviewClock | undefined;
   let hostPlaying = false;
+  // Counts the `playHost` calls, so an answer knows whether a later one has taken its place.
+  let playCalls = 0;
   // The host's `play()` has answered ok: the sound is on.
   let played = false;
   let creating = false;
-  // Hosts creation was begun for; the first is free, each later one is a recovery (HR3, AU6).
+  // Hosts creation was begun for; the first is free, each later one is a recovery.
   let hostsMade = 0;
   // Changes at each start and stop of a run, so an answer to an earlier run's `play()` stops retrying.
   let runToken = 0;
   let plan: EditPlan | undefined;
   let disposed = false;
   let disposal: Promise<void> | undefined;
-  // The poll's pending timeout, and what the live host's feed has already reported (FE1, FE2).
+  // The poll's pending timeout, and what the live host's feed has already reported.
   let pollTimer: { handle: unknown } | undefined;
   let reported = new Set<string>();
   let reopens = 0;
@@ -218,7 +220,7 @@ export function createAudioPreview(
     else beginSystem(from);
   }
 
-  // The run that waits for the host, if there is one (AU3); a run that went on on the system clock while a replacement was made (HR2) restarts on it at the time read.
+  // The run that waits for the host, if there is one; a run that went on on the system clock while a replacement was made restarts on it at the time read.
   function resumeWaiting(): void {
     if (disposed) return;
     if (active !== undefined) {
@@ -235,7 +237,7 @@ export function createAudioPreview(
     if (timer !== undefined) guard(() => options.clearTimeout(timer.handle));
   }
 
-  // The next read is set after the previous answers, so a held `stats()` leaves no timeout pending (FE1).
+  // The next read is set after the previous answers, so a held `stats()` leaves no timeout pending.
   function schedulePoll(openHost: MixPreviewHost): void {
     const timer: { handle: unknown } = { handle: undefined };
     try {
@@ -293,7 +295,7 @@ export function createAudioPreview(
     }
   }
 
-  // The host leaves: no poll, no reopen target, closed, its feeder ended; the context stays (HR4).
+  // The host leaves: no poll, no reopen target, closed, its feeder ended; the context stays.
   function discardHost(): void {
     stopPolling();
     const remove = removeTarget;
@@ -308,7 +310,7 @@ export function createAudioPreview(
     played = false;
   }
 
-  // The host is gone for good and the run, if one is live, goes on on the system clock (AU5's end, HR3).
+  // The host is gone for good and the run, if one is live, goes on on the system clock.
   function retire(silence: PlaybackSilence, key: string, code: string, message: string): void {
     const from = active?.stop();
     active = undefined;
@@ -320,7 +322,7 @@ export function createAudioPreview(
     if (from !== undefined) beginSystem(from);
   }
 
-  // A `failure` read in the host's stats or answered by its `play()` or its creation (HR1).
+  // A `failure` read in the host's stats or answered by its `play()` or its creation.
   function hostFailed(failedHost: MixPreviewHost, failure: MixPreviewFailure): void {
     if (disposed || host !== failedHost) return;
     const ports = audio;
@@ -329,7 +331,7 @@ export function createAudioPreview(
       retire('host-failed', 'playback:host-failed', failure.code, failure.message);
       return;
     }
-    // The run goes on on the system clock while the replacement is made (HR2).
+    // The run goes on on the system clock while the replacement is made.
     const from = active?.stop();
     active = undefined;
     discardHost();
@@ -348,6 +350,7 @@ export function createAudioPreview(
   }
 
   async function playHost(openHost: MixPreviewHost, token: number): Promise<void> {
+    const call = (playCalls += 1);
     for (let attempt = 0; ; attempt += 1) {
       const result = await openHost.play();
       if (disposed || host !== openHost) return;
@@ -357,13 +360,16 @@ export function createAudioPreview(
         if (token === runToken && hostClock !== undefined) lateRestart(openHost, hostClock);
         return;
       }
-      // A host that failed is replaced whether or not its run was stopped meanwhile (HR1).
+      // A host that failed is replaced whether or not its run was stopped meanwhile.
       if (result.failure.code !== 'unsupported') {
         hostFailed(openHost, result.failure);
         return;
       }
-      // A pause, a seek, or the end stopped the run: no more attempts.
-      if (token !== runToken) return;
+      // A pause, a seek, or the end stopped the run: no more attempts, and the next run plays the host again.
+      if (token !== runToken) {
+        if (call === playCalls) hostPlaying = false;
+        return;
+      }
       if (attempt === PLAYBACK_MAX_PLAY_RETRIES) {
         retire(
           'unsupported',
@@ -376,7 +382,7 @@ export function createAudioPreview(
     }
   }
 
-  // The context is refused, or no host can run: silent from now on (AU4, ER5).
+  // The context is refused, or no host can run: silent from now on.
   function refuse(code: 'unsupported' | 'wrong-sample-rate', message: string): void {
     lasting = code;
     retriable = false;
@@ -384,7 +390,7 @@ export function createAudioPreview(
     refreshSound();
   }
 
-  // A creation is begun, the first or a recovery; the run waits for it (AU3).
+  // A creation is begun, the first or a recovery; the run waits for it.
   function beginCreation(ports: PlaybackAudioPorts, openContext: AudioContext): void {
     hostsMade += 1;
     creating = true;
@@ -429,7 +435,7 @@ export function createAudioPreview(
         resumeWaiting();
         return;
       }
-      // A creation that failed is a failure of a host that never was (HR1): the next one, while the limit allows.
+      // A creation that failed is a failure of a host that never was: the next one, while the limit allows.
       report('playback:host-failed', failure.code, failure.message);
       if (canMakeHost()) {
         beginCreation(ports, openContext);
@@ -458,7 +464,7 @@ export function createAudioPreview(
     resumeWaiting();
   }
 
-  // AU6: the silence `play()`'s retries left ends at the next `play()`, if the limit allows another host.
+  // The silence `play()`'s retries left ends at the next `play()`, if the limit allows another host.
   function liftRetrySilence(): void {
     retriable = false;
     lasting = canMakeHost() ? undefined : 'host-failed';

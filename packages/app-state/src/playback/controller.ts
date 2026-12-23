@@ -17,12 +17,12 @@ import { createPlanFeed } from './plan-feed';
 import { createRenderDriver, createRenderSender, playbackStartTime } from './render-driver';
 import type { PlaybackCounters, RenderAnswer, RenderClock, RenderSink } from './render-driver';
 
-/** G14: 'playing' is the clock running, never `play()`'s resolution. */
+/** 'playing' is the clock running, never `play()`'s resolution. */
 export type PlaybackStatus = 'paused' | 'starting' | 'playing' | 'ended';
 
 export interface PlaybackState {
   readonly status: PlaybackStatus;
-  /** A scrub is in progress; `status` is 'paused' during it (Q5.37 (a)). */
+  /** A scrub is in progress; `status` is 'paused' during it. */
   readonly scrubbing: boolean;
   /** The time last posted for drawing while playing, else the time set by a seek, a scrub, a pause, or the end; in [0, duration]. */
   readonly t: Micros;
@@ -163,10 +163,10 @@ function rethrowLater(error: unknown): void {
 const isRunning = (status: PlaybackStatus): boolean =>
   status === 'starting' || status === 'playing';
 
-// A paused picture lost with the engine's context is asked for again after this long (RQ11).
+// A paused picture lost with the engine's context is asked for again after this long.
 const CONTEXT_LOST_RETRY_MS = 100;
 
-// B8: `engine:<code>[:<assetId or presetId>]`.
+// The key reads `engine:<code>[:<assetId or presetId>]`.
 function engineDiagnosticKey(diagnostic: EngineDiagnostic): string {
   const subject =
     'assetId' in diagnostic
@@ -191,7 +191,7 @@ export function createPlaybackControllerWith<P>(
   const now = (): number => scheduler.now();
   const makeHost = internals.createMixPreviewHost ?? createMixPreviewHost;
 
-  // The preview owns the context and the host and shows neither; the controller keeps what CL6 and `stats()` read of them.
+  // The preview owns the context and the host and shows neither; the controller keeps what its suspended-context check and `stats()` read of them.
   let lastContext: AudioContext | undefined;
   let liveHost: MixPreviewHost | undefined;
   const given = options.audio;
@@ -232,16 +232,23 @@ export function createPlaybackControllerWith<P>(
     lastReading: null,
   };
   const listeners = new Set<(state: PlaybackState, previous: PlaybackState) => void>();
+  // A listener may call any command: a command's changes are notified once it has finished, so it never goes on against a state a listener changed.
+  const notifications: Array<{ next: PlaybackState; previous: PlaybackState }> = [];
+  let commandDepth = 0;
+  let notifying = false;
   let disposed = false;
   let disposal: Promise<void> | undefined;
 
-  // The run under way: its clock, its frame, the answer `play()` gave, and whether the audio clock has run (CL6).
+  // Counts the stops and starts of a run, so a frame knows a listener changed the run under it.
+  let runEpoch = 0;
+
+  // The run under way: its clock, its frame, the answer `play()` gave, and whether the audio clock has run.
   let runClock: PreviewClock | undefined;
   let runFrom: Micros = 0;
   let reachedAudio = false;
   let runFrame: { handle: unknown } | undefined;
   let answer: RunAnswer | undefined;
-  // A scrub stopped a run, which its end restarts (SB1, SB4).
+  // A scrub stopped a run, which its end restarts.
   let scrubResume = false;
 
   let port: PlaybackEnginePort | undefined;
@@ -264,12 +271,36 @@ export function createPlaybackControllerWith<P>(
       merged.duration !== previous.duration;
     const next = marked ? { ...merged, lastReading: reading } : merged;
     state = next;
-    for (const listener of [...listeners]) {
-      try {
-        listener(next, previous);
-      } catch (error) {
-        rethrowLater(error);
+    notifications.push({ next, previous });
+    if (commandDepth === 0) notify();
+  }
+
+  function notify(): void {
+    if (notifying) return;
+    notifying = true;
+    try {
+      for (let item = notifications.shift(); item !== undefined; item = notifications.shift()) {
+        for (const listener of [...listeners]) {
+          try {
+            listener(item.next, item.previous);
+          } catch (error) {
+            rethrowLater(error);
+          }
+        }
       }
+    } finally {
+      notifying = false;
+    }
+  }
+
+  // The entry of a command: its changes are notified when it ends.
+  function withinCommand<T>(action: () => T): T {
+    commandDepth += 1;
+    try {
+      return action();
+    } finally {
+      commandDepth -= 1;
+      if (commandDepth === 0) notify();
     }
   }
 
@@ -279,7 +310,7 @@ export function createPlaybackControllerWith<P>(
     answer.resolve(value);
   }
 
-  // The answer for the run under way; a run restarted by a seek has none until `play()` asks (B4).
+  // The answer for the run under way; a run restarted by a seek has none until `play()` asks.
   function runAnswer(): Promise<PlaybackStart> {
     // Before the host's run starts there is no `runFrom` yet: the playhead is where it will.
     answer ??= newAnswer(runClock === undefined ? state.t : runFrom);
@@ -297,7 +328,7 @@ export function createPlaybackControllerWith<P>(
     return Promise.resolve({ ok: false, refused: refusal });
   }
 
-  // TR11: the picture at the end is the movie's last frame, not the background.
+  // The picture at the end is the movie's last frame, not the background.
   const drawTime = (t: Micros): Micros =>
     state.duration > 0 && t === state.duration ? state.duration - 1 : t;
 
@@ -313,7 +344,7 @@ export function createPlaybackControllerWith<P>(
   const driver = createRenderDriver({ now });
   const sender = createRenderSender(driver, sink);
 
-  // ER5: an engine port that throws has its error raised on the next task and the render slot freed.
+  // An engine port that throws has its error raised on the next task and the render slot freed.
   function guardEngine<T>(action: () => T): T | undefined {
     try {
       return action();
@@ -324,7 +355,7 @@ export function createPlaybackControllerWith<P>(
     }
   }
 
-  // RQ11: the pending retry of a picture the engine lost with its context; at most one.
+  // The pending retry of a picture the engine lost with its context; at most one.
   let retryTimer: { handle: unknown } | undefined;
 
   function clearRetry(): void {
@@ -345,7 +376,7 @@ export function createPlaybackControllerWith<P>(
       timer.handle = scheduler.setTimeout(() => {
         if (retryTimer !== timer) return;
         retryTimer = undefined;
-        // A run asks at its next frame (RQ5).
+        // A run asks at its next frame.
         if (disposed || port === undefined || isRunning(state.status)) return;
         requestPicture(state.t);
       }, CONTEXT_LOST_RETRY_MS);
@@ -356,12 +387,12 @@ export function createPlaybackControllerWith<P>(
     retryTimer = timer;
   }
 
-  // One picture at `t` while stopped or scrubbing (RQ2); nothing with no engine attached.
+  // One picture at `t` while stopped or scrubbing; nothing with no engine attached.
   function requestPicture(t: Micros): void {
     if (port !== undefined) guardEngine(() => sender.request(drawTime(t)));
   }
 
-  // The clock the driver reads ends at the current plan's `duration`: the run's own duration is the largest safe time (Q5.39 (d)).
+  // The clock the driver reads ends at the current plan's `duration`: the run's own duration is the largest safe time.
   function endingClock(clock: PreviewClock): RenderClock {
     return {
       read(at) {
@@ -387,8 +418,9 @@ export function createPlaybackControllerWith<P>(
     if (requested !== undefined) scheduler.cancelFrame(requested.handle);
   }
 
-  // TR4's pair, the frame, and the pending `play()`: answers the time the clock stopped at, if a run had one.
+  // Stops the clock and the host together, the frame, and the pending `play()`: answers the time the clock stopped at, if a run had one.
   function stopRunning(): Micros | undefined {
+    runEpoch += 1;
     const stoppedAt = preview.stopRun();
     cancelRunFrame();
     runClock = undefined;
@@ -419,18 +451,19 @@ export function createPlaybackControllerWith<P>(
     if (!isRunning(state.status)) return;
     const clock = runClock;
     if (clock === undefined) {
-      // The host is being made (AU3).
+      // The host is being made.
       scheduleFrame();
       return;
     }
+    const epoch = runEpoch;
 
     const reading = clock.read(now());
-    // CL6: a context the system suspended ends a run that had played on the audio clock.
+    // A context the system suspended ends a run that had played on the audio clock.
     if (reachedAudio && reading.mode === 'audio' && contextSuspended()) {
       pauseRun(reading);
       return;
     }
-    // TR8: the end is the clock's time at now reaching the current plan's duration.
+    // The end is the clock's time at now reaching the current plan's duration.
     if (reading.t >= state.duration) {
       endRun(reading);
       return;
@@ -438,10 +471,12 @@ export function createPlaybackControllerWith<P>(
     if (reading.state === 'running' && state.status === 'starting') {
       reachedAudio = reading.mode === 'audio';
       setState({ status: 'playing' }, reading);
+      if (runEpoch !== epoch) return;
       if (answer !== undefined)
         settleAnswer({ ok: true, from: answer.from, sound: preview.sound() });
     } else if (reading.state === 'holding' && state.status === 'playing') {
       setState({ status: 'starting' }, reading);
+      if (runEpoch !== epoch) return;
     }
 
     if (port === undefined) {
@@ -467,6 +502,7 @@ export function createPlaybackControllerWith<P>(
         // A run waits for the host while the playhead is `starting`; it starts where the playhead is then.
         waitingRunStart: () => (state.status === 'starting' ? state.t : undefined),
         runStarted(clock, from) {
+          runEpoch += 1;
           runClock = clock;
           runFrom = from;
           reachedAudio = false;
@@ -487,14 +523,14 @@ export function createPlaybackControllerWith<P>(
     resolveAsset: options.resolveAsset,
     target: {
       playhead: () => ({ status: state.status, t: state.t }),
-      // DO1: a new document stops the run and the scrub, and starts at 0.
+      // A new document stops the run and the scrub, and starts at 0.
       documentChanged() {
         stopRunning();
         clearRetry();
         scrubResume = false;
         setState({ status: 'paused', scrubbing: false, t: 0 });
       },
-      // The engine's plan, then the driver's mark, then the host's (RV5).
+      // The engine's plan, then the driver's mark, then the host's.
       sendPlan(plan) {
         clearRetry();
         postPlan(plan);
@@ -506,7 +542,7 @@ export function createPlaybackControllerWith<P>(
           t: isRunning(state.status) ? Math.min(state.t, plan.duration) : state.t,
         });
       },
-      // DO2: the engine has no message to clear its plan, so nothing is posted.
+      // The engine has no message to clear its plan, so nothing is posted.
       clearPlan() {
         clearRetry();
         preview.clearPlan();
@@ -523,7 +559,7 @@ export function createPlaybackControllerWith<P>(
     remove?.();
   }
 
-  // A plan the engine port refuses is not retried: the next revision sends again (ER5).
+  // A plan the engine port refuses is not retried: the next revision sends again.
   function postPlan(plan: EditPlan): void {
     try {
       port?.postMessage({ type: 'plan', plan });
@@ -532,7 +568,7 @@ export function createPlaybackControllerWith<P>(
     }
   }
 
-  // RQ11: a skip for the lost context asks again while stopped; a drawn picture ends the retries.
+  // A skip for the lost context asks again while stopped; a drawn picture ends the retries.
   function answerRender(message: RenderAnswer): void {
     const taken = guardEngine(() => sender.answer(message));
     if (taken !== true) return;
@@ -540,7 +576,7 @@ export function createPlaybackControllerWith<P>(
     else if (message.reason === 'context-lost' && !isRunning(state.status)) scheduleRetry();
   }
 
-  // DG3: the engine's own report, through the store.
+  // The engine's own report, through the store.
   function reportEngine(diagnostic: EngineDiagnostic): void {
     session.store.reportDiagnostic({
       key: engineDiagnosticKey(diagnostic),
@@ -578,95 +614,109 @@ export function createPlaybackControllerWith<P>(
     },
 
     play() {
-      if (disposed) return refusedStart('disposed');
-      feed.flush();
-      if (session.store.getState().document === undefined) return refusedStart('no-document');
-      if (state.scrubbing) return refusedStart('scrubbing');
-      if (isRunning(state.status)) return runAnswer();
-      // The gesture: the context is made and resumed here, before anything is awaited (AU1).
-      preview.gesture();
-      clearRetry();
-      if (state.duration === 0) return refusedStart('empty');
+      return withinCommand(() => {
+        if (disposed) return refusedStart('disposed');
+        feed.flush();
+        if (session.store.getState().document === undefined) return refusedStart('no-document');
+        if (state.scrubbing) return refusedStart('scrubbing');
+        if (isRunning(state.status)) return runAnswer();
+        // The gesture: the context is made and resumed here, before anything is awaited.
+        preview.gesture();
+        clearRetry();
+        if (state.duration === 0) return refusedStart('empty');
 
-      const from = playbackStartTime(state.t, state.duration);
-      answer = newAnswer(from);
-      setState({ status: 'starting', t: from });
-      preview.startRun(from);
-      scheduleFrame();
-      return answer.promise;
+        const from = playbackStartTime(state.t, state.duration);
+        answer = newAnswer(from);
+        setState({ status: 'starting', t: from });
+        preview.startRun(from);
+        scheduleFrame();
+        return answer.promise;
+      });
     },
 
     pause() {
-      if (disposed || !isRunning(state.status)) return state.t;
-      return pauseRun();
+      return withinCommand(() => {
+        if (disposed || !isRunning(state.status)) return state.t;
+        return pauseRun();
+      });
     },
 
     seek(t) {
       assertMicros(t, 'the time to seek to');
-      if (disposed) return refused('disposed');
-      feed.flush();
-      if (session.store.getState().document === undefined) return refused('no-document');
-      if (state.scrubbing) return refused('scrubbing');
-      clearRetry();
-      const target = Math.min(t, state.duration);
-      if (!isRunning(state.status)) {
-        setState({ status: 'paused', t: target });
-        requestPicture(target);
+      return withinCommand(() => {
+        if (disposed) return refused('disposed');
+        feed.flush();
+        if (session.store.getState().document === undefined) return refused('no-document');
+        if (state.scrubbing) return refused('scrubbing');
+        clearRetry();
+        const target = Math.min(t === 0 ? 0 : t, state.duration);
+        if (!isRunning(state.status)) {
+          setState({ status: 'paused', t: target });
+          requestPicture(target);
+          return { ok: true };
+        }
+        // The run restarts at `target`; a `play()` waiting for the first start is settled, never kept.
+        settleAnswer({ ok: false, refused: 'stopped' });
+        answer = undefined;
+        setState({ status: 'starting', t: target });
+        preview.startRun(target);
+        scheduleFrame();
         return { ok: true };
-      }
-      // TR6: the run restarts at `target`; a `play()` waiting for the first start is settled, never kept.
-      settleAnswer({ ok: false, refused: 'stopped' });
-      answer = undefined;
-      setState({ status: 'starting', t: target });
-      preview.startRun(target);
-      scheduleFrame();
-      return { ok: true };
+      });
     },
 
     beginScrub() {
-      if (disposed) return refused('disposed');
-      feed.flush();
-      if (session.store.getState().document === undefined) return refused('no-document');
-      if (state.scrubbing) return refused('scrubbing');
-      clearRetry();
-      const resume = isRunning(state.status);
-      let t = state.t;
-      if (resume) {
-        const stoppedAt = stopRunning();
-        if (stoppedAt !== undefined) t = Math.min(stoppedAt, state.duration);
-      }
-      scrubResume = resume;
-      setState({ scrubbing: true, status: 'paused', t });
-      return { ok: true };
+      return withinCommand(() => {
+        if (disposed) return refused('disposed');
+        feed.flush();
+        if (session.store.getState().document === undefined) return refused('no-document');
+        if (state.scrubbing) return refused('scrubbing');
+        clearRetry();
+        const resume = isRunning(state.status);
+        let t = state.t;
+        if (resume) {
+          const stoppedAt = stopRunning();
+          if (stoppedAt !== undefined) t = Math.min(stoppedAt, state.duration);
+        }
+        scrubResume = resume;
+        setState({ scrubbing: true, status: 'paused', t });
+        return { ok: true };
+      });
     },
 
     scrubTo(t) {
       assertMicros(t, 'the time to scrub to');
-      if (disposed || !state.scrubbing) return;
-      const target = Math.min(t, state.duration);
-      setState({ t: target });
-      requestPicture(target);
+      withinCommand(() => {
+        if (disposed || !state.scrubbing) return;
+        const target = Math.min(t === 0 ? 0 : t, state.duration);
+        setState({ t: target });
+        requestPicture(target);
+      });
     },
 
     endScrub() {
-      if (disposed) return refused('disposed');
-      feed.flush();
-      if (!state.scrubbing) return refused('no-scrub');
-      const resume = scrubResume;
-      scrubResume = false;
-      setState({ scrubbing: false, status: resume ? 'starting' : 'paused' });
-      if (resume) {
-        preview.startRun(state.t);
-        scheduleFrame();
-      }
-      return { ok: true };
+      return withinCommand(() => {
+        if (disposed) return refused('disposed');
+        feed.flush();
+        if (!state.scrubbing) return refused('no-scrub');
+        const resume = scrubResume;
+        scrubResume = false;
+        setState({ scrubbing: false, status: resume ? 'starting' : 'paused' });
+        if (resume) {
+          preview.startRun(state.t);
+          scheduleFrame();
+        }
+        return { ok: true };
+      });
     },
 
     setHidden(hidden) {
-      if (disposed || !hidden) return;
-      if (isRunning(state.status)) pauseRun();
-      // SB5: a scrub that ends while hidden restarts nothing.
-      scrubResume = false;
+      withinCommand(() => {
+        if (disposed || !hidden) return;
+        if (isRunning(state.status)) pauseRun();
+        // A scrub that ends while hidden restarts nothing.
+        scrubResume = false;
+      });
     },
 
     attachEngine(next) {
@@ -719,18 +769,21 @@ export function createPlaybackControllerWith<P>(
     },
 
     dispose() {
-      disposal ??= (async () => {
-        if (isRunning(state.status)) pauseRun();
-        disposed = true;
-        scrubResume = false;
-        stopRunning();
-        clearRetry();
-        setState({ scrubbing: false });
-        feed.dispose();
-        detach();
-        await preview.dispose();
-      })();
-      return disposal;
+      // The assignment comes before the notifications, so a listener's `dispose()` finds it.
+      return withinCommand(() => {
+        disposal ??= (async () => {
+          if (isRunning(state.status)) pauseRun();
+          disposed = true;
+          scrubResume = false;
+          stopRunning();
+          clearRetry();
+          setState({ scrubbing: false });
+          feed.dispose();
+          detach();
+          await preview.dispose();
+        })();
+        return disposal;
+      });
     },
   };
 }
