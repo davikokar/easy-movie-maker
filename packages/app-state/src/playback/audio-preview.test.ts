@@ -173,6 +173,9 @@ function build(options: Options = {}) {
   const feedReports: MixFeedIssue[][] = [];
   // Faults a test switches on after the first host exists.
   const faults = { startFeederThrows: false, createHostRejects: false };
+  // How deep inside `work` each notification to the target was sent.
+  const inWork = { depth: 0, notified: [] as number[] };
+  const kinds: string[] = [];
   const resumes: Array<Deferred<void>> = [];
   // The fake scheduler's timeouts: `advance` moves the one clock the preview and the scheduler share.
   const timeouts: Array<{ id: number; due: number; run: () => void }> = [];
@@ -314,13 +317,25 @@ function build(options: Options = {}) {
       setTimeout: scheduler.set,
       clearTimeout: scheduler.clear,
       reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+      work: (action) => {
+        inWork.depth += 1;
+        try {
+          return action();
+        } finally {
+          inWork.depth -= 1;
+        }
+      },
       target: {
         waitingRunStart: () => target.waiting,
         runStarted: (clock, from) => {
           target.starts.push([clock, from]);
+          kinds.push('runStarted');
+          inWork.notified.push(inWork.depth);
         },
         soundChanged: () => {
           target.sound += 1;
+          kinds.push('soundChanged');
+          inWork.notified.push(inWork.depth);
         },
       },
     },
@@ -389,6 +404,8 @@ function build(options: Options = {}) {
     resumes,
     timeouts,
     advance,
+    notifiedDepths: inWork.notified,
+    notifiedKinds: kinds,
     // Like the controller's `play()`: the gesture, then the run from `from`.
     play(from: Micros): void {
       target.waiting = from;
@@ -1803,5 +1820,116 @@ describe('the audio preview: the ports of the feed and the poll that throw', () 
     expect(built.calls.terminate).toBe(2);
     expect(built.calls.close).toBe(1);
     expect(() => vi.runAllTimers()).toThrow('no remover');
+  });
+});
+
+// What an await's answer sends to the target is sent inside `work`, so the target can hold it until the answer's work is done.
+function expectSentInsideWork(built: Built, before: number): void {
+  const sent = built.notifiedDepths.slice(before);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.every((depth) => depth === 1)).toBe(true);
+}
+
+describe('the audio preview: the notifications of an answered await are sent inside work (ER7)', () => {
+  it("is so for a host's play() answering success", async () => {
+    const answer = deferred<MixPreviewResult<void>>();
+    const built = build({ plays: [answer] });
+    built.play(0);
+    await built.arrive();
+    const before = built.notifiedDepths.length;
+
+    answer.resolve(OK);
+    await flush();
+
+    expect(built.preview.sound()).toEqual({ on: true, mode: 'audio' });
+    expectSentInsideWork(built, before);
+  });
+
+  it("is so for a host's play() answering a failure the run follows on the system clock", async () => {
+    const answer = deferred<MixPreviewResult<void>>();
+    const built = build({ plays: [answer] });
+    built.play(0);
+    await built.arrive();
+    const before = built.notifiedDepths.length;
+
+    answer.resolve(failing('processor-failed'));
+    await flush();
+
+    expect(built.preview.readClock()?.mode).toBe('system');
+    expectSentInsideWork(built, before);
+  });
+
+  it("is so for the retire after the last retry of a host's play()", async () => {
+    const built = build({
+      plays: Array.from({ length: PLAYBACK_MAX_PLAY_RETRIES + 1 }, () => failing('unsupported')),
+    });
+    built.play(0);
+    const before = built.notifiedDepths.length;
+
+    await built.arrive();
+
+    expect(built.preview.sound()).toEqual({ on: false, silence: 'unsupported' });
+    expect(built.target.starts).toHaveLength(2);
+    expectSentInsideWork(built, before);
+  });
+
+  it("is so for a host's stats() answering a failure", async () => {
+    const built = build();
+    built.play(0);
+    await built.arrive();
+    const before = built.notifiedDepths.length;
+
+    await failLastHost(built);
+
+    expect(built.preview.readClock()?.mode).toBe('system');
+    expectSentInsideWork(built, before);
+  });
+
+  it('is so for a creation answering a host', async () => {
+    const built = build();
+    built.play(0);
+    const before = built.notifiedDepths.length;
+
+    await built.arrive();
+
+    expect(built.preview.readClock()?.mode).toBe('audio');
+    expectSentInsideWork(built, before);
+  });
+
+  it('is so for a creation refused', async () => {
+    const built = build();
+    built.play(0);
+    const before = built.notifiedDepths.length;
+
+    await built.refuseCreation('unsupported');
+
+    expect(built.preview.sound()).toEqual({ on: false, silence: 'unsupported' });
+    expectSentInsideWork(built, before);
+  });
+
+  it('is so for a creation that throws', async () => {
+    const built = build({ createHostRejects: true });
+    built.play(0);
+    const before = built.notifiedDepths.length;
+
+    await flush();
+
+    expect(built.preview.sound()).toEqual({ on: false, silence: 'unsupported' });
+    expectSentInsideWork(built, before);
+  });
+});
+
+describe('the audio preview: the order of a retire’s notifications (ER7, HR3)', () => {
+  it('tells the silence before the run restarts on the system clock', async () => {
+    const built = build();
+    built.play(0);
+    await built.arrive();
+    for (let n = 1; n <= PLAYBACK_MAX_HOST_RECOVERIES; n += 1) await replaceLastHost(built);
+    built.notifiedKinds.length = 0;
+
+    await failLastHost(built);
+
+    expect(built.preview.sound()).toEqual({ on: false, silence: 'host-failed' });
+    expect(built.notifiedKinds).toEqual(['soundChanged', 'runStarted']);
   });
 });

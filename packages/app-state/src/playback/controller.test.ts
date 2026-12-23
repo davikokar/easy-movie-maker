@@ -3395,3 +3395,381 @@ describe('minus zero is zero (TR13)', () => {
     expect(Object.is(world.renderTimes().at(-1), 0)).toBe(true);
   });
 });
+
+const emptying: Command = (project) => ({
+  ok: true,
+  project: { ...project, sequence: [] },
+  notices: [],
+  created: [],
+});
+
+// Every state a listener is given that has a `t` outside [0, duration].
+function watchStates(world: World): () => string[] {
+  const outside: string[] = [];
+  world.controller.subscribe((state) => {
+    if (state.t < 0 || state.t > state.duration) {
+      outside.push(`${state.status} t=${state.t} duration=${state.duration}`);
+    }
+  });
+  return outside.slice.bind(outside);
+}
+
+const retiringPlays = (): PlayAnswer[] =>
+  Array.from({ length: PLAYBACK_MAX_PLAY_RETRIES + 1 }, () => ({
+    ok: false,
+    failure: { code: 'unsupported', message: 'no' },
+  }));
+
+const soundWentOff = (state: PlaybackState, previous: PlaybackState): boolean =>
+  previous.sound.on && !state.sound.on;
+
+describe('a listener that pauses on a retired host (ER7, TR4)', () => {
+  it('leaves the run paused with no frame pending and no render after the pause', async () => {
+    const world = build({ audio: true });
+    world.hostPlays.push(...retiringPlays());
+    const outside = watchStates(world);
+    let postsAtPause = -1;
+    let logAtPause = -1;
+    world.controller.subscribe((state, previous) => {
+      if (postsAtPause >= 0 || state.sound.on || state.sound.silence !== 'unsupported') return;
+      if (previous.sound.on || previous.sound.silence !== 'unsupported') {
+        world.controller.pause();
+        postsAtPause = world.port.posts.length;
+        logAtPause = world.log.length;
+      }
+    });
+
+    void world.controller.play();
+    await settle();
+    world.frames(5);
+    await settle();
+
+    expect(postsAtPause).toBeGreaterThanOrEqual(0);
+    expect(world.state().status).toBe('paused');
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    expect(world.port.posts.slice(postsAtPause).filter((post) => post.type === 'render')).toEqual(
+      [],
+    );
+    expect(world.log.slice(logAtPause).filter((entry) => entry.startsWith('clock.start'))).toEqual(
+      [],
+    );
+    expect(world.controller.readClock().state).toBe('paused');
+    expect(outside()).toEqual([]);
+  });
+});
+
+describe('a listener that disposes on the audio going silent (ER7, DP1 to DP3)', () => {
+  const sources = [
+    {
+      name: 'the retire after the last retry of the host’s play()',
+      setup: async (world: World) => {
+        world.hostPlays.push(...retiringPlays());
+        void world.controller.play();
+        await settle();
+        world.frames(3);
+        await settle();
+      },
+    },
+    {
+      name: 'a polled failure with a recovery to follow',
+      setup: async (world: World) => {
+        void world.controller.play();
+        await settle();
+        world.frames(3);
+        world.failures.push({ code: 'processor-failed', message: 'x' });
+        world.scheduler.advance(100);
+        await settle();
+        await settle();
+      },
+    },
+  ];
+
+  it.each(sources)('starts nothing after the dispose on $name', async ({ setup }) => {
+    const world = build({ audio: true });
+    const outside = watchStates(world);
+    let at = -1;
+    let disposing: Promise<void> | undefined;
+    const statusesAfter: PlaybackStatus[] = [];
+    world.controller.subscribe((state, previous) => {
+      if (at >= 0) statusesAfter.push(state.status);
+      const wentSilent =
+        !state.sound.on && (previous.sound.on || previous.sound.silence !== state.sound.silence);
+      if (at < 0 && wentSilent) {
+        at = world.log.length;
+        disposing = world.controller.dispose();
+      }
+    });
+
+    await setup(world);
+    await disposing;
+    await settle();
+    const notified = statusesAfter.length;
+    world.frames(3);
+    world.scheduler.advance(500);
+    await settle();
+
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(
+      world.log.slice(at).filter((entry) => /^(clock\.start|startFeeder|createHost)/.test(entry)),
+    ).toEqual([]);
+    expect(world.state().status).toBe('paused');
+    expect(world.controller.readClock().state).not.toBe('running');
+    expect(statusesAfter.indexOf('starting', statusesAfter.indexOf('paused'))).toBe(-1);
+    expect(statusesAfter).toHaveLength(notified);
+    expect(world.hostCloses).toEqual(world.hosts.map(() => 1));
+    expect(world.calls.terminate).toBe(world.calls.feeders);
+    expect(outside()).toEqual([]);
+  });
+});
+
+describe('a listener that pauses on a failed host’s polled failure (ER7, TR4)', () => {
+  it('leaves the pause alone: no starting or playing after it, no render after it', async () => {
+    const world = build({ audio: true });
+    void world.controller.play();
+    await settle();
+    world.frames(3);
+    expect(world.state().status).toBe('playing');
+    let postsAtPause = -1;
+    const statusesAfter: PlaybackStatus[] = [];
+    world.controller.subscribe((state, previous) => {
+      if (postsAtPause >= 0) statusesAfter.push(state.status);
+      if (postsAtPause < 0 && soundWentOff(state, previous)) {
+        world.controller.pause();
+        postsAtPause = world.port.posts.length;
+      }
+    });
+
+    world.failures.push({ code: 'processor-failed', message: 'x' });
+    world.scheduler.advance(100);
+    await settle();
+    await settle();
+    world.frames(5);
+    await settle();
+
+    expect(postsAtPause).toBeGreaterThanOrEqual(0);
+    const afterPause = statusesAfter.slice(statusesAfter.indexOf('paused'));
+    expect(afterPause[0]).toBe('paused');
+    expect(afterPause).not.toContain('starting');
+    expect(afterPause).not.toContain('playing');
+    expect(world.state().status).toBe('paused');
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    expect(world.port.posts.slice(postsAtPause).filter((post) => post.type === 'render')).toEqual(
+      [],
+    );
+    expect(world.controller.readClock().state).toBe('paused');
+  });
+});
+
+describe('a listener that seeks on a failed host’s silence (ER7, DP1, HR1)', () => {
+  it('leaves no host and no feeder open after dispose', async () => {
+    const world = build({ audio: true });
+    void world.controller.play();
+    await settle();
+    world.frames(3);
+    let fired = false;
+    world.controller.subscribe((state, previous) => {
+      if (!fired && soundWentOff(state, previous)) {
+        fired = true;
+        world.controller.seek(1 * S);
+      }
+    });
+
+    world.failures.push({ code: 'processor-failed', message: 'x' });
+    world.scheduler.advance(100);
+    await settle();
+    await settle();
+    world.frames(3);
+    await settle();
+    await world.controller.dispose();
+    await settle();
+
+    expect(fired).toBe(true);
+    expect(world.hosts.length).toBeGreaterThanOrEqual(2);
+    expect(world.hostCloses).toEqual(world.hosts.map(() => 1));
+    expect(world.calls.terminate).toBe(world.calls.feeders);
+  });
+});
+
+describe('a listener that ends a scrub on a plan that went empty (ER7, RV7, TR10)', () => {
+  it('starts no run and gives no state a t past its duration', () => {
+    const world = build();
+    void world.controller.play();
+    world.frames(3);
+    world.controller.beginScrub();
+    const starts = world.log.filter((entry) => entry.startsWith('clock.start')).length;
+    const outside = watchStates(world);
+    let fired = false;
+    world.controller.subscribe((state) => {
+      if (fired || state.duration !== 0) return;
+      fired = true;
+      world.controller.endScrub();
+    });
+
+    execute(world, emptying);
+    world.frame(16);
+    world.frames(2);
+
+    expect(fired).toBe(true);
+    expect(world.state()).toMatchObject({
+      status: 'paused',
+      scrubbing: false,
+      t: 0,
+      duration: 0,
+    });
+    expect(world.log.filter((entry) => entry.startsWith('clock.start'))).toHaveLength(starts);
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    expect(outside()).toEqual([]);
+  });
+});
+
+describe('a plan that went empty while paused (RV7)', () => {
+  it('gives no state a t past its duration, and t 0 with a duration 0', () => {
+    const world = build();
+    world.controller.seek(2 * S);
+    world.port.answer();
+    const outside = watchStates(world);
+    const seen: Array<{ t: Micros; duration: Micros }> = [];
+    world.controller.subscribe((state) => seen.push({ t: state.t, duration: state.duration }));
+
+    execute(world, emptying);
+    world.frame(16);
+
+    expect(seen.at(-1)).toEqual({ t: 0, duration: 0 });
+    expect(world.state()).toMatchObject({ status: 'paused', t: 0, duration: 0 });
+    expect(outside()).toEqual([]);
+  });
+
+  it.each([
+    { name: 'a shorter plan', seconds: 2, expected: { t: 9 * S, duration: 9 * S } },
+    { name: 'a longer plan', seconds: 9, expected: { t: 12 * S, duration: 16 * S } },
+  ])('is clamped before it is notified with $name from ended', async ({ seconds, expected }) => {
+    const world = build();
+    world.controller.seek(12 * S);
+    void world.controller.play();
+    await settle();
+    world.frames(800);
+    expect(world.state().status).toBe('ended');
+    const outside = watchStates(world);
+
+    execute(world, lastClipTakes(3, seconds * S));
+    world.frame();
+
+    expect(world.state()).toMatchObject({ status: 'paused', ...expected });
+    expect(outside()).toEqual([]);
+  });
+});
+
+describe('a listener that calls a command on the plan feed’s change (ER7, RQ11, DO1)', () => {
+  it('draws the listener’s seek against the new plan: the plan is posted before any render', () => {
+    const world = build();
+    world.controller.seek(5 * S);
+    world.port.answer();
+    world.controller.subscribe((state, previous) => {
+      if (state.t === 0 && previous.t === 5 * S) world.controller.seek(1 * S);
+    });
+    const start = world.port.posts.length;
+
+    world.store.setDocument({ project: projectOf('Second', [6]), file: undefined, clean: false });
+    world.frame();
+
+    const posted = world.port.posts.slice(start);
+    expect(posted[0]?.type).toBe('plan');
+    world.port.answer();
+    expect(world.renderTimes().at(-1)).toBe(1 * S);
+    expect(world.state()).toMatchObject({ status: 'paused', t: 1 * S, duration: 6 * S });
+  });
+});
+
+describe('a listener that calls dispose on the change a dispose makes (ER6, DP1)', () => {
+  it('is answered the same promise and closes nothing twice', async () => {
+    const world = build({ audio: true });
+    void world.controller.play();
+    await settle();
+    world.frames(3);
+    expect(world.state().status).toBe('playing');
+    let inner: Promise<void> | undefined;
+    world.controller.subscribe((state, previous) => {
+      if (state.status === 'paused' && previous.status !== 'paused') {
+        inner = world.controller.dispose();
+      }
+    });
+
+    const outer = world.controller.dispose();
+    await outer;
+    await settle();
+
+    expect(inner).toBe(outer);
+    expect(world.hostCloses).toEqual(world.hosts.map(() => 1));
+    expect(world.calls.close).toBe(1);
+    expect(world.calls.terminate).toBe(world.calls.feeders);
+  });
+});
+
+describe('a listener that scrubs on the change a scrubTo makes (ER6, RQ1)', () => {
+  it('has the picture of its own time drawn last, the scrubTo’s own picture first', () => {
+    const world = build();
+    world.controller.beginScrub();
+    world.port.answer();
+    let stepped = false;
+    world.controller.subscribe((state) => {
+      if (stepped || state.t !== 2 * S) return;
+      stepped = true;
+      world.controller.scrubTo(3 * S);
+    });
+
+    world.controller.scrubTo(2 * S);
+    world.port.answer();
+    world.port.answer();
+
+    expect(stepped).toBe(true);
+    expect(world.state().t).toBe(3 * S);
+    expect(world.renderTimes().slice(-2)).toEqual([2 * S, 3 * S]);
+    expect(world.port.inFlight()).toBe(0);
+  });
+});
+
+describe('a listener that pauses on the change an endScrub makes (ER6, SB4)', () => {
+  it('stops the run the endScrub restarted: the restart is not undone and no frame is left', () => {
+    const world = build();
+    void world.controller.play();
+    world.frames(3);
+    world.controller.beginScrub();
+    world.controller.scrubTo(2 * S);
+    let paused = false;
+    world.controller.subscribe((state, previous) => {
+      if (paused || state.status !== 'starting' || previous.status === 'starting') return;
+      paused = true;
+      world.controller.pause();
+    });
+
+    const answer = world.controller.endScrub();
+    world.frames(3);
+
+    expect(answer).toEqual({ ok: true });
+    expect(world.state()).toMatchObject({ status: 'paused', scrubbing: false });
+    expect(world.scheduler.pendingFrames()).toBe(0);
+    expect(world.controller.readClock().state).toBe('paused');
+    const lastStart = world.log.findLastIndex((entry) => entry.startsWith('clock.start'));
+    expect(world.log.findLastIndex((entry) => entry === 'clock.stop')).toBeGreaterThan(lastStart);
+  });
+});
+
+describe('a listener that seeks on the plan a beginScrub flushes (ER6)', () => {
+  it('gets the refusal of the scrub the beginScrub made, and its seek moves nothing', () => {
+    const world = build();
+    world.controller.seek(2 * S);
+    world.port.answer();
+    let answer: ReturnType<typeof world.controller.seek> | undefined;
+    world.controller.subscribe((state, previous) => {
+      if (answer !== undefined || state.plan === previous.plan) return;
+      answer = world.controller.seek(1 * S);
+    });
+
+    world.store.setDocument({ project: projectOf('Second', [6]), file: undefined, clean: false });
+    const begun = world.controller.beginScrub();
+
+    expect(begun).toEqual({ ok: true });
+    expect(answer).toEqual({ ok: false, refused: 'scrubbing' });
+    expect(world.state()).toMatchObject({ scrubbing: true, status: 'paused', t: 0 });
+  });
+});

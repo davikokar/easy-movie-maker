@@ -74,6 +74,8 @@ export interface AudioPreviewOptions {
   readonly clearTimeout: (handle: unknown) => void;
   readonly reportDiagnostic: (diagnostic: Diagnostic) => void;
   readonly target: AudioPreviewTarget;
+  /** Runs what follows an await (a host's creation, `play()`, or `stats()`), so the target's notifications wait for its end; absent: it runs at once. */
+  readonly work?: <T>(action: () => T) => T;
 }
 
 /** Test hooks of `createAudioPreview`; the controller passes its own through. */
@@ -135,6 +137,7 @@ export function createAudioPreview(
   internals: AudioPreviewInternals = {},
 ): AudioPreview {
   const { audio, now, target } = options;
+  const work: <T>(action: () => T) => T = options.work ?? ((action) => action());
   const makeHost = internals.createMixPreviewHost ?? createMixPreviewHost;
   const makeClock = internals.createPreviewClock ?? createPreviewClock;
 
@@ -268,6 +271,14 @@ export function createAudioPreview(
     } catch {
       // The next poll asks again.
     }
+    work(() => polled(openHost, stats, reopensBefore));
+  }
+
+  function polled(
+    openHost: MixPreviewHost,
+    stats: MixPreviewStats | undefined,
+    reopensBefore: number,
+  ): void {
     if (disposed || host !== openHost) return;
     if (stats !== undefined) {
       // A reply asked for before a `reopen` may still carry the issue it cleared.
@@ -353,33 +364,45 @@ export function createAudioPreview(
     const call = (playCalls += 1);
     for (let attempt = 0; ; attempt += 1) {
       const result = await openHost.play();
-      if (disposed || host !== openHost) return;
-      if (result.ok) {
-        played = true;
-        refreshSound();
-        if (token === runToken && hostClock !== undefined) lateRestart(openHost, hostClock);
-        return;
-      }
-      // A host that failed is replaced whether or not its run was stopped meanwhile.
-      if (result.failure.code !== 'unsupported') {
-        hostFailed(openHost, result.failure);
-        return;
-      }
-      // A pause, a seek, or the end stopped the run: no more attempts, and the next run plays the host again.
-      if (token !== runToken) {
-        if (call === playCalls) hostPlaying = false;
-        return;
-      }
-      if (attempt === PLAYBACK_MAX_PLAY_RETRIES) {
-        retire(
-          'unsupported',
-          'playback:play-failed',
-          'unsupported',
-          `the host's play() answered unsupported ${attempt + 1} times: ${result.failure.message}`,
-        );
-        return;
-      }
+      if (!work(() => playAnswered(openHost, token, call, attempt, result))) return;
     }
+  }
+
+  // True when the host's `play()` is to be asked again.
+  function playAnswered(
+    openHost: MixPreviewHost,
+    token: number,
+    call: number,
+    attempt: number,
+    result: Awaited<ReturnType<MixPreviewHost['play']>>,
+  ): boolean {
+    if (disposed || host !== openHost) return false;
+    if (result.ok) {
+      played = true;
+      refreshSound();
+      if (token === runToken && hostClock !== undefined) lateRestart(openHost, hostClock);
+      return false;
+    }
+    // A host that failed is replaced whether or not its run was stopped meanwhile.
+    if (result.failure.code !== 'unsupported') {
+      hostFailed(openHost, result.failure);
+      return false;
+    }
+    // A pause, a seek, or the end stopped the run: no more attempts, and the next run plays the host again.
+    if (token !== runToken) {
+      if (call === playCalls) hostPlaying = false;
+      return false;
+    }
+    if (attempt === PLAYBACK_MAX_PLAY_RETRIES) {
+      retire(
+        'unsupported',
+        'playback:play-failed',
+        'unsupported',
+        `the host's play() answered unsupported ${attempt + 1} times: ${result.failure.message}`,
+      );
+      return false;
+    }
+    return true;
   }
 
   // The context is refused, or no host can run: silent from now on.
@@ -412,14 +435,26 @@ export function createAudioPreview(
     try {
       result = await makeHost({ context: openContext, workletUrl: ports.workletUrl, feeder: made });
     } catch (error) {
-      creating = false;
-      made.terminate();
-      if (disposed) return;
-      refuse('unsupported', `createMixPreviewHost threw: ${errorText(error)}`);
-      resumeWaiting();
+      work(() => creationThrew(made, error));
       return;
     }
+    work(() => creationAnswered(ports, openContext, made, result));
+  }
 
+  function creationThrew(made: PlaybackFeeder, error: unknown): void {
+    creating = false;
+    made.terminate();
+    if (disposed) return;
+    refuse('unsupported', `createMixPreviewHost threw: ${errorText(error)}`);
+    resumeWaiting();
+  }
+
+  function creationAnswered(
+    ports: PlaybackAudioPorts,
+    openContext: AudioContext,
+    made: PlaybackFeeder,
+    result: Awaited<ReturnType<typeof createMixPreviewHost>>,
+  ): void {
     if (disposed) {
       creating = false;
       if (result.ok) result.value.close();

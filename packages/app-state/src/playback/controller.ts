@@ -498,6 +498,7 @@ export function createPlaybackControllerWith<P>(
       setTimeout: (callback, ms) => scheduler.setTimeout(callback, ms),
       clearTimeout: (handle) => scheduler.clearTimeout(handle),
       reportDiagnostic: (diagnostic) => session.store.reportDiagnostic(diagnostic),
+      work: withinCommand,
       target: {
         // A run waits for the host while the playhead is `starting`; it starts where the playhead is then.
         waitingRunStart: () => (state.status === 'starting' ? state.t : undefined),
@@ -521,6 +522,7 @@ export function createPlaybackControllerWith<P>(
     store: session.store,
     scheduler,
     resolveAsset: options.resolveAsset,
+    work: withinCommand,
     target: {
       playhead: () => ({ status: state.status, t: state.t }),
       // A new document stops the run and the scrub, and starts at 0.
@@ -699,7 +701,7 @@ export function createPlaybackControllerWith<P>(
         if (disposed) return refused('disposed');
         feed.flush();
         if (!state.scrubbing) return refused('no-scrub');
-        const resume = scrubResume;
+        const resume = scrubResume && state.duration > 0;
         scrubResume = false;
         setState({ scrubbing: false, status: resume ? 'starting' : 'paused' });
         if (resume) {

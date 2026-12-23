@@ -45,6 +45,8 @@ export interface PlanFeedOptions<P> {
   readonly scheduler: PlanFeedScheduler;
   readonly resolveAsset: (asset: Asset, mode: CompileMode) => ResolvedMedia | undefined;
   readonly target: PlanFeedTarget;
+  /** Runs each flush, so the target's notifications can wait for its end; absent: the flush runs at once. */
+  readonly work?: <T>(action: () => T) => T;
 }
 
 export interface PlanFeed {
@@ -59,6 +61,7 @@ export interface PlanFeed {
 
 export function createPlanFeed<P>(options: PlanFeedOptions<P>): PlanFeed {
   const { store, scheduler, target } = options;
+  const work: <T>(action: () => T) => T = options.work ?? ((action) => action());
   const compile = createCompiler({ resolveAsset: options.resolveAsset, isKnownPreset });
   let sentRevision: Project | undefined;
   let sentOpened: number | undefined;
@@ -75,16 +78,22 @@ export function createPlanFeed<P>(options: PlanFeedOptions<P>): PlanFeed {
     frame = undefined;
   };
 
-  const redrawStopped = (plan: EditPlan): void => {
+  // A stopped playhead is settled before the plan is sent, so no state has a `t` past its `duration`.
+  const settleStopped = (plan: EditPlan): void => {
     const { status, t } = target.playhead();
     if (status === 'starting' || status === 'playing') return;
     const clamped = Math.min(t, plan.duration);
     const next = status === 'ended' && t === plan.duration ? 'ended' : 'paused';
     if (clamped !== t || next !== status) target.settle(clamped, next);
-    target.draw(clamped);
   };
 
-  const flush = (): void => {
+  const redrawStopped = (): void => {
+    const { status, t } = target.playhead();
+    if (status === 'starting' || status === 'playing') return;
+    target.draw(t);
+  };
+
+  const flushRevision = (): void => {
     if (disposed) return;
     cancelFrame();
     const state = store.getState();
@@ -114,12 +123,15 @@ export function createPlanFeed<P>(options: PlanFeedOptions<P>): PlanFeed {
       target.clearPlan();
       return;
     }
+    settleStopped(plan);
     if (plan !== current) {
       current = plan;
       target.sendPlan(plan);
     }
-    redrawStopped(plan);
+    redrawStopped();
   };
+
+  const flush = (): void => work(flushRevision);
 
   const markFrame = (): void => {
     if (frame !== undefined) return;
