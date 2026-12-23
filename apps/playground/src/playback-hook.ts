@@ -1,4 +1,5 @@
 import type {
+  Diagnostic,
   PlaybackAnswer,
   PlaybackController,
   PlaybackCounters,
@@ -78,6 +79,17 @@ export interface PlaybackHookStats {
   } | null;
 }
 
+/** One change of the controller's `status`, `scrubbing`, or `duration`, with the clock's reading when it was made. */
+export interface PlaybackStateChange {
+  readonly status: PlaybackState['status'];
+  readonly scrubbing: boolean;
+  readonly t: Micros;
+  readonly duration: Micros;
+  readonly reading: PreviewClockReading;
+  /** `performance.now()` at the change. */
+  readonly at: number;
+}
+
 /** What the Chrome specs and the user's console call on the page. */
 export interface PlaybackHook {
   /** Builds the project and opens it as a document; disposes the previous controller and makes a new one, so each arm starts with clean counters and a fresh context. */
@@ -97,6 +109,10 @@ export interface PlaybackHook {
   state(): PlaybackState;
   /** The controller's `readClock()`. */
   read(): PreviewClockReading;
+  /** The app store's diagnostics, for the specs. */
+  diagnostics(): readonly Diagnostic[];
+  /** Every change of the controller's status, scrubbing, or duration since the last `arm`, in order. */
+  stateLog(): readonly PlaybackStateChange[];
   counters(): PlaybackCounters;
   stats(): Promise<PlaybackHookStats>;
   /** One record per flash of the run since its last start. */
@@ -105,7 +121,7 @@ export interface PlaybackHook {
   setRenderDelay(ms: number): void;
   /** Suspends the audio context, so the clock stops hearing audio. */
   suspendContext(): Promise<void>;
-  /** Terminates the feeding worker, for the recovery check. */
+  /** Ends the feeding worker as a crash does: terminated, then an `error` event, which `terminate()` alone never fires. */
   failFeeder(): void;
   /** Disposes the controller: the context closes and the feeding worker ends. */
   close(): Promise<void>;
@@ -219,6 +235,8 @@ let hooked: PlaybackController | undefined;
 let session: PlaygroundSession | undefined;
 let recorder: Recorder | undefined;
 let stopFollowing: (() => void) | undefined;
+let stopLogging: (() => void) | undefined;
+const stateLog: PlaybackStateChange[] = [];
 let lastStart: Promise<PlaybackStarted> | undefined;
 const hookedListeners = new Set<() => void>();
 
@@ -372,6 +390,25 @@ export function installPlaybackHook(parts: PlaybackAudioParts): void {
     const controller = await replaceController(parts, options.audio !== false, current);
     session = current;
     recorder = createRecorder(controller, built.flashes);
+    stopLogging?.();
+    stateLog.length = 0;
+    stopLogging = controller.subscribe((state, previous) => {
+      if (
+        state.status === previous.status &&
+        state.scrubbing === previous.scrubbing &&
+        state.duration === previous.duration
+      ) {
+        return;
+      }
+      stateLog.push({
+        status: state.status,
+        scrubbing: state.scrubbing,
+        t: state.t,
+        duration: state.duration,
+        reading: controller.readClock(),
+        at: performance.now(),
+      });
+    });
     anchorLog.length = 0;
     lastStart = undefined;
     const opened = await current.documents.newDocument(built.project, { discard: true });
@@ -403,6 +440,7 @@ export function installPlaybackHook(parts: PlaybackAudioParts): void {
 
   function edit(kind: PlaybackEditKind): void {
     if (session === undefined) throw new Error('the playback hook is not armed');
+    // No `core` command sets a volume: 'volume' toggles the first music (else video) clip's between 1 and 0.5 through a hand-built result named 'trim-music-clip', for this hook only.
     const { name, command } = playbackEdit(kind);
     const answer = session.store.execute(name, command);
     if (!answer.ok) throw new Error(`the edit was refused: ${answer.refused}`);
@@ -431,6 +469,11 @@ export function installPlaybackHook(parts: PlaybackAudioParts): void {
     setHidden: (hidden) => needController().setHidden(hidden),
     state: () => needController().getState(),
     read: () => hooked?.readClock() ?? { t: 0, state: 'paused', mode: 'system' },
+    diagnostics: () => {
+      if (session === undefined) throw new Error('the playback hook is not armed');
+      return session.store.getState().diagnostics;
+    },
+    stateLog: () => [...stateLog],
     counters: () => needController().counters(),
     stats,
     flashes: () => recorder?.flashes() ?? [],
@@ -446,6 +489,11 @@ export function installPlaybackHook(parts: PlaybackAudioParts): void {
     failFeeder() {
       if (recorded.feeder === undefined) throw new Error('no feeding worker has been started');
       recorded.feeder.terminate();
+      // A terminated worker fires no event; the host learns of a crash from its `error` event.
+      const worker = recorded.feeder as unknown as EventTarget;
+      worker.dispatchEvent(
+        new ErrorEvent('error', { message: 'the feeding worker was ended by the hook' }),
+      );
     },
     close,
   };
