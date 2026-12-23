@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as root from './index';
 import { DIAGNOSTIC_LIMIT, NOTICE_LIMIT, PACKAGE_NAME } from './index';
+import type { PreviewClockReading } from '@moviemaker/audio';
 import type { AssetPlatform, Fingerprint, ReadOnlyReason } from '@moviemaker/core';
 import type { JobKind, JobPort } from '@moviemaker/media';
 import type { PlatformResult, ProjectEntry } from '@moviemaker/platform';
@@ -178,8 +179,9 @@ describe('app-state entry point', () => {
       | { readonly on: false; readonly silence: PlaybackSilence }
     >();
     expectTypeOf<keyof PlaybackState>().toEqualTypeOf<
-      'status' | 'scrubbing' | 't' | 'duration' | 'plan' | 'sound'
+      'status' | 'scrubbing' | 't' | 'duration' | 'plan' | 'sound' | 'lastReading'
     >();
+    expectTypeOf<PlaybackState['lastReading']>().toEqualTypeOf<PreviewClockReading | null>();
     expectTypeOf<keyof PlaybackController>().toEqualTypeOf<
       | 'getState'
       | 'subscribe'

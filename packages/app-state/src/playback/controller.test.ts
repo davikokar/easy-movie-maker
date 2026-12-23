@@ -223,6 +223,8 @@ interface ClockScript {
   readonly starts: Array<{ from: Micros; duration: Micros }>;
   /** What the controller's last read of the clock answered. */
   lastReading: PreviewClockReading | undefined;
+  /** How many times the controller read the clock. */
+  reads: number;
 }
 
 type PlayAnswer = MixPreviewResult<void>;
@@ -264,6 +266,7 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
     startedAt: 0,
     starts: [],
     lastReading: undefined,
+    reads: 0,
   };
   const calls = { createContext: 0, resume: 0, close: 0, feeders: 0, terminate: 0, hostPlays: 0 };
   const creations: Array<Deferred<MixPreviewResult<MixPreviewHost>>> = [];
@@ -397,6 +400,7 @@ function makeWorld(session: PlaybackSession<Profile>, options: Options = {}) {
                   mode: script.mode,
                 };
           script.lastReading = reading;
+          script.reads += 1;
           return reading;
         };
         return {
@@ -997,6 +1001,99 @@ describe('the clock: playing is the clock running (CL2)', () => {
       from: 0,
       sound: { on: true, mode: 'audio' },
     });
+  });
+});
+
+describe('the clock: the reading of a state change (CL2)', () => {
+  // Each change of the status, with the reading the state carried and the clock reads made by then.
+  function watch(world: World) {
+    const seen: Array<{
+      status: PlaybackStatus;
+      reading: PreviewClockReading | null;
+      reads: number;
+      lastRead: PreviewClockReading | undefined;
+    }> = [];
+    world.controller.subscribe((state, previous) => {
+      if (state.status === previous.status) return;
+      seen.push({
+        status: state.status,
+        reading: state.lastReading,
+        reads: world.script.reads,
+        lastRead: world.script.lastReading,
+      });
+    });
+    return seen;
+  }
+
+  it('holds, at the change to playing, the reading the controller made the change on, and no later one', () => {
+    const world = build();
+    void world.controller.play();
+    const seen = watch(world);
+    const before = world.script.reads;
+
+    world.frame();
+
+    expect(seen.map((change) => change.status)).toEqual(['playing']);
+    const [change] = seen;
+    expect(change?.reading).toEqual({ t: 16_000, state: 'running', mode: 'system' });
+    // The frame's one read, and the state carries that very object: no read was made for the listener.
+    expect(change?.reads).toBe(before + 1);
+    expect(change?.reading).toBe(change?.lastRead);
+    // Later reads of the frame made other readings, which the state does not take.
+    expect(world.script.reads).toBeGreaterThan(before + 1);
+    expect(world.state().lastReading).toBe(change?.reading);
+    expect(world.state().lastReading).not.toBe(world.script.lastReading);
+  });
+
+  it('is kept by changes of the time alone, and replaced at the next change of the status', () => {
+    const world = build();
+    void world.controller.play();
+    world.frame();
+    const atPlaying = world.state().lastReading;
+
+    world.frame();
+    world.script.state = 'holding';
+    const beforeHold = world.script.reads;
+    const held = watch(world);
+    world.frame();
+
+    expect(held.map((change) => change.status)).toEqual(['starting']);
+    expect(held[0]?.reading).toEqual({ t: 0, state: 'holding', mode: 'system' });
+    expect(held[0]?.reads).toBe(beforeHold + 1);
+    expect(held[0]?.reading).not.toBe(atPlaying);
+    expect(atPlaying).toEqual({ t: 16_000, state: 'running', mode: 'system' });
+  });
+
+  it('holds the reading the controller made the change to ended on', () => {
+    const world = build({ seconds: [2] });
+    void world.controller.play();
+    const seen = watch(world);
+    const before = world.script.reads;
+
+    world.frame(2500);
+
+    expect(seen.map((change) => change.status)).toEqual(['ended']);
+    // The frame's read, then the stop's (which answers where the clock stopped): the state carries the frame's.
+    expect(seen[0]?.reads).toBe(before + 2);
+    expect(seen[0]?.reading).not.toBe(seen[0]?.lastRead);
+    expect(seen[0]?.reading).toEqual({ t: 2_500_000, state: 'running', mode: 'system' });
+  });
+
+  it('is null for a change no clock reading was made for', () => {
+    const world = build();
+    expect(world.state().lastReading).toBeNull();
+
+    void world.controller.play();
+    expect(world.state().lastReading).toBeNull();
+
+    world.frame();
+    expect(world.state().lastReading).not.toBeNull();
+    world.controller.pause();
+    expect(world.state().status).toBe('paused');
+    expect(world.state().lastReading).toBeNull();
+
+    world.controller.seek(S);
+    expect(world.state().lastReading).toBeNull();
   });
 });
 

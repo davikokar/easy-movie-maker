@@ -31,6 +31,8 @@ export interface PlaybackState {
   /** The plan last sent to the engine and the host, as the compiler returned it; undefined without a document. */
   readonly plan: EditPlan | undefined;
   readonly sound: PlaybackSound;
+  /** The clock reading the controller used for its latest change of `status`, `scrubbing`, or `duration`, as it read it and never read again; null when that change used none. */
+  readonly lastReading: PreviewClockReading | null;
 }
 
 export type PlaybackRefusal = 'no-document' | 'scrubbing' | 'no-scrub' | 'empty' | 'disposed';
@@ -227,6 +229,7 @@ export function createPlaybackControllerWith<P>(
     duration: 0,
     plan: undefined,
     sound: { on: false, silence: audio === undefined ? 'no-audio-ports' : 'not-started' },
+    lastReading: null,
   };
   const listeners = new Set<(state: PlaybackState, previous: PlaybackState) => void>();
   let disposed = false;
@@ -244,13 +247,22 @@ export function createPlaybackControllerWith<P>(
   let port: PlaybackEnginePort | undefined;
   let detachPort: (() => void) | undefined;
 
-  function setState(patch: Partial<PlaybackState>): void {
+  // `reading` is the clock reading the change was decided on, if one was read for it.
+  function setState(
+    patch: Partial<Omit<PlaybackState, 'lastReading'>>,
+    reading: PreviewClockReading | null = null,
+  ): void {
     const previous = state;
-    const next = { ...previous, ...patch };
-    const changed = (Object.keys(patch) as Array<keyof PlaybackState>).some(
-      (key) => next[key] !== previous[key],
+    const merged = { ...previous, ...patch };
+    const changed = (Object.keys(patch) as Array<keyof typeof patch>).some(
+      (key) => merged[key] !== previous[key],
     );
     if (!changed) return;
+    const marked =
+      merged.status !== previous.status ||
+      merged.scrubbing !== previous.scrubbing ||
+      merged.duration !== previous.duration;
+    const next = marked ? { ...merged, lastReading: reading } : merged;
     state = next;
     for (const listener of [...listeners]) {
       try {
@@ -386,16 +398,16 @@ export function createPlaybackControllerWith<P>(
     return stoppedAt;
   }
 
-  function pauseRun(): Micros {
+  function pauseRun(reading: PreviewClockReading | null = null): Micros {
     const stoppedAt = stopRunning();
     const t = stoppedAt === undefined ? state.t : Math.min(stoppedAt, state.duration);
-    setState({ status: 'paused', t });
+    setState({ status: 'paused', t }, reading);
     return t;
   }
 
-  function endRun(): void {
+  function endRun(reading: PreviewClockReading): void {
     stopRunning();
-    setState({ status: 'ended', t: state.duration });
+    setState({ status: 'ended', t: state.duration }, reading);
   }
 
   const contextSuspended = (): boolean =>
@@ -415,21 +427,21 @@ export function createPlaybackControllerWith<P>(
     const reading = clock.read(now());
     // CL6: a context the system suspended ends a run that had played on the audio clock.
     if (reachedAudio && reading.mode === 'audio' && contextSuspended()) {
-      pauseRun();
+      pauseRun(reading);
       return;
     }
     // TR8: the end is the clock's time at now reaching the current plan's duration.
     if (reading.t >= state.duration) {
-      endRun();
+      endRun(reading);
       return;
     }
     if (reading.state === 'running' && state.status === 'starting') {
       reachedAudio = reading.mode === 'audio';
-      setState({ status: 'playing' });
+      setState({ status: 'playing' }, reading);
       if (answer !== undefined)
         settleAnswer({ ok: true, from: answer.from, sound: preview.sound() });
     } else if (reading.state === 'holding' && state.status === 'playing') {
-      setState({ status: 'starting' });
+      setState({ status: 'starting' }, reading);
     }
 
     if (port === undefined) {

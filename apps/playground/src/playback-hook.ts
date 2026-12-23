@@ -405,7 +405,7 @@ export function installPlaybackHook(parts: PlaybackAudioParts): void {
         scrubbing: state.scrubbing,
         t: state.t,
         duration: state.duration,
-        reading: controller.readClock(),
+        reading: state.lastReading ?? controller.readClock(),
         at: performance.now(),
       });
     });

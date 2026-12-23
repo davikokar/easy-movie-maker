@@ -705,7 +705,15 @@ for (const transport of ['shared', 'port'] as const) {
         (await diagnostics()).filter((diagnostic) => diagnostic.key === 'playback:host-failed'),
         'the diagnostics of the failure',
       ).toMatchObject([{ kind: 'playback', code: 'feeder-failed' }]);
-      await untilRunning('the run to play again after the new host');
+      // The clock reads 'running' on the interim system clock (HR2) and, on the new host's, one frame before `status` is `playing`: the controller's own state is waited for.
+      await waitFor(
+        async () => {
+          const read = await hook<HookStats>('stats');
+          return read.state.status === 'playing' && read.clock?.mode === 'audio';
+        },
+        'the run to play on the audio clock again after the new host',
+        20_000,
+      );
       const stats = await hook<HookStats>('stats');
       expect(stats.state.status).toBe('playing');
       expect(stats.clock?.mode, 'the clock after the recovery').toBe('audio');
