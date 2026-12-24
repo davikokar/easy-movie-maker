@@ -1,6 +1,6 @@
 # Phase 5 — Playback and Export
 
-**Status:** In progress (stage 5.1: Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; stage 5.2: **Complete (2026-12-24)**, on the user's words that the hand checks H2 and H3 are good and that CI is green (no run id; `origin/main` was `8d4f76a`, documents and agent files only after the code's `816f684`; stage 5.2's *Result*); stage 5.3: Not started, its plan next; stage 5.2's history: plan accepted 2026-12-22, C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09` (under the user's decision of 2026-12-22, *K* K47; its changed assertion input accepted 2026-12-23, *K* K48); C13 done `21c3f8a` (2026-12-23, after `9b6ec09`: `playback-controller.spec.ts`, 17 tests, and the hook's `diagnostics()` and `stateLog()`; under Q5.67 (a) and Q5.68 (a), *K* K49, K50); C14, the gate, **failed** at `21c3f8a` (2026-12-23, *K* K51, K52), remediation 1 done `c7cd6e2`, remediation 2 done `24dc182` (the spec, Q5.71 (a)), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed), R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53), remediation 3 done `03f0c2c` (Q5.72 (a): ER6, TR12, TR13, 18 tests, S1; unit 10 089 in 130 files), C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure), R's re-check done (2026-12-23: five new findings, N1 to N12a, *K* K54; Q5.73 (a)), remediation 4 done `816f684` (ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files), C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, the known `preview-clock.spec.ts` :673 clock-rate load flake and its :1171 cascade, both passing on a re-run of the file alone, *K* K55), R re-check 2 closed with notes by the user's Q5.75 (a) (2026-12-23: session-store listener findings E1 to E12 known limits under the listener contract, *K* K56), the 17 commits pushed by the user on 2026-12-23 (`6f2873a..816f684`, with `23b7c91`), P's *Result* written 2026-12-23, H2, H3, and CI recorded 2026-12-24; Q5.64 to Q5.75 answered 2026-12-23; no question open, the next free number Q5.76) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (stage 5.1: Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; stage 5.2: **Complete (2026-12-24)**, on the user's words that the hand checks H2 and H3 are good and that CI is green (no run id; `origin/main` was `8d4f76a`, documents and agent files only after the code's `816f684`; stage 5.2's *Result*); stage 5.3: **In progress**, plan accepted, reviewed, and repaired 2026-12-24, no code yet, Q5.129 open (it holds up session C9), next the documents' commit, then session C1; stage 5.2's history: plan accepted 2026-12-22, C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09` (under the user's decision of 2026-12-22, *K* K47; its changed assertion input accepted 2026-12-23, *K* K48); C13 done `21c3f8a` (2026-12-23, after `9b6ec09`: `playback-controller.spec.ts`, 17 tests, and the hook's `diagnostics()` and `stateLog()`; under Q5.67 (a) and Q5.68 (a), *K* K49, K50); C14, the gate, **failed** at `21c3f8a` (2026-12-23, *K* K51, K52), remediation 1 done `c7cd6e2`, remediation 2 done `24dc182` (the spec, Q5.71 (a)), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed), R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53), remediation 3 done `03f0c2c` (Q5.72 (a): ER6, TR12, TR13, 18 tests, S1; unit 10 089 in 130 files), C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure), R's re-check done (2026-12-23: five new findings, N1 to N12a, *K* K54; Q5.73 (a)), remediation 4 done `816f684` (ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files), C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, the known `preview-clock.spec.ts` :673 clock-rate load flake and its :1171 cascade, both passing on a re-run of the file alone, *K* K55), R re-check 2 closed with notes by the user's Q5.75 (a) (2026-12-23: session-store listener findings E1 to E12 known limits under the listener contract, *K* K56), the 17 commits pushed by the user on 2026-12-23 (`6f2873a..816f684`, with `23b7c91`), P's *Result* written 2026-12-23, H2, H3, and CI recorded 2026-12-24; Q5.64 to Q5.75 answered 2026-12-23; Q5.76 to Q5.128 answered 2026-12-24; no question open, the next free number Q5.129) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -20,7 +20,7 @@ export preset list (Phase 8).
 |---|---|---|
 | 5.1 | Store and document lifecycle | **Complete (2026-12-22)**, on the user's report that CI's run of the pushed head `6f2873a` (which includes remediation 1 `d1bc95e`) was green (no run id); H1 passed the same day. *(History: Implemented 2026-12-22 after C1 to C11, R, remediation 1 `d1bc95e`, H1, and P, awaiting the push and CI; plan accepted 2026-12-19; C1 to C10 done and pushed 2026-12-21, `origin/main` `a649f56`.)* |
 | 5.2 | Playback controller | **Complete (2026-12-24)**, on the user's words that H2 and H3 are good and that CI is green (no run id; `origin/main` was `8d4f76a`, documents and agent files only after the code's `816f684`); the *Result* written by P on 2026-12-23; gate of record C14 re-run 3 at `816f684` (unit 10 111 in 130 files; browser 313 listed, headed 311 passed, headless 309 passed with the known :673 flake passing on its re-run, 2 skipped); review closed with notes (Q5.75 (a)). *(History: plan accepted 2026-12-22; C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09`, C13 done `21c3f8a` (the Chrome spec `playback-controller.spec.ts`, 17 tests; browser 311 listed), all local; C14, the gate, **failed** at `21c3f8a` (2026-12-23; browser 3 failed headless, 2 headed; *K* K51), remediation 1 done `c7cd6e2` (`PlaybackState.lastReading`; unit 10 071 in 130 files), remediation 2 done `24dc182` (the spec only, Q5.71 (a), *K* K52; 19 tests in the spec, browser 313 listed), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53; Q5.72 (a)); remediation 3 done `03f0c2c` (2026-12-23, Node only: ER6, TR12, TR13, T105 to T110 in 18 tests, S1; unit 10 089 in 130 files); C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's re-check done (2026-12-23: R1 to R5 and O4 fixed; five new findings from notifications sent outside a command, N1, N1b/N2, N2b, N11, N12, and a notified `t` above `duration`, N12a; *K* K54); Q5.73 (a): remediation 4 done `816f684` (2026-12-23, Node only: ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files; 37 mutants, 35 killed, 2 equivalent); C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, `preview-clock.spec.ts` :673 shared, the known clock-rate load flake, and its :1171 cascade, both passing on a re-run of the file alone, 17 passed; *K* K55; Q5.74 (a), a known load flake); R re-check 2 **closed with notes by the user's Q5.75 (a)** (2026-12-23: N1 to N12a fixed; new findings from session-store listeners on the controller's diagnostics, E1 to E12, E1 marked blocking in the Reviewer's draft, accepted by the user as known limits under the listener contract; *K* K56); P's record 2026-12-23; Q5.64 to Q5.75 answered 2026-12-23; no question open.)* |
-| 5.3 | Export controller | Not started |
+| 5.3 | Export controller | **In progress**: plan accepted 2026-12-24, Q5.76 to Q5.128 answered as recommended; reviewed and repaired the same day; Q5.129 open, which holds up session C9; no code yet. Next: the documents' commit, then session C1 |
 | 5.4 | Export presets and smoke tests | Not started |
 
 ## 3. Stages
@@ -6648,6 +6648,3554 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
     this stage's plan decides what a non-zero count or a fill's issue does to an export
     (silence in the file or a failed export; a behaviour question for the user).
 
+#### Plan (2026-12-24; accepted 2026-12-24)
+
+**Status (2026-12-24): the plan is accepted by the user** ("I accept your suggestions", then "accept the plan, go").
+**Stage 5.3 is In progress; there is no code yet.**
+
+- **Questions:** Q5.76 to Q5.128 (§5) are answered as recommended, (a) each. Q5.124 is thereby moot: C1 runs after the
+  acceptance, like every other session. **One question is open since the plan's review: Q5.129,** what a consent to
+  problems covers. It holds up C9 and what follows, not C1 to C8.
+- **Interface:** part *B* is accepted as written, with its one change to stage 5.1's *B1* (`DiagnosticKind` gains
+  `'export'`, Q5.89 (a)).
+- **Configuration:** the five edits that Q5.117 (a) and Q5.122 (a) list (*E*) are approved, for C23 and nothing else.
+- **With the plan:** *H*'s readings and added criteria, *I*'s known limits KL1 to KL18 (KL19 came with the review), *J*'s places, and *K*'s
+  proposals where *K* has one. *K* says at each conflict whether it is settled or left to a later stage.
+- **Commits:** each session makes one local commit; C1 has nothing to commit, and C4 only if it finds a defect. No push
+  without the user's instruction.
+- **Reviewed and repaired (2026-12-24).** The Reviewer read the plan in two runs (`C:/tmp/r53p-A.md`, A1 to A9;
+  `C:/tmp/r53p-B.md`, B1 to B13): nothing blocking, ten findings to repair, twelve notes. Each repaired place says so, as
+  "(2026-12-24, review A1)"; K46 lists them. No name, type, or message of the packages in *B* changed, no behaviour you
+  chose, and no configuration edit. A8 is yours to answer: Q5.129.
+- **Next:** the documents are committed locally, and C1 starts.
+
+The parts stand as they were written, under the recommended answers, which are now the answers. What they say of other
+answers is kept as the record of the choice.
+
+Parts, in the layout of stage 5.2's *Plan*, written one per run from this stage's text above, §5,
+and the code at `fbb4f7a`: *A* summary, *B* public interface, *C* rules, *D* tests mapped to rules,
+*E* lint and registration, *F* sessions, *G* shared files, *H* exit criteria added, *I* edge cases
+and known limits, *J* not in this stage, *K* not checked, and conflicts between documents and code.
+*Written so far: all parts, A to K (2026-12-24). The repairs listed in K43 and K44 were made the same day, and
+the recommended answer to Q5.125 was worked in after them (*B4*, *B8*, PS7, and their tests).*
+
+##### A. Summary (accepted 2026-12-24)
+
+Written first, so it gives the shape and the names, not the signatures (*B*), the rules (*C*), or
+any count of rules, tests, or sessions (*D*, *F*). Where a later part has to depart from it, that
+run corrects it here.
+
+**A1. What the stage builds.** An **export controller** on the page and an **export worker**
+beside it. The controller checks the project, opens the file, prepares the sound, starts one worker
+for this one export, writes the bytes the worker sends, and ends every export in one way. The worker
+draws, mixes, encodes, and muxes the movie. The result is an MP4 with H.264 and AAC, written through
+`ExportSink`. The playground gets the wiring, a test hook, and browser tests; there is no product UI
+(Phase 6).
+
+**A2. The pieces.** New files unless marked. Type names are fixed here as names only; *B* gives
+their members, and the complete list for each root: it adds types this table does not name.
+
+| Where | Files | What it does | Public names |
+|---|---|---|---|
+| `packages/engine/src/render/` | `frame-renderer.ts` | Makes its own `OffscreenCanvas` at the export's size, calls the unchanged `renderFrame`, and answers one `VideoFrame` per time, with what could not be drawn (Q5.76, Q5.98) | `createFrameRenderer`; `FrameRenderer`, `FrameRendererOptions`, `RenderedFrame` |
+| `packages/media/src/` | `movie-writer.ts` | Mediabunny's output half: takes `VideoFrame`s and blocks of stereo samples, gives positioned blocks of bytes (Q5.78, Q5.79, Q5.80) | `createMovieWriter`; `MovieWriter`, `MovieWriterSettings` |
+| `packages/app-state/src/export/` | `controller.ts` | The commands, the states, the order at the start, the single ending, the watchdog, the notification model (Q5.93 to Q5.113) | `createExportController`; `ExportController`, `ExportControllerOptions`, `ExportState`, `ExportOutcome`, `ExportRefusal`, `ExportFailureCode`, `ExportProblem` |
+| | `export-settings.ts` | The settings, the output size for the project's proportions, the number of frames (Q5.85 to Q5.87, Q5.116) | `EXPORT_SETTINGS_1080P`; `ExportSettings` |
+| | `preparation.ts` | Probes every asset, then prepares every sound the plan hears, through `session.media` (Q5.88, Q5.95, Q5.96) | none |
+| | `progress.ts` | Progress at most about every 100 ms, and the time left (Q5.108, Q5.109) | none |
+| | `export-protocol.ts` | The messages between page and worker | `ExportWorker` (the page's handle on the worker) |
+| | `encode-movie.ts` | The worker's loop, over three interfaces: renderer, sound, writer; so Node runs it with fakes (Q5.81) | none |
+| | `export-worker.ts` | Joins `engine`, `audio`, and `media` in the worker and answers the messages (Q5.82) | `startExportWorker`; `ExportWorkerOptions` |
+| `packages/app-state/src/store/` | `state.ts` (existing) | `DiagnosticKind` gains `'export'` (Q5.89) | a change to stage 5.1's accepted *B1* |
+| `apps/playground/src/` | `export.worker.ts` | A few lines: `startExportWorker` with the browser's adapters | — |
+| | `export-controller.ts` | Makes the controller over the session, pauses playback at the start, disposes in order (Q5.104, Q5.106) | — |
+| | `export-hook.ts`, `export-projects.ts`, `export-faults.worker.ts` | The test hook `moviemakerPlayground.export`, the projects it opens (a file of their own so that Node can check them, *D*), and the worker with a faulty source (Q5.120) | — |
+| | `media-fixtures/read-movie.ts` | Reads an exported file back with Mediabunny, for the hook's `read`; in this folder because no other playground file may import Mediabunny (*E*, LR6) | — |
+| | `media-fixtures/export-media.ts` | Makes the pictures of the 'long' test movie in the browser: a 1080p video and 24 large photos *(2026-12-24, review B4)* | — |
+| | `app.tsx` (existing) | *Export movie*, *Cancel export*, and the link *Save exported file* for the hand checks (Q5.121): test surfaces, not UI vocabulary names | — |
+| `apps/playground/tests/` | `media/export.spec.ts` | Exports in Chrome, in `pnpm test:golden` (Q5.118, Q5.119) | — |
+| | `export-memory/export-memory.spec.ts`, with `playwright.export-memory.config.ts` | The 10-minute memory run, `pnpm measure:export`, outside the gate (Q5.117) | — |
+
+The two buttons are this part's proposal: Q5.121 asks only for the link, and a hand check needs a
+way to start an export, as *Play movie* was for stage 5.2. They are accepted or refused with the
+plan. The entry points (`index.ts`) of `engine`, `media`, and `app-state` and their
+`index.test.ts` change too, as do `app-session.ts` and `main.tsx` in the playground where the wiring
+needs them; *F* lists every file.
+
+**A3. One export, from start to end.**
+
+```mermaid
+flowchart LR
+    subgraph page [Page]
+        EC[Export controller]
+        JOBS[session.media]
+        FW[ExportWriter]
+        KA[KeepAwake]
+    end
+    subgraph jobworker [Job worker]
+        PREP[probe and prepared-audio jobs]
+    end
+    subgraph worker [Export worker, one per export]
+        LOOP[encode loop]
+        FR[Frame renderer: renderFrame]
+        SRC[Media frame source]
+        MIX[Mix feed and mixer]
+        MW[Movie writer: encoders and muxer]
+    end
+    EC -->|1 check, 4 prepare| JOBS --> PREP
+    EC -->|2 open| FW
+    EC -->|3 hold| KA
+    EC -->|5 plan and settings| LOOP
+    LOOP -->|10 s of sound| MIX -->|samples| MW
+    LOOP -->|then its frames| FR -->|VideoFrame| MW
+    SRC --> FR
+    MW -->|6 block of bytes| EC
+    EC -->|written, then next| FW
+```
+
+1. **Check.** The simple refusals, at once (Q5.94). Then the plan is compiled **once**, in mode
+   `'export'`; the encoders are asked for exactly these settings, through the existing
+   `probeMediaCapabilities` with checks of its own; and every asset not yet probed is probed. Problems
+   are answered as `problems` unless the user accepted them (Q5.95). Nothing is open yet.
+2. **Open the file** through `ExportSink` (a dismissed dialog is a cancel), 3. **take the lock**,
+   and 4. **prepare the sound**, in that order (Q5.100). Each prepared sound is kept open until the end, so that the
+   cache deletes none of them (Q5.125).
+5. **Encode**, in steps of 10 s: fill and mix the step's sound, encode it, then draw and encode the
+   step's frames. Each hand-over is awaited, so a slow encoder or disk slows the loop and nothing
+   piles up (Q5.79, Q5.81).
+6. **Write.** One block of about 1 MiB at a time, transferred to the page, written, and answered
+   before the next (Q5.80).
+7. **End.** Always the same steps: end the worker, `close()` or `abort()` (which itself waits for a write in flight),
+   release the lock and the prepared sounds, report (Q5.102). `start()`'s promise and the state give the same
+   ending: `done`, `cancelled`, or `failed`.
+
+**A4. The threads.**
+
+| Thread | Runs | Holds during an export |
+|---|---|---|
+| Page | the controller, `ExportSink` and its writer, `KeepAwake`, the watchdog | at most one block of the file; the prepared sounds, open but not read |
+| Export worker (new) | renderer, video decoding (up to 2 decoders), feed and mixer, both encoders, muxer | the frame being encoded and the encoder's short queue; 10 s of mixed sound (3.84 MB) and its encoded packets; the frame caches of the decoders; the MP4 index, which grows slowly with the movie |
+| Job worker (exists) | probes and audio preparation, before the encoding | as today |
+| Preview's engine worker and feeding worker (exist) | untouched; the preview keeps its own graphics context and decoders | as today, so up to five video decoders in all (Q5.84) |
+
+**A5. What exists and is reused, unchanged.** `renderFrame` with its presets and programs;
+`createMediaFrameSource`; `createMixFeed`, `createAudioMixer`, and `createPreparedAudioSource`;
+`createCompiler`, whose mode `'export'` exists and has no user yet, `isKnownPreset`, and
+`frameTime`; `session.media` with its `probe` and `prepared-audio` jobs; `ExportSink` and `KeepAwake`,
+which the playground creates and nothing uses; their fakes in `@moviemaker/platform/testing`; the
+staged-file sweep at start-up; and the playground's `resolveAsset`. Mediabunny is in `media` already,
+input half only. **No export-only way of drawing or mixing is added**, which is the stage's third
+criterion. No dependency, adapter, permission, project file, or preset change (Q5.90), and no ADR
+(Q5.92).
+
+**A6. The main risks,** in the order the sessions should meet them (*F*).
+
+1. **A `VideoFrame` made from a WebGL2 `OffscreenCanvas` is unproven here.** The prototypes and the
+   fixture generator used 2D canvases. The canvas does not keep its picture after the task, so the
+   frame has to be made directly after `renderFrame` has presented it, with nothing awaited between.
+   The first `engine` session checks this in Chrome before it writes anything else, headless
+   (software) and headed (GPU), comparing pixels with the preview's. If it fails, the session **stops
+   and asks**. The known way round reads the pixels back, about 8.3 MB per 1080p frame (Q5.76 (c));
+   it is not chosen in advance.
+2. **Colours after encoding.** Whether the encoder's conversion keeps the preview's colours is not
+   known. The first real export compares a few decoded frames, loosely (Q5.118).
+3. **Endings.** Cancel, failures, a dead or stuck worker, `dispose()`, and listeners that call
+   commands can meet in any order. Stage 5.2 needed three review rounds for this kind of defect, so
+   the notification model (Q5.110) and the single ending (Q5.102) are written as rules before any
+   code, and tested with a random walk and with faults in Chrome.
+4. **Memory.** Flat only if sound and picture alternate and every hand-over is awaited. A mistake
+   here passes every short test, hence the 10-minute run (Q5.117).
+5. **The encoders cannot run in Node.** Node tests cover the loop and the controller with fakes;
+   what `movie-writer.ts` really produces is seen only in Chrome, and with AAC only on Windows, since
+   CI's Linux Chrome has no AAC encoder (Q5.119).
+6. **Speed is unknown.** No export has been timed on any machine, nor 1080p in software. The first
+   browser session measures it and stops above the limit of Q5.118.
+7. **`app-state`'s root in a worker.** It runs only on the page today; the size of the worker's
+   bundle is measured in the session that first builds it (Q5.82).
+
+**A7. The answers the shape depends on.** Another answer to these moves files, threads, or accepted
+interfaces. The rest of Q5.76 to Q5.128 change rules and tests inside the shape above.
+
+| Question | Another answer would |
+|---|---|
+| Q5.76, renderer | (b): no `frame-renderer.ts`; the engine worker's accepted messages grow, and each frame crosses a thread. (d): four internal parts of `engine` become public |
+| Q5.77, thread | (b): no second graphics context, but preview is impossible during an export and stage 5.2's interface changes. (c): two workers to start, watch, and end. Q5.92 is asked again under (b) |
+| Q5.78, package of the muxer | (b): `movie-writer.ts` moves to `app-state`, with manifest, lockfile, and lint edits. (d): a new package, and Q5.92 is asked again |
+| Q5.79, encoders | (b): two encoders of our own in `media`, testable in Node, with the AAC start delay ours to correct |
+| Q5.80, bytes | (b): a bounded queue on the page, to be emptied on cancel |
+| Q5.82, the loop's home | (b): `encode-movie.ts` moves to each app. (c): a new entry point and lint edits |
+| Q5.83, seams | (b): the controller joins the session, and stage 5.1's accepted *B3* changes |
+| Q5.88, pending jobs | (b): the worker can ask the page for a sound in the middle of an encode: a message back and a second state to cancel from |
+| Q5.95, problems | (b) or (c): no `problems` answer and no consent; Q5.96 to Q5.98 lose their exception |
+| Q5.99, lost context | (b): the renderer needs a way to wait and rebuild, and the loop a way to repeat a frame |
+| Q5.110, notifications | (b) or (c): the controller's core is built differently; this must be answered before its first session |
+| Q5.117, memory run | (b): no configuration file, script, or lint row; a hand measurement instead |
+| Q5.120, faults | (b): test switches in the product. (c): no `export-faults.worker.ts` |
+| Q5.125, much prepared sound | (b) to (d): `ExportControllerOptions` has no `soundSource`, and PS7 goes |
+
+**A8. What the user was asked.** *Answered 2026-12-24: yes to the first three. The two lines for the specification are
+decided in substance (Q5.87 (a), Q5.101 (a)); their wording is drafted in P4 and approved then.*
+
+- answer Q5.76 to Q5.128, and accept *B* with its one change to stage 5.1's *B1* (Q5.89);
+- approve the configuration changes of Q5.117 (a) and Q5.122 (a), the only ones of the stage: the new
+  Playwright configuration, the script line in two `package.json`, the rows in `eslint.config.js`,
+  `tools/lint/package-boundary.test.ts`, and one line in `apps/playground/tsconfig.node.json`;
+- accept the reworded cancel criterion (Q5.103; *H*);
+- approve two lines for the specification, drafted by the Planner: the export's size for other
+  proportions (Q5.87) and its file name (Q5.101).
+
+##### B. Public interface (accepted 2026-12-24)
+
+Accepted by the user as written, with Q5.76 to Q5.128 answered as recommended. The note under a
+section says what another answer would have changed. Every existing name used
+here was read in the code at `fbb4f7a`. "Root" is a package's `src/index.ts`. **New** marks a name
+added to a root; **internal** marks one that no root exports.
+
+**B1. `engine`: one frame at a time as a `VideoFrame`.** *(Q5.76 (a), Q5.98 (a), Q5.99 (a).)*
+File `packages/engine/src/render/frame-renderer.ts`.
+
+```ts
+// ===== @moviemaker/engine root: new =====
+import type { EditPlan, Micros } from '@moviemaker/core';
+import type { EngineDiagnostic } from '../protocol/index'; // in the root already, unchanged
+import type { FrameSource } from '../source/index';        // in the root already, unchanged
+
+export interface FrameRendererOptions {
+  /** The picture's size in pixels: positive safe integers, else `RangeError`. */
+  readonly width: number;
+  readonly height: number;
+  /** Where decoded pictures come from, as for `startEngineWorker`; the caller ends it. */
+  readonly frameSource: FrameSource;
+}
+
+/** What a frame was drawn without. */
+export type FrameProblem = Extract<
+  EngineDiagnostic,
+  { code: 'source-unavailable' | 'preset-unavailable' | 'preset-program-failed' }
+>;
+
+export type RenderedFrame =
+  | {
+      readonly status: 'drawn';
+      /** The caller owns and closes it; `timestamp` is `t`, `duration` as asked, in microseconds. */
+      readonly frame: VideoFrame;
+      /** Empty when all was drawn. Each problem is listed once per plan, by the first frame that met it. */
+      readonly problems: readonly FrameProblem[];
+    }
+  | { readonly status: 'context-lost' }
+  /** `renderFrame` or the making of the `VideoFrame` threw; `detail` is for logs. */
+  | { readonly status: 'failed'; readonly detail: string };
+
+export interface FrameRenderer {
+  /** Kept as received, uncopied; the problems may be listed again. */
+  setPlan(plan: EditPlan): void;
+  /** Draws the plan at `t` with the preview's `renderFrame`. One call at a time. Rejects only for
+   *  misuse: no plan, a call before the last one settled, a call after `dispose`, or a `t` or
+   *  `duration` that is not a safe integer (`t` ≥ 0, `duration` > 0). */
+  render(t: Micros, duration: Micros): Promise<RenderedFrame>;
+  /** Gives the graphics context up at once; a render under way still settles, and a frame it made
+   *  is closed. Idempotent. */
+  dispose(): void;
+}
+
+export type FrameRendererResult =
+  | { readonly ok: true; readonly renderer: FrameRenderer }
+  | {
+      readonly ok: false;
+      readonly diagnostic: Extract<EngineDiagnostic, { code: 'webgl2-unavailable' | 'invalid-size' }>;
+    };
+
+/** Makes its own `OffscreenCanvas` and WebGL2 context, in whichever worker calls it. */
+export function createFrameRenderer(options: FrameRendererOptions): FrameRendererResult;
+```
+
+*Semantics.*
+
+- `renderFrame`, `createRenderTarget`, `createSourceTextures`, and the WebGL2 backend are used as they
+  are and stay internal. `HostMessage`, `WorkerMessage`, `EngineDiagnostic`, and `startEngineWorker` do
+  not change.
+- The `VideoFrame` is made directly after `renderFrame` resolves, with nothing awaited between, because
+  the canvas keeps no picture after the task (*A6*, risk 1).
+- *Once per plan* is the renderer's own bookkeeping, so a frame that repeats an earlier problem lists
+  nothing. That is enough here: an unaccepted problem ends the export at its first frame, and an accepted one
+  is reported once (B7). *(Corrected from C, FR4: it said `createSourceTextures` does this. The renderer tells
+  that part of the engine to drop the photos of past segments, which also clears its memory of what was
+  reported. Without that, every photo of the movie would stay on the graphics card until the end.)*
+- A `missing` layer, one whose asset has no location, is background by the plan and is **not** a problem;
+  the compiler's `missing-asset` has told it already (B5).
+- After `context-lost` the renderer is not used again (Q5.99 (a)); it has no wait and no restoration.
+
+*Root of `engine`, additions:* the value `createFrameRenderer`; the types `FrameRenderer`,
+`FrameRendererOptions`, `FrameRendererResult`, `FrameProblem`, `RenderedFrame`. Two of these names,
+`FrameRendererResult` and `FrameProblem`, are not in *A2*'s table. `engine`'s `index.test.ts` has no
+exact list of exports today, so nothing there breaks; it gains a check of the new value and types.
+*Internal:* `createFrameRendererWith(options, internals)`, where `internals` replaces the canvas, the
+backend, and the making of the `VideoFrame`, so Node tests run over the fake graphics backend.
+*Imports:* `@moviemaker/core` only, declared and on `engine`'s lint list.
+
+*If Q5.76 (b)*, none of this exists and `HostMessage` and `WorkerMessage` each gain one message. *If
+Q5.99 (b)*, `FrameRenderer` gains `restored(limitMs)` and `context-lost` stops being final.
+
+**B2. `media`: the movie writer.** *(Q5.78 (a), Q5.79 (a), Q5.80 (a) and (i), Q5.86 (a),
+Q5.115 (a).)* File `packages/media/src/movie-writer.ts`, the second file of `media` that imports
+Mediabunny.
+
+```ts
+// ===== @moviemaker/media root: new =====
+import type { FrameRate } from '@moviemaker/core';
+
+export interface MovieWriterSettings {
+  readonly container: 'mp4';
+  readonly video: {
+    readonly codec: 'h264';
+    /** The WebCodecs string, such as `avc1.640028`. */
+    readonly codecString: string;
+    /** Even positive safe integers: the size of every frame added. */
+    readonly width: number;
+    readonly height: number;
+    readonly frameRate: FrameRate;
+    /** Bits per second. */
+    readonly bitrate: number;
+  };
+  /** Left out: the file gets no sound track. 48 kHz stereo, as prepared audio is. */
+  readonly audio?: {
+    readonly codec: 'aac';
+    readonly codecString: string;
+    readonly bitrate: number;
+  };
+}
+
+/** Takes one block of the file. Called one at a time: the next call waits for this promise. `data`
+ *  covers its whole buffer and is the callee's, which may transfer it. A later block may overwrite
+ *  an earlier one. A rejection ends the movie as `write-failed`. */
+export type MovieBlockSink = (position: number, data: Uint8Array<ArrayBuffer>) => Promise<void>;
+
+export type MovieWriterFailureCode =
+  | 'unsupported'    // the browser has no encoder for these settings
+  | 'encode-failed'  // an encoder or the muxer failed
+  | 'write-failed'   // the block sink rejected
+  | 'cancelled';     // `cancel` was called
+
+export interface MovieWriterFailure {
+  readonly code: MovieWriterFailureCode;
+  /** For developers and logs, never UI text. */
+  readonly message: string;
+}
+
+export type MovieWriterResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly failure: MovieWriterFailure };
+
+export interface MovieWriter {
+  /** Takes the frame and closes it on every path. Resolves when the library has taken it: the encoder's
+   *  queue has room. While the block sink does not answer, it soon takes no more: awaiting it is the
+   *  backpressure. */
+  addFrame(frame: VideoFrame): Promise<MovieWriterResult<undefined>>;
+  /** Interleaved stereo samples from output frame `start` (48 kHz); the array is the caller's again
+   *  once it resolves. Each call continues where the last one ended, the first at 0. */
+  addAudio(start: number, samples: Float32Array): Promise<MovieWriterResult<undefined>>;
+  /** Empties the encoders and writes the index; resolves after the last block is written. */
+  finish(): Promise<MovieWriterResult<{ readonly bytes: number }>>;
+  /** Drops everything and frees the encoders; the block sink is not called after it. Idempotent;
+   *  never rejects. */
+  cancel(): Promise<void>;
+}
+
+/** Opens nothing until the first frame or sound. Throws `RangeError` for impossible settings. */
+export function createMovieWriter(settings: MovieWriterSettings, write: MovieBlockSink): MovieWriter;
+```
+
+*Semantics.*
+
+- Expected failures are results, as everywhere in `media`. After the first failure every later call
+  answers that same failure. A rejection is misuse only: two calls at once, sound out of order or not a
+  whole number of stereo frames, sound without `settings.audio`, or a call after `finish`.
+- *(2026-12-24, review A4.)* Two comments promised more than the library's `add` gives, and only the comments are
+  corrected. `addFrame` said that the blocks before it are written; the library hands a block over and waits for it only
+  at a later one, so a few more frames are taken first (measured in Chrome 159 with a sink that never answers: 56 frames
+  of 720p, then none). And `sound` in *B7* said "encoded": the encoder has accepted the step's sound, not yet encoded it.
+- **The caller alternates.** Mediabunny holds a track's packets until the other track has data for the
+  same time, so the export loop gives 10 s of sound, then those 10 s of frames (Q5.81 (a)). The writer
+  cannot enforce it.
+- **Blocks** are at most 1 MiB, an internal constant. *Checked in Mediabunny 1.66.5 as installed*
+  (`target.js`): two blocks can be parts of one buffer, so the writer copies a part before it hands it
+  over; otherwise the first transfer would empty the second. Rule for *C*, test for *D*.
+- The rest of Q5.86 is inside the file, not in the settings: a key frame every 2 s, variable bitrate, no
+  hardware preference, latency mode `quality`, and the index at the end.
+- The settings are pixels, not a box: `media` cannot import `app-state`, which works the size out (B3).
+
+*The encoder check adds nothing here.* `probeMediaCapabilities({ checks })` exists and answers for any
+`CodecCheck`. The controller builds its two checks from the settings (B5).
+
+*Root of `media`, additions:* the value `createMovieWriter`; the types `MovieWriter`,
+`MovieWriterSettings`, `MovieBlockSink`, `MovieWriterResult`, `MovieWriterFailure`,
+`MovieWriterFailureCode` (the last four beyond *A2*'s table). `media`'s `index.test.ts` asserts the exact
+list of values, 12 today; it becomes 13, with `createMovieWriter` between `createMediaJobClient` and
+`createPreparedAudioSource`. *Internal:* the block-size and key-frame constants, and a seam
+`createMovieWriterWith(settings, write, internals)` that replaces Mediabunny's output in Node tests, where
+WebCodecs does not exist. *Imports:* `mediabunny` and `@moviemaker/core`, both declared and on `media`'s
+lint list.
+
+*If Q5.79 (b)*, the surface stays and the encoders behind it become ours. *If Q5.78 (b)*, the same
+declarations move to `app-state`'s `export/` folder as internal ones, and `mediabunny` is asked for there.
+*If Q5.115 (b)*, `audio` is required.
+
+**B3. `app-state`: the settings.** *(Q5.85 (a), Q5.86 (a), Q5.87 (a), Q5.116 (a).)* All of B3 to B7 is
+in `packages/app-state/src/export/`, the public names re-exported by the package's one entry point.
+
+```ts
+// ===== @moviemaker/app-state root: new ===== (export-settings.ts)
+import type { FrameRate } from '@moviemaker/core';
+
+/** What `start` takes and stage 5.4's presets carry. Plain data. */
+export interface ExportSettings {
+  readonly container: 'mp4';
+  /** The size limit, given landscape: even positive safe integers, width ≥ height. Turned for a project
+   *  taller than wide; the movie gets the largest even size of the project's proportions inside it. */
+  readonly box: { readonly width: number; readonly height: number };
+  readonly frameRate: FrameRate;
+  readonly video: { readonly codec: 'h264'; readonly codecString: string; readonly bitrate: number };
+  /** Used only when the plan has sound (Q5.115 (a)); 48 kHz stereo. */
+  readonly audio: { readonly codec: 'aac'; readonly codecString: string; readonly bitrate: number };
+}
+
+export const EXPORT_SETTINGS_1080P: ExportSettings = {
+  container: 'mp4',
+  box: { width: 1920, height: 1080 },
+  frameRate: { num: 30, den: 1 },
+  video: { codec: 'h264', codecString: 'avc1.640028', bitrate: 8_000_000 },
+  audio: { codec: 'aac', codecString: 'mp4a.40.2', bitrate: 192_000 },
+};
+```
+
+The constant's numbers are those of `media`'s checks `encode-h264-1080p` and `encode-aac`; a test compares
+them, so the two cannot drift apart. *Internal:* `exportSize(aspect, box)` and
+`exportFrameCount(duration, rate)`.
+
+**B4. `app-state`: what the app passes.** *(Q5.83 (a), Q5.77 (a), Q5.88 (a), Q5.125 (a).)*
+
+```ts
+// ===== @moviemaker/app-state root: new ===== (controller.ts, export-protocol.ts)
+import type { PreparedAudioSource } from '@moviemaker/audio';
+import type { Asset, CompileMode, ResolvedMedia } from '@moviemaker/core';
+import type { ExportSink, KeepAwake } from '@moviemaker/platform';
+import type { AppSession, SessionTimers } from '../session/session'; // in the root already
+
+/** The part of the session the controller uses. */
+export type ExportSession<P> = Pick<AppSession<P>, 'store' | 'media'>;
+
+/** The page's handle on the export worker; a `Worker` fits. */
+export interface ExportWorker {
+  postMessage(message: unknown, options?: StructuredSerializeOptions): void;
+  addEventListener(
+    type: 'message' | 'error' | 'messageerror',
+    listener: (event: { data?: unknown }) => void,
+  ): void;
+  terminate(): void;
+}
+
+export interface ExportControllerOptions<P> {
+  readonly session: ExportSession<P>;
+  /** The playback controller's resolver, asked here in mode `'export'`. */
+  readonly resolveAsset: (asset: Asset, mode: CompileMode) => ResolvedMedia | undefined;
+  readonly exportSink: ExportSink;
+  readonly keepAwake: KeepAwake;
+  /** The app's reader of prepared sounds, such as `media`'s. The controller opens each sound it had
+   *  prepared and closes it when the export has ended, so that the cache deletes none; it reads nothing. */
+  readonly soundSource: PreparedAudioSource;
+  /** Called once per export, when its encoding starts; the worker file is the app's (B7). */
+  readonly startExportWorker: () => ExportWorker;
+  /** For the time left, the progress throttle, and the watchdog. Required, as the playback
+   *  controller's scheduler is: the controller reads no global. */
+  readonly timers: SessionTimers;
+}
+```
+
+`SessionTimers.now()` is the wall clock. That suits the watchdog, which must notice that the computer slept
+(Q5.112); a clock set back hides the time left for 3 s and holds the progress back by at most 100 ms (*C*, PT2, PT4). The engine's `isKnownPreset` is wired inside, as in
+the playback controller, and the encoder check calls `probeMediaCapabilities` directly, so neither is a
+port. The export worker has a sound source of its own (B7), since a reader cannot cross a message; both may have the
+same sound open.
+
+*If Q5.125 (b), (c), or (d)*, `soundSource` goes.
+
+**B5. `app-state`: state, answers, and failures.** *(Q5.93 to Q5.98, Q5.101, Q5.103, Q5.106, Q5.108,
+Q5.109, Q5.111 to Q5.113, (a) each.)*
+
+```ts
+// ===== @moviemaker/app-state root: new ===== (controller.ts)
+import type { AssetId, Diagnostic as PlanDiagnostic, Fingerprint, Micros } from '@moviemaker/core';
+import type { ExportedFile, PlatformFailure } from '@moviemaker/platform';
+
+/** Which export this is; the same object through all its states. */
+export interface ExportRun {
+  /** From 1, per controller; a refused `start` takes none, except one refused for `problems`. */
+  readonly number: number;
+  /** The project it was started from, which may no longer be the open one (Q5.106 (a)). */
+  readonly project: { readonly opened: number; readonly name: string };
+}
+
+export type ExportState =
+  | { readonly status: 'idle' }
+  /** The encoders are asked and unknown assets are probed. */
+  | { readonly status: 'checking'; readonly run: ExportRun }
+  /** The sink is asked for a file; a dialog may be showing. */
+  | { readonly status: 'opening'; readonly run: ExportRun }
+  | {
+      readonly status: 'preparing';
+      readonly run: ExportRun;
+      /** `fraction` is the current sound's own, 0 to 1. */
+      readonly sounds: { readonly done: number; readonly total: number; readonly fraction: number };
+      readonly awake: boolean;
+    }
+  | {
+      readonly status: 'encoding';
+      readonly run: ExportRun;
+      /** `done`: frames the encoder has accepted. */
+      readonly frames: { readonly done: number; readonly total: number };
+      /** Undefined for the first 3 s and whenever it cannot be told. */
+      readonly timeLeft: Micros | undefined;
+      /** A keep-awake lock was granted; a hidden page may have lost it for a while. */
+      readonly awake: boolean;
+    }
+  | { readonly status: 'finishing'; readonly run: ExportRun; readonly awake: boolean }
+  /** Cleaning up after `cancel` or `dispose`. */
+  | { readonly status: 'cancelling'; readonly run: ExportRun }
+  | (ExportEnding & { readonly run: ExportRun });
+
+export type ExportEnding =
+  | { readonly status: 'done'; readonly file: ExportedFile }
+  | { readonly status: 'cancelled' }
+  | { readonly status: 'failed'; readonly failure: ExportFailure };
+
+export type ExportFailureCode =
+  | 'unsupported'          // no encoder for the settings; normally found before the file is opened
+  | 'no-space'             // the disk is full
+  | 'file-failed'          // any other failure of the sink or its writer
+  | 'sound-not-prepared'   // a prepared-audio job failed, or its sound could not be opened (Q5.96)
+  | 'sound-missing'        // the mix lacked a sound that had been prepared (Q5.97)
+  | 'picture-missing'      // a photo or a video frame could not be drawn (Q5.98)
+  | 'preset-failed'        // a preset could not be drawn (Q5.98)
+  | 'renderer-unavailable' // no WebGL2, or the size is beyond the graphics card's
+  | 'render-failed'
+  | 'context-lost'         // Q5.99
+  | 'encode-failed'
+  | 'worker-failed'        // it did not start, died, or sent what is not of the protocol
+  | 'stalled';             // the watchdog (Q5.112)
+
+export interface ExportFailure {
+  readonly code: ExportFailureCode;
+  /** For logs, never UI text. */
+  readonly message: string;
+  /** `unsupported`: which encoder. */
+  readonly track?: 'video' | 'audio';
+  /** `picture-missing`. */
+  readonly assetId?: AssetId;
+  /** `sound-not-prepared` and `sound-missing`: every sound known to have failed. */
+  readonly fingerprints?: readonly Fingerprint[];
+  /** `preset-failed`. */
+  readonly presetId?: string;
+  /** `no-space` and `file-failed`. */
+  readonly platform?: PlatformFailure;
+}
+
+export type ExportRefusal =
+  | 'busy'            // an export runs, its cleaning up included
+  | 'no-document'
+  | 'empty'           // duration 0
+  | 'movie-too-long'  // the plan says so
+  | 'gesture-active'  // an edit gesture is not finished
+  | 'disposed'
+  | 'problems';       // see `ExportProblem`; start again with `acceptProblems`
+
+/** What the movie would lack. Codes and values only. */
+export type ExportProblem =
+  | Extract<PlanDiagnostic, { code: 'missing-asset' | 'unknown-preset' | 'beyond-source' }>
+  | {
+      readonly code: 'unreadable-asset';
+      readonly severity: 'warning';
+      readonly assetId: AssetId;
+      readonly fingerprint: Fingerprint;
+      /** `failed`: the probe failed, as for a deleted file; `changed`: another file is there now. */
+      readonly reason: 'failed' | 'changed';
+      readonly message: string;
+    };
+
+/** What `start` resolves with; it never rejects. */
+export type ExportOutcome =
+  | { readonly status: 'refused'; readonly reason: Exclude<ExportRefusal, 'problems'> }
+  | {
+      readonly status: 'refused';
+      readonly reason: 'problems';
+      readonly problems: readonly ExportProblem[];
+    }
+  | ExportEnding;
+
+/** What `cancel` resolves with: how the export ended. `done`: the cancel came too late. */
+export type ExportCancelAnswer = ExportEnding | { readonly status: 'not-running' };
+
+export interface ExportStartOptions {
+  /** Suggested to the sink. Default: the project file's name without its extension, or "Movie". */
+  readonly name?: string;
+  /** Export although problems are listed, and with a sound that cannot be prepared (Q5.96). */
+  readonly acceptProblems?: boolean;
+}
+```
+
+*Semantics, and three readings, accepted with this part.*
+
+- One `ExportState` object is replaced at each change and never mutated, so a UI can use
+  `useSyncExternalStore`. An ending stays until the next `start` that is not refused at once.
+- **Reading 1.** A simple refusal changes no state (Q5.94 (a)). `problems` is found after `checking` has
+  shown, so the state then returns to `idle`; the earlier ending is gone.
+- **Reading 2.** Q5.111 lists `cancelled`, `done`, and "nothing was running" for `cancel()`. An export can
+  also be failing already when Cancel is pressed; `cancel()` then answers `failed`, the true ending. The
+  first ending decided wins, but for one case: a `close()` that still answers ok makes it `done`, because the
+  whole file is there (Q5.103 (a); *C*, EF7).
+- **Reading 3.** While a **failed** export is cleaned up, the state keeps the status it had, and `start`
+  answers `busy`; `cancelling` is for a cancel only (Q5.108 (a)).
+- `movie-too-long` and the notices of the plan are never in `problems`: the first is a refusal, the second
+  need no answer (Q5.95).
+- The plan is compiled once. Accepting `unreadable-asset` does not compile it again; the worker is told
+  which assets and sounds may be missing (B7).
+- An `unknown` answer of the encoder check is asked once more, and then the export goes on (*C*, CH3): the
+  writer's own `unsupported` (B2) maps to the same failure code, without `track`.
+
+**B6. `app-state`: the controller and its listener contract.** *(Q5.83 (a), Q5.102 (a), Q5.110 (a),
+Q5.111 (a).)*
+
+```ts
+// ===== @moviemaker/app-state root: new ===== (controller.ts)
+export interface ExportController {
+  getState(): ExportState;
+  /** Called from a microtask after a change, never inside a command. Answers the unsubscribe. */
+  subscribe(listener: (state: ExportState, previous: ExportState) => void): () => void;
+  /** Starts one export of the current revision. Settles once, with its ending; never rejects. Throws
+   *  at once: `RangeError` for impossible settings, or what compiling the project threw. `checking` shows
+   *  in `getState()` when it returns. */
+  start(settings: ExportSettings, options?: ExportStartOptions): Promise<ExportOutcome>;
+  /** Settles when all is cleaned up. A second call gets the same promise. */
+  cancel(): Promise<ExportCancelAnswer>;
+  /** Cancels, waits for the cleaning up, and ends the controller. Idempotent. Call it before the
+   *  session's `close`. */
+  dispose(): Promise<void>;
+}
+
+export function createExportController<P>(options: ExportControllerOptions<P>): ExportController;
+```
+
+**The listener contract**, part of the interface:
+
+1. A listener is called from a microtask, outside every command and every step of the controller's work. It
+   may call **any** method of this controller, `dispose` included.
+2. All listeners of one round get the same `state` and `previous`. Changes made in one go may be told as one,
+   so a listener must not count statuses. `getState()` may already be ahead of `state`; read it before
+   acting.
+3. A listener that throws stops nobody: its error is raised in the next task.
+4. Diagnostics reach `session.store` from that same microtask, so rule 1 also holds for a listener of the
+   **store** that calls this controller.
+5. After `dispose()` has settled no listener is called.
+   The promises of `start`, `cancel`, and `dispose` settle after the listeners were told the ending, and a new
+   `start` is accepted from the moment `getState()` shows it (*C*, NM5, NM13).
+6. The playback controller's contract (Q5.75) is unchanged. A listener of the **export** controller may call
+   playback commands.
+
+A caller that needs every ending uses `start`'s promise, not `subscribe`. *Internal:*
+`createExportControllerWith(options, internals)`, where `internals` may replace the encoder check and shorten
+the constants (watchdog 60 s, abort 10 s, progress 100 ms, time left 3 s and 10 s, the worker's time to stop);
+none of these constants is exported.
+
+*Diagnostics.* *(Q5.89 (a), Q5.108 (a), Q5.112 (a), Q5.113 (a).)* One **change to an accepted type**, stage
+5.1's *B1*, accepted by the user with this part:
+
+```ts
+export type DiagnosticKind =
+  | 'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback'
+  | 'export'; // new
+```
+
+`app-state`'s `index.test.ts` asserts this union exactly and changes with it. `Diagnostic` itself does not
+change. Reported through the existing `store.reportDiagnostic`:
+
+| Key | Code | When |
+|---|---|---|
+| `export:failed` | the `ExportFailureCode` | an export failed; the next failure replaces it |
+| `export:gap:<assetId, presetId, clipId, or fingerprint>` | `missing-asset`, `picture-missing`, `sound-missing`, `sound-not-prepared`, `unknown-preset`, `beyond-source`, or `unreadable-asset` | each gap the user accepted, once per export; `unreadable-asset` for a file that was replaced (*C*, DX3) |
+| `export:not-awake` | the `PlatformFailureCode` | the keep-awake lock was refused |
+| `export:file-left` | `file-left` | `abort()` did not answer in time, or a `close()` that was still open at a cancel or a stall did not *(2026-12-24, review A2)*. The next start-up sweep removes a partial file; if a silent `close()` succeeds later, the whole file stays (*C*, EF9) |
+
+*If Q5.110 (b) or (c)*, rules 1 to 5 are replaced and `subscribe`'s comment changes. *If Q5.111 (b)*, `start`
+resolves with `{ status: 'accepted', run }` or a refusal. *If Q5.95 (b) or (c)*, `problems`, `ExportProblem`, and
+`acceptProblems` go.
+
+**B7. `app-state`: the export worker and its messages.** *(Q5.77 (a), Q5.80 (a), Q5.81 (a), Q5.82 (a),
+Q5.84 (a), Q5.97 (a), Q5.98 (a), Q5.120 (a).)*
+
+```ts
+// ===== @moviemaker/app-state root: new ===== (export-worker.ts)
+import type { PreparedAudioSource } from '@moviemaker/audio';
+import type { FrameSource } from '@moviemaker/engine';
+import type { AppPaths, MediaAccess } from '@moviemaker/platform';
+
+/** The worker's side; a dedicated worker's `self` fits. */
+export interface ExportWorkerPort {
+  postMessage(message: unknown, options?: StructuredSerializeOptions): void;
+  addEventListener(type: 'message', listener: (event: { data: unknown }) => void): void;
+}
+
+export interface ExportWorkerOptions {
+  /** The worker's own adapters; adapters never cross a message. */
+  readonly access: MediaAccess;
+  readonly appPaths: AppPaths;
+  /** Default: `media`'s frame source over `access`, with no time limit of its own (Q5.126 (a)). */
+  readonly frameSource?: FrameSource;
+  /** Default: `media`'s prepared-audio reader over `access` and `appPaths`. */
+  readonly soundSource?: PreparedAudioSource;
+}
+
+/** An app's worker file calls it once with its global scope, before anything is awaited. */
+export function startExportWorker(port: ExportWorkerPort, options: ExportWorkerOptions): void;
+```
+
+The two optional sources go beyond the signature named in Q5.82 (a). They are how the playground's second
+worker file gives a faulty source without a switch in the product (Q5.120 (a)), and they have the form of
+`startEngineWorker`'s `frameSource` and `startMixFeeder`'s `source`. An app passes neither.
+
+The default frame source is made with `tuning: { requestTimeoutMs: 2_147_483_647 }`, the longest time a timer can
+have; a larger number, or `Infinity`, would fire at once. So the watchdog alone decides how long a picture may take
+(*C*, WP11). `media`'s interface does not change; only the comment on `tuning`, which says that no app passes it, is
+corrected.
+
+**The messages**, all **internal** (`export-protocol.ts`). The app sees `ExportWorker` only. Everything is
+plain data; only the bytes of a `block` are transferred.
+
+```ts
+// ===== internal: page to worker =====
+export type ExportHostMessage =
+  | ExportStartMessage
+  /** The answer to `block` `id`. `ok: false`: the file refused it; the worker cleans up and stops. */
+  | { readonly type: 'written'; readonly id: number; readonly ok: boolean }
+  /** Clean up and stop, at any time; repeating it changes nothing. */
+  | { readonly type: 'stop' };
+
+/** The first message, sent once. */
+export interface ExportStartMessage {
+  readonly type: 'start';
+  /** Compiled in mode `'export'`; the worker keeps this one object for the whole export. */
+  readonly plan: EditPlan;
+  readonly movie: MovieWriterSettings; // B2; without `audio` when the plan has no sound
+  readonly frameCount: number;
+  /** Output frames of sound at 48 kHz; 0 without a sound track. */
+  readonly soundFrames: number;
+  /** From the encoder check's `MediaCapabilities.maxDecoders`. */
+  readonly maxDecoders: number;
+  /** What the user accepted to be missing; anything else missing fails the export. */
+  readonly accepted: {
+    readonly assetIds: readonly AssetId[];
+    readonly fingerprints: readonly Fingerprint[];
+  };
+}
+
+// ===== internal: worker to page =====
+export type ExportWorkerMessage =
+  /** A step's sound is mixed, and the encoder has accepted it; `done` counts output frames of sound. */
+  | { readonly type: 'sound'; readonly done: number }
+  /** The encoder accepted a frame; `done` counts them. */
+  | { readonly type: 'frame'; readonly done: number }
+  /** The first time an accepted gap is met. */
+  | { readonly type: 'gap'; readonly gap: ExportGap }
+  /** Every frame is in; the encoders are being emptied and the index written. */
+  | { readonly type: 'finishing' }
+  /** One block of the file, at most 1 MiB. The next is sent only after its `written`. */
+  | {
+      readonly type: 'block';
+      /** From 1, by 1. */
+      readonly id: number;
+      readonly position: number;
+      readonly bytes: ArrayBuffer; // transferred
+    }
+  // The worker's last message is exactly one of these three; it has freed everything before it.
+  /** Every block was answered `written` with `ok: true`. `bytes` is the file's size. */
+  | { readonly type: 'finished'; readonly bytes: number }
+  | { readonly type: 'failed'; readonly failure: ExportFailure }
+  | { readonly type: 'stopped' };
+
+export type ExportGap =
+  | {
+      readonly kind: 'picture';
+      readonly assetId: AssetId;
+      readonly reason: 'none' | 'error' | 'invalid-frame';
+    }
+  | {
+      readonly kind: 'sound';
+      readonly fingerprint: Fingerprint;
+      readonly code: MixFeedIssueCode;
+      readonly message: string;
+    };
+```
+
+**How a write is answered.**
+
+```mermaid
+sequenceDiagram
+    participant W as Export worker
+    participant P as Controller (page)
+    participant F as ExportWriter
+    W->>P: block id, position, bytes (transferred)
+    P->>F: write(position, bytes)
+    alt written
+        F-->>P: ok
+        P-->>W: written, ok true
+        W->>P: next block
+    else refused, such as no-space
+        F-->>P: failure
+        Note over P: the export's failure is decided here, from the writer's answer
+        P-->>W: written, ok false
+        W-->>P: stopped
+        P->>F: abort()
+    end
+```
+
+Rules the messages fix; *C* gives the rest:
+
+- **One block in flight.** The worker's block sink (B2) resolves on `written` with `ok: true` and rejects on
+  `ok: false` or `stop`. The page therefore never calls `write` twice at once.
+- **The failure of a write is the page's to name,** since it has the `PlatformFailure`. The worker does not
+  send `failed` for it; it answers `stopped`.
+- **Late messages.** There is one worker per export, so messages carry no export number: the page ignores
+  every message of a worker it is no longer listening to. `finished` counts only if nothing has ended the
+  export before it.
+- **Signs of life** for the watchdog (Q5.112) are `sound`, `frame`, `finishing`, `block`, `finished`, and each
+  write the writer completes.
+- **No message is trusted blindly.** The page checks the type and fields it uses, as `media`'s job client
+  does; anything else, an `error`, or a `messageerror` ends the export as `worker-failed`. A first message
+  that is not a valid `start` is answered `failed`, `worker-failed`.
+- There is no `ready` message: messages posted while a worker loads are kept for it.
+- Which failure each of the worker's parts gives: `createFrameRenderer` not ok, `renderer-unavailable`;
+  `source-unavailable` of an asset not accepted, `picture-missing`; a preset problem, `preset-failed`;
+  `context-lost`; `failed`, `render-failed`; a feed issue not accepted or a missing count above 0,
+  `sound-missing`; the writer's `unsupported` and `encode-failed` under the same names.
+
+*Internal in `encode-movie.ts`:* `encodeMovie(parts, start, signal)`, over three interfaces so Node runs it with
+fakes: the picture (`FrameRenderer`'s `render`), the sound (`fill` and `mix` in one call for a range), and the
+file (`MovieWriter`). *Internal in `export-worker.ts` (added from D):* `startExportWorkerWith(port, options, internals)`,
+where `internals` replaces the frame renderer and the movie writer, since Node has neither WebGL2 nor WebCodecs.
+
+**The root of `app-state`, all additions.** `index.test.ts` asserts the exact list of **values**, 15 today; it
+becomes 18:
+
+- *Values:* `EXPORT_SETTINGS_1080P` (sorted after `DIAGNOSTIC_LIMIT`), `createExportController` (before
+  `createPlaybackController`), `startExportWorker` (last, after `startAppSession`).
+- *Types,* 17: `ExportCancelAnswer`, `ExportController`, `ExportControllerOptions`, `ExportEnding`,
+  `ExportFailure`, `ExportFailureCode`, `ExportOutcome`, `ExportProblem`, `ExportRefusal`, `ExportRun`,
+  `ExportSession`, `ExportSettings`, `ExportStartOptions`, `ExportState`, `ExportWorker`,
+  `ExportWorkerOptions`, `ExportWorkerPort`; and, changed, `DiagnosticKind`. `Exported…` and `ExportSink`,
+  `ExportWriter`, `ExportRequest` stay `platform`'s, and none is exported again.
+- *Not exported,* and asserted so, as for playback: `createExportControllerWith`, `encodeMovie`,
+  `exportSize`, `exportFrameCount`, and the messages.
+
+*Imports of `packages/app-state/src/export/`:* `@moviemaker/core`, `@moviemaker/engine`,
+`@moviemaker/engine/catalog`, `@moviemaker/audio`, `@moviemaker/media`, and `@moviemaker/platform`; in tests also
+`@moviemaker/platform/testing`. All are declared in its `package.json` and on its lint list today.
+
+*If Q5.80 (b)*, several `block`s may be unanswered and the page holds a bounded queue. *If Q5.82 (b)*,
+`startExportWorker` and the messages move to each app, and the messages become public. *If Q5.88 (b)*, a
+`need-sound` message and its answer are added. *If Q5.126 (b)*, the default frame source keeps its 10 s; *if (c)*, it
+gets 60 s.
+
+**B8. The playground: wiring and test hook.** *(Q5.104 (a), Q5.106 (a), Q5.117 (a) to Q5.121 (a), Q5.127 (a).)* Nothing
+here is a package's interface. No package knows about tests.
+
+*Wiring.* `export.worker.ts` is one call: `startExportWorker(self, { access: createBrowserMediaAccess(),
+appPaths: createBrowserAppPaths() })`.
+
+```ts
+// ===== apps/playground/src/export-controller.ts =====
+export interface PlaygroundExportParts {
+  readonly exportSink: ExportSink;
+  readonly keepAwake: KeepAwake;
+  readonly soundSource: PreparedAudioSource;
+  readonly startExportWorker: () => ExportWorker;
+  readonly timers: SessionTimers;
+}
+export interface PlaygroundExportOptions<P> {
+  readonly session: ExportSession<P>;
+  readonly assetPlatform: AssetPlatform; // `resolveAssetUnder` makes the resolver, as for playback
+  readonly parts: PlaygroundExportParts;
+  /** `pause()` of whichever playback controller the page shows. */
+  readonly pausePlayback: () => void;
+  /** Ends the playback controller, then the session: `PlaygroundPlayback.close`. */
+  readonly closePlayback: () => Promise<void>;
+}
+export interface PlaygroundExport {
+  readonly controller: ExportController;
+  /** The controller's `start`, then `pausePlayback` unless it was refused at once. */
+  start(settings: ExportSettings, options?: ExportStartOptions): Promise<ExportOutcome>;
+  /** Disposes the export controller, waits for it, then calls `closePlayback`. Idempotent. */
+  close(): Promise<void>;
+}
+export function createPlaygroundExport<P>(options: PlaygroundExportOptions<P>): PlaygroundExport;
+
+// ===== apps/playground/src/app-session.ts: new =====
+/** One per page, made on the first call, whose argument counts. */
+export function startBrowserExport(pausePlayback: () => void): Promise<PlaygroundExport>;
+```
+
+`startBrowserExport` stands beside `startBrowserPlayback`. Its argument comes from `app.tsx`, the only file that knows
+which playback controller is shown (its own, or the one of `playback-hook.ts`, which already imports `app-session.ts`);
+`closePlayback` is `app-session.ts`'s own, and so is `soundSource`: `createPreparedAudioSource({ access, appPaths })` over
+the page's adapters, as `mix-preview-check.ts` makes it. **Teardown order,** in `PlaygroundExport.close()`: the export controller, then
+`PlaygroundPlayback.close()`, which disposes the playback controller and closes the session. Nothing calls it while the
+page closes; the hook's `endPage` calls it with the real parts (Q5.127 (a)). `app.tsx` gets *Export movie*, *Cancel
+export*, and the link *Save exported file*, shown after `done`.
+
+*The hook,* `moviemakerPlayground.export` (`export-hook.ts`). It is the complete list for the Chrome cases and
+the memory run; *D* checks its cases against it before any session starts. Arguments and answers are plain data,
+since they cross `page.evaluate`.
+
+```ts
+// ===== apps/playground/src/export-hook.ts =====
+/** 'full': 3 s, a photo with Pan & Zoom, a crossfade, a video with its own sound, and music from 0.5 s on, so the
+ *  first half second is silent; 'silent': 1 s, two photos with a crossfade, no sound at all; 'tall': 'silent' at
+ *  9:16; 'long': 1080p video, 24 different photos of 4000 × 3000 with Pan & Zoom, transitions, and music, repeated for
+ *  `minutes` (the memory run). `arm` makes the video and the photos in the page, once (`media-fixtures/export-media.ts`),
+ *  stores them, and probes them for their fingerprints; the music is the stored fixture `audio-aac-stereo-20s`. */
+export type ExportProjectName = 'full' | 'silent' | 'tall' | 'long';
+
+export interface ExportArm {
+  /** Stored fixture media by name: what `jobs.store.write` answered. 'long' needs its music only. */
+  readonly locations?: Readonly<Record<string, string>>;
+  /** 'long' only; default 10. */
+  readonly minutes?: number;
+  /** 'full' (2 or 3) and 'silent' only: another length, the last clip shorter or longer. */
+  readonly seconds?: number;
+  /** Something wrong with the first asset (or the transition) from the start. 'deleted': the project names a copy that
+   *  this `arm` made at a place of its own and deleted again, so the shared file stays. 'changed': the project records
+   *  another fingerprint of the same size, so the file itself still gives a picture. */
+  readonly problem?: 'no-location' | 'deleted' | 'changed' | 'unknown-preset';
+  /** The controller's clock and timers run this many times faster, so the 60 s watchdog can be met; default 1. */
+  readonly timeScale?: number;
+}
+export interface ExportArmed {
+  readonly duration: Micros;
+  readonly aspect: { readonly w: number; readonly h: number };
+  readonly assetIds: readonly string[];
+  /** The sounds the plan hears. */
+  readonly fingerprints: readonly string[];
+}
+/** 'small': `EXPORT_SETTINGS_1080P` with a box of 320 × 180; '1080p': the constant itself. */
+export type ExportHookSettings = 'small' | '1080p' | ExportSettings;
+export type ExportHookCommand = 'start' | 'cancel' | 'dispose';
+export interface ExportMoment {
+  readonly status: ExportState['status'];
+  /** At least this many frames done, or sounds done. */
+  readonly frames?: number;
+  readonly sounds?: number;
+}
+/** A place in the picture, 0 to 1 from the top left. */
+export interface PicturePoint { readonly x: number; readonly y: number }
+export type Rgb = readonly [red: number, green: number, blue: number];
+
+export interface ExportFileReport {
+  readonly bytes: number;
+  readonly mimeType: string;
+  /** `media`'s own probe of the file. */
+  readonly probe: MediaResult<ProbedAsset>;
+  readonly video: {
+    readonly codec: string;
+    readonly width: number;
+    readonly height: number;
+    readonly packets: number;
+    /** The time of each packet, in the order shown. */
+    readonly times: readonly Micros[];
+    readonly keyPackets: readonly Micros[];
+    readonly first: Micros;
+    readonly end: Micros;
+  } | null;
+  readonly audio: {
+    readonly codec: string;
+    readonly sampleRate: number;
+    readonly channels: number;
+    readonly packets: number;
+    readonly first: Micros;
+    readonly end: Micros;
+  } | null;
+  /** One row per time asked, one colour per point: the mean of a small square. */
+  readonly colours: readonly (readonly Rgb[])[];
+  /** The loudness (RMS, 0 to 1) of each range asked. */
+  readonly levels: readonly number[];
+}
+
+export interface ExportHook {
+  // --- set up and end ---
+  /** Disposes the last controller, builds the project, opens it in the page's session, and makes a new
+   *  controller over wrapped parts. Clears every fault and log. */
+  arm(name: ExportProjectName, options?: ExportArm): Promise<ExportArmed>;
+  /** Disposes the controller and lets go of every hold. */
+  close(): Promise<void>;
+  /** `close()` of the armed `PlaygroundExport` with the real parts: export controller, playback controller, session.
+   *  Afterwards only `state`, `start`, `outcome`, `files`, `removeFiles`, `close`, and the logs are of use. */
+  endPage(): Promise<void>;
+
+  // --- commands ---
+  /** Calls `start` without waiting; answers the number of the call, from 1 since `arm`. */
+  start(settings?: ExportHookSettings, options?: ExportStartOptions): number;
+  /** The outcome of call `start` (default: the last). */
+  outcome(start?: number): Promise<ExportOutcome>;
+  cancel(): Promise<ExportCancelAnswer>;
+  dispose(): Promise<void>;
+  /** Calls the command once from inside a listener, at the first notification at or after `moment`: a
+   *  listener of the controller, or of the session's store. A `start` uses 'small'. */
+  callFromListener(moment: ExportMoment, command: ExportHookCommand, of?: 'controller' | 'store'): void;
+  /** What those calls answered, in order, each once settled. */
+  listenerCalls(): Promise<readonly { readonly command: ExportHookCommand; readonly answer: unknown }[]>;
+  /** One store command on the open project while the export runs. */
+  edit(): void;
+  /** Opens another project of stored media in the same session, unsaved changes discarded. */
+  openOther(): Promise<void>;
+
+  // --- what the controller says ---
+  state(): ExportState;
+  /** Every state told to a listener since `arm`, with `performance.now()`. */
+  stateLog(): readonly { readonly state: ExportState; readonly at: number }[];
+  /** Resolves at the first state told since `arm` that is at or after `moment`, past ones included. */
+  reached(moment: ExportMoment): Promise<ExportState>;
+  /** The session store's diagnostics. */
+  diagnostics(): readonly Diagnostic[];
+  /** The status of the playback controller that an export pauses. */
+  playback(): PlaybackStatus;
+
+  // --- what is on disk and in the file; these work before `arm`, so also after a reload ---
+  /** Finished exports, and every name in the hidden folder: our staged files, and `other` for the rest, such as the
+   *  `.crswap` file in which Chrome collects the bytes of an open one. */
+  files(): Promise<{
+    readonly finished: readonly { readonly name: string; readonly bytes: number }[];
+    readonly staged: readonly { readonly name: string; readonly bytes: number }[];
+    readonly other: readonly { readonly name: string; readonly bytes: number }[];
+  }>;
+  /** Deletes all that `files` lists. */
+  removeFiles(): Promise<void>;
+  /** Reads an exported file back with `probeAsset` and Mediabunny (`media-fixtures/read-movie.ts`). */
+  read(
+    location: string,
+    want?: {
+      readonly times?: readonly Micros[];
+      readonly points?: readonly PicturePoint[];
+      readonly ranges?: readonly { readonly from: Micros; readonly to: Micros }[];
+    },
+  ): Promise<ExportFileReport>;
+  /** The same points of the preview's own picture, through the engine worker's `capture`. */
+  previewColours(times: readonly Micros[], points: readonly PicturePoint[]): Promise<readonly (readonly Rgb[])[]>;
+  /** What this browser answers for the encoders of `settings`: the skip rule on Linux (Q5.119). */
+  encoders(settings?: ExportHookSettings): Promise<{ readonly h264: CodecSupport; readonly aac: CodecSupport }>;
+
+  // --- logs of the wrapped parts, since `arm` ---
+  /** Calls of the sink and its writer; `at` when called, `settled` null while unanswered. */
+  fileLog(): readonly {
+    readonly call: 'open' | 'write' | 'close' | 'abort';
+    readonly position?: number;
+    readonly bytes?: number;
+    readonly at: number;
+    readonly settled: number | null;
+    /** 'ok', or the failure's code. */
+    readonly answer: string | null;
+  }[];
+  lockLog(): readonly {
+    readonly what: 'granted' | 'refused' | 'released';
+    readonly status: ExportState['status'];
+    readonly at: number;
+  }[];
+  workerLog(): readonly { readonly what: 'started' | 'terminated'; readonly at: number }[];
+  /** The probe and prepared-audio jobs the controller asked for. */
+  jobLog(): readonly {
+    readonly kind: 'probe' | 'prepared-audio';
+    readonly of: string;
+    readonly outcome: 'done' | 'failed' | 'cancelled' | 'refused' | null;
+  }[];
+
+  // --- faults on the page; each acts once, on the next export ---
+  /** 'cancelled' is a dismissed dialog. */
+  failOpen(code: PlatformFailureCode): void;
+  failWrite(n: number, code: PlatformFailureCode): void;
+  failClose(code: PlatformFailureCode): void;
+  refuseLock(): void;
+  /** The job that `holdJob` would catch, found in the same way. */
+  failJob(fingerprint: string): void;
+  /** The factory throws. */
+  failWorkerStart(): void;
+  /** Now: terminated, then an `error` event, as a crash gives. */
+  killWorker(): void;
+  /** From now on the page hears nothing from the worker. */
+  silenceWorker(): void;
+  // Holds: the call waits, before it does anything, until `letGo`.
+  holdOpen(): void;
+  /** The export's next job of one kind for this fingerprint. For a sound (one of `ExportArmed.fingerprints`): its
+   *  preparation, never its probe. For a photo: its probe, which is then always asked for, because the wrapped
+   *  `session.media.location` answers undefined for it while this is set. */
+  holdJob(fingerprint: string): void;
+  holdWrite(n: number): void;
+  holdClose(): void;
+  holdAbort(): void;
+  /** Resolves with the name of the next call a hold catches, or has caught and not told yet. */
+  held(): Promise<'open' | 'job' | 'write' | 'close' | 'abort'>;
+  /** Lets that call go on; with no name, all of them. */
+  letGo(call?: 'open' | 'job' | 'write' | 'close' | 'abort'): void;
+
+  // --- faults in the worker ---
+  /** The next export runs `export-faults.worker.ts`. `request` and `read` count from 1. */
+  useFaultyWorker(faults: {
+    readonly frame?: { readonly request: number; readonly how: 'none' | 'throw' | 'hang' };
+    readonly sound?: { readonly read: number; readonly how: 'not-prepared' | 'io-error' | 'hang' };
+  }): void;
+}
+/** Called by `app.tsx` with the parts it also gives `installPlaybackHook`. */
+export function installExportHook(audio: PlaybackAudioParts): void;
+```
+
+*Notes for the parts that use the hook.*
+
+- **Changed from D,** where the cases were checked against this list: `ExportArm.seconds`, `video.times`, a name for
+  `letGo`, `held` for two holds in turn, `timeScale` for the clock too, and exact contents for 'full' and
+  'silent'; and, in the repair run, `endPage`, `other` in `files`, and the hold of a probe. **Four methods have no case:** `failOpen`, `refuseLock`, `failWorkerStart`, and `silenceWorker`; Node tests
+  cover what they do, and *F* may leave them out.
+- **Changed by the review, for test needs only** *(2026-12-24, reviews B2, B3, B4, B6, B13).*
+  *`holdJob` and `failJob`:* opening a project makes the session probe all its assets in the background, past the hook's
+  wrapped `session.media` (`checkOpenedAssets` in `session.ts`). So "nothing probed yet" cannot be arranged, and which
+  job came first was chance; now the kind of asset decides. *'deleted'* has its own copy: at a place already probed,
+  the check would find nothing, and later cases would miss the shared photo. *'long'* gets its pictures from a named
+  file. *`installExportHook`* takes the audio parts, because the armed export pauses `hookedController()`, or else the
+  page's own controller, and closes the page's playback; both come from `startBrowserPlayback(audio)`, which makes one
+  per page.
+- **More than Q5.120 lists, for test needs only:** the holds and faults of `open`, `close`, `abort`, jobs, and the
+  worker's start; `held`, without which a test guesses the moment; `reached`; `timeScale`, since a real watchdog
+  test would wait 60 s; the logs; `previewColours`, `encoders`, `playback`, `edit`, `openOther`, `listenerCalls`,
+  and `removeFiles`; and `endPage` (Q5.127 (a)).
+- **Faults in the worker count requests, not time.** Q5.120 says "at the given time", but a photo is asked for
+  once and has no time. The worker file gets its faults through the `Worker`'s `name`, so the protocol has no
+  test message, and passes a wrapped `frameSource` or `soundSource` to `startExportWorker` (B7).
+- **A small movie may be written only at its end:** blocks are 1 MiB and a file under that size gives none before
+  `finishing`. So a cancel in the middle of `encoding` is caught with `useFaultyWorker({ frame: { … 'hang' } })`
+  and `reached`, not with `holdWrite`.
+- **The test projects use stored media only,** those of 'long' stored by `arm` itself. The playground's drawn `fixture:` pictures live in its engine
+  worker, so neither the probe nor the export worker could read them.
+- Q5.114's record of `navigator.wakeLock` is the spec's own, put in before the page loads; `lockLog` shows the
+  controller's side. That the page keeps the prepared sounds open is seen by the spec too, in `navigator.locks.query()`
+  (T125a), so the hook has no method for it.
+- The spec clicks *Play movie* for playback, which needs a gesture; `playback()` then shows that the export
+  paused it.
+- *Only in Node:* a lost graphics context, a failing preset program, a `RangeError` from `start`, a computer
+  that slept, and a throwing listener.
+
+**B9. What the interface uses, and whether it is allowed today.** Read in each `package.json` and in
+`eslint.config.js` at `fbb4f7a`.
+
+| File | Imports from | Declared | On the lint list |
+|---|---|---|---|
+| `engine` `frame-renderer.ts` | `core` | yes | yes; no `entryIsolation` row concerns `src/render/` |
+| `media` `movie-writer.ts` | `core`, `mediabunny` | yes | yes |
+| `app-state` `export/*` | `core`, `engine`, `engine/catalog`, `audio`, `media`, `platform` | yes | yes |
+| `app-state` `export/*.test.ts` | those, `vitest`, `platform/testing` | yes | yes, tests only |
+| playground `src/export*.ts`, `export.worker.ts` | `app-state`, `audio`, `core`, `engine`, `media`, `platform`, `platform/browser` | yes | yes |
+| playground `src/media-fixtures/read-movie.ts` | `core`, `media`, `platform`, `mediabunny` | yes | yes; in this folder by convention (*E*, LR6) |
+| `tests/media/export.spec.ts` | `@playwright/test`, `node:fs`, `node:path` | yes | yes |
+| `tests/export-memory/*`, `playwright.export-memory.config.ts` | `@playwright/test`, `node:fs`, `node:path`, `node:child_process` | yes | **no**: asked in Q5.117 (a) |
+
+**One gap found.** `apps/playground/tsconfig.node.json` names each Playwright configuration file one by one. A
+new one is not type-checked until it is added there, and Q5.117 (a) does not list that file: **Q5.122**, open.
+
+*Existing names the interface calls or extends, each checked in the code:*
+
+| Name | Package | Used in |
+|---|---|---|
+| `renderFrame`, `createRenderTarget`, `createSourceTextures`, `createWebGL2Backend` (internal, unchanged) | `engine` | B1 |
+| `EngineDiagnostic`, `FrameSource` | `engine` | B1, B7 |
+| `isKnownPreset` | `engine/catalog` | B4 |
+| `createCompiler`, `frameTime`, `EditPlan`, `FrameRate`, `Diagnostic` (the plan's) | `core` | B3, B5, B7 |
+| `createMixFeed`, `createAudioMixer`, `PreparedAudioSource`, `MixFeedIssueCode` | `audio` | B7; `PreparedAudioSource` in B4 and B8 too |
+| `createMediaFrameSource`, `createPreparedAudioSource`, `probeMediaCapabilities`, `CodecCheck`, `MediaCapabilities.maxDecoders` | `media` | B5, B7, B8 |
+| `AppSession` (`store`, `media`), `SessionTimers`, `selectRevision`, `selectGestureActive`, `reportDiagnostic` | `app-state` | B4 to B6 |
+| `ExportSink`, `ExportWriter`, `ExportedFile`, `KeepAwake`, `KeepAwakeHold`, `PlatformFailure`, `MediaAccess`, `AppPaths` | `platform` | B4, B5, B7 |
+
+**Changes to interfaces accepted earlier:** one, `DiagnosticKind` gains `'export'` (stage 5.1's *B1*, Q5.89 (a)).
+`HostMessage`, `WorkerMessage`, `AppSession`, `PlaybackController`, `MixFeed`, and the six adapters are unchanged.
+
+**Checked:** the declarations of B1 to B8 compile together against the packages at `fbb4f7a` (`tsc`, strict, in a
+scratch folder outside the repository), and a `Worker` fits `ExportWorker`, `self` fits `ExportWorkerPort`,
+`media`'s two sources fit the worker's options, and an `AppSession` fits `ExportSession`. That proves the types
+only, no behaviour.
+
+##### C. Rules (accepted 2026-12-24)
+
+Each rule has a tag for the tests (*D*) to cite and says one thing a test can see fail. Every rule is written
+under the **recommended** answer of the questions it names, which is the user's answer since 2026-12-24; the *if*
+notes, on what another answer would change, are kept as the record. 133 rules in 16 groups. The tags are new to this document. *Observed* names what a Node test reads,
+over fakes of the ports of *B*; "in Chrome" marks what only a browser run can show.
+
+Words used below. A **run** is one export from an accepted `start` to its reported ending. An ending is
+**decided** when the controller learns how the run ends, and **reported** when the state shows it, after the
+clean-up between the two (EN).
+
+| Tag | Group | Where |
+|---|---|---|
+| FR | the frame renderer | `engine` |
+| MW | the movie writer | `media` |
+| SZ | settings, size, and counts | `app-state` |
+| CM | commands and states | `app-state` |
+| NM | notifications and listeners | `app-state` |
+| CH | the check before the file is opened | `app-state` |
+| EF | the file | `app-state` |
+| PS | preparing the sound | `app-state` |
+| KH | the keep-awake lock | `app-state` |
+| EL | the encode loop | `app-state`, in the worker |
+| WP | the worker and its messages | `app-state`, both sides |
+| PT | progress and time left | `app-state` |
+| WD | the watchdog | `app-state` |
+| EN | the endings, with the table of every way out | `app-state` |
+| DX | diagnostics | `app-state` |
+| XG | packages and the playground | all |
+
+**The frame renderer (FR).** B1; the third exit criterion; ADR-0002.
+
+- **FR1 The preview's picture.** For one plan, time, and size, the frame shows the pixels that the engine
+  worker's `capture` gives. *Observed:* in Node, the fake backend gets the same calls from both, but for the
+  `readPixels` that only `capture` makes *(2026-12-24, review B12)*; in Chrome, the
+  first `engine` session compares pixels. *(Q5.76 (a).)*
+- **FR2 The frame is made at once.** The `VideoFrame` is made in the same task as `renderFrame`'s last draw,
+  nothing awaited between, with `timestamp` = `t` and `duration` = the duration asked. *Observed:* the fake
+  canvas is emptied in the next task, and the frame still shows the picture. *(*A6*, risk 1.)*
+- **FR3 Problems, once per plan.** Each problem (`source-unavailable` per asset and reason,
+  `preset-unavailable` and `preset-program-failed` per preset) is listed by the first frame that met it and by no
+  other until the next `setPlan`. A `missing` layer lists nothing. *Observed:* `problems` over three frames of
+  one broken photo. *(Q5.98 (a).)*
+- **FR4 Few photos in memory.** The renderer keeps only the photos of the segment it is drawing: at most one
+  outside a transition, two inside one. *Observed:* the fake backend's live textures over a plan of ten photos.
+  *(First exit criterion.)* *Why it is needed:* `createSourceTextures` keeps every photo until it is given a plan
+  without it, and an export has one plan from start to end, so each photo would stay on the graphics card: about
+  48 MB for 12 megapixels. The renderer hands it the current segment as the plan each time the segment changes.
+  That call also clears its memory of what was reported, so FR3 is the renderer's own.
+- **FR5 A lost context.** Lost before, during, or directly after the drawing, `render` answers `context-lost`
+  and gives no frame (one already made is closed), and so does every later call. *(Q5.99 (a).)*
+- **FR6 A throw is an answer.** A throw of `renderFrame` or of the frame's making gives `failed` with its text;
+  the next call works. *(B1.)*
+- **FR7 Misuse rejects.** The five misuses of B1 reject, draw nothing, and leave the renderer usable. *(B1.)*
+- **FR8 Dispose.** `dispose()` gives the context up in the same call; a render under way then closes the frame it
+  made and answers `failed`; a second `dispose` does nothing. *Observed:* the fake context's release count is 1.
+- **FR9 Creation.** No WebGL2 gives `webgl2-unavailable`, a size above the graphics card's gives `invalid-size`,
+  and no context stays open in either case; a size that is not a positive safe integer throws `RangeError`. *(B1.)*
+
+**The movie writer (MW).** B2; Q5.78 to Q5.80, Q5.86, (a) each. Mediabunny's facts were read in 1.66.5 as
+installed.
+
+- **MW1 Order.** Frames are encoded in the order of the calls, and so is sound. A second call before the first
+  settled, sound that does not continue where the last ended, half a stereo frame, sound without
+  `settings.audio`, a frame of another size, and any call but `cancel` after `finish` reject and leave the movie
+  as it was. *Observed:* the fake output's log.
+- **MW2 Backpressure.** `addFrame` and `addAudio` settle only when the library's own `add` has: the encoder's
+  queue has room (4, fixed there). The library waits for an open block only at a later one *(2026-12-24, review A4;
+  this said that the bytes before it are written)*. While a block's promise is open, the
+  number of frames taken stops growing. *Observed:* a block sink that never answers. *(Q5.79 (a).)*
+- **MW3 One block at a time.** The block sink is called again only after its last promise settled. Blocks come in
+  the library's order with their positions, are never sorted or joined, and hold at most 1 MiB. *(Q5.80 (a).)*
+- **MW4 Each block owns its buffer.** `data` covers its whole `ArrayBuffer`, and no two blocks share one, so
+  transferring the first cannot empty the second. *Observed:* a target that writes two parts of one buffer, each
+  buffer detached by the sink. *(B2.)*
+- **MW5 The caller's things.** The writer closes each `VideoFrame` once on every path, misuse and `cancel`
+  included; it closes its own sound samples; and it does not read the caller's array after the promise settled.
+  *Observed:* counted closes; the array overwritten after each call.
+- **MW6 Is there an encoder.** Before it opens anything, the first call asks the browser about these settings,
+  with the check of `probeMediaCapabilities`. A definite *no*, or no such WebCodecs class, is `unsupported`. An
+  *unknown* goes on to the library, which asks again. Any error of the library is `encode-failed`; the code is
+  never guessed from an error's text. *Observed:* the three answers.
+- **MW7 The first failure is the only one.** Once a failure is known, every call open or later answers that same
+  failure, the block sink is not called again, and no promise is left rejected without a handler. *(B2.)*
+- **MW8 Finish.** `finish()` empties both encoders, writes the index, and settles after the last block was taken.
+  `bytes` is the end of the furthest block, since a block may overwrite an earlier one. With no frame added it
+  answers `encode-failed`. *Observed:* the fake output; in Chrome, `bytes` is the file's size.
+- **MW9 Cancel does not wait for the library.** `cancel()` makes every open call answer `cancelled` in the same
+  task; from then on the block sink is not called, also when the library is finishing. The promise of `cancel`
+  settles once the library let go of the encoders; it never rejects. *Why:* the library's own `cancel` waits for a
+  running `finalize`, and its `add` waits for an event that a broken encoder may never send. *Observed:* a fake
+  output whose `add` and `finalize` never settle.
+- **MW10 Frame times.** *In Chrome.* The file's video has one packet per frame added; packet `n`, in the order
+  shown, is at `n` divided by the frame rate, the first at 0, none lost and none twice, whatever order the
+  encoder stores them in (it may use
+  frames that refer to later ones). A key frame comes at least every 2 s. *(Q5.86 (a), Q5.116 (a).)*
+- **MW11 Sound times.** *In Chrome, with AAC.* The encoder's start delay is corrected: a click mixed at time `x`
+  is heard at `x` within one frame of the movie. The first packet may start before 0 (the file says so, and
+  players skip it), and the track may end up to 1024 samples after the sound given. *(Q5.79 (a); the measured
+  check is stage 5.4's.)*
+
+**Settings, size, and counts (SZ).** B3; Q5.85 to Q5.87, Q5.115, Q5.116, (a) each.
+
+- **SZ1 Impossible settings throw.** `start` throws `RangeError`, before it looks at anything else and whatever
+  the state, for: a box side that is not an even positive safe integer; a box taller than wide; a rate whose
+  parts, or a bitrate that is, not a positive safe integer; an empty codec string. The state does not change.
+- **SZ2 The size.** The box is turned for a project taller than wide. One side of the movie is the box's; the
+  other is the exact value rounded to the nearest even number, at least 2 and never above the box. In
+  1920 × 1080: 16:9 gives 1920 × 1080, 4:3 1440 × 1080, 1:1 1080 × 1080, 9:16 1080 × 1920, 21:9 1920 × 822.
+  *(Q5.87 (a).)*
+- **SZ3 The number of frames** is the smallest `n` with `frameTime(n) ≥ duration`, so at least 1. At 30 fps, 2 s
+  gives 60, 2.01 s 61, and 1 µs 1. *(Q5.116 (a).)*
+- **SZ4 The time of a frame.** Frame `n` is drawn at `frameTime(n)`, always before the movie's end, and lasts
+  `frameTime(n + 1) − frameTime(n)`. At 30 000/1001 the times of an hour do not drift. *(ADR-0003.)*
+- **SZ5 The length of the sound** is `ceil(duration × 48 000 / 1 000 000)` stereo frames, exact for every
+  duration a project can have. *(Q5.116 (a).)*
+- **SZ6 A sound track or none.** The movie has one when the plan has at least one audio segment, silent or not;
+  otherwise the settings sent to the worker have no `audio` and the browser is not asked about AAC.
+  *(Q5.115 (a).)*
+- **SZ7 The constant** has the codec strings, size, rate, and bitrates of `media`'s checks `encode-h264-1080p` and
+  `encode-aac`. *Observed:* a test compares them. *(Q5.86 (a).)*
+
+**Commands and states (CM).** B5, B6; Q5.93, Q5.94, Q5.101, Q5.103, Q5.105, Q5.106, Q5.111, (a) each.
+
+- **CM1 What is refused at once,** the first that applies, after SZ1: `disposed`; `busy`, from an accepted
+  `start` until its ending is reported; `no-document`; `gesture-active`; `empty`; `movie-too-long`. A read-only
+  project is not refused. *Observed:* one case each, and two reasons together.
+- **CM2 A refusal touches nothing.** No port is called except `resolveAsset`, which compiling needs; the state
+  object is the same one; a running export is not disturbed.
+- **CM3 An accepted start.** When `start` returns, `getState()` is `checking` with a new `run`, so a second
+  `start` in the same task is `busy`. The revision is read and compiled once, in mode `'export'`, inside that
+  call. *Observed:* the compile count is 1 at the ending.
+- **CM4 A compile that throws** (a mistake of ours, or of the app's `resolveAsset`) throws out of `start`; the
+  state does not change and nothing was started.
+- **CM5 The plan is fixed.** Edits, undo, New, and Open during a run change nothing in it, and `run.project` keeps
+  naming the project it was started from. The controller does not subscribe to the store. *(Q5.105 (a),
+  Q5.106 (a).)*
+- **CM6 The name.** The sink is given `options.name`, or else the project file's name without its last extension,
+  or else "Movie"; an empty or blank name counts as none. `run.project.name` is the same default, whatever
+  `options.name` says. *(Q5.101 (a).)*
+- **CM7 The steps between states** are these and no others. *Observed:* NM14's random runs check every change.
+
+  | From | To | When |
+  |---|---|---|
+  | `idle` or an ending | `checking` | an accepted `start` |
+  | `checking` | `idle` | the answer is `problems` |
+  | `checking` | `opening` | the check passed |
+  | `opening` | `preparing` | the file is open and there is sound to prepare |
+  | `opening` | `encoding` | the file is open and there is none |
+  | `opening` | `cancelled` | the user dismissed the dialog |
+  | `preparing` | `encoding` | the last sound is ready |
+  | `encoding` | `finishing` | the worker says so |
+  | `finishing` | `done` | `close()` answered ok |
+  | `checking`, `opening`, `preparing`, `encoding`, `finishing` | `failed` | a failure, once cleaned up |
+  | the same five | `cancelling` | `cancel` or `dispose`, with no ending decided before |
+  | `cancelling` | `cancelled` | cleaned up |
+  | `cancelling` | `done` | the file was finished before it could be stopped (EF7) |
+
+  `cancelling` and the ending may follow in one go, when there is nothing to wait for. A failing export keeps its
+  state while it is cleaned up (B5, reading 3).
+- **CM8 Cancel.** With no run, or after its ending, `cancel()` answers `not-running`. During a run, every call gets
+  one promise, the same object, and it answers the run's true ending: `cancelled`, `done` when it came too late,
+  or `failed` when a failure was decided first. *(Q5.103 (a), B5, reading 2.)*
+- **CM9 A cancel acts now.** Before `cancel()` returns, the open jobs are cancelled, the worker is told to stop,
+  and, when no worker runs, `abort()` is called on an open file. Nothing that would carry the export on is called
+  after it. *Observed:* the ports' logs directly after the call, in each state.
+- **CM10 Dispose** is `cancel` plus the end of the controller: from that call `start` is refused `disposed`. Its
+  promise settles when the run, if any, has been reported; a second call gets the same promise. Afterwards
+  `getState()` keeps the last state, `cancel()` answers `not-running`, and `subscribe` answers an unsubscribe
+  that does nothing. *(Q5.111 (a).)*
+- **CM11 Promises never reject.** `start`, `cancel`, and `dispose` settle once each, whatever the ports do (EN6).
+
+**Notifications and listeners (NM).** B6; Q5.110 (a). This is the whole model; the state-machine code follows it
+and adds nothing. It is written before that code because in stage 5.2 three reviews found one more hole each.
+
+- **NM1 One input at a time.** An input is a command, a message or error of the worker, a promise of a port that
+  settled, or a timer that fired. Each is handled to its end before the next starts. One that arrives inside
+  another (a port that calls back at once) waits its turn; a `cancel` or `dispose` that waits still returns its
+  promise, and a `start` from there is answered at once by CM1: `busy` while a run goes on. Only a late clean-up call
+  comes with no run, the `release`, the sound's `close`, or the `abort` of something that arrived after the ending (NM3,
+  KH3, PS7). It is the last thing its input does, so a `start` from inside it is accepted like any other *(2026-12-24,
+  review A6)*.
+  *Observed:* fake ports that call each command or send a message from inside `resolveAsset`, `open`,
+  `prepareAudio`, `startExportWorker`, and `postMessage`.
+- **NM2 State first, then the ports.** Handling an input sets the new state before it calls any port, so a port
+  or a command that looks at `getState()` sees where the run is now.
+- **NM3 Late answers.** Each answer awaited belongs to one run and one step. When that step is over, the answer
+  changes no state. It is still cleaned up: a writer that arrives late is aborted, a lock that arrives late is
+  released, a sound that is opened late is closed. *Observed:* deferred fakes settled after a cancel, and during the next run.
+- **NM4 A round.** What has to be told is told in a **round**, in one microtask, scheduled by the first input that
+  has something to tell. No listener and no store report runs inside a command or an input. *Observed:* a
+  listener's call log is empty when `start` or `cancel` returns.
+- **NM5 The order in a round:** (1) the state is noted as it is now; (2) diagnostics go to the store, in the
+  order they arose; (3) if the noted state is not the one told last, the listeners are called in the order they
+  subscribed; (4) the promises of each run that ended since the last round, `problems` included, are settled:
+  `start`'s, then `cancel`'s, then `dispose`'s. So who awaits `start` knows that the listeners and the store were
+  told first. A refusal at once (CM1) needs no round.
+- **NM6 One story for all.** Every listener of a round gets the same two objects: the noted state, and the state
+  noted by the round before (`idle` for the first). `getState()` may be ahead.
+- **NM7 Changes may be joined.** A round tells the state of its moment, not each step on the way. An ending
+  followed at once by a new `start` may therefore never reach a listener; `start`'s promise always tells it.
+- **NM8 Commands from a listener.** A listener of the controller may call `start`, `cancel`, `dispose`,
+  `subscribe`, or an unsubscribe. The command runs at once, as an input of its own; the round goes on with what
+  it noted, and the change is told in the next round. *Observed:* each command from a listener in each state,
+  with a second listener after it.
+- **NM9 Listeners of the store.** The same holds for a listener of `session.store` that calls the controller
+  while a round reports a diagnostic (step 2), and for one called by an edit of the app. *Observed:* the cases of
+  NM8 again from the store's listener, for `export:failed` and `export:not-awake`.
+- **NM10 A listener that throws** stops neither the other listeners, nor steps 3 and 4, nor the run. Its error is
+  raised in a later task, through the controller's timers.
+- **NM11 Subscribing.** A listener added during a round is first called in the next one; one removed during a
+  round is not called any more, even in that round. The same function subscribed twice is called twice.
+- **NM12 Dispose from a listener.** The round goes on to its last listener. The promise of `dispose` settles in
+  step 4 of the round that tells the run's ending; when nothing runs, in step 4 of the next round, which
+  `dispose` then asks for itself. After it no
+  listener is called, nothing is reported, no timer is pending but one that raises a listener's error (NM10; *2026-12-24,
+  review A6*), and no port is called but to release a lock that
+  arrives late (KH3) or to close a sound that is opened late (PS7).
+- **NM13 A new start after an ending.** From the moment `getState()` shows an ending, a `start` is accepted: in a
+  listener, after `await`ing the first `start`, or between the two. The first promise still settles, with its own
+  ending. *Observed:* the three places.
+- **NM14 Random runs.** A test sends random sequences of inputs, commands from both kinds of listeners included,
+  and checks after each: at most one run; the steps of CM7; at most one `write` open; at each ending, EN3's list;
+  each promise settled once; no call to a port after `dispose` has settled but NM12's. *(*A6*, risk 3.)*
+
+*The contract for callers* is B6's list, unchanged in sense: a listener may call anything on this controller; it
+should read `getState()` first; it must not count states; and who needs every ending uses `start`'s promise.
+The rules of the playback controller's contract (Q5.75) stay as they are.
+
+**The check before the file is opened (CH).** B5; Q5.94, Q5.95, (a) each.
+
+- **CH1 The order.** First the encoders are asked, then the assets are probed. Nothing else is called before both
+  have answered: no sink, no lock, no worker. *Observed:* the ports' merged log.
+- **CH2 The encoders** are asked about exactly this movie: its size, rate, codec strings, and bitrates, the sound
+  only when SZ6 gives a track. A *no* ends the run as `failed`, `unsupported`, with `track` (`video` when both
+  are missing), and no asset is probed. So does a browser without the WebCodecs class.
+- **CH3 An answer that does not come.** `unknown` means the question failed or took more than 5 s, not that there
+  is no encoder. The controller asks once more; if it is still `unknown`, the export goes on. The worker's movie
+  writer asks again (MW6), and its *no* gives the same `unsupported`, only later: the file is then open and is
+  removed. *Observed:* unknown then yes; unknown twice.
+- **CH4 Which assets are probed.** Each asset the plan shows or plays, once, but not a missing one (it has no
+  location) and not one the session has already probed at this same location. An asset in the project that no
+  clip uses is not probed. All are asked together, at priority `user`.
+- **CH5 What a probe says.** The same fingerprint: nothing to report. Another one: `unreadable-asset`, `changed`.
+  Any other answer, a refused or dead job included: `unreadable-asset`, `failed`.
+- **CH6 The list.** The plan's `missing-asset`, `unknown-preset`, and `beyond-source` in the plan's order, then the
+  unreadable assets in the order the plan first uses them. Notices are never in it. An empty list goes on
+  without a question.
+- **CH7 Without consent** a list that is not empty ends the run as `refused`, `problems`, with all of it; the state
+  goes back to `idle`. **With `acceptProblems`** the run goes on, and the list is reported (DX3). The second `start`
+  compiles and checks again, and the consent covers all that this check finds, also what was not in the list shown before
+  *(2026-12-24, review A8; whether it should is **Q5.129, open**)*.
+- **CH8 What consent covers.** The worker is told the unreadable assets and their fingerprints, and nothing more: a
+  picture or sound that fails later and was not in the list still fails the export. *(Q5.97 (a), Q5.98 (a).)*
+
+*Known limit:* a file deleted after its probe in this session is not noticed here; it fails later, as
+`picture-missing` or `sound-not-prepared`.
+
+**The file (EF).** B5, B7; the second and fifth exit criteria; Q5.80, Q5.100 to Q5.103, (a) each.
+
+- **EF1 Opened once,** after CH and before the lock, the jobs, and the worker, with CM6's name and `video/mp4`.
+- **EF2 A file that does not open.** `cancelled` (a dismissed dialog) ends the run as `cancelled`, with no
+  diagnostic. `no-space` gives `no-space`, any other code `file-failed`, both with the platform's failure.
+- **EF3 Cancelled while opening.** The state is `cancelling` until `open` answers, with no time limit, since the
+  user may still have a dialog in front of them and no adapter can close it. A writer that arrives is aborted
+  with nothing written; a failure that arrives changes nothing; the ending is `cancelled`. *Observed:* a
+  deferred `open` settled each way.
+- **EF4 One write at a time.** Each `block` gives one `write` of all its bytes at its position, in the order they
+  came. `written` is sent only after that write answered. `write` is never called while one is open, nor after
+  the ending was decided. *Observed:* the fake writer throws `busy` and `closed`, and neither is ever seen.
+- **EF5 A write that fails** decides the ending: `no-space`, or `file-failed`. The worker is answered
+  `ok: false`, nothing more is written, and the file is aborted.
+- **EF6 Closing.** `close()` is called once, only after `finished`, with every write answered ok and the worker
+  ended. Only its ok makes `done`, with its file. A `close()` that fails gives EF5's codes, and `abort()` is
+  called after it.
+- **EF7 Cancelled while closing.** `abort()` is called at once and the answer of `close()` decides: ok gives
+  `done`, since the whole file is there under its name; anything else gives `cancelled`. The same holds when the
+  watchdog ended the run (WD5). It is the one case where an ending already decided changes. **Both answers are waited
+  for,** 10 s together. An `abort()` that answers first decides nothing: the adapters do not promise in which order the
+  page sees the two *(2026-12-24, review A2)*. *(Q5.103 (a); Phase 3
+  Q3.15.)*
+- **EF8 No writer is forgotten.** At every ending, each writer that `open` ever gave has had an ok from `close()`
+  or a call of `abort()`. *Observed:* the fake sink's open writers, in every row of EN's table.
+- **EF9 No answer in 10 s.** An `abort()` that does not answer in 10 s is no longer waited for, and neither is a
+  `close()` that was open at a cancel or a stall and is still silent then, whether or not `abort()` has answered
+  *(2026-12-24, review A2)*. The ending is reported, with the
+  diagnostic `export:file-left`; a later answer changes nothing, not even an ok of a `close()` that was silent.
+  In that one case the whole file is there although the export was reported as `cancelled` or `stalled`.
+  *(Q5.112 (a), Q5.103 (a).)*
+
+**Preparing the sound (PS).** B5; Q5.88, Q5.96, (a) each.
+
+- **PS1 Which sounds.** Each fingerprint of the plan's audio segments once, in the plan's order, but not those
+  accepted as unreadable (CH8), nor those heard only at a changed speed, which the mixer plays as silence
+  (Q5.123 (a)). With none left there is no `preparing`.
+- **PS2 One at a time,** by `prepareAudio` at priority `user`. `sounds` counts the finished ones and shows the
+  current one's own fraction, which starts at 0 for each.
+- **PS3 No sound in the file.** A job that answers `none` is ready. The mixer's later report about that
+  fingerprint is expected and is not told to anyone.
+- **PS4 A failure without consent** ends the run at once as `sound-not-prepared`, with the fingerprint; the next
+  sounds are not asked for. A job that was cancelled by someone else, or refused, counts as failed.
+- **PS5 A failure with consent:** the run goes on, that fingerprint joins the accepted ones, and DX3 reports it.
+  A refusal `closed` still fails the run: the session is gone, and every sound would be silence.
+- **PS6 A cancel** cancels the open job, or gives up the opening of a sound, and asks for no other. The answer is not
+  waited for and changes nothing.
+- **PS7 Kept open until the end.** As soon as a sound is prepared, and before the next job is asked for, the controller
+  opens it through `soundSource`. It never reads it, and closes it only in the clean-up (EN2). An open sound holds the
+  lock that the cache respects, so no later job, no preview, and no other tab can delete it. A sound answered `none` is
+  not opened. An opening that fails counts as a job that failed (PS4, PS5): the file may have been deleted between the
+  job's end and the opening, the only moment without a lock. *Observed:* the merged log of jobs and openings; the count
+  of open sounds. *(Q5.125 (a).)*
+
+**The keep-awake lock (KH).** B5; the fourth exit criterion; Q5.100, Q5.107, Q5.113, (a) each.
+
+- **KH1 Asked once,** directly after the file is open, before the first job and the worker. The run does not wait
+  for the answer, so a lock that never answers stops nothing. `awake` becomes true when it is granted.
+- **KH2 Refused.** The run goes on with `awake` false and one diagnostic, `export:not-awake`.
+- **KH3 Released once at every ending,** after the file is closed or aborted. An answer still open then is not
+  waited for: a lock that arrives later is released at once and changes no state, not even the next run's.
+- **KH4 A run that opens no file asks for no lock.**
+
+**The encode loop (EL).** `encodeMovie`, in the worker; B7; the first, third, and 2026-12-10 criteria; Q5.79 to
+Q5.81, Q5.97, Q5.98, (a) each.
+
+- **EL1 Ten seconds at a time.** Step `k` is the sound from second 10`k` to 10`k` + 10, then every frame whose time
+  is before 10`k` + 10; the last step is shorter. No frame of a step is drawn before the encoder has accepted the step's
+  sound *(2026-12-24, review A4: not "encoded", since those 10 s are one entry in its queue)*.
+  *Observed:* the merged log of the three fakes over a 25 s movie.
+- **EL2 Fill, then mix, on the same range.** Each step calls `fill(plan, start, frames, { signal })` and, after it
+  completed, `mix(plan, start, frames, into, feed)`, with the same `start` and `frames` and the one plan object
+  received. One feed, one mixer, and one buffer serve the whole export. *(2026-12-10 criterion.)*
+- **EL3 Nothing left out, nothing twice.** The sound ranges join without a gap from 0 to `soundFrames`. Each frame
+  from 0 to `frameCount` − 1 is drawn once, in order, at SZ4's time and duration.
+- **EL4 Every step waits.** The loop has one call open at a time: a fill, a render, or a call of the movie writer.
+  So at most one drawn frame and one step of mixed sound exist. *Observed:* the writer's fake answers late; no
+  other fake is called meanwhile. *(First exit criterion.)*
+- **EL5 Missing sound.** After each fill, an issue about an accepted fingerprint sends one `gap` per export; any
+  other ends the export as `sound-missing`, naming every fingerprint of that fill. A count above 0 from `mix` ends
+  it as `sound-missing` always, since accepted silence is not counted. That step's sound is not encoded.
+- **EL6 Missing picture.** `source-unavailable` for an accepted asset sends one `gap` per asset and reason, and the
+  frame is encoded; for any other asset it is `picture-missing`, with the asset. A preset problem is
+  `preset-failed`, with the preset: one the user accepted as unknown is not in the plan, so it cannot appear.
+- **EL7 No picture at all.** `context-lost` and `failed` end the export as `context-lost` and `render-failed`. The
+  frame is not tried again. *(Q5.99 (a).)*
+- **EL8 Every `VideoFrame` is closed once:** by the movie writer when it was handed over, else by the loop, as after
+  EL6's failures or a stop that came during the drawing. *Observed:* counting frames in every ending of the loop.
+- **EL9 The end.** After the last frame, `finishing` is sent and `finish()` called once; its answer ends the loop.
+- **EL10 Stop.** After the signal, no new fill, render, or writer call starts; the open one is not waited for
+  when it can be cut short (the fill by its signal, the writer by `cancel`). A render cannot: while it waits for a
+  picture that does not come, the 2 s of EN2 pass, and the worker is terminated (row e) *(2026-12-24, review A9)*. A
+  failure that comes after the signal is not told: the answer is `stopped`.
+- **EL11 No sound track:** no feed, mixer, or reader is made, and no `sound` is sent. *(SZ6.)*
+
+**The worker and its messages (WP).** B7; Q5.77, Q5.80, Q5.82, (a) each.
+
+- **WP1 Start.** `startExportWorker` listens before it awaits anything. The first message must be a valid `start`
+  or `stop`. Anything unreadable, at any time, or a second `start`, is answered `failed`, `worker-failed`.
+- **WP2 Stop at any time.** `stop` before `start` is answered `stopped` with nothing made. During the loop it is
+  EL10. A second one, and one after the last message, do nothing.
+- **WP3 The worker cleans up first.** Before its last message it cancels the movie writer (unless it finished),
+  disposes the renderer, closes the feed with its readers, and disposes the frame source it made, each once,
+  and each also when another one throws. *Observed:* the fakes' close counts are 1 in every ending.
+- **WP4 One last message:** `finished`, `failed`, or `stopped`, and nothing after it. An error thrown by a part
+  against its contract is `failed`, `worker-failed`, with its text.
+- **WP5 Blocks from the worker.** Ids are 1, 2, 3. The bytes are transferred, and the next block waits for
+  `written` with its id. `ok: false` or `stop` makes the block sink reject, so nothing more is sent.
+- **WP6 What the page sends first.** The worker is made, listened to, and sent `start` in one go, with SZ2's size,
+  SZ3's and SZ5's counts, the accepted lists (CH8, PS3, PS5), and the encoder answer's `maxDecoders`.
+- **WP7 The page checks each message:** its form, and its place. Out of place are: a count that goes back or passes
+  its total; a block while another is open, or with a wrong id; `finishing` before the last frame or twice;
+  `finished` before `finishing`; `finished` with a size other than the end of the furthest block written; and a
+  `stopped` nobody asked for. Each ends the export as `worker-failed`. *Observed:* one case each.
+- **WP8 A worker that breaks.** A factory or a `postMessage` that throws, an `error`, or a `messageerror` ends the
+  export as `worker-failed`. The worker is not started again. *(Q5.102 (a).)*
+- **WP9 Messages from the past.** After a worker sent its last message, or was terminated, whatever comes from it is
+  ignored, errors included; so is anything from an earlier export's worker during a new one. While the page
+  waits for a stop, it reads only the last message and errors. *Observed:* each message kind sent late, in the
+  next run.
+- **WP10 Terminated once.** Each worker made is terminated exactly once, before the file is closed or aborted.
+- **WP11 No second limit on a picture.** The frame source that the worker makes gives up no request before the watchdog
+  does: it gets the longest limit a timer can have, 2 147 483 647 ms. The preview's 10 s stay. *Observed:* a file that
+  never answers, an hour on a false clock, and the request is still open. *(Q5.126 (a).)*
+
+**Progress and time left (PT).** B5; Q5.108, Q5.109, (a) each.
+
+- **PT1 The count** starts at 0 of the total when `encoding` starts and never goes back. `done` is the last `frame`
+  message's.
+- **PT2 At most every 100 ms.** Progress changes the state at most once in 100 ms; a new status at once. A count
+  held back shows after the rest of the 100 ms, by a timer, or with the next message if that is earlier. So the
+  last count is always seen, also when the worker then stands still. The sound's `fraction` follows the same rule. When
+  the clock went back, the 100 ms start again from now.
+- **PT3 The time left** is the frames not done, divided by the speed since the oldest count of the last 10 s. It is
+  a whole number of microseconds, worked out when the state changes, with no timer of its own.
+- **PT4 No time left** (`undefined`) in the first 3 s of `encoding`, and when no frame was done in those 10 s. When the
+  clock went back, the counts noted so far are forgotten and the 3 s start again from now. *Observed:* a scripted clock.
+- **PT5 The export needs no timer to go on.** With timers that never fire, an export still ends as `done`, since a
+  hidden tab may delay them. *(Q5.107 (a).)*
+
+**The watchdog (WD).** Q5.112 (a). 60 s, 10 s, and 2 s are provisional.
+
+- **WD1 When it watches:** from the start of `encoding` until `close()` has answered. Not while checking, opening,
+  or preparing, and not during a clean-up, which has its own limits (EN2).
+- **WD2 Signs of life,** each starting the 60 s again: `sound`, `frame`, `finishing`, `block`, `finished`, and a write
+  that was answered.
+- **WD3 No sign for 60 s** ends the export as `failed`, `stalled`. The message tells the state, the last sign, and
+  the frame count. *Observed:* the worker silent; a write that never answers.
+- **WD4 Two waits, and a sleep.** The 60 s are two waits of 30 s, both started again by every sign. When the first ends
+  without a sign, only the second begins; when the second ends too, WD3 applies. So whatever had piled up while the
+  computer slept, the tab was frozen, or the page was blocked is handled before the export can end. A firing that comes
+  more than 60 s after it was due, by `now()`, ends no wait: the computer slept, and both waits start again from that
+  moment. An export that is stuck after a sleep still ends, at most 60 s after waking. *(2026-12-24, review A1. Before,
+  one timer of 60 s counted when it fired up to 60 s late, so a sleep of 60 to 120 s ended a healthy export. The slowed
+  timers of a hidden tab are at most about 60 s late; they count, and a stuck export is then noticed after at most 2.5
+  minutes.)*
+- **WD5 During `close()`** it ends the export too, but EF7 has the last word while the two answers are waited for.
+- **WD6 One timer,** stopped when an ending is decided.
+
+**The endings (EN).** The second and fifth exit criteria; Q5.102 (a), Q5.112 (a).
+
+- **EN1 One way out.** Every run ends through the same procedure, whatever started it, and only once. The first
+  ending decided stays, with EF7's exception. A failure, cancel, or `dispose` that comes later adds nothing but
+  its promise. *Observed:* each pair of causes, in both orders.
+- **EN2 The order of the clean-up.** (1) The watchdog and the progress timer stop, open jobs are cancelled, and a
+  running worker is sent `stop` (after EF5's `ok: false` too, where it changes nothing). (2) The worker gets 2 s
+  to send its last message, whichever of the three it is; then, or at once when it broke (WP8), it is
+  terminated. (3) An open file is aborted, unless `close()` made it
+  complete. `abort()` is called without waiting for a write in flight, because it waits for that itself; the
+  write's own answer is ignored. A `close()` that is still open is waited for as well (EF7; *2026-12-24, review A2*).
+  (4) The lock is released, and the sounds kept open (PS7) are closed. (5) The state
+  becomes the ending, and a round tells it.
+- **EN3 What is true at every reported ending:** no writer open (EF8), or `export:file-left` reported (EF9); no lock
+  held, and one still asked for will be released (KH3); no prepared sound open, and one still being opened will be
+  closed (PS7); every worker terminated (WP10); no job open that was not
+  cancelled; no timer pending (but one that raises a listener's error, NM10); no listener left on anything that
+  could change the state. The controller has no subscription to the store at any time. *Observed:* one check
+  function, run by every test of an ending.
+- **EN4 How long it can take:** from the decision at most 2 s for the worker and 10 s for the file. Only an open
+  dialog has no limit (EF3).
+- **EN5 The state meanwhile** is `cancelling` after a cancel or `dispose`, and unchanged after a failure; `start` is
+  `busy` in both.
+- **EN6 A port that breaks its contract,** by a throw or a rejection, is treated as its failure: `open`, `write`, and
+  `close` as `file-failed`; a probe and a job as failed (CH5, PS4), and the opening of a sound too (PS7); `acquire` as refused; `abort` as EF9 without
+  the wait. A `release`, a `terminate`, or a sound's `close` that throws does not stop the clean-up, and its error is raised in a later
+  task. No promise of a command rejects. *Observed:* each port made to throw, and made to reject.
+- **EN7 The next export works.** After every ending in the table, a new `start` with healthy ports ends as `done`.
+- **EN8 A page that is gone** runs none of this: a close, a reload, or a crash leaves the unfinished file, whose lock
+  the browser frees, and the next start of the app deletes it. Chrome's own `.crswap` file beside it, if it stays, is
+  left alone (KL8). *Observed in Chrome:* reload during `encoding`,
+  start the app, no staged file left. *(Q5.102 (a).)*
+
+*Every way out, on the page.* "—": there is none yet. "Cancelled": the open jobs; those already done stay. "Aborted":
+`abort()` called and waited for, 10 s at most. "Stopped": `stop`, 2 s at most, then terminated. The lock's column
+holds also when it was refused (nothing to release) or is still being asked for (released when it comes). The prepared
+sounds kept open (PS7) have no column: they are closed in the same step as the lock, in every row from 8 on in which the
+export ends, and the browser closes them in row 25.
+
+| | Way out | Ends as | Jobs | File | Lock | Worker |
+|---|---|---|---|---|---|---|
+| 1 | Refused at once (CM1) | `refused`, state unchanged | — | — | — | — |
+| 2 | Problems without consent | `refused`, `problems`; state `idle` | all answered | — | — | — |
+| 3 | No encoder | `failed`, `unsupported` | none asked | — | — | — |
+| 4 | Cancel while `checking` | `cancelled` | cancelled | — | — | — |
+| 5 | Dialog dismissed | `cancelled` | all answered | none was opened | — | — |
+| 6 | The file does not open | `failed`, `no-space` or `file-failed` | all answered | none was opened | — | — |
+| 7 | Cancel while `opening` | `cancelled`, once `open` answered | all answered | aborted when it arrives | never asked | — |
+| 8 | A sound cannot be prepared | `failed`, `sound-not-prepared` | none left open | aborted | released | — |
+| 9 | Cancel while `preparing` | `cancelled` | cancelled | aborted | released | — |
+| 10 | The worker does not start | `failed`, `worker-failed` | done | aborted | released | terminated if it was made |
+| 11 | The worker sends `failed` | `failed`, its code | done | aborted | released | terminated at once |
+| 12 | A write fails | `failed`, `no-space` or `file-failed` | done | aborted | released | stopped |
+| 13 | Cancel while `encoding`, or `finishing` before `finished` | `cancelled` | done | aborted, after the write in flight | released | stopped |
+| 14 | The worker breaks, or its message is unreadable or out of place | `failed`, `worker-failed` | done | aborted | released | an `error`: terminated at once; a bad message: stopped |
+| 15 | No sign of life, before `finished` | `failed`, `stalled` | done | aborted | released | stopped |
+| 16 | `close()` fails | `failed`, `no-space` or `file-failed` | done | aborted | released | terminated before |
+| 17 | Cancel during `close()`, `abort()` wins | `cancelled` | done | aborted, nothing left | released | terminated before |
+| 18 | Cancel during `close()`, `close()` wins | `done`; `cancel` answers `done` | done | complete | released | terminated before |
+| 19 | No answer from `close()` for 60 s | `failed`, `stalled`; `done` if it still answers ok in the 10 s | done | aborted, or complete | released | terminated before |
+| 20 | Success | `done` | done | complete | released | terminated before `close()` |
+| 21 | `dispose()` | as 4, 7, 9, 13, 17, or 18; as the failure if one was decided | as there | as there | as there | as there |
+| 22 | The session is closed first (a mistake of the app) | while `checking`: as 2, or goes on with consent to 8; while `preparing`: 8; later: the export is not touched | refused or cancelled by the session | as there | as there | as there |
+| 23 | `abort()`, or a `close()` that was still open (EF9), does not answer in 10 s | the ending already decided, with `export:file-left` | as there | given up; the next start deletes a partial file. If a silent `close()` succeeds later, the whole file stays (EF9) | released | terminated |
+| 24 | The lock is refused | **not a way out:** the export goes on (KH2) | — | — | nothing to release | — |
+| 25 | The page closes, reloads, or crashes | nothing is reported | die with the page | left; deleted at the next start | freed by the browser | dies with the page |
+
+*Every way out, in the worker.*
+
+| | Way out | Movie writer and its encoders | `VideoFrame` in hand | Fill, feed, readers | Frame source | Renderer |
+|---|---|---|---|---|---|---|
+| a | `finished` | finished by `finish()` | none | closed | disposed | disposed |
+| b | A failure of picture, sound, or encoder | cancelled | closed | closed | disposed | disposed |
+| c | `stop`, or `written` with `ok: false` | cancelled | closed | the fill aborted, then closed | disposed | disposed |
+| d | `stop` before `start`, or a bad first message | none made | none | none made | none made | none made |
+| e | Terminated without having answered (it broke, or 2 s passed) | die with the worker | dies with it | die with it; the browser frees the readers' locks | dies with it | dies with it |
+
+Every row is a Node test with EN3's check; *D* says which are repeated in Chrome. Row e is what the browser
+promises for a terminated worker; what Chrome does with a hardware encoder then was not checked.
+
+*The races, and where each is settled:* a cancel while `open()` is unanswered, EF3; while `acquire()` is, KH3; a write
+in flight at a cancel, EF4 and EN2; `abort()` losing to `close()`, EF7; messages of a stopped or earlier worker,
+WP9; a `stop` crossing a `finished` or `failed`, EN2 (2) with EN1; a second `start` in one task, CM3; a failure and
+a cancel together, EN1 and CM8; a job's or probe's late answer, PS6 and NM3; `dispose` in a listener, NM12.
+
+**Diagnostics (DX).** B6's table; Q5.89, Q5.106, Q5.108, (a) each.
+
+- **DX1 One for a failure.** A `failed` export reports `export:failed` once, kind `export`, with the failure's code and
+  a message that begins with `run.project.name`. `done`, `cancelled`, and `refused` report nothing under that key,
+  and a later success does not remove an earlier failure.
+- **DX2 Told with the ending,** in the same round, before the listeners (NM5).
+- **DX3 One for each gap accepted,** once per export. The plan's own problems and a sound that failed with consent
+  are reported when they are accepted or fail, and so is an unreadable asset with the reason `changed`, as
+  `unreadable-asset`, because a replaced file of the same size still gives a picture and the worker notices nothing. An
+  unreadable asset with the reason `failed` is reported only when the worker really lacked it. A `gap` is reported as
+  `picture-missing` or `sound-missing`, and takes the place of an earlier entry with the same key. Two exports with the
+  same gap leave one entry, since the key is the same. The store keeps the newest 50 diagnostics of all kinds, so a
+  longer list of gaps does not all stay there (KL19; *2026-12-24, review A5*).
+- **DX4 The two others:** `export:not-awake` with the lock's failure code (KH2), and `export:file-left` (EF9).
+- **DX5 For logs, not for people.** No message is meant as UI text; everything a UI needs is in the codes and fields.
+
+**Packages and the playground (XG).** B8, B9; the third exit criterion; Q5.90, Q5.91, Q5.104, Q5.106, Q5.120,
+(a) each.
+
+- **XG1 No globals on the page's side.** The controller's files read no DOM or timer global: worker, clock, and
+  timers come from the options. The encoder check is `media`'s and reads WebCodecs itself. *Observed:* the Node
+  tests, one of them with recorders in place of the globals (*D*, T115).
+- **XG2 One way to draw and to mix.** No file of this stage draws, composites, or mixes by itself: the picture comes
+  from `renderFrame`, the sound from `createAudioMixer`. *Observed:* FR1, EL2, and the Reviewer's reading.
+- **XG3 Not yet drawn, not yet exported.** What the preview does not show or play today (text and captions,
+  effects, clip fades, stabilization, ducking, the sound of a clip at a changed speed) is missing from the file in the
+  same way, with no diagnostic. *(Q5.123 (a).)*
+- **XG4 Nothing else changes:** no manifest, lockfile, tsconfig, lint, Vite, Playwright, or CI file but those of
+  Q5.117 (a) and Q5.122 (a), and no file of `core`, `audio`, or `platform`. A session that needs one stops and asks.
+- **XG5 The playground pauses playback** once per `start` that was not refused at once, in the same task. Playback
+  does not start again by itself. *(Q5.104 (a).)*
+- **XG6 One controller per page,** made after the session and disposed before the playback controller and the
+  session, by one function, `PlaygroundExport.close()`. It is not called while a page closes: that is EN8's case.
+  *Observed:* the order of the three calls; in Chrome, the function called during an export. *(Q5.106 (a), Q5.127 (a).)*
+- **XG7 Tests stay outside.** No file of a package names the hook, the faulty worker, or a test switch.
+  *(Q5.120 (a).)*
+
+**The criteria and the rules that cover them.**
+
+| Exit criterion | Rules |
+|---|---|
+| Memory stays flat during a long export | FR4, MW2, MW3, EL1, EL4, WP5; measured by Q5.117's run |
+| Cancel at any point leaves no output file (as reworded by Q5.103 (a), *H*) | CM8, CM9, EF3, EF7, EF8, EN1 to EN3, rows 4, 7, 9, 13, 17, 18 |
+| The same `renderFrame` and mixer, no export-only path | FR1, EL2, XG2, XG3 |
+| One export at a time | CM1, CM3, NM14 |
+| `KeepAwake` checked against a granted lock | KH1 to KH4 for the behaviour; the granted lock itself by Q5.114's headed case |
+| Every writer closed or aborted on every path | EF6 to EF9, EN3, and the first table |
+| Fill and mix in step, one plan object, cancel aborts the fill and closes the feed, missing sound decided | EL2, EL3, EL5, EL10, WP3 |
+
+| Question | Rules | Question | Rules |
+|---|---|---|---|
+| Q5.76 | FR1, FR2 | Q5.100 | EF1, KH1 |
+| Q5.77, Q5.82 | WP1 to WP10 | Q5.101 | CM6 |
+| Q5.78 to Q5.80 | MW1 to MW9, WP5 | Q5.102 | EN1 to EN8, WP8 |
+| Q5.81 | EL1 to EL4 | Q5.103 | EF7, CM8 |
+| Q5.84 | WP6 | Q5.104 | XG5 |
+| Q5.85 to Q5.87 | SZ1, SZ2, SZ7, MW10 | Q5.105, Q5.106 | CM5, XG6, DX1 |
+| Q5.88 | CH4, PS1, PS2 | Q5.107 | PT5, WD4 |
+| Q5.89 | DX1 to DX4 | Q5.108, Q5.109 | PT1 to PT4, CM7 |
+| Q5.90, Q5.91 | XG4 | Q5.110, Q5.111 | NM1 to NM14, CM8, CM10, CM11 |
+| Q5.93, Q5.94 | CM1 to CM3, CH2 | Q5.112 | WD1 to WD6, EF9, EN2 |
+| Q5.95 | CH4 to CH8 | Q5.113 | KH2 |
+| Q5.96 | PS4, PS5 | Q5.115, Q5.116 | SZ3 to SZ6, EL11 |
+| Q5.97 to Q5.99 | EL5 to EL7, CH8, FR5 | Q5.120, Q5.123 | XG7; PS1, XG3 |
+| Q5.126 | WP11 | Q5.127 | XG6 |
+| Q5.125 | PS7 | Q5.129 (open) | CH7 |
+
+No rule serves the others: Q5.83 is *B*'s, Q5.92 is about an ADR, Q5.114, Q5.117 to Q5.119, Q5.121, and Q5.122
+are for *D* to *H*, Q5.124 is *F*'s, and Q5.128 (a), full-size photos, adds none.
+
+*What another answer changes.* Q5.79 (b): MW2, MW6, MW9, and MW11 are rewritten for encoders of our own.
+Q5.80 (b): EF4 and WP5 count several blocks. Q5.88 (b): PS moves into the worker's loop and WP gains a message.
+Q5.95 (b) or (c): CH6 to CH8 and PS5 go. Q5.97 (b) and Q5.98 (b): EL5 and EL6 report and go on. Q5.99 (b): FR5 and
+EL7 wait and repeat a frame. Q5.110 (b) or (c): all of NM is rewritten, and must be before the controller's first
+session. Q5.123 (b): CH6 lists them and XG3 goes. Q5.125 (b), (c), or (d): PS7 goes, with its words in PS6, NM3, NM12, EN2, EN3, and
+EN6; (b) also adds a reason to end before the file is opened. Q5.126 (b): WP11 goes; (c): it says 60 s. Q5.127 (b): XG6 also runs on
+`pagehide`; (c): it is seen in Node only. Q5.129 (b): `acceptProblems` in *B5* becomes the accepted list, and CH7 answers
+`problems` again for anything not in it; (c): the same, with the list kept by the controller.
+
+*Not checked here:* no code was run. Read in the code or in Mediabunny as installed: the facts marked as such in
+FR4, MW2, MW4, MW9, EF7, EL5, and PS7. From general knowledge only: that a hidden tab's timers can be slowed to one a
+minute (WD4), and that Chrome's H.264 encoder may reorder frames (MW10).
+
+##### D. Tests (accepted 2026-12-24)
+
+Written under the recommended answers, as *B* and *C* are. Each test names the rules of *C* it covers; the table at
+the end shows that no rule is left out. A test item (T1, T2 …) is one `it`, or one `it.each` table; the number at
+its end counts its cases. A number with a letter (T38a, T57a, T93a, T96a, T109a, T125a, T132a, T138a) was added after the numbering was fixed. All
+counts are **estimates**, made from this list, for sizing the sessions. Test titles say
+what holds, without T numbers (test instructions).
+
+**Where.** Node tests (Vitest, `pnpm test`) sit beside the module they test, one file per module. Chrome tests are in
+`apps/playground/tests/media/export.spec.ts`, project `media`, run by `pnpm test:golden`. The memory run is in
+`apps/playground/tests/export-memory/`, outside the gate.
+
+**The fakes,** each local to its test file, as the test instructions ask; only `platform`'s come from
+`@moviemaker/platform/testing`.
+
+| Fake | Stands for | What a test can do with it |
+|---|---|---|
+| **Graphics backend** | `engine`'s `RenderBackend`, as in `engine-worker.test.ts` | Read every call; count live textures; lose the context before, during, or after a call; make a call throw |
+| **Canvas** | the renderer's `OffscreenCanvas` | It is emptied in the next task, like a real one; its context counts its releases |
+| **Counting frame** | a `VideoFrame` | Counts `close()`; knows its picture, `timestamp`, and `duration` |
+| **Library output** | Mediabunny's output, through `createMovieWriterWith` | Read what was added, in order; hold or fail `add`, `finalize`, and `cancel`; send file parts of any size and position, two in one buffer included |
+| **Frame renderer, sound, movie writer** | the three parts of `encodeMovie` | One merged log; each call answers at once, late, never, or with a failure |
+| **Worker port** | the export worker's `self` | Send any message, collect what comes back with its transfer list |
+| **Export worker** | the page's `ExportWorker` | Send any message or event at any time, late ones too; throw from the factory or `postMessage`; counts `terminate` |
+| **Sink and writer** | a wrapper around `createFakeExportSink` | Hold, fail, throw, or reject each `open`, `write`, `close`, and `abort`; the fake inside throws `busy` and `closed` on misuse, and lists the files left |
+| **Keep-awake** | a wrapper around `createFakeKeepAwake` | Refuse, hold, or grant late; counts the holds not released |
+| **Jobs** | `session.media` | Probes and sound preparation that wait, fail, report progress, or are refused; a cancelled one is recorded |
+| **Sound source** | the app's `PreparedAudioSource` | Open at once, late, or not at all; throw from `open` or `close`; counts the sounds open, and every read |
+| **Timers** | `SessionTimers` | The clock is moved by hand, forward or back; timers can be told never to fire; counts what is pending |
+
+The store is the real one (`createAppStateStore`), with projects built through `core`'s commands. **Deferred** below
+means a promise that the test settles by hand; no test sleeps.
+
+**D1. `packages/engine/src/render/frame-renderer.test.ts` (new; Node).** Over the fake backend and canvas.
+
+- **T1** FR1: for a photo with Pan & Zoom, the middle of a crossfade, a video, and a missing layer, a fresh
+  renderer and the engine worker's `capture` give the same backend calls, but for `capture`'s `readPixels` *(2026-12-24,
+  review B12)*. 4
+- **T2** FR2: the frame shows the drawn picture although the canvas is empty in the next task; `timestamp` and
+  `duration` are those asked. 2
+- **T3** FR3: each of the three problem codes is listed by the first of three frames and by no other; again after
+  `setPlan`; a missing layer lists nothing. 5
+- **T4** FR3, FR4: over ten photos with crossfades, at most one live photo texture outside a transition and two
+  inside, checked at every frame; a problem met in segment 1 is not listed again when the asset returns in
+  segment 3. 2
+- **T5** FR5: a context lost before the drawing, in `clear`, in `create-program`, and after the last call: each
+  answers `context-lost`, closes a frame already made, and so do two later calls. 4
+- **T6** FR6: a backend call that throws, and a frame that cannot be made: `failed` with the text; the next call
+  works. 2
+- **T7** FR7: no plan, a second call too early, a call after `dispose`, `t` of −1 and 0.5, `duration` of 0 and 0.5:
+  each rejects with no backend call, and all but the third leave the renderer usable. 7
+- **T8** FR8: `dispose` when idle, during a render (its frame closed, `failed`), and twice: one release each. 3
+- **T9** FR9: no WebGL2, and a size above the limit: the two diagnostics, every context released; sizes 0, −2, 1.5,
+  and `NaN` throw `RangeError`. 6
+- **T10** B1, in `packages/engine/src/index.test.ts`: the root has `createFrameRenderer` and its types. 1
+
+About 36. **Not shown in Node:** that Chrome makes a `VideoFrame` from this canvas with the right pixels. Two checks
+in Chrome do: the first `engine` session's throwaway page compares a frame with `capture`, pixel by pixel, for
+four pictures, headless and headed (*A6*, risk 1; nothing of it is committed); and T123 keeps watching it, loosely.
+
+**D2. `packages/media/src/movie-writer.test.ts` (new; Node).** Over the fake library output. This proves how the
+writer behaves around the library, never what an encoder makes: there is no WebCodecs in Node.
+
+- **T11** MW1: frames and sound reach the library in the order of the calls; and nine misuses reject and leave the
+  movie usable: a second call too early, sound with a gap, sound that overlaps, half a stereo frame, sound
+  without `settings.audio`, a frame of another size, and `addFrame`, `addAudio`, `finish` after `finish`. 10
+- **T12** MW2: `addFrame` is open until the library's `add` settles; with a block sink that never answers, the count
+  of frames taken stops, and goes on after the answer. 2
+- **T13** MW3: the sink is never called while its promise is open; parts come in the library's order, one that
+  overwrites an earlier position included; 2.5 MiB sent in one go never gives a block above 1 MiB. 3
+- **T14** MW4: two parts of one buffer, each buffer detached by the sink: the second block still has its bytes, and
+  every `data` covers its whole buffer. 1
+- **T15** MW5: each frame is closed once after success, misuse, a failure, `cancel` while it waits, and a call after
+  the failure; every sound sample is closed; the caller's array, overwritten after each call, changes
+  nothing. 7
+- **T16** MW6: *no* for the picture, *no* for the sound, and no WebCodecs class give `unsupported` with no output
+  made; *unknown* goes on; a library error that says "not supported" is still `encode-failed`. 5
+- **T17** MW7: after a failed encode, a failed write, and a cancel, calls open and later answer the same failure
+  object, and the sink is not called again (Vitest itself fails on an unhandled rejection). 3
+- **T18** MW8: `finish` settles after the last block was taken; `bytes` is the furthest end, although the last block
+  was at 0; with no frame it is `encode-failed`. 3
+- **T19** MW9: with an `add` and with a `finalize` that never settle, open calls answer `cancelled` with no timer
+  or task passing, and the sink stays silent; `cancel` twice, before the first call, and when the library's own
+  `cancel` rejects. 5
+- **T20** B2: an odd width, a height of 0, a bitrate of 0.5, and a rate of 30/0 throw `RangeError`. 4
+- **T21** MW10 (the request only): the library is asked for the codec strings, a key frame every 2 s, variable
+  bitrate, latency `quality`, and the index at the end. 1
+
+About 44. MW10 and MW11 themselves are Chrome's (T122, T124). **Changed assertion:** `packages/media/src/index.test.ts`,
+the exact list of values, 12 names to 13, with its title.
+
+**D3. The small modules of `packages/app-state/src/export/` (new; Node).**
+
+*`export-settings.test.ts`*
+
+- **T22** SZ2: the five sizes of the rule; 1:100 and 100:1 stay at least 2 and inside the box; over 1 000 seeded
+  proportions both sides are even, inside the box, and one is the box's. 8
+- **T23** SZ3: 2 s gives 60, 2.01 s 61, 1 µs 1; a duration of exactly `frameTime(n)`, one microsecond less, and one
+  more; over 1 000 seeded durations at 30 and 30 000/1001, the smallest `n`. 7
+- **T24** SZ5: 1 µs, 1 s, 2.01 s, and the longest duration a project can have, against `BigInt`. 4
+- **T25** SZ7: the constant equals `media`'s checks `encode-h264-1080p` and `encode-aac`, field by field. 2
+
+*`progress.test.ts`,* over a scripted clock
+
+- **T26** PT1: starts at 0 of the total; a smaller count never shows. 2
+- **T27** PT2: three counts in 100 ms are one change; the last one shows by the timer, or with the next message if
+  that is earlier; a new status shows at once; a sound's `fraction` follows the same rule; a clock set back an hour
+  holds a count back for 100 ms and no longer. 6
+- **T28** PT3: a steady speed; a slow start is forgotten after 10 s; the answer is a whole number of
+  microseconds. 3
+- **T29** PT4: nothing in the first 3 s, nothing when no frame was done for 10 s, nothing when the clock went
+  back an hour, and a time again 3 s after that. 4
+
+*`preparation.test.ts`,* over the fake jobs
+
+- **T30** CH4: each asset the plan uses once, though two clips share it; not a missing one, an unused one, or one
+  already probed at the same location, but one probed at another location is; all asked together at priority
+  `user`. 6
+- **T31** CH5: the same fingerprint, another one, a failed probe, a refused one, a dead job worker. 5
+- **T32** CH6, XG3: the plan's three codes in the plan's order, then unreadable assets by first use; a notice is not
+  listed; a clean project gives an empty list, and so does one with a text clip, a caption, an effect, a clip fade,
+  stabilization, ducking, and a changed speed (Q5.123 (a)). 4
+- **T33** PS1: each sound once in the plan's order; without an accepted unreadable one, and without one heard only at
+  a changed speed; one heard at both speeds is prepared. 4
+- **T34** PS2: the second sound is asked for only after the first; `sounds` counts, and its `fraction` starts again
+  at 0. 2
+- **T35** PS3: a sound answered `none` is ready and joins the list of expected silences. 1
+- **T36** PS4: a job that fails, one cancelled by someone else, and one refused: `sound-not-prepared` with the
+  fingerprint, and the next sound is never asked for. 3
+- **T37** PS5: with consent the rest is prepared and the fingerprint is accepted; a refusal `closed` still fails. 2
+- **T38** PS6: after a cancel the open job is cancelled, no other is asked for, and its late answer changes
+  nothing. 2
+- **T38a** PS7, PS4, PS5: each sound is opened after its own job and before the next one is asked for, stays open, and is
+  never read; one answered `none` is not opened; an opening answered `not-prepared` ends as `sound-not-prepared`, and
+  with consent the sound joins the accepted ones. 4
+
+About 69.
+
+**D4. `packages/app-state/src/export/encode-movie.test.ts` (new; Node).** The loop over the three fake parts and one
+merged log.
+
+- **T39** EL1: a movie of 25 s gives three steps; no frame is drawn before `addAudio` of its step has settled; a frame at
+  exactly 10 s belongs to the second step. 2
+- **T40** EL2: `fill` and `mix` get the same `start`, `frames`, and plan object; one feed, one mixer, one buffer. 1
+- **T41** EL2, XG2: with `audio`'s real feed and mixer over a fake reader, the samples given to the writer equal one
+  mix of the whole movie, bit for bit. 1
+- **T42** EL3, SZ4: at 30, at 25, and at 30 000/1001 for one hour, the sound ranges join from 0 to `soundFrames`, and
+  every frame comes once at `frameTime(n)` with the right duration, compared with `BigInt`. 3
+- **T43** EL4: while a writer call is open nothing else is called; never two frames alive. 2
+- **T44** EL5: an accepted sound gives one `gap` over three steps; another gives `sound-missing` with every
+  fingerprint of the fill; a count above 0 from `mix` too, also when the sound was accepted; that step's sound is
+  never encoded. 4
+- **T45** EL6: an accepted picture gives one `gap` per reason, and its frame is encoded; another gives
+  `picture-missing` with its asset; both preset problems give `preset-failed`. 4
+- **T46** EL7: `context-lost` and `failed` end it under their codes, each after one try. 2
+- **T47** EL8: every frame closed once after success, a missing picture, a writer failure, a stop during a render, and
+  a stop during `addFrame`. 5
+- **T48** EL9: `finishing` once, then `finish()` once, both after the last frame. 1
+- **T49** EL10: a stop during a fill (its signal fires), a render, `addAudio`, `addFrame`, and `finish` (the writer is
+  cancelled): nothing new starts; a failure after the stop is answered `stopped`. 6
+- **T50** EL11, SZ6: a movie without a sound track makes no feed, mixer, or reader and sends no `sound`. 1
+
+About 32. The hour of T42 is 107 893 frames over fakes; if it is slow under the full suite, the session gives that case
+an explicit timeout and says so.
+
+**D5. `packages/app-state/src/export/export-worker.test.ts` (new; Node).** Through `startExportWorkerWith` (B7), over the
+fake worker port, a fake frame renderer, and a fake movie writer.
+
+- **T51** WP1: a `start` sent directly after the call is heard; a string, an unknown type, a `start` without a plan, and a
+  `written` as the first message, an unreadable one during the loop, and a second `start` are each answered
+  `failed`, `worker-failed`. 7
+- **T52** WP2: `stop` before `start` makes nothing and answers `stopped`; a second one, and one after the last message,
+  do nothing. 3
+- **T53** WP3 and rows a to d of the second table: after `finished`, a missing picture, a missing sound, an encoder
+  failure, a renderer that cannot be made, `stop`, and `written` with `ok: false`, each part made was ended once,
+  before the last message; also when one part's own ending throws. 8
+- **T54** WP4: exactly one last message and nothing after it, checked in every case of T53; a part that throws is
+  `worker-failed` with its text. 2
+- **T55** WP5: ids 1, 2, 3; the bytes are in the transfer list; the next block waits for `written` with its id, and a
+  wrong id does not release it; `ok: false` ends in `stopped`. 5
+- **T56** B7: which failure each part gives: no WebGL2 and a size too large `renderer-unavailable`; the writer's
+  `unsupported` and `encode-failed` under their names. 4
+- **T57** B7: every message sent and read survives `structuredClone`. 1
+- **T57a** WP11: with `media`'s real frame source over a file that never answers and Vitest's false clock, a picture asked
+  for is still awaited after an hour; the preview's limit would have ended it after 10 s. 1
+
+About 31.
+
+**D6. `packages/app-state/src/export/controller.test.ts` (new; Node).** The whole controller through
+`createExportControllerWith`, over the real store and the fake sink, lock, jobs, worker, and timers. Two helpers are
+used throughout: `runTo(state)`, which brings a run to a state and holds it there, and **`nothingLeft()`**, the check
+of EN3: writers, lock, open sounds, workers, jobs, timers, and listeners. Every test that reaches an ending calls it.
+
+*Commands and states*
+
+- **T58** SZ1: nine impossible settings throw `RangeError`, also while a run is going and after `dispose`; the state
+  object is the same. 11
+- **T59** CM1: each of the six refusals; three pairs, where the first in the rule's order wins; a read-only project is
+  accepted. 10
+- **T60** CM2: a refusal calls no port but `resolveAsset`, keeps the state object, and leaves a running export
+  alone. 2
+- **T61** CM3: `checking` when `start` returns; a second `start` in the same task is `busy`; one compile, in mode
+  `'export'`, counted at the ending. 3
+- **T62** CM4: a `resolveAsset` that throws comes out of `start`, and the next `start` works. 1
+- **T63** CM5: an edit, an undo, New, and Open during a run: the worker got the first plan, `run.project` is the same,
+  and the store was never subscribed to. 4
+- **T64** CM6: a given name, a blank one, `Trip.mmproj`, `a.b.mmproj`, no file; `run.project.name` ignores
+  `options.name`. 6
+- **T65** CM7: the states of a whole run with sound, without sound, and after `problems`. 3
+- **T66** CM8: `not-running` when idle and after an ending; two calls give one promise; the answers `cancelled`,
+  `done`, and `failed`. 6
+- **T67** CM9: in each of the five states, what the ports' logs show directly after `cancel()`, before any task. 5
+- **T68** CM10: `dispose` when idle, in the five states, and after an ending; one promise for two calls; what each
+  method answers afterwards. 9
+
+*Notifications*
+
+- **T69** NM1: from inside `resolveAsset`, `open`, `prepareAudio`, `startExportWorker`, and `postMessage`, the fake port
+  calls `start`, `cancel`, `dispose`, or sends a worker message: the input waits its turn. 20
+- **T70** NM2: `getState()` read inside each of those ports shows the new state. 5
+- **T71** NM3: a probe, `open`, `acquire`, a job, a `write`, and `close` that answer only after the run ended: once with
+  nothing running, once during the next run. No state changes; a late writer is aborted, a late lock
+  released. 12
+- **T72** NM4: no listener and no diagnostic before `start` and `cancel` return; an immediate refusal causes no
+  round. 3
+- **T73** NM5, DX2: the merged log of a failed run: diagnostics, the listeners in order, then the promises of `start`,
+  `cancel`, and `dispose`. 2
+- **T74** NM6, NM7: two listeners get the same two objects; `getState()` may be ahead; an ending joined with a new
+  start is skipped, and the first promise still tells it. 3
+- **T75** NM8: `start`, `cancel`, and `dispose` from the first of two listeners, in each of the ten states a listener
+  can be told; the second listener still gets the noted state. Also `subscribe` and an unsubscribe. 32
+- **T76** NM9: the three commands from a listener of the **store**, at `export:failed` and at `export:not-awake`; and
+  once from a listener called by an edit. 7
+- **T77** NM10: a listener that throws: the others, the diagnostics, the promises, and the run go on; the error comes in a
+  later task. 2
+- **T78** NM11: subscribing during a round, unsubscribing during it, and one function subscribed twice. 3
+- **T79** NM12: `dispose` from a listener during a run, at an ending, and from a round with nothing running: the round
+  is finished, the promise settles, and then nothing is ever called again. 3
+- **T80** NM13: a `start` in the ending's listener, after `await start(…)`, and between the two. 3
+- **T81** NM14: the random walk: 40 seeds of 300 inputs (commands from outside and from both kinds of listener, port
+  answers good, bad, and late, worker messages, timers), with NM14's list checked **after every input**. It also
+  asserts that it reached every state, every ending, and every failure code of the page. It has a time limit of its own,
+  60 s, since `core`'s random walks have passed Vitest's 5 s under load *(2026-12-24, review B10)*. 1
+
+*Check, file, and lock*
+
+- **T82** CH1, EF1, KH1: the merged log of a good run: encoders, probes, `open` once with the name and `video/mp4`, the
+  lock, the jobs, each followed by the opening of its sound, the worker. 1
+- **T83** CH2: exactly this movie's size, rate, codec strings, and bitrates are asked, sound only when there is some;
+  no picture encoder, no sound encoder, neither, and no WebCodecs class. 6
+- **T84** CH3: unknown then yes, unknown then no, unknown twice (the run goes on), and then the worker's own
+  `unsupported`: the file is removed. 4
+- **T85** CH7: without consent `problems` with the whole list, then `idle`; with it, the run goes on. 2
+- **T86** CH8: the worker is told the unreadable assets and sounds and no others; a picture that fails outside that
+  list still fails the export. 2
+- **T87** EF2: `cancelled` ends as cancelled with no diagnostic; `no-space`, `permission-denied`, and `io-error`. 4
+- **T88** EF3: a cancel **while `open` is unanswered**: answered after an hour with a writer (aborted, nothing written),
+  with a failure, and by a throw. 3
+- **T89** EF4: three blocks give three writes in order, `written` only after each answer; none is called after the
+  ending was decided. 2
+- **T90** EF5: a write that fails with `no-space` and with `io-error`: the worker is told `ok: false`, and nothing more
+  is written. 2
+- **T91** EF6: `close` is called once, after `finished`, the last write, and `terminate`; when it fails, `abort` follows.
+  2
+- **T92** EF7, EF9, WD5: a cancel, a `dispose`, and the watchdog **while `close` is unanswered**, each with `close` then
+  answering ok (`done`, the file is there) and not ok (`cancelled` or `stalled`, no file). And after a cancel, `abort`
+  answering **first**: `close` then answers ok (`done`), or stays silent for 10 s (`cancelled`, with `export:file-left`)
+  *(two cases, 2026-12-24, review A2)*. 8
+- **T93** EF9, EN4: an `abort` that never answers: the ending comes after 10 s with `export:file-left`; a late answer
+  changes nothing. 2
+- **T93a** EF7, EF9, rows 19 and 23: `close` **and** `abort` both silent for 10 s, after a cancel and after the watchdog:
+  `cancelled` or `stalled`, each with `export:file-left`. Then `close` answers ok: the file is there, and neither the
+  state, the promises, nor the diagnostics change. 2
+- **T94** KH1, KH2: a lock never answered stops nothing; `awake` turns true when it is granted; refused, one
+  diagnostic and `awake` false. 3
+- **T95** KH3, NM1: a cancel **while `acquire` is unanswered**, the lock granted after the ending and during the next run: it
+  is released, and the next run's `awake` is its own; a `start` from inside that late `release`, with no run going, is
+  accepted *(one case, 2026-12-24, review A6)*; at an ordinary ending the release comes after `close` or
+  `abort`. 5
+- **T96** KH4: no lock after `problems`, no encoder, a dismissed dialog, and a cancel while opening. 4
+- **T96a** PS6, PS7, NM3, EN2: a cancel **while a sound is being opened**, which then opens after the ending or during the
+  next run: it is closed at once and changes nothing. A cancel in `preparing` with one sound ready, a cancel in
+  `encoding`, and a good run: each sound is closed once, after the file was closed or aborted. 5
+
+*Worker, progress, watchdog*
+
+- **T97** WP6: the one `start` message, with sound and without; the listener was there before it was sent. 3
+- **T98** WP7: each of the nine messages out of place, and four of a wrong form, end as `worker-failed`. 13
+- **T99** WP8: a factory and a `postMessage` that throw, an `error`, a `messageerror`; no second worker. 4
+- **T100** WP9: each of the eight worker messages, an `error`, and a `messageerror` from the last run's worker, sent
+  during the next run, change nothing. 10
+- **T101** WP10: `terminate` once, before `close` and before `abort`. 2
+- **T102** PT2, PT5: a throttled count reaches the state by the real wiring; with timers that never fire, the export
+  still ends as `done`. 2
+- **T103** WD1, WD6: an hour in `checking`, `opening`, and `preparing` ends nothing; one timer in `encoding`, none once an
+  ending is decided. 5
+- **T104** WD2, WD3: each of the six signs starts the 60 s again; a silent worker and a write that never answers end
+  as `stalled` with state, last sign, and count in the message. 8
+- **T105** WD4 *(rewritten 2026-12-24, review A1; two cases more)*: a firing 90 s after the last sign, as after a sleep,
+  ends nothing: the waiting messages are then read and the export ends as `done`; without a sign it ends as `stalled` 30 s
+  later. A firing more than 60 s late starts both waits again, as the first and as the second one, and 60 s without a sign
+  after it end as `stalled`. A second firing 59 s late counts. 6
+
+*Endings and diagnostics*
+
+- **T106** EN1 to EN7, EF8, WP10, CM11, one table with a row for each way out of the page's table (rows 1 to 24; row 21
+  in five states, row 22 in three): the ending, `nothingLeft()`, the files left, and then **a new export that ends
+  as `done`**. 30
+- **T107** EN1: a cancel, a `dispose`, a worker failure, a failed write, a worker `error`, and the watchdog, each pair
+  in both orders: the first decides. 30
+- **T108** EN2, EN4, EN5: the clean-up's order; the worker's 2 s used up, and cut short by each of its three last
+  messages; the state meanwhile, with `start` answered `busy`; 12 s at most in all. 7
+- **T109** EN6: `open`, `write`, `close`, `abort`, `acquire`, a probe, and a job made to throw and to reject; `release` and
+  `terminate` made to throw: the clean-up is finished, and no promise of a command rejects. 16
+- **T109a** EN6, PS7: the opening of a sound made to throw and to reject, which counts as a failed job; a sound's `close`
+  made to throw: the others are closed, the clean-up is finished, and the error comes in a later task. 3
+- **T110** NM3, EN1: a full run has about thirteen awaits; at each one in turn, a cancel, a `dispose`, and a worker `error`
+  or, where no worker runs, a failure of the port. 39
+- **T111** DX1: `done`, `cancelled`, and `refused` report no failure; the message begins with the project's name; a later
+  success leaves the entry. 5
+- **T112** DX3: a plan problem when accepted, a sound when it fails, a replaced file (`changed`) when accepted, with no
+  `gap` from the worker; a file that `failed` its probe only after the worker's `gap`,
+  as `picture-missing` and `sound-missing`; two exports leave one entry; a file that simply has no sound (PS3) gives
+  none. 7
+- **T113** DX4: `export:not-awake` with the lock's code; `export:file-left`. 2
+
+*Joined, and the surroundings*
+
+- **T114** WP1 to WP10, EF4: the real worker side and the real controller over two joined ports (messages cloned,
+  bytes really transferred), with a fake renderer and movie writer: a good run whose file has every byte in place, a
+  cancel in the middle, a full disk. 3
+- **T115** XG1: a whole run while `window`, `document`, `Worker`, `navigator`, and `performance` are replaced by
+  recorders: none is read (the technique of `session.test.ts`; a scan of the source files is not possible here, since
+  lint allows `app-state`'s tests no `node:fs`). A timer or clock taken from outside the options would be seen by
+  every other test, where no real time passes. 1
+
+About 409: 60, 96, 57, 53, 139, and 4 by group. *The races asked for by *C*'s list* are T88 (`open`), T95 (`acquire`),
+T89 and T106 row 13 (a write in flight), T92 (a late `close`) and T93a (one later still), T100 (messages of an earlier worker), T107 (two
+causes together), and T110 (every await in turn).
+
+**`packages/app-state/src/index.test.ts` (existing).**
+
+- **T116** B7: the settings constant, the two functions, and the 17 types are exported; the seams
+  (`createExportControllerWith`, `startExportWorkerWith`), `encodeMovie`, `exportSize`, and `exportFrameCount` are
+  not. 2
+
+**Changed assertions** in that file: the exact list of values, 15 names to 18, with its title; and the exact union of
+`DiagnosticKind`, which gains `'export'`.
+
+**D7. The playground and lint (Node).**
+
+*`apps/playground/src/export-controller.test.ts` (new),* over fake parts
+
+- **T117** XG5, Q5.104 (a): playback is paused once and in the same task for a `start` that was accepted, once for one
+  that later answers `problems`, and not at all for one refused at once; the arguments and the answer pass
+  unchanged. 4
+- **T118** XG6: the controller is made after the session; `PlaygroundExport.close()` calls the export controller's
+  `dispose`, then the playback controller's, then the session's `close`, each after the one before has settled. 1
+
+*`apps/playground/src/export-projects.test.ts` (new).* The hook's projects are built in a file of their own,
+`export-projects.ts`, as `playback-projects.ts` is, so Node can check them. Its assets come from a probe function that the
+caller passes, as there; so Node needs none of the real pictures of 'long' *(2026-12-24, review B4)*.
+
+- **T119** B8: 'full' (2 s and 3 s), 'silent' (1 s and 20 s), 'tall', and 'long' (1 minute) pass `validateProject` and
+  compile in mode `'export'` without a diagnostic to the length, proportions, and sounds they promise; 'long' has
+  at least 20 different photos (FR4); each of the four `problem` options gives the project it names. 10
+
+*`tools/lint/package-boundary.test.ts` (existing; Q5.117 (a)).* **Only new cases; no existing expectation changes,**
+since `node:child_process` stays refused everywhere else.
+
+- **T120** the new configuration file may import `@playwright/test` and nothing more; a file of `tests/export-memory/` may
+  import `@playwright/test`, `node:fs`, `node:path`, and `node:child_process`, in every import form; `node:os`,
+  `mediabunny`, and the playground's source group stay refused. The cases are listed in *E*, LR9. 75
+
+About 90.
+
+**D8. `apps/playground/tests/media/export.spec.ts` (new; Google Chrome).** Real worker, encoders, private storage,
+and locks. Every case drives `moviemakerPlayground.export` (B8). An export is 30 frames (1 s, 'silent' and 'tall') or 90
+(3 s, 'full') at 320 × 180, unless the case says otherwise.
+
+*How the file is built, against what broke earlier specs.*
+
+- **Time.** Each test and each `beforeAll` asks for 120 s (`test.setTimeout`), not Playwright's 30 s. No case asserts
+  how fast something was. The first browser session reports what the file adds to the headless gate, and stops
+  and asks above 3 minutes (Q5.118 (a)).
+- **A cold page.** Each group has its own page. No case depends on being first or on a warm page: a slow first
+  export is only slow. The two cases with faster clocks (T142, T148) keep 15 real seconds of watchdog, and each makes
+  one ordinary export first.
+- **No counter of cases.** Older specs end with a test that reads module-level counters. Playwright starts a new worker
+  after a failure, so one failure made that test fail too. Here each test checks its own page problems
+  (console errors and warnings, uncaught errors) in `afterEach`, and that every case exists is shown by
+  `playwright test --list` at the gate. One warning is allowed, in T146's 'deleted' case only: the page's preview shows
+  the opened project, and its worker warns `media frame source {code: source-missing, …` for the missing file
+  (`playback-controller.spec.ts` leaves out the same one) *(2026-12-24, review B6)*.
+- **After each test:** `close()`, then `removeFiles()`, so no file or fault reaches the next test.
+- **States** are read as an ordered selection, never counted, since changes may be joined (NM7). Moments are waited for
+  with `reached` and `held`, never with a sleep.
+- **Encoders.** Marks: **[S]** needs H.264 and AAC, **[P]** only H.264. The group asks `encoders()` first. If one is
+  missing on Linux the case is skipped with the reason `no AAC encoder` or `no H.264 encoder`; on any other system
+  it **fails** (Q5.119 (a)).
+
+*Finished exports*
+
+- **T121** the environment: Chrome's version, the encoders, and whether a wake lock is given, as annotations; on Windows
+  both encoders are there. 1
+- **T122** [S] EL3, MW8, MW10, MW11, SZ2 to SZ6: 'full'. `probeAsset` and Mediabunny read: MP4, H.264, 320 × 180, AAC,
+  48 kHz, stereo; 90 packets at `n`/30 s within 1 µs; a key frame at 0 and none more than 2 s after the last;
+  sound that starts at or up to 50 ms before 0 and ends 0 to 1 024 samples after 3 s; `bytes` is the size on
+  disk. 1
+- **T123** [S] FR1, FR2, XG2: three decoded frames of that file (the photo, the middle of the crossfade, the video), four
+  places each, are within 16 per channel of `previewColours`. The same check must **fail** when the first frame is
+  compared with the third's colours. The 16 is provisional: if the first run is above it, the session stops and
+  reports the numbers (*A6*, risk 2). 1
+- **T124** [S] EL2, MW11: the file is at least 20 times louder from 1 s to 1.4 s than from 0.05 s to 0.4 s, where
+  the movie is silent. The exact sync is stage 5.4's. 1
+- **T125** [S] CM7, EF1, EF4, EF6, WP10, PT1: that export's logs: the states in order; the frame count never goes back;
+  one `open`; no write before the last was answered; `terminated` before the one `close`; no `abort`; one
+  finished file, none staged. 1
+- **T125a** [S] PS7: on a page of its own, `close` is held, so the export worker has ended and only the page can still hold
+  a sound. `navigator.locks.query()` then shows one shared lock for each sound of `arm`'s answer, held by the page
+  itself: its `clientId` is that of a lock which the test takes there. After `done` there is none. 1
+- **T126** [P] SZ6, EL11: 'silent' has 30 packets and no sound track. 1
+- **T127** [P] SZ2: 'tall' is 180 × 320. 1
+- **T128** [S] SZ2, SZ7: 'full' cut to 2 s with the real settings: 1920 × 1080, 60 packets, both tracks. Its time is
+  annotated: the first speed ever recorded. 1
+- **T129** [P] CM1, CM6, EN7: two starts at once: the second is `busy`, the first is `done`; a third makes a second file
+  with another name, and the first file is unchanged. 1
+- **T130** [P] CM5: while `open` is held, an edit and then another project: the file still has the first project's 30
+  frames. 1
+- **T131** [P] XG5: a 20 s 'silent' project is playing (a click on *Play movie*, waited for up to 20 s); `start` and
+  `playback()` in one call to the page show `paused`; then the export is cancelled. 1
+
+T122 to T125 share one export per page, made by whichever runs first.
+
+*Cancels: after each, no finished file and no staged one, read at once and not polled. A name in `other` (Chrome's
+`.crswap`) is noted with its size and fails nothing.*
+
+- **T132** [P] EF3, row 7: while `open` is held. 1
+- **T132a** [P] CM9, CH1, row 4: while `checking`: the first photo's probe held, which the hook makes sure is asked for,
+  whatever the session has probed already *(2026-12-24, review B2: a page that has probed nothing cannot be arranged)*.
+  The job's outcome is `cancelled`, and `open` was never called. 1
+- **T133** [S] PS6, row 9: while a sound's preparation is held, the state being `preparing`; its outcome is `cancelled`. 1
+- **T134** [P] EN2, table row e, row 13: in the middle of the pictures, the second photo never coming, so the worker cannot
+  answer and is ended after 2 s. 1
+- **T135** [P] EF4, MW9, row 13: while the first write is held. A small movie is written only at its end, so the state is
+  `finishing` and `finished` has not come: the case asserts both, and is also the cancel while the library writes the
+  index. 1
+- **T136** [P] EF7, row 17: while `close` is held: `cancelled`. 1
+- **T137** [P] EF7, row 18: `close` and `abort` held, then `close` let go first: `cancel` answers `done`; the file is
+  there, and still there after the `abort`. 1
+- **T138** [P] CM10, row 21: `dispose` in the middle of the pictures; `start` is then refused. 1
+- **T138a** [P] XG6, row 21: a page of its own; `endPage` in the middle of the pictures ends the real export controller,
+  playback controller, and session: the export is `cancelled`, `start` is refused, and the page reports no error. 1
+- **T139** [P] EN8, row 25: the page is reloaded in the middle of the pictures. No staged file is left once the
+  playground has started again. A `.crswap` file that is left is noted with its size, not failed, since our start-up
+  leaves it alone (WL4). A browser may free the old page's lock a little late, so this one case reloads
+  again, for at most 60 s. 1
+
+*Faults: each ends with no file left, and T140 to T142 then make a good export on the same page (EN7)*
+
+- **T140** [P] EF5, EF6, rows 12 and 16: the first write answers `no-space`; `close` answers `io-error`. 2
+- **T141** [P] WP8, row 14: the worker is killed in the middle: `worker-failed`. 1
+- **T142** [P] WD3, row 15: the worker hangs, with clocks four times faster: `stalled` after 15 s. 1
+- **T143** [P] EL6, row 11: the second photo missing, and its source throwing: `picture-missing` with its asset. 2
+- **T144** [S] EL5: the sound reader answers `not-prepared`: `sound-missing` with the fingerprint. 1
+- **T145** [S] PS4, PS5, DX3: a sound's preparation fails (never its probe; *B8*, *2026-12-24, review B3*):
+  `sound-not-prepared`; with consent, a file whose music is silent and one
+  diagnostic. 2
+- **T146** [P] CH5 to CH7, DX3: a photo with no location, a deleted one, a changed one, and an unknown transition:
+  `problems` with that one; with consent, a file and its diagnostic. The deleted one is a copy made for the case (*B8*;
+  *2026-12-24, review B6*). The changed one has the size the project expects, so
+  its picture is in the file and its diagnostic is `unreadable-asset`. 4
+- **T147** CH2, row 3: with AAC here, a sound codec no browser encodes (`mp4a.40.42`); without, the real settings:
+  `unsupported`, `track` `audio` (`video` where H.264 is missing too), and `open` was never called. Never
+  skipped. 1
+- **T148** [P] EF9, row 23: `abort` never answers, clocks four times faster: `cancelled`, `export:file-left`, one staged
+  file; after `letGo` it is gone. 1
+
+*Listeners, and the lock*
+
+- **T149** [P] NM8, NM9, NM12: `start` from a listener at `done`; `cancel` from one in the middle of the pictures;
+  `dispose` from the store's listener at a failure. 3
+- **T150** [P] KH1 to KH3, Q5.114 (a): its own page, where every request to `navigator.wakeLock` and every release is
+  recorded before the page loads. A finished, a cancelled, and a failed export. *Lock given:* one is held in
+  `encoding`, and none after each ending, released after the file was closed or aborted. *Lock refused:* the
+  three endings are the same, with `export:not-awake`. The test notes `wake lock: granted` or `wake lock: refused`. Headed,
+  which it reads from Playwright's `headless` fixture as `platform.spec.ts` does, a refused lock **fails** it *(2026-12-24,
+  review B7)*.
+  The number of requests is not asserted, since a covered window may lose and regain its lock. 1
+
+**41 tests: 31 [P] or unmarked, 10 [S]** (T122 to T125, T125a, T128, T133, T144, and T145's two).
+
+| Where | What runs |
+|---|---|
+| Windows, headless (the gate) | all 41; T150 is expected to say *refused* |
+| Windows, headed, `--workers=2` (the gate) | all 41; **T150 must say *granted***, which it asserts, or the lock criterion is not met |
+| CI, Linux, headless | 31, the 10 [S] skipped: that Chrome has no AAC encoder. If it has no H.264 either, only T121 and T147 run; the first push tells |
+
+**D9. `apps/playground/tests/export-memory/export-memory.spec.ts` (new; `pnpm measure:export`; outside the gate).**
+
+- **T151** The first exit criterion; FR4, MW2, MW3, EL1, EL4, WP5 together. Headed Google Chrome with a real profile
+  folder (a persistent context), one worker, Windows only. The spec stores the music, `audio-aac-stereo-20s`, and calls
+  `arm('long', { minutes, locations })`, which makes the video and the photos (*B8*; *2026-12-24, review B4*); then an
+  export with the real settings: at 10 minutes 18 000 frames, 1080p, 8 Mbit/s, about 600 MB. `minutes` comes from the
+  environment variable `MOVIEMAKER_EXPORT_MINUTES`, read as `MOVIEMAKER_PHONE_VIDEO` is, with a default that C23 sets:
+  10, or more where 10 would encode in under 5 minutes, that is faster than 60 frames a second *(2026-12-24, review
+  B5)*. 1
+
+| Point | Value |
+|---|---|
+| **Tool** | PowerShell, started by the spec, reads Windows' process list: the browser process of this profile folder and every process under it |
+| **Number** | their private memory (`PrivatePageCount`), added up, every 5 s |
+| **Pass** | the mean of the last minute of `encoding` is at most **100 MB** above the mean of its second minute; the export is `done`, with 1 800 packets a minute of movie (18 000 for 10) and one file |
+| **Recorded** | the minutes, the highest value, the length of the encoding, and the whole table, in `test-results/export-memory.md`, which the next Playwright run deletes (*E*, LR11) |
+| **Too short to judge** | under 5 minutes of `encoding` the run fails and is repeated with more minutes, set in `MOVIEMAKER_EXPORT_MINUTES` |
+| **How long it takes** | not known: no export has ever been timed. The test has a limit of 2 hours, only so that a hung run ends |
+
+It is run by the memory session and once more by the Reviewer. Memory on the graphics card is not in the number; T4
+covers the photos kept there. If the number alone swings by more than 100 MB, the session stops and asks
+(Q5.117 (a)).
+
+**D10. Hand checks by the user** (Q5.121 (a)). Windows, Google Chrome, on the dev server (`cd /c/git/easy-movie-maker &&
+pnpm dev`), after the gate. The lines to paste into the console (they store the fixture media and call `arm`) are
+written and tried by the playground session, since the hook does not exist yet. The record is the user's own words.
+
+- **H1, the file plays.** About ten minutes, plus the export.
+  1. Open the page, paste the lines for `arm('long', { minutes: 1 })`, and click *Export movie*.
+  2. When it is finished, click *Save exported file*.
+  3. Open the file in the Windows player, and in VLC if it is installed.
+  4. Say whether: photos, video, and transitions are all there; the music plays without gaps or clicks; picture and
+     sound seem together; jumping to the middle and close to the end works; the player shows one minute. The music is one
+     piece of 20 s repeated, so a click exactly every 20 s is the movie's own.
+- **H2, it survives being left alone.** Mostly waiting; the length of the export is known from T151 by then.
+  1. Set Windows to sleep after 1 minute, for battery and for mains. Start a 10-minute movie with *Export movie*, and
+     touch nothing. Say whether it finished without the computer sleeping.
+  2. **Set sleep back to normal.** Start it again, switch to another tab for about five minutes, and come back. Say
+     whether it finished, and how long it took compared with step 1.
+
+**D11. What the Reviewer (R) tries.** In a fresh clone of the gate's commit, with the findings written down as they
+come. A defect found gets a test; a mutation that no test notices is reported, not explained away.
+
+*First, by reading:* the rules no test can show (below), and the controller's code against NM, input by input.
+
+*Orders of events,* with a test program of R's own, not T81: `cancel`, `dispose`, `start`, a worker message, an
+`error`, a timer, and each port's answer, in every order of three around each await; `dispose` in a listener, during a
+round that a store listener started; `start` in a listener while the last run's `abort` has just been given up; `close`
+answering in the same task as `cancel`; `finished` crossing `stop`; a lock granted between `close` and the ending.
+
+*Crashes, in Chrome:* reload, close the tab, and end Chrome from the Task Manager, each in `opening`, `encoding`,
+during a write, and during `close`; start the app again, and look at finished and staged files, and separately at what
+is left under other names (`.crswap`), with sizes: after the end of all of Chrome this decides KL8. Cancel by hand while
+`checking` and during `finishing` of a 10-minute movie, whose index takes longer than T135's. End only the graphics
+process during `encoding`: the export must end, by any failure, within 72 s (WD3 and EN4) and leave no file. A second tab exporting at
+the same time under the same name (a known limit: what happens is recorded).
+
+*Mutations,* each of which should fail at least one test:
+
+- **Picture:** wait for a task before the `VideoFrame` is made (T2; *2026-12-24, review B9*: an `await` of something
+  settled stays in the same task and changes nothing); give the renderer the whole plan (T4); forget the
+  repeated problems on a new segment (T4); do not close a frame after a lost context (T5).
+- **Movie writer:** settle `addFrame` before the library (T12); send blocks without waiting (T13); hand over a part
+  without copying it (T14); report the last block's end as the size (T18); wait for the library in `cancel` (T19).
+- **Loop:** all the sound first (T39); a step of 11 s (T39); `frameTime` added up instead of computed (T42); ignore the
+  missing count (T44); go on after `context-lost` (T46); draw the next frame while one is being encoded (T43).
+- **Worker:** the last message before the clean-up (T53); no answer to `stop` before `start` (T52); no transfer
+  list (T55).
+- **Commands:** accept a second `start` while cleaning up (T108); compile again after `checking` (T61); `cancel` that
+  makes a new promise (T66); a late cancel answered `cancelled` although the file is there (T92).
+- **Notifications:** call listeners inside the command (T72); settle `start` before the listeners (T73); read the
+  state anew for each listener (T75); start an input inside another (T69); run no round after a store listener's
+  command (T76).
+- **File and lock:** `close` before `terminate` (T101); no `abort` after a failed `close` (T91); wait for `abort` alone
+  while `close` is open (T92); drop a writer that
+  comes late (T88); drop a lock that comes late (T95); release the lock before `abort` (T95).
+- **Prepared sounds:** open them only after the last job (T38a); drop one that opens late, or close them before the file
+  is closed (T96a); never close them (T96a, T106).
+- **Watchdog and progress:** a sign of life that is not counted (T104); an end at the first firing (T105); a firing more
+  than 60 s late that counts (T105), or that starts only one wait again (T105); a clock set back that is not noticed (T27,
+  T29); the frame source's
+  own 10 s limit (T57a); the last
+  count never shown (T27); a timer the export needs (T102).
+- **Endings:** the last decision wins (T107); an ok of `close()` that comes after the ending changes the state (T93a); an
+  accepted `changed` file that is not reported (T112); a throw of `release` that stops the clean-up (T109); messages of the
+  last worker accepted (T100).
+- **Memory, once:** the page keeps every block. T151 must then **fail**, with about 500 MB more.
+
+*Then* the headed run of T150 and T151 on R's side.
+
+**D12. Totals (estimates from the list above).**
+
+| | Now, at `816f684` | Added | After |
+|---|---|---|---|
+| Unit tests (`pnpm test`) | 10 111 | about 713: `engine` 36, `media` 44, `app-state` 543, playground 15, lint 75 | about 10 820 |
+| Unit test files | 130 | 10 | 140 |
+| Browser tests listed (`pnpm test:golden`) | 313 | 41 | 354 (90 + 22 + 242) |
+| Browser spec files | | `export.spec.ts` in the gate; `export-memory.spec.ts` outside it | |
+
+`export-protocol.ts` has no test file of its own: its checks are seen through T51 and T98.
+
+**Existing assertions that change:** three, all because an exact list grows: `media`'s root values, `app-state`'s root
+values, and the union `DiagnosticKind` (the last with Q5.89 (a)). **None is loosened.** The counts in `AGENTS.md` and in the
+test instructions are the Planner's to update when the stage closes.
+
+**Every rule and its tests.** Tests from T121 are in Chrome, T125a, T132a, and T138a too.
+
+| Rules | Tests |
+|---|---|
+| FR1, FR2 | T1; T2; both T123 and the throwaway page of D1 |
+| FR3, FR4 | T3, T4; T4 |
+| FR5 to FR9 | T5, T6, T7, T8, T9 in that order |
+| MW1 to MW7 | T11, T12, T13, T14, T15, T16, T17 in that order |
+| MW8, MW9 | T18, T122; T19, T135 |
+| MW10, MW11 | T21, T122; T122, T124 |
+| SZ1, SZ2 | T58; T22, T122, T127, T128 |
+| SZ3, SZ4, SZ5 | T23, T122; T42; T24, T122 |
+| SZ6, SZ7 | T50, T65, T83, T126; T25, T128 |
+| CM1 to CM4 | T59, T129; T60; T61; T62 |
+| CM5, CM6, CM7 | T63, T130; T64, T129; T65, T81, T125 |
+| CM8, CM9 | T66, T137; T67, T132a |
+| CM10, CM11 | T68, T138; T81, T106, T109 |
+| NM1 to NM5 | T69, T95; T70; T71, T96a, T110; T72; T73 |
+| NM6, NM7 | T74 |
+| NM8, NM9, NM12 | T75; T76; T79; all three T149 |
+| NM10, NM11, NM13, NM14 | T77; T78; T80; T81 |
+| CH1 to CH4 | T82, T132a; T83, T147; T84; T30 |
+| CH5 to CH8 | T31, T146; T32, T146; T85, T146; T86 |
+| EF1, EF2, EF3 | T82, T125; T87; T88, T132 |
+| EF4, EF5, EF6 | T89, T114, T125, T135; T90, T140; T91, T125, T140 |
+| EF7, EF8, EF9 | T92, T93a, T136, T137; T106; T92, T93, T93a, T148 |
+| PS1, PS2, PS3 | T33; T34; T35, T112 |
+| PS4, PS5, PS6 | T36, T38a, T145; T37, T38a, T145; T38, T96a, T133 |
+| PS7 | T38a, T96a, T109a, T125a |
+| KH1 to KH4 | T82, T94, T150; T94; T95, T150; T96 |
+| EL1 to EL4 | T39; T40, T41, T124; T42, T122; T43 |
+| EL5, EL6, EL7 | T44, T144; T45, T143; T46 |
+| EL8 to EL11 | T47; T48; T49; T50, T126 |
+| WP1 to WP5 | T51; T52; T53; T54; T55, T114 |
+| WP6 to WP10 | T97; T98; T99, T141; T100; T101, T106, T125 |
+| WP11 | T57a |
+| PT1 to PT5 | T26, T125; T27, T102; T28; T29; T102 |
+| WD1 to WD6 | T103; T104; T104, T142; T105; T92; T103 |
+| EN1, EN2 | T106, T107, T110; T108, T134 |
+| EN3 | `nothingLeft()` in every test of an ending, T81 and T106 above all |
+| EN4 to EN8 | T93, T108; T108; T109, T109a; T106, T129, T140 to T142; T139 |
+| DX1 to DX4 | T111; T73; T112, T145, T146; T113, T148 |
+| XG1, XG5, XG6 | T115; T117, T131; T118, T138a |
+| XG2, XG3 | in part: T41, T123; T32, T33. That no second way to draw or mix exists is R's reading |
+| **DX5, XG4, XG7** | **no test, only R's reading:** the messages; the stage's `git diff --stat` against *G*; a search of the packages for the hook's and the faulty worker's names |
+
+133 rules: 128 by tests, 2 by tests and reading, 3 by reading only. Tests with no rule of *C* behind them check *B* or
+the set-up: T10, T20, T56, T57, T116, T119, T120, and T121. T151 is the first exit criterion's.
+
+**The gate,** once over the whole change, by *F*'s verification session: `pnpm typecheck`, `pnpm lint`,
+`pnpm format:check`, `pnpm test`, and `pnpm test:golden` headless and then headed with `--workers=2`. The headed run must
+say `wake lock: granted`. A known load flake of an older spec is re-run alone, and both runs are reported (Q5.70 (a),
+Q5.74 (a)). A failing case of `export.spec.ts` is **not** a known flake: it is examined first. T151 and the hand checks
+follow the gate.
+
+*Not checked here:* no test was written or run. Not known until the first browser session: how long these exports take
+in software; that 320 × 180 is accepted at level 4.0; the colour difference of T123; that Chrome refuses `mp4a.40.42` as
+an encoder (T147); that headed Google Chrome grants the lock (T150); how soon a reloaded page's lock is freed
+(T139). For T151: that Windows' process list shows Chrome's processes as one tree.
+
+##### E. Lint and registration (accepted 2026-12-24)
+
+LR for short. Written under the recommended answers. Every new file of *A*, *B*, and *D* was held against the
+configuration at `fbb4f7a`: `eslint.config.js`, the three files of `tools/lint/`, every tsconfig, the manifests,
+`vitest.config.ts`, the three Playwright configurations, `vite.config.ts`, `.gitignore`, `.prettierignore`, and
+`ci.yml`. For lint this was also **run**: ESLint read a few lines of import statements placed at each planned path,
+once with today's configuration and once with a copy that holds the new rows. No file was created in the repository.
+Typecheck, tests, the build, and Playwright were not run.
+
+**The result.** Of the 29 new files, 27 pass today's lint unchanged *(28 and 26 until the review of 2026-12-24, B4, added
+`export-media.ts`; that one was not run through ESLint, but it imports only what `bench-video.ts` beside it does, and
+`bench-video.ts` itself)*. The other two, the memory run's spec and its
+configuration, are refused until their rows exist. The stage needs **five configuration edits, all for the memory run**,
+and all approved by the user on 2026-12-24 with Q5.117 (a) and Q5.122 (a). No new question comes from this part.
+
+**The edits.**
+
+| File | Exact change | Approved by |
+|---|---|---|
+| `eslint.config.js` | two rows, below | Q5.117 (a) |
+| `tools/lint/package-boundary.test.ts` | 75 new cases (LR9); no existing case changes | Q5.117 (a) |
+| `apps/playground/package.json` | in `scripts`, after `benchmark:media`: `"measure:export": "playwright test -c playwright.export-memory.config.ts"` | Q5.117 (a) |
+| `package.json` | in `scripts`, after `benchmark:media`: `"measure:export": "pnpm --filter @moviemaker/playground measure:export"` | Q5.117 (a) |
+| `apps/playground/tsconfig.node.json` | in `include`, after `"playwright.benchmark.config.ts"`: `"playwright.export-memory.config.ts"` | Q5.122 (a) |
+
+```js
+// eslint.config.js, apps.playground.specs, after `media` (line 96)
+'export-memory': ['@playwright/test', 'node:fs', 'node:path', 'node:child_process'],
+// eslint.config.js, apps.playground.configs, after 'playwright.benchmark.config' (line 102)
+'playwright.export-memory.config': ['@playwright/test'],
+```
+
+**The new files, and the row that allows each.** Line numbers are those of `eslint.config.js` today.
+
+| New file | Lint row | Typecheck | Run by |
+|---|---|---|---|
+| `engine` `src/render/frame-renderer.ts` | `engine`, 36; the catalog's isolation row (70) covers `src/catalog/` only | `include: ["src"]` | — |
+| `media` `src/movie-writer.ts` | `media`, 38, with `mediabunny` | the same | — |
+| `app-state` `src/export/*.ts`, seven files | `app-state`, 39 to 46; one entry point, so no isolation row | the same | — |
+| the eight `*.test.ts` beside them | their package's row, `vitest` (76), and `platform/testing` (78 to 83) | `tsconfig.test.json` | `pnpm test` |
+| playground `src/export*.ts`, `src/media-fixtures/read-movie.ts`, `src/media-fixtures/export-media.ts` | `source`, 90, and every entry point, 86 | `tsconfig.json` | — |
+| playground `src/export-controller.test.ts`, `src/export-projects.test.ts` | `unitTest`, 91 | `tsconfig.test.json` | `pnpm test` |
+| `tests/media/export.spec.ts` | `specs.media`, 96 | `tsconfig.test.json`, `tests/**/*.ts` | `pnpm test:golden`, project `media` |
+| `tests/export-memory/export-memory.spec.ts` | **none; new row** | `tsconfig.test.json`, the same line | `pnpm measure:export` only |
+| `playwright.export-memory.config.ts` | **none; new row** | **none; new line** | `pnpm measure:export` only |
+
+The existing files that change (`index.ts` and `index.test.ts` of three packages, `store/state.ts`, `app.tsx`,
+`app-session.ts`, `main.tsx`, and the comment on `tuning` in `media`'s `frame-source.ts`) need no row: their groups are
+the same.
+
+**Rules for the sessions.**
+
+- **LR1 Nothing else is edited.** A session that meets another refusal stops and reports the file, the import, and the
+  message. It does not widen a row, and it cannot switch a rule off: inline ESLint comments are ignored in packages and
+  apps.
+- **LR2 One commit.** The five edits, the memory run's configuration, and its spec land together, in the memory
+  session. A file without its row fails `pnpm lint`, and also the lint test that reads every existing file
+  (`package-boundary.test.ts`, line 1415).
+- **LR3 Tests import no Node module.** In `engine`, `media`, and `app-state` every `node:` import is refused, in tests
+  too. T114 and T115 therefore use what Node offers as globals.
+- **LR4 The playground's unit tests** may not import `react` or `mediabunny`, and Node must be able to load what they
+  test. So `export-controller.ts` and `export-projects.ts` import no React and nothing from `media-fixtures/`.
+- **LR5 `export.spec.ts`** imports `@playwright/test`, `node:fs`, `node:path`, and `./playground`. It reaches the app
+  through the hook, never by a path into `src/`: lint would let that pass, the test instructions forbid it.
+- **LR6 Who imports Mediabunny.** Lint allows all of `media` and all of the playground's source. Two narrower
+  conventions stand in architecture §4, kept by review. *In `media`,* only `mediabunny-input.ts`; `movie-writer.ts`
+  becomes the second file, which is Q5.78 (a). *In the playground,* only files under `src/media-fixtures/`; the hook's
+  `read` needs Mediabunny, so that part is a file there, `read-movie.ts`, as `audio-measure.ts` was in Phase 4.
+- **LR7 The workers need no Vite change.** `new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' })`
+  is found as the others are. The faulty worker gets its faults in `name`, which is not fixed text: Vite 8.3.8 accepts
+  that if the options are written in place, with `type: 'module'` as plain text, as `media-jobs-check.ts` (line 154)
+  does. The COOP and COEP headers already go out with every response.
+- **LR8 The memory run's configuration** has one project, `export-memory`, with `testDir: './tests/export-memory'`,
+  `workers: 1`, `channel: 'chrome'`, `headless: false`, and the base configuration's reporter and web server, as
+  `playwright.benchmark.config.ts` has. It imports `@playwright/test` and `./playwright.config` only. The gate cannot
+  start it by mistake: the gate's three projects look in `tests/golden/`, `tests/platform/`, and `tests/media/`.
+- **LR9 The 75 lint cases (T120).**
+  - *Added to four existing lists:* the new configuration may import `@playwright/test` (1); neither it nor a file of
+    `tests/export-memory/` may import `mediabunny` (2 files, 12 import forms: 24); the configuration may import neither
+    `react` nor `react-dom/client` (2), nor `node:fs`, `node:path`, or `node:zlib` (3).
+  - *A new group for the folder:* its four specifiers in five import forms (20), and once each in `x.ts` and
+    `nested/x.ts` (8); refused there: `node:os`, `node:zlib`, `node:fs/promises`, `child_process`, `node:Child_process`,
+    `vitest`, `react`, and `vite` (8); and `node:child_process` refused in nine places outside it: `tests/export-memoryx/`,
+    `tests/export-memory.spec.ts`, `tests/platform/`, the playground's source and unit tests, the new and the main
+    Playwright configuration, `media`, and `app-state` (9).
+  - All 75 gave the expected answer with the proposed rows.
+- **LR10 The memory spec** takes `gotoWithRetry` and `closePage` from `../media/playground`; lint allows it, and a fourth
+  copy of that helper is avoided. It opens its own persistent context, which takes the channel, `headless`, and the base
+  address from the configuration (read in Playwright 1.65.1), and does not use the `page` fixture, which would start a
+  second Chrome. It starts PowerShell with `execFile` and fixed arguments, not through a shell.
+- **LR11 Its files.** `node:os` is refused, so the profile folder is not in Windows' temporary folder but in the test's
+  output folder under `apps/playground/test-results/`, which Git, ESLint, and Prettier ignore. The spec deletes the
+  profile at the end, since it holds the 600 MB movie. Every Playwright run first empties `test-results/`, so the table is
+  copied into this document before the next run. The run uses port 4173, as the gate does, so the two never run at the
+  same time.
+- **LR12 The first `engine` session's throwaway page** (*D1*) is deleted before that session's commit and needs no
+  configuration edit. It imports `@moviemaker/engine` by name: a path into the package is refused.
+
+**Not edited, each checked.**
+
+| File | Why nothing changes |
+|---|---|
+| `eslint.config.js`: `entryPoints`, `allowedImports`, `entryIsolation`, the test rows | no new entry point, package, or dependency |
+| `tools/lint/workspace-configuration.test.ts` | it compares exports, dependencies, and folders, none of which change; it skips `node:` names, so the new row asks for no dependency |
+| `tools/lint/eslint-config-files.test.ts` | no new ESLint configuration, no new ignored folder |
+| root `tsconfig.json`, `tsconfig.base.json`, `tsconfig.tools.json`; every package's tsconfigs; the playground's `tsconfig.json` and `tsconfig.test.json` | the folders are included and the references exist; the DOM library is in the base |
+| the packages' `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | every import is declared; a script line does not touch the lockfile |
+| `vitest.config.ts` | `src/**/*.test.{ts,tsx}` takes the new test files; a slow case gets its own time limit |
+| `playwright.config.ts` | project `media` runs every spec of `tests/media/` but two named ones, so it takes `export.spec.ts`, headless and headed |
+| `playwright.fixtures.config.ts`, `playwright.benchmark.config.ts` | each names its one spec |
+| `vite.config.ts` | LR7 |
+| `.github/workflows/ci.yml` | it runs `pnpm test:golden` with Google Chrome; the memory run is not part of CI. The job's limit is 30 minutes: Q5.118 (a) watches what the new spec adds |
+| `.gitignore`, `.prettierignore` | `test-results/` is ignored by Git, and Prettier reads both files; the new code is formatted like the rest, with LF line endings |
+
+**What lint and typecheck do not see,** and what does: a DOM global in the controller's files (XG1: T115); an internal
+seam exported from a root (T116); the hook's or the faulty worker's name in a package (XG7: R); LR5's and LR6's
+conventions (R).
+
+**Documents that become stale,** for the Planner when the stage closes; none is a configuration file:
+
+- architecture §4: the Mediabunny convention of `media`, the list of the playground's spec groups, and "the three
+  Playwright configurations"; and §9, on who touches Mediabunny (Q5.78 (a));
+- the test instructions: the spec groups, the folders and configurations, the shared helper, and the commands;
+- `AGENTS.md`: *Definition of done* steps 3 and 4 and *Environment*, with the new command and the counts.
+
+**Under other answers.** *Q5.117 (b) or (c):* none of the five edits, and T120 falls away. *Q5.122 (b):* no line in
+`tsconfig.node.json`. *Q5.120 (c):* no `export-faults.worker.ts`. *Q5.78 (b) or (d), Q5.82 (c):* the edits listed in Q5.91's
+*Options*.
+
+##### F. Sessions (accepted 2026-12-24)
+
+Written under the recommended answers, as *B* to *E* are. A session is one Coder run. Long runs often ended without a
+report in stages 5.1 and 5.2, so these are smaller: 23 sessions of work, C1 to C23, then the gate (C24), the memory run
+(C25), the review (R), your two hand checks (H1, H2), and the closing of the documents (P). The plan is accepted and every
+question answered (2026-12-24), so **no question holds up a session** but one that the plan's review added: **Q5.129,
+open, holds up C9** and what follows, not C1 to C8. The two tables at the end show which answer
+each session builds on. The independent review of the plan, which had to come before C1, is done, and its findings are
+repaired (the *Plan*'s status, above).
+
+*Names used in the other parts:* the first `engine` session is C1 with C2; the `media` session C3; the worker sessions C7
+and C8; the controller sessions C9 to C15; the playground sessions C16 to C18; the browser-tests sessions C19 to C22
+(the first is C19, but the first speeds come from C1 and C4); the memory session C23, which builds the run, and C25,
+which is the run.
+
+**Rules for every session.**
+
+- **One after another.** Never two runs at once. A documents run beside a Coder that uses a browser runs no command.
+- **One local commit** each, `Phase 5 stage 5.3 Cn: …`, with the text given in the row. C1 commits nothing; C4 only if
+  it finds a defect.
+- **The checks before each commit,** each reported with what it printed: `pnpm format`, then `pnpm typecheck`,
+  `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check`, and the whole of `pnpm test`. So every commit leaves
+  the gate's Node half green, the exact export lists and the lint tests included. A unit test that fails only under
+  load is run again alone, and both runs are reported.
+- **Browser runs** are one spec at a time (`pnpm --filter @moviemaker/playground exec playwright test
+  tests/media/<file> --project media`), as **smoke runs, not the gate**. They run as a background script that writes
+  its output and then a `.done` file to `C:/tmp/c53-cn/`; the session reads the files, and never waits on a run in the
+  foreground. Nothing may be left on port 4173 before or after. `pnpm test:golden` runs only in C24.
+- **Notes as it goes** in `C:/tmp/c53-cn-notes.md`: files changed, tests added, checks and their output, and a last line
+  `Committed: <hash>` or `Not committed: <what is missing>`. After a run that ends without a report, someone looks at
+  the tree and the notes, and a finisher completes the row; it does not start again.
+- **Splitting.** C9, C11, C12, C14, and C18 are the largest *(C18 added 2026-12-24, review B8)*. Such a session may stop at any point where all checks pass, commit
+  what holds as `Cn (part 1)`, and say which T items are left, or for C18 which methods of *B8*'s list; the next run takes those only.
+- **Every session stops and asks,** committing what holds, when: a rule of *C* cannot hold as written; a test can pass
+  only if an assertion is weakened; it needs a file outside its list, a configuration edit outside C23, or a dependency;
+  or a name of *B* has to change. The rows add their own conditions.
+- **No push.** A push is a step of its own, on your instruction only (below).
+
+**The order.**
+
+```mermaid
+flowchart LR
+  C1[C1 Chrome probe] --> C2[C2 frame renderer] --> C3[C3 movie writer] --> C4[C4 first speeds]
+  C4 --> C5[C5 settings, progress] --> C6[C6 preparation] --> C7[C7 encode loop] --> C8[C8 worker]
+  C8 --> C9[C9 to C15 controller] --> C16[C16 to C18 playground, hook] --> C19[C19 to C22 Chrome tests]
+  C19 --> C23[C23 memory test built] --> C24[C24 gate] --> C25[C25 memory run] --> R[R review] --> H[H1, H2 user] --> P[P documents]
+```
+
+The arrows are the order of the runs. The real needs are fewer: C5 and C6 need nothing of C1 to C4; C7 needs C2's and
+C3's types; C8 needs C7; C9 needs C5 and C6; C16 needs C15's exports; C18 needs C17; C23 needs C18 only.
+
+**Part one: prove it, then the two packages.**
+
+- **C1 Can Chrome do it? The riskiest fact, first.** No product code and **no commit.**
+  - *Files:* none that stay. A throwaway page and worker in `apps/playground/` (`zz-export-probe*`), built to `C:/tmp`
+    and served on port 4180, as in Phase 4 stage 4.3's C6. Deleted at the end; `git status` then shows nothing that was
+    not there at the start; copies stay in
+    `C:/tmp/c53-c1/` for C2 and C4.
+  - *What it does,* in Google Chrome, headless (software) and headed (graphics card), with plain WebGL2 calls in a
+    worker and nothing of ours: (1) draws on an `OffscreenCanvas` as the engine does: the context attributes of
+    `packages/engine/src/backend/webgl2.ts` (`alpha`, `antialias`, `depth`, `stencil`, and `preserveDrawingBuffer` all
+    false), drawn into a framebuffer and copied to the canvas with `blitFramebuffer`. It makes at least 8 frames, **each a
+    different picture**, each `VideoFrame` in the same task as its drawing and **before** any `readPixels`, which could
+    hide an unfinished drawing. At least 5 `VideoFrame`s stay open at once, as many as the encoder's queue and the loop
+    can hold, and each is compared with its own picture only after the later ones were drawn, so that a frame that
+    follows the canvas is seen *(2026-12-24, review B1)*. The same after one microtask and after one task, for the
+    record; (2) encodes such frames
+    with the settings of Q5.86 (a), 90 at 320 × 180 and 60 at 1920 × 1080, decodes them, and compares colours; (3) times
+    both sizes. The record names Chrome's version and, in each mode, the graphics renderer that WebGL reports.
+  - *Asked in passing, since the page is there:* whether 320 × 180 is accepted at level 4.0, whether an AAC encoder is
+    there, whether `mp4a.40.42` is refused (T147), and whether headed Chrome grants the wake lock (T150).
+  - ***Stops the stage*** if, in either mode, the `VideoFrame` cannot be made, is empty, or differs from `readPixels`
+    of its own picture by more than 2 per channel, also after later ones were drawn, or if 1080p H.264 cannot be encoded from it. Nothing of C2 starts then: Q5.76 comes
+    back to you with the measured cost of its answer (c). The other results are reported and change tests, not the
+    design.
+- **C2 The frame renderer.** *Commit:* `C2: frame renderer in engine`.
+  - *Files:* new `packages/engine/src/render/frame-renderer.ts`, `frame-renderer.test.ts`; `packages/engine/src/index.ts`,
+    `index.test.ts`.
+  - *Rules:* FR1 to FR9. *Tests:* T1 to T10 (36). *After it:* about 10 147 unit tests in 131 files.
+  - *Also,* before the commit: the throwaway page again, now with `createFrameRenderer` against the engine worker's
+    `capture`, four pictures (those of T1), headless and headed, then deleted (LR12). The four `VideoFrame`s stay open and
+    are read after the last one was drawn *(2026-12-24, review B1)*.
+  - *Stops if* a picture differs from `capture` by more than 2 per channel, or if `renderFrame` or another existing file
+    of `engine` would have to change.
+- **C3 The movie writer.** *Commit:* `C3: movie writer in media`.
+  - *Files:* new `packages/media/src/movie-writer.ts`, `movie-writer.test.ts`; `packages/media/src/index.ts`,
+    `index.test.ts` (the exact list, 12 names to 13).
+  - *Rules:* MW1 to MW11 (MW10 and MW11 are first seen in C4). *Tests:* T11 to T21 (44). *After it:* about 10 191 in 132.
+  - *Stops if* the types or the code of Mediabunny 1.66.5 contradict *B2* or *C*. Its tests run over a fake output, so how
+    the library really behaves is first seen in C4 *(2026-12-24, review B11)*.
+- **C4 The two joined, and the first speeds.** Normally **no commit.** *If a defect is found:* `C4: movie writer fixes`.
+  - *Files:* `movie-writer.ts` and its test, or `frame-renderer.ts` and its test, only to fix a defect, each with a test.
+    Otherwise a throwaway page and worker as in C1.
+  - *What it does:* the real renderer and the real writer make small MP4 files in memory from stored fixture media (a
+    photo with Pan & Zoom, a crossfade, a video) and a generated sound, headless and headed; it reads them back for
+    MW10, MW11, and the colour difference of T123; and it times 90 frames at 320 × 180 and 60 at 1080p.
+  - *Its result* is a table of speeds, and from it a forecast for `export.spec.ts` (D8) and for the 10-minute run. The
+    Planner writes both into *D* before C17 fixes the lengths of the test movies.
+  - *Stops if* the forecast for `export.spec.ts` is above 3 minutes headless (Q5.118 (a)), the 1080p case alone is above
+    60 s (half its test's limit), a colour is off by more than 16, the sound is off by more than one frame, or Mediabunny
+    behaves in a way that a rule of MW cannot hold with *(2026-12-24, review B11)*.
+
+**Part two: `app-state` without the controller.** Nothing is exported from the root before C15.
+
+- **C5 Settings and progress.** *Commit:* `C5: export settings and progress`.
+  - *Files:* `packages/app-state/src/store/state.ts` (`DiagnosticKind` gains `'export'`, a change to stage 5.1's accepted
+    *B1*), `src/index.test.ts` (that union only); new `src/export/export-settings.ts`, `progress.ts`,
+    `export-settings.test.ts`, `progress.test.ts`.
+  - *Rules:* SZ2, SZ3, SZ5, SZ7, PT1 to PT4. *Tests:* T22 to T29 (36). *After it:* about 10 227 in 134.
+- **C6 Preparation.** *Commit:* `C6: probes and sound preparation for export`.
+  - *Files:* new `src/export/preparation.ts`, `preparation.test.ts`, and `controller.ts`, which holds only the types that
+    are needed so far (`ExportProblem`), until C9.
+  - *Rules:* CH4 to CH6, PS1 to PS7, XG3. *Tests:* T30 to T38, T38a (33). *After it:* about 10 260 in 135.
+- **C7 The messages and the encode loop.** *Commit:* `C7: export messages and encode loop`.
+  - *Files:* new `src/export/export-protocol.ts`, `encode-movie.ts`, `encode-movie.test.ts`; `controller.ts` (the type
+    `ExportFailure` and its codes).
+  - *Rules:* EL1 to EL11, SZ4, XG2. *Tests:* T39 to T50 (32). *After it:* about 10 292 in 136.
+- **C8 The worker's side.** *Commit:* `C8: export worker`.
+  - *Files:* new `src/export/export-worker.ts`, `export-worker.test.ts`; `export-protocol.ts` (the check of messages from
+    the page); `packages/media/src/frame-source.ts`, the comment on `tuning` only (Q5.126 (a)).
+  - *Rules:* WP1 to WP5, WP11. *Tests:* T51 to T57, T57a (31). *After it:* about 10 323 in 137.
+
+**Part three: the controller, in seven steps.** All in `src/export/controller.ts` and `controller.test.ts`, so strictly in
+this order. The whole notification model (NM) comes **first**, before the states that use it. Until C11 a run that gets
+further than the code ends in a marked stub that fails it; no test asserts the stub, no app can reach it, and C11 removes
+the last one.
+
+- **C9 The machine and the check.** *Commit:* `C9: export controller, commands and notifications`.
+  - *Files:* `controller.ts`; new `controller.test.ts`, with the fakes and the two helpers of D6.
+  - *Builds:* the input queue, the rounds, subscribing, `start`, `cancel`, `dispose`, the refusals at once, `checking`,
+    `problems`, and the one way out (EN1's shape, completed later).
+  - *Rules:* CM1 to CM4, NM1 to NM13, CH1 to CH3, SZ1, SZ6. *Tests:* T58 to T62, T72, T74, T77 to T80, T83 (50). *After
+    it:* about 10 373 in 138.
+  - *Stops if* any part of NM needs an exception. In stage 5.2 each exception led to another review round.
+- **C10 The file, the lock, the sound.** *Commit:* `C10: export controller, file, lock, and sound`.
+  - *Files:* `controller.ts`, `controller.test.ts`.
+  - *Rules:* CH7, CM6, EF1 to EF3, EF9, KH1 to KH4, DX4. *Tests:* T64, T85, T87, T88, T93, T96, T113 (23). *After it:* about
+    10 396.
+- **C11 The worker and a finished movie.** *Commit:* `C11: export controller, encoding to the finished file`.
+  - *Files:* `controller.ts`, `controller.test.ts`, `export-protocol.ts` (the check of messages from the worker).
+  - *Rules:* WP6 to WP10, EF4 to EF6, CH8, CM5, PT5. *Tests:* T63, T65, T66, T82, T84, T86, T89 to T91, T94, T95, T97 to
+    T99, T101, T102 (58). *After it:* about 10 454.
+- **C12 Cancel anywhere, and the watchdog.** *Commit:* `C12: export controller, cancel and watchdog`.
+  - *Files:* `controller.ts`, `controller.test.ts`.
+  - *Rules:* CM7 to CM11, EF7, WD1 to WD6, EN2, EN4, EN5. *Tests:* T67, T68, T92, T93a, T96a, T100, T103 to T105, T108 (65).
+    *After it:* about 10 519.
+- **C13 Every way out.** *Commit:* `C13: export controller, every ending`.
+  - *Files:* the same two.
+  - *Rules:* EN1, EN3, EN6, EN7, EF8, DX1 to DX3, DX5. *Tests:* T106, T107, T109, T109a, T111, T112 (91, mostly tables). *After it:*
+    about 10 610.
+- **C14 Orders and listeners.** *Commit:* `C14: export controller, races and listeners`.
+  - *Files:* the same two. No new rule: it attacks NM and EN as C9 to C13 built them.
+  - *Tests:* T69 to T71, T73, T75, T76, T110 (117, tables). *After it:* about 10 727.
+  - *Stops if* a failure cannot be mended within *C*'s rules; it reports the order of events that shows it.
+- **C15 The random walk, both sides joined, the public names.** *Commit:* `C15: export controller, random runs and root
+  exports`.
+  - *Files:* the same two; `packages/app-state/src/index.ts`, `src/index.test.ts` (15 values to 18, 17 types). Fixes of
+    what the walk finds may also touch the other files of `src/export/`, each with a test of its own.
+  - *Rules:* NM14, XG1. *Tests:* T81, T114 to T116 (7). *After it:* about 10 734.
+
+**Part four: the playground.**
+
+- **C16 The wiring and the buttons.** *Commit:* `C16: playground export`.
+  - *Files:* new `apps/playground/src/export.worker.ts`, `export-controller.ts`, `export-controller.test.ts`;
+    `app-session.ts`, `app.tsx` (*Export movie*, with the real 1080p settings, *Cancel export*, and *Save exported file*).
+  - *How they meet:* `app.tsx` passes `startBrowserExport` a function that pauses the playback controller shown at that
+    moment, so `app-session.ts` does not import `playback-hook.ts`; `PlaygroundExport.close()` ends the three parts in
+    XG6's order, and nothing calls it while the page closes (Q5.127 (a)). `app-session.ts` makes the page's `soundSource`.
+  - *Rules:* XG5, XG6. *Tests:* T117, T118 (5). *After it:* about 10 739 in 139.
+  - *Also:* the size of the worker's bundle, from `vite build` (Q5.82; *A6*, risk 7), and `playback-controller.spec.ts` as
+    a smoke run, since the page changed.
+  - *Stops if* the worker's bundle holds React, or the build fails on the new worker.
+- **C17 The test movies and the reader.** *Commit:* `C17: export test projects`.
+  - *Files:* new `apps/playground/src/export-projects.ts`, `export-projects.test.ts`, `media-fixtures/read-movie.ts`,
+    `media-fixtures/export-media.ts`.
+  - *Tests:* T119 (10). *After it:* about 10 749 in 140. Lengths as D8 has them, or as changed after C4.
+  - *Also:* `export-media.ts` makes the pictures of 'long' *(2026-12-24, review B4)*: the 1080p video with
+    `makeBenchVideo` (`bench-video.ts`, unchanged), and 24 photos, each different, drawn on a canvas of 4000 × 3000
+    and saved as JPEG. No Node test can run it, since it needs a canvas and an encoder; C18 runs it first.
+- **C18 The test hook.** *Commit:* `C18: export test hook`.
+  - *Files:* new `apps/playground/src/export-hook.ts`, `export-faults.worker.ts`; `app.tsx`, `main.tsx` (only to install the
+    hook, with the page's audio parts from `app.tsx`, as `installPlaybackHook` gets them; *2026-12-24, review B13*).
+  - *Rule:* XG7. *Tests:* none; every method of B8's list is there, `endPage` included, but for the four that no case
+    uses. The faulty worker makes its own frame source with WP11's limit.
+  - *May also mend,* for a defect only, `export-projects.ts`, `read-movie.ts`, and `export-media.ts`, which run in Chrome
+    here for the first time.
+  - *Also:* one real export through the hook in Chrome, headless, read back; the lines for H1 and H2 are written, tried on
+    the dev server, and reported word for word.
+  - *Stops if* `previewColours` needs a change to `engine-view.tsx` or `engine.worker.ts`.
+
+**Part five: the tests in Chrome.** All four in `apps/playground/tests/media/export.spec.ts`. Each may also mend a defect in
+`export-hook.ts`, `export-faults.worker.ts`, `export-projects.ts`, or `read-movie.ts`. A **new** hook method, or a defect
+in a package, stops the session (stage 5.2's C13 met the first).
+
+- **C19 Finished exports.** *Commit:* `C19: export specs, finished files`. *Files:* new `export.spec.ts`. *Tests:* T121 to T125, T125a, T126 to T131
+  (12). *Listed after it:* 325. It reports the time of its cases and a new forecast for all 41. *Stops if* a colour is off
+  by more than 16 (T123), or the forecast is above 3 minutes headless.
+- **C20 Cancels.** *Commit:* `C20: export specs, cancels`. *Tests:* T132, T132a, T133 to T138, T138a, T139 (10);
+  *rule:* EN8. *Listed:* 335.
+- **C21 Faults.** *Commit:* `C21: export specs, faults`. *Tests:* T140 to T148 (15). *Listed:* 350.
+- **C22 Listeners and the lock.** *Commit:* `C22: export specs, listeners and lock`. *Tests:* T149, T150 (4). *Listed:* 354
+  (90 + 22 + 242). It then runs the whole file twice, headless and headed with `--workers=2`, and reports both times.
+  *Stops if* the headless time is above 3 minutes, or the headed run does not say `wake lock: granted`.
+- **C23 The memory test, built.** *Commit:* `C23: export memory run`. **The only session that edits configuration,** in one
+  commit (LR2), as approved by Q5.117 (a) and Q5.122 (a).
+  - *Files:* new `apps/playground/playwright.export-memory.config.ts`, `tests/export-memory/export-memory.spec.ts`;
+    `eslint.config.js`, `tools/lint/package-boundary.test.ts`, `apps/playground/package.json`, `package.json`,
+    `apps/playground/tsconfig.node.json`, each exactly as in *E*.
+  - *Tests:* T120 (75); T151 is written here and run in C25. *After it:* about 10 824 in 140.
+  - *May also mend,* for a defect only, `export-projects.ts`, `export-hook.ts`, `read-movie.ts`, or `export-media.ts`, since this is the first
+    session that exports the 'long' movie: in a commit of its own, `C23: export test fixes`, **before** the
+    configuration commit, which stays the only one with configuration in it.
+  - *Also:* one short try with a 2-minute movie (`MOVIEMAKER_EXPORT_MINUTES=2`). It must end as "too short to judge", and its table shows that the process list is read, how much the number swings, and whether memory plainly grows.
+    Its speed sets the default length of T151, never below 10 minutes and long enough for 5 minutes of encoding, before the
+    configuration commit *(2026-12-24, review B5)*. The pass limit stays 100 MB.
+  - *Stops if* Chrome's processes do not show as one tree, the number swings by more than 100 MB, or it already grows with
+    the file.
+
+**Part six: verification.**
+
+- **C24 The gate.** One Coder, alone, on C23's commit; **it owns the definition-of-done gate**, and nobody else runs it.
+  Background scripts to `C:/tmp/c53-gate/`, with a report file. No commit, no fix.
+  - *Runs:* `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check`, `pnpm test`; `playwright test
+    --list`; `pnpm test:golden` headless; then the headed run of the three projects with `--workers=2`.
+  - *Expects:* about 10 824 unit tests in 140 files; 354 listed; 352 passed and 2 skipped (the phone cases) in both browser
+    runs; `wake lock: granted` in the headed one.
+  - *A failure* of a known flake (AGENTS.md, step 4) is run again alone, both runs reported. A failing case of
+    `export.spec.ts` is not a known flake: the gate has failed, and remediation begins.
+- **C25 The memory run.** The same commit, after the gate. `pnpm measure:export`, once, as a background script; nothing else
+  runs. *Test:* T151. The table is copied out before anything else starts (LR11). No commit. *Stops if* it fails or the
+  noise is above 100 MB.
+- **R The review,** by the Reviewer, in a fresh clone of the gate's commit. *D11* in full; fault injection and mutation are
+  not optional, since in stages 5.1 and 5.2 they found defects after a green gate. Four runs, each with its own findings
+  file `C:/tmp/r53-*.md`:
+  - *R1* `pnpm install`, the gate headless, and the reading: DX5, XG2, XG4, XG7, LR5, LR6, that nothing calls `PlaygroundExport.close()` while the
+    page closes (Q5.127 (a)), and `git diff --stat` against the
+    lists above.
+  - *R2* orders of events and faults, in Node, with a program of the Reviewer's own.
+  - *R3* the mutations, in Node. A survivor is reported, never explained away.
+  - *R4* Chrome: the crashes, with any `.crswap` file reported apart; a cancel by hand while `checking` and during the
+    `finishing` of a long movie; the second tab, the graphics process ended, T150 headed, T151, and the "keep every block"
+    mutation, which T151 must catch.
+- **H1, H2 The user's hand checks** (D10), after R and any remediation, with the lines from C18. No session runs meanwhile.
+  Recorded in the user's words, with Chrome's version.
+- **P The Planner's closing,** documents only, no build. First every exit criterion, checked against the commits. Then, one
+  run each:
+  - *P1* this document: the *Result* with C25's and R4's tables and the user's words, §2, §6, §7.
+  - *P2* `docs/moviemaker-architecture.md`: §4, §6, §8.2, §9, §11, §13.1, §14.1, §14.2 where the stage changed them, from
+    the code; `docs/moviemaker-glossary.md`: *Export controller* and *Export worker*, and other terms the *Result* uses.
+    No ADR (Q5.92 (a)).
+  - *P3* `.github/instructions/tests.instructions.md`, `AGENTS.md` (*Current phase*, what exists as code, steps 3 and 4,
+    *Environment*, the counts as C24 measured them), `docs/design/roadmap.md`, and what goes to Phases 6, 8, and 9 (*J*'s
+    table; what goes to Phase 9 stage 9.5 says "on the devices and on a desktop", NS24).
+  - *P4* the drafts for the **specification**, for the user to approve, not edited in: the size for other proportions
+    (Q5.87) and the file name (Q5.101).
+
+**When something fails: at most two rounds.** A finding of C24, C25, R, or H goes to one remediation run, whose files are
+those of the finding and which adds a test for it. Then the gate again, whole and once (C24), C25 again if the loop, the
+writer, the renderer, or the page's writing changed, and the Reviewer on the new commit only. If a problem is left after
+the second round, the work stops and the user decides. C1 to C23's own fixes before their commits are not rounds.
+
+**Pushes.** None is part of a session. Two moments are worth asking you about: after C22, because only CI can tell whether
+its Linux Chrome has an H.264 encoder (D8), and after P. The stage is Complete only once you report CI green on the pushed
+head.
+
+**Documents between sessions.** After C1, C4, C8, C15, C18, and C25 the Planner records what was built and measured in
+this document, in a run of its own; those are the points where numbers change later sessions.
+
+**Which session owns what.** Checked by a script against *C* and *D* and by hand against the file lists of *A2*, *B*, *D*,
+and *E*: each of the 133 rules has one owner, XG4 being the Reviewer's; each of T1 to T151, and of the eight with
+a letter (T38a, T57a, T93a, T96a, T109a, T125a, T132a, T138a), is written by one session
+(T151 by C23, and run by C25); each of the 29 new files is created by one session; and the 16 existing files that change
+are each named. Files that more than one session touches, in this order only:
+
+| File | Sessions |
+|---|---|
+| `src/export/controller.ts` | C6 and C7 (types), then C9 to C15 |
+| `src/export/controller.test.ts` | C9 to C15 |
+| `src/export/export-protocol.ts` | C7, C8, C11 |
+| `packages/app-state/src/index.test.ts` | C5 (the union), C15 (the list) |
+| `frame-renderer.ts`, `movie-writer.ts`, and their tests | C2 or C3, then C4 only for a defect |
+| `apps/playground/src/app.tsx` | C16, C18 |
+| `export.spec.ts` | C19 to C22 |
+| `export-hook.ts`, `export-projects.ts`, `read-movie.ts` | C17 or C18, then C18 to C23 only for a defect |
+| `export-media.ts` | C17, then C18 and C23 only for a defect |
+| `export-faults.worker.ts` | C18, then C19 to C22 only for a defect |
+
+*Counts:* unit 10 111 + 36 + 44 + 36 + 33 + 32 + 31 (C2 to C8) + 411 (C9 to C15) + 15 (C16, C17) + 75 (C23) = about
+10 824, in 130 + 10 files; browser 313 + 12 + 10 + 15 + 4 = 354. They are *D*'s estimates; each session reports its real
+number, and C24's are the ones that count.
+
+**Which question holds up which session.** *(Q5.76 to Q5.128 are answered since 2026-12-24, and the plan is accepted; what follows is
+the record from before. **One question is open: Q5.129,** from the plan's review, first needed by C9.)* The sessions run in one chain, so an open question stops its first session
+**and all after it**; the ones before can be done. Whatever is answered, the plan (*B* above all) has to be accepted
+before C2.
+
+- **Everything:** needed before C2, the first code. Six questions: Q5.76, Q5.77, Q5.90, Q5.91, Q5.98, Q5.99.
+- **Middle:** needed at the session named, between C3 and C12.
+- **Late:** needed only from C16 on, when the packages are finished: Q5.104, Q5.114, Q5.117, Q5.118, Q5.119, Q5.121, Q5.122,
+  Q5.127.
+- **Words only:** Q5.92. No session waits for it; it decides what P2 writes.
+- **C1 only:** Q5.124. No other question holds up C1. It tests what Q5.76 (a) and Q5.86 (a) recommend, and decides
+  neither.
+
+*By question.*
+
+| Question | About | First session it holds up | Kind | Also followed by |
+|---|---|---|---|---|
+| Q5.76 | How the export reaches `renderFrame` | C2 | **everything** | C4 |
+| Q5.77 | Which thread an export runs on | C2 | **everything** | C8, C11, C16 |
+| Q5.78 | Which package encodes and muxes | C3 | middle | — |
+| Q5.79 | Whose encoders: the library's or ours | C3 | middle | C4, C7 |
+| Q5.80 | How the bytes reach the file, and the MP4's layout | C3 | middle | C7, C8, C11 |
+| Q5.81 | Where the sound is mixed | C7 | middle | C8 |
+| Q5.82 | Where the worker's code lives | C7 | middle | C8, C15, C16 |
+| Q5.83 | Who makes the controller, and from what | C9 | middle | C15, C16 |
+| Q5.84 | How many video decoders | C11 | middle | — |
+| Q5.85 | What the settings look like | C5 | middle | C9 |
+| Q5.86 | The preset's encoder settings | C3 | middle | C5 |
+| Q5.87 | The size for other proportions | C5 | middle | C19, P4 |
+| Q5.88 | Which jobs run first, and who asks for them | C6 | middle | C7, C10 |
+| Q5.89 | The diagnostic kind `'export'` | C5 | middle | C10, C13 |
+| Q5.90 | No dependency, adapter, permission, or project file change | C2 | **everything** | every session |
+| Q5.91 | No configuration change, but Q5.117's and Q5.122's | C2 | **everything** | every session |
+| Q5.92 | Whether an ADR is needed | — | words only | P2 |
+| Q5.93 | A second start | C9 | middle | C19 |
+| Q5.94 | Which starts are refused at once | C9 | middle | — |
+| Q5.95 | A plan that already has problems | C6 | middle | C9, C10, C21 |
+| Q5.96 | A sound that cannot be prepared | C6 | middle | C10, C21 |
+| Q5.97 | A sound missing in the mix | C7 | middle | C11, C21 |
+| Q5.98 | A picture that cannot be drawn | C2 | **everything** | C7, C21 |
+| Q5.99 | A lost graphics context | C2 | **everything** | C7 |
+| Q5.100 | The order: file, lock, jobs | C10 | middle | — |
+| Q5.101 | The file's name | C9 | middle | C10, P4 |
+| Q5.102 | One ending for every path | C9 | middle | C10 to C14, C20 |
+| Q5.103 | A cancel that comes too late | C12 | middle | C20 |
+| Q5.104 | Playback during an export | C16 | late | C19 |
+| Q5.105 | An edit during an export | C9 | middle | C11, C19 |
+| Q5.106 | New, Open, and closing during an export | C9 | middle | C11, C16, C19 |
+| Q5.107 | A hidden page | C11 | middle | C12, H2 |
+| Q5.108 | The state and the progress | C5 | middle | C9, C11 |
+| Q5.109 | The time left | C5 | middle | — |
+| Q5.110 | The notification model | C9 | middle | C13 to C15, C22 |
+| Q5.111 | What the commands answer | C9 | middle | — |
+| Q5.112 | The watchdog and its limits | C10 | middle | C12, C21 |
+| Q5.113 | A refused lock | C10 | middle | C22 |
+| Q5.114 | How a granted lock is checked | C22 | late | C24, R4 |
+| Q5.115 | A movie without sound | C3 | middle | C7, C9, C19 |
+| Q5.116 | The number of frames | C5 | middle | C7, C19 |
+| Q5.117 | How flat memory is measured | C23 | late | C25, R4 |
+| Q5.118 | Length and size of the tested exports | C17 | late | C19 to C22 |
+| Q5.119 | Which command runs them, and CI | C19 | late | C20 to C22 |
+| Q5.126 | How long to wait for a picture | C8 | middle | C18, P2 |
+| Q5.127 | Who ends the page's parts | C16 | late | C18, C20 |
+| Q5.120 | How faults are caused | C8 | middle | C18, C20, C21 |
+| Q5.121 | The hand checks | C16 | late | C18, H1, H2 |
+| Q5.122 | One line in `tsconfig.node.json` | C23 | late | — |
+| Q5.123 | Text, effects, and changed speeds, not drawn or heard yet | C6 | middle | — |
+| Q5.124 | May C1 run before the plan is accepted | C1 | C1 only | — |
+| Q5.125 | More prepared sound than the cache holds | C6 | middle | C9, C12, C13, C16, C19 |
+| Q5.128 | The size of the photos in an export | C8 | middle | P2 |
+| Q5.129 | **Open:** what a consent to problems covers | **C9** | middle | C10, C21 |
+
+*By session.* The middle column is what must be answered before the session starts, beyond what earlier sessions
+needed; the last column names earlier answers it also builds on.
+
+| Session | Needs, for the first time | Builds on |
+|---|---|---|
+| C1 Chrome probe | Q5.124 | — |
+| C2 frame renderer | Q5.76, Q5.77, Q5.90, Q5.91, Q5.98, Q5.99 | — |
+| C3 movie writer | Q5.78, Q5.79, Q5.80, Q5.86, Q5.115 | — |
+| C4 first speeds | none | Q5.76, Q5.79 |
+| C5 settings, progress | Q5.85, Q5.87, Q5.89, Q5.108, Q5.109, Q5.116 | Q5.86 |
+| C6 preparation | Q5.88, Q5.95, Q5.96, Q5.123, Q5.125 | — |
+| C7 encode loop | Q5.81, Q5.82, Q5.97 | Q5.79, Q5.80, Q5.88, Q5.98, Q5.99, Q5.115, Q5.116 |
+| C8 worker | Q5.120, Q5.126, Q5.128 | Q5.77, Q5.80, Q5.81, Q5.82 |
+| C9 controller: machine, check | Q5.83, Q5.93, Q5.94, Q5.101, Q5.102, Q5.105, Q5.106, Q5.110, Q5.111, **Q5.129 (open)** | Q5.85, Q5.95, Q5.108, Q5.115, Q5.125 |
+| C10 controller: file, lock, sound | Q5.100, Q5.112, Q5.113 | Q5.88, Q5.89, Q5.95, Q5.96, Q5.101, Q5.102, Q5.129 |
+| C11 controller: finished movie | Q5.84, Q5.107 | Q5.77, Q5.80, Q5.97, Q5.102, Q5.105, Q5.106, Q5.108 |
+| C12 controller: cancel, watchdog | Q5.103 | Q5.102, Q5.107, Q5.112, Q5.125 |
+| C13 controller: endings | none new | Q5.89, Q5.102, Q5.110, Q5.125 |
+| C14 controller: races | none new | Q5.102, Q5.110 |
+| C15 random walk, exports | none new | Q5.82, Q5.83, Q5.110 |
+| C16 playground wiring | Q5.104, Q5.121, Q5.127 | Q5.77, Q5.82, Q5.83, Q5.106, Q5.125 |
+| C17 test movies | Q5.118 | — |
+| C18 test hook | none new | Q5.120, Q5.121, Q5.126, Q5.127 |
+| C19 finished exports | Q5.119 | Q5.87, Q5.93, Q5.104, Q5.105, Q5.106, Q5.115, Q5.116, Q5.118, Q5.125 |
+| C20 cancels | none new | Q5.102, Q5.103, Q5.118, Q5.119, Q5.120, Q5.127 |
+| C21 faults | none new | Q5.95, Q5.96, Q5.97, Q5.98, Q5.112, Q5.118, Q5.119, Q5.120, Q5.129 |
+| C22 listeners, lock | Q5.114 | Q5.110, Q5.113, Q5.118, Q5.119 |
+| C23 memory test built | Q5.117, Q5.122 | — |
+| C24, C25, R | none new | all |
+| H1, H2 | none new | Q5.107, Q5.121 |
+| P | Q5.92 (P2) | Q5.87, Q5.101 (P4); Q5.126, Q5.128 (P2) |
+
+*Notes.* Q5.77 is in the first group because its answer (b) draws the export in the preview's worker, which changes what C2
+builds. C4 measures against the limit of Q5.118; while that is open, it only reports. Q5.90 and Q5.91 follow every session
+because each must stop at a dependency or a configuration edit nobody approved. If Q5.117 is answered (b), C23 falls away,
+C25 becomes a hand measurement, and Q5.122 is not asked. If Q5.110 is answered (b) or (c), C9 to C15 are planned again.
+
+*Not checked here:* no command of the project was run. The sizes of the sessions are judged from *D*'s test counts and from
+stage 5.2's sessions, not from code; C9, C11, C12, C14, and C18 may each take two runs.
+
+##### G. Shared files (hotspots; accepted 2026-12-24)
+
+Taken from *F*'s file lists, each held against *A2*, *B8*, *D*, and *E*. *F*'s rule stands above every row: **one session at a
+time, in *F*'s order.** The tables say what that order protects, and what other work has to keep away from. No new question.
+
+**Files more than one session changes, or other work may want.** Paths under `src/export/` are in `packages/app-state/`;
+those under `src/` and `tests/` alone are in `apps/playground/`.
+
+| File | Sessions, in order, and what each changes | Other work | Rule |
+|---|---|---|---|
+| `src/export/controller.ts` | C6, C7: types only. C9 machine and check; C10 file, lock, sound; C11 worker and finished file; C12 cancel, watchdog; C13 endings; C14, C15 fixes | 5.4, if presets change `start` | never two at once; C9's notification model first |
+| `src/export/controller.test.ts` | C9 creates it with the fakes; C10 to C15 add cases | — | a later session does not loosen an earlier case |
+| `src/export/export-protocol.ts` | C7 messages; C8 check of the page's messages; C11 check of the worker's | — | in that order; C15 for a defect only |
+| `src/export/export-settings.ts` | C5; C15 for a defect only | **5.4** (presets as data) | 5.4 after P |
+| the other files of `src/export/` | `progress.ts` C5, `preparation.ts` C6, `encode-movie.ts` C7, `export-worker.ts` C8; C15 for a defect only, with a test | — | otherwise one owner each |
+| `packages/app-state/src/index.test.ts` | C5 the `DiagnosticKind` union; C15 the export list, 15 to 18 | 5.4, Phase 6 | exact lists: whoever adds a name changes the list in the same commit |
+| `packages/app-state/src/index.ts` | C15 only | 5.4, Phase 6 | nothing exported before C15 |
+| `packages/app-state/src/store/state.ts` | C5 only | stage 5.1's accepted *B1* | the one union member of Q5.89 (a) |
+| `frame-renderer.ts`, `movie-writer.ts`, their tests | C2 and C3 create them; C4 for a defect only | — | after C4, a defect in them stops the session |
+| `index.ts`, `index.test.ts` of `engine`; of `media` | C2; C3 | 5.4, Phase 6 | one owner each; `media`'s list is exact, 12 to 13 |
+| `src/app-session.ts` | C16 only | 5.4, Phase 6 as a model | after P |
+| `src/app.tsx` | C16 buttons and wiring; C18 installs the hook, if it is done there | 5.4 | C16 first |
+| `src/main.tsx` | C18 only, if the hook is installed there | — | — |
+| `src/export-projects.ts`, `src/media-fixtures/read-movie.ts`, `src/media-fixtures/export-media.ts` | C17; C18 to C23 for a defect only (`export-media.ts`: C18 and C23), C23 before its configuration commit | 5.4 (its smoke tests can reuse the first two) | after P |
+| `src/export-hook.ts` | C18; C19 to C23 for a defect only, C23 as above | 5.4 | a **new** method stops the session |
+| `src/export-faults.worker.ts` | C18; C19 to C22 for a defect only | — | — |
+| `packages/media/src/frame-source.ts` | C8, the comment on `tuning` only (Q5.126 (a)) | — | no code of it changes |
+| `tests/media/export.spec.ts` | C19 creates it; C20, C21, C22 add groups | 5.4 | in that order; no assertion loosened |
+| `eslint.config.js`, `tools/lint/package-boundary.test.ts`, `package.json` (root and playground), `apps/playground/tsconfig.node.json` | **C23 only, in one commit** (LR2) | **Phase 6 stage 6.1**, which registers `apps/desktop` in the first three | approved edits only; see 6.1 below |
+| `apps/playground/zz-export-probe*` | C1, C2, C4, each making and deleting its own | — | gone before the checks and the commit: lint and typecheck would read them |
+
+**Read, never changed:** `tests/media/playground.ts` (C19 to C23), the fixture media of `packages/media/src/fixtures/`,
+`playback-hook.ts` (its `hookedController` tells which playback controller the page shows), `media-fixtures/bench-video.ts`, `engine-view.tsx`, and
+`engine.worker.ts`. Beyond them: every file of `core`, `audio`, and `platform`, the preset catalog, the lockfile,
+`pnpm-workspace.yaml`, `vitest.config.ts`, the root and package tsconfigs, the packages' manifests, and `ci.yml` (*E*, XG4).
+R1 compares `git diff --stat`, limited to `apps`, `packages`, `tools`, and the root files, with this table: commits of
+Phase 7 may lie between this stage's.
+
+**Four gaps in *F*'s lists,** found while writing this part and repaired the same day in *F* and *B8*:
+
+1. `export-faults.worker.ts` (C18) was on no later session's list: C19 to C22 may now mend it.
+2. C23 is the first to export the 'long' movie: it may now mend `export-projects.ts`, `export-hook.ts`, and
+   `read-movie.ts`, for a defect only, in a commit of its own **before** the configuration commit.
+3. C1 could not end with a clean `git status` while this document is uncommitted (Q5.124 (a)): it now ends with nothing
+   that was not there at the start.
+4. `startBrowserExport` took no argument, but only `app.tsx` knows which playback controller to pause: it now takes
+   `pausePlayback` from there. No further file.
+
+**Documents: only the owner edits them.** A Coder or the Reviewer names what has become wrong in its report.
+
+| Document | Owner, and when | Also wanted by |
+|---|---|---|
+| this document | Planner: at acceptance and after the plan's review (committed before C1), after C1, C4, C8, C15, C18, C25, and in P1 | 5.4's plan |
+| architecture, glossary | Planner, P2 | Phase 7 (architecture §15.1) |
+| `AGENTS.md`, roadmap | Planner, at acceptance (status only) and P3 | **Phase 7**, Phase 6 |
+| test instructions; Phases 6, 8, and 9 documents | Planner, P3 | 5.4 (its smoke conventions), Phase 6 |
+| specification | **the user**; P4 only drafts | — |
+| ADRs and their index; UI vocabulary; wireframes; agent files | nobody in this stage (Q5.92 (a); no product UI) | — |
+
+One Planner run at a time on any of them, whichever phase it is for.
+
+**The machine.** Everything runs on one laptop, so these are shared as much as the files.
+
+| Resource | Used by | Rule |
+|---|---|---|
+| port 4173 (`--strictPort`) | every Playwright run: smoke runs of C16 and C19 to C22, C23, C24, C25, R1, R4 | one at a time, R's clone included; free before and after |
+| port 4180 | the throwaway pages of C1, C2, C4 | stopped before the session ends |
+| port 5173 (dev server) | C18, then you for H1 and H2 | no session runs meanwhile: a saved file reloads your page. If the port is taken, Vite uses the next one, which has its own, empty storage |
+| the terminal | every run | output can land in another run's terminal, and an interrupt can stop its command; so a documents run beside a browser run uses none (*F*) |
+| the working tree and branch | every session; also Phase 7 and the Planner | commit by file name, never `git add -A`; leave files that are not yours, and report them |
+| `node_modules/`, `dist/` | all | no session installs anything. `tsc -b --force` and `vite build` rewrite `dist/`, so never during a test run. R installs in its own clone |
+| `apps/playground/test-results/` | every Playwright run empties it | copy what is needed first: the headless results before the headed run (C24), the memory table (C25, R4) |
+| graphics card, processor, memory | headed runs, and every run that measures: C1, C4, C19, C22, C23, C24, C25, R4 | nothing else heavy at the same time: no Android build, no Electron probe, no second agent testing. You can use the laptop lightly, but leave the test's window uncovered: the wake lock needs it visible |
+| Google Chrome | the same runs | its version is recorded in each; if it changes between C1 and C25, the reports say so |
+| Windows' sleep setting | H2 | you set it back before anything else runs |
+| `C:/tmp/` | `c53-cn-notes.md` and `c53-cn/` per session; `c53-c1/` is also read by C2 and C4; `c53-gate/` C24; `r53-*.md` R; `p53-*` the plan's own notes | nobody writes under another's name; `c53-c1/` stays until C4 is done |
+| `C:/git/_rev53/` | R's clone | outside the repository; deleted by R at the end |
+
+**Other work at the same time.**
+
+- **Stage 5.4** builds on this stage and wants the same files: its plan and its sessions come after P.
+- **Phase 6 stage 6.1** may, by its own handoff, start beside Phase 5. *This plan assumes that it does not.* It would
+  install Electron into the shared `node_modules/`, change the lockfile, and edit three of C23's files, and the gate's
+  counts would no longer be this stage's. If you want it earlier, it takes its turn between two sessions, never between
+  C23 and C25, and C23's line numbers and counts are read again.
+- **Phase 7** goes on beside this stage. What its handoff lists (the 7.5 offset, 7.10, 7.2 and 7.4 on other phones, 7.1 on
+  macOS and Linux) lives in `prototypes/`, each with its own `node_modules/` and lockfile, outside lint, typecheck, and
+  tests, and in its own document. No probe there starts a web server, so none needs port 4173. Three things do meet:
+  - its results go into architecture §15.1, `AGENTS.md`, and the roadmap, so through the Planner, one run at a time;
+  - its Android builds and probes load the laptop, so not during a run that measures (table above);
+  - running 7.1 on a CI machine would need a workflow file. This stage changes none, so there is no conflict, but a push
+    of either carries the commits of both.
+
+*Not checked:* no command of the project was run. That the probes start no web server was read from their scripts and
+sources, not from the generated Android project.
+
+##### H. Exit criteria added by the plan (accepted 2026-12-24)
+
+Written under the recommended answers, as *B* to *G* are. The stage is Complete when every row of the first and third
+tables holds. The stage's own criteria (above, under *5.3*) are **not changed here**; where their words do not fit another decision,
+the second table says so. The plan being accepted, P1 adds the accepted wording there with a date and keeps the old
+text. The added criteria are EC1 to EC15; H1 and H2 are the hand checks of *D10*. No new question.
+
+**The stage's own criteria, and what shows each.** Everything in Chrome counts only as run by C24 (the gate), not by the
+session that wrote it.
+
+| Criterion, shortened | In Node (session) | In Chrome, measured, or read (session) | Depends on |
+|---|---|---|---|
+| Memory stays flat during a long export, measured on several minutes | T4 (C2); T12, T13 (C3); T39, T43 (C7); T55 (C8); T89 (C11): nothing piles up | **T151** (built in C23, run of record C25, again R4); R4's "keep every block" mutation must fail it | Q5.117; W1 |
+| Cancel at any point leaves no output file | T87, T88 (C10); T67, T92, T93a, T108 (C12); T106, T107 (C13); T110, a cancel at every await (C14); T81, T114 (C15) | T132 to T138, T132a, T138a (C20), T149 (C22); R2 | **Q5.103**, Q5.112; **W2** |
+| The same `renderFrame` and mixer, no export-only path | T1 (C2); T40, T41 (C7) | C2's page against `capture`; T123, T124 (C19). That no second path exists: **reading only**, R1 (XG2) | Q5.76, Q5.81, Q5.123; W3 |
+| *(2026-12-06, G2)* One export at a time, with a test | T59, T61 (C9); T108 (C12); T81 (C15) | T129 (C19) | Q5.93; W4 |
+| *(2026-12-06, G12)* `KeepAwake` against a granted lock, on each platform shipped, headed or on a device | T96 (C10); T94, T95 (C11), over a fake | **T150 headed, saying `wake lock: granted`** (C22, C24, R4); H2, step 1. CI and headless runs cannot show it | Q5.114; W5 |
+| *(2026-12-09, G50)* Every writer closed or aborted on every path | T87, T88, T93 (C10); T90, T91 (C11); T92, T93a (C12); T106, T109 (C13); T110 (C14); T81 (C15) | T132 to T139 (C20), T140 to T148 (C21); page closed or crashed: R4 | Q5.102, Q5.112; W6 |
+| *(2026-12-10)* `fill`, then `mix`, over the same range of at most 10 s, one plan object | T39, T40, T41, T42 (C7) | T124 (C19) | Q5.81; W7 |
+| *(2026-12-10)* Cancel aborts the fill's signal and closes the feed | T49 (C7); T53 (C8) | T134 for a stuck worker (C20) | — |
+| *(2026-12-10)* What missing sound does to an export | T44 (C7); T36, T37, T38a (C6); T86 (C11) | T144, T145 (C21) | **Q5.97**, Q5.96 |
+
+*The Outcome's other promises:* one plan, with originals: T61 (C9), T63 (C11). Pending jobs first: T30 to T38 and T38a (C6), T82 (C11).
+Progress and time left: T26 to T29 (C5), T102 (C11), T125 (C19). A streaming MP4: T13 (C3), T122 (C19).
+
+**Where the words do not fit another decision.** Proposals or readings, all settled on 2026-12-24 by the answers to the
+questions named or with the plan. The stage's text above gets the wording in P1.
+
+| | The words | The conflict, or the reading this plan uses | Decided by |
+|---|---|---|---|
+| W1 | "flat", "several minutes" | Read as: a 10-minute movie at 1080p, at most 100 MB more in the last minute than in the second. Memory on the graphics card is not in that number | Q5.117 |
+| **W2** | "**Cancel at any point leaves no output file**" | **Cannot hold as written:** by Phase 3 Q3.15 (resolved), an `abort` loses to a `close` that has begun to replace the name, and the whole file stays. Q5.103 (a) proposes: "a cancel that is answered as cancelled leaves no output file, unless `export:file-left` is reported; one that comes after the finished file began to take its name is answered as too late". The exception is for one case: if `close()` and `abort()` both stay silent for 10 s, the export is reported as `cancelled` with `export:file-left` (EF9), and a `close()` that succeeds later still leaves a whole file (T93a). *(2026-12-24, review A2: the same holds when `abort()` answered and only `close()` stayed silent, T92)* | **Q5.103** for the wording; Q5.112 for the 10 s |
+| W3 | "no export-only render path" | The frame renderer is new code around the unchanged `renderFrame`; it draws nothing itself. What the preview does not show yet is missing from the file too (XG3) | Q5.76, Q5.123 |
+| W4 | "the controller runs one export at a time" | True for each controller. Two tabs can still export at once. After an `abort()` that was given up (EF9), a new export may start while the old writer is still open | Q5.93; Q5.112 for the second |
+| W5 | "each platform this stage ships" | Read as: Google Chrome on this Windows machine. P3 carries the check to Phase 6 stage 6.2 and Phase 9 stage 9.3 | Q5.114 |
+| W6 | "closed or aborted on every path" | Read as: `close()` answered ok, or `abort()` was **called**. Two ways out do not wait for the result: an `abort()` silent for 10 s (row 23), and a page that is gone (row 25). The next start deletes what they leave | Q5.112; Q5.102 |
+| W7 | "one plan object for the whole export" | Holds for the feed and the mixer. The renderer is given one segment at a time (FR4), so that photos do not pile up | *C*, accepted with the plan |
+| W8 | Outcome: "pauses while `encodeQueueSize` is above a threshold" | The library waits at its own fixed number, 4; our code never reads `encodeQueueSize` | Q5.79 |
+| W9 | Outcome: "`KeepAwake` is held throughout" | From the open file to the ending, not during the check or the file dialog; and an export goes on when the lock is refused | Q5.100, Q5.113 |
+
+**Added by the plan.** Under another answer to the question named, the row changes or goes.
+
+| | The stage is not Complete until | Shown by |
+|---|---|---|
+| **EC1** | Each of *C*'s 133 rules is shown as *D12*'s table says: 130 by tests (2 of them in part), DX5, XG4, and XG7 by reading. Each mutation of *D11* fails a test, or is reported as a survivor and answered with a test or your decision | C2 to C23; R1, R3 |
+| **EC2** | The roots export exactly *B*'s names: `engine` gains `createFrameRenderer`, `media` goes from 12 values to 13, `app-state` from 15 to 18 with 17 types, `DiagnosticKind` gains `'export'`; no inner seam is exported | T10 (C2); `media`'s exact list (C3); `app-state`'s union (C5); T116 (C15) |
+| **EC3** | No finished file lacks a picture or a sound silently: each gap was accepted and is reported, or the export failed. *(2026-12-24, review: "accepted" as far as the open Q5.129 says; of more than 50 reports the store keeps the newest, KL19.)* Not covered, by Q5.123 (a): what the app cannot draw or play yet. *(Q5.95 to Q5.98.)* | T32, T36, T37 (C6); T45 (C7); T85 (C10); T86 (C11); T112 (C13); T143 to T146 (C21) |
+| **EC4** | Each way out of *C*'s two tables ends once, with nothing left as EN3 lists it, and the next export on the same page works | T53 (C8); T96a (C12); T106, T107, T109, T109a (C13); T110 (C14); T81 (C15); T140 to T142 (C21); R2 |
+| **EC5** | The notification model stands as written, with no exception added to NM1 to NM14 *(Q5.110)* | T69 to T81 (C9, C14, C15); T149 (C22); R2 |
+| **EC6** | A part that stops answering while encoding or finishing ends the export within 72 s, except after the computer slept or its timers were slowed (WD4). *(60 s, 10 s, and 2 s are provisional; Q5.112. That no shorter limit interferes: Q5.126.)* | T57a (C8); T103 to T105, T108 (C12); T142, T148 (C21); R4, the graphics process ended |
+| **EC7** | A `VideoFrame` made from our canvas has the drawn pixels, within 2 per channel, headless and headed; after encoding, colours are within 16 *(provisional)* | C1, C2; C4, T123 (C19) |
+| **EC8** | In the playground, playback pauses when an export starts, and one function ends the export controller, then playback, then the session, with the real parts too *(Q5.104, Q5.106, Q5.127)* | T117, T118 (C16); T131 (C19); T138a (C20). That a closing page does not call it: read by R1 |
+| **EC9** | Nothing outside *G*'s table changed: no dependency, no lockfile, no file of `core`, `audio`, or `platform`; the five configuration edits are in one commit, as approved | R1 and P, `git diff --stat`; C23 *(Q5.90, Q5.91, Q5.117, Q5.122)* |
+| **EC10** | No existing assertion is loosened; only the three exact lists of *D12* grow | R1 |
+| **EC11** | The first speeds are recorded: 1080p, headless and headed, and T151's length. `export.spec.ts` adds at most 3 minutes to the headless gate. The worker's bundle has no React, and its size is recorded | C4, C19, C22, C25; C16 *(Q5.118, Q5.82)* |
+| **EC12** | The gate passes on one commit, each command with what it printed: about 10 824 unit tests in 140 files, 354 browser tests listed, 2 skipped, headless and headed (all but the 2 are *D*'s estimates; C24's real numbers count). R's clone passes headless | C24; R1 |
+| **EC13** | The review is finished: every finding is fixed with a test, or accepted by you as a known limit; at most two rounds | R1 to R4 |
+| **EC14** | You have done H1 and H2, and they are recorded in your words, with Chrome's version. What H1 shows does not close stage 5.4's player criterion | H1, H2 *(Q5.121)* |
+| **EC15** | The documents are up to date (P1 to P3), P4's two drafts are in front of you, and you have reported CI green on the pushed head, with T122 to T125, T125a, T128, T133, T144, and T145 skipped there for the reason they name. Your approval of the drafts is not a condition | P; you *(Q5.119)* |
+
+**What no test or session shows in full.** Two places, accepted with the plan as they are:
+
+1. *Memory on the graphics card* during a long export. T151 cannot see it; T4 proves the rule for photos on a fake only.
+2. *A page that really closes.* Nothing of ours runs then (EN8, Q5.127 (a)); T139 and R4 look at what is left.
+
+Three more were listed here and now have tests: a cancel while `checking` (T132a) and in `finishing` before `finished`
+(T135), the closing order with real parts (T138a), and `close()` and `abort()` both silent (T93a).
+
+**Left to stage 5.4, and not claimed here:** length and frame count against the plan and sound in sync within one frame,
+measured (T122 and T124 are a first, loose look); the player criterion (H1 is an early look); presets that are not offered,
+with the reason; asking again about `unknown` encoder answers when presets are filtered (CH3 asks again for one export only);
+and the criterion on prepared sound, whose waiting is built here (PS1 to PS7) but which 5.4 checks and closes.
+
+*Not checked here:* no command of the project was run. Test and session numbers were held against *D* and *F* by hand and
+by a script.
+
+##### I. Edge cases and known limits (accepted 2026-12-24)
+
+Written under the recommended answers, as *B* to *H* are. The first list says, for each case, what happens and what covers
+it. It ends in one of three ways: **Covered** (rules of *C* and tests of *D*), **Known limit** (KL, in the second list), or
+a **question**. **KL1 to KL18 were accepted with the plan (2026-12-24);** KL19 came with the plan's review the same day. Five gaps found while writing it (IG1 to IG5) were repaired the
+same day; the third list says how.
+
+**The movie's length and size.**
+
+- **I1 An empty or very short movie.** Length 0 is refused at once as `empty`. From 1 µs on there is at least one frame and
+  one sample of sound. *CM1, SZ3, SZ5; T23, T24, T59.* **Covered.**
+- **I2 A very long movie.** Nothing refuses it but the plan's own `movie-too-long`, which no real movie reaches. An hour is
+  about 3.7 GB. Above 4 GiB, after about 70 minutes, the MP4 needs larger fields; Mediabunny writes them (read in its code).
+  The longest export any test makes is 10 minutes, about 600 MB. *SZ4, SZ5; T42, T151.* **Known limit KL13.**
+- **I3 Odd proportions.** The sides are even and inside the box; 1:100 still gives at least 2 pixels. An encoder may refuse
+  such a strip: the export then ends as `unsupported` before a file is opened. *SZ2, CH2; T22, T83, T127.* **Covered.** The
+  real tall size, 1080 × 1920, is encoded by no test; only the browser is asked about it.
+- **I4 A length that is not a whole number of frames.** 2.01 s gives 61 frames, so the picture lasts up to one frame longer
+  than the sound. *SZ3, SZ4; T23, T42, T122.* **Covered**; the difference is **KL14**.
+
+**Sound.**
+
+- **I5 Sound longer or shorter than the picture.** The movie ends with its last clip. The compiler cuts music and narration
+  there. Where the sound stops earlier, the track goes on silent to the end. A file whose sound is shorter than its picture
+  gives silence, which is not counted as missing. *SZ5, SZ6, EL3, EL5; T24, T42, T44.* **Covered.**
+- **I6 AAC's start delay and last block.** The library corrects the delay: the track may start before 0, and may end up to
+  1 024 samples (21 ms) late. *MW11; T122, T124.* **Covered** within 50 ms; the exact sync is stage 5.4's. A player that
+  ignores the start entry: **KL14**.
+- **I7 No sound at all.** No sound track, and AAC is not asked for. A movie whose only sound is at a changed speed does get a
+  silent track, and so needs an AAC encoder. *SZ6, EL11; T50, T65, T83, T126.* **Covered.**
+- **I8 More prepared sound than the cache holds.** Sounds are prepared whole, at 384 000 bytes a second, and the cache keeps
+  2 GiB, about 93 minutes. *Checked in `cache-area.ts`:* after each new sound it deletes the longest unused ones until 90 %
+  is left, and spares only the file being written, the one last handed out, and those open in a reader. So the page keeps
+  each sound of the export open until the end; the cache then holds more than its 2 GiB until the first sound that is
+  prepared after the export. Without that, a movie with a two-hour video and one song would fail as `sound-missing` at
+  every try. *PS7; T38a, T96a, T109a, T125a.* **Covered** under **question Q5.125** (a). All its sounds must fit on the
+  disk at once: I16.
+- **I9 A sound that takes too long to prepare.** The job stops after 10 minutes, and the export ends as
+  `sound-not-prepared`. *PS4, PS5; T36, T37, T145.* **Covered**; the limit itself is **KL12**.
+
+**Files used by the movie.**
+
+- **I10 Many files, or one file used many times.** At most two video decoders and two photos are open at once; each file is
+  probed once and each sound prepared once. *FR4, CH4, PS1, PS2, WP6; T4, T30, T33, T34.* **Covered.**
+- **I11 A file missing or moved before the start.** It is in the list of `problems`; with consent it is exported as background
+  or silence, and reported. *CH5 to CH8, DX3; T31, T32, T85, T86, T112, T146.* **Covered.** The second `start` checks
+  again. A problem that an edit added after the list was shown is then accepted without having been shown; it is
+  reported like the rest. *(2026-12-24, review A8; a file lost in between is I12's case.)* Whether that is enough: **question Q5.129, open.**
+- **I12 A file deleted after this session has probed it.** The check does not see it. Its sound fails while it is prepared,
+  unless it is still in the cache, and can be accepted (PS5). Its picture fails when the export reaches it, and at the next
+  try again, because the file is not probed again and so cannot be accepted. *CH4, PS4, EL6; T36, T45, T143.*
+  **Known limit KL4.**
+- **I13 Another file in its place, accepted.** *Checked in `frame-source.ts`:* only the size is compared. With another size,
+  the picture is background and reported. With the **same** size, the new file's picture is exported and its sound is silent.
+  Either way, that the file was replaced is reported when it is accepted. *DX3; T112, T146.* **Covered.**
+- **I14 A picture this browser cannot decode,** such as an unsupported video codec, or a photo above 64 MiB or 100 million
+  pixels. The preview shows background. The export fails as `picture-missing` when it reaches it, also with
+  `acceptProblems`, since it was not in the list. *CH8, EL6; T45, T86, T143.* **Known limit KL3.**
+- **I15 The same file at two places** (two projects opened in one session). The session remembers the first place only. If that
+  copy is gone, the sound cannot be prepared although the project's own copy is fine. *PS4; no test.* **Known limit KL5.**
+
+**Disk, tabs, and the end of the page.**
+
+- **I16 The disk or the browser's quota is full.** The export ends as `no-space` and its file is removed. While sounds are
+  prepared, the same thing ends it as `sound-not-prepared`. *EF2, EF5, EF6, PS4; T87, T90, T91, T140.* **Covered**; no
+  warning before, and the second code: **KL9**.
+- **I17 A second start** in the same tab is `busy`. *CM1, CM3; T59, T61, T129.* **Covered.** **In a second tab** both run. Under
+  one name, the one that finishes later replaces the other's file. *No test; R4 records it.* **Known limit KL1.**
+- **I18 The page is closed, reloaded, or crashes.** The export is lost, without a question. Its unfinished file is deleted by
+  the next start. *EN8; T139, R4.* **Covered**, but for Chrome's own temporary file (`.crswap`), where the bytes are
+  collected: after a crash of the whole browser it may stay, and the start-up sweep leaves it alone (Q5.13, G49 (b)).
+  The tests note such a file apart, with its size. **Known limit KL8.**
+- **I19 A cancel in the last moment.** If the finished file is already taking its name, the answer is `done`. *EF7, CM8; T92,
+  T136, T137.* **Covered** (Q5.103). If `close()` stays silent for 10 s, `abort()` too or not: **KL10** *(T92, T93a)*.
+- **I20 A cancel while the save dialog is open** waits for the dialog. *EF3; T88, T132.* **Covered**; without a limit: **KL11**.
+
+**Sleep, hidden tabs, and time.**
+
+- **I21 The computer sleeps.** The export goes on when it wakes. The time left is hidden until frames are done again (PT4).
+  *First*, the watchdog never ends the export at its first firing, and starts again after one that is more than 60 s late,
+  so a healthy export goes on and one that is stuck after the sleep still ends (WD4; *2026-12-24, review A1*).
+  *Second*, the frame source's own 10 s, which a sleep could use up, do not apply to an export (WP11): **question Q5.126**;
+  under its answer (b) a sleep can end the export as `picture-missing`. *Third*, a sleep during a clean-up may use up the
+  10 s of `abort()`; `export:file-left` is then reported although the file is removed a moment later, which is harmless.
+  *PT5, WD4, WP11; T57a, T102, T105; H2.* **Covered** in Node; no test puts a computer to sleep.
+- **I22 The tab is hidden.** The export goes on and needs no timer. The keep-awake lock is lost until the tab is shown. The
+  watchdog may take up to 2.5 minutes *(2 until review A1, 2026-12-24)*. *PT5, WD4, KH1; T102, T105; H2 (five minutes).* **Covered** as far as rules can;
+  what Chrome does to a tab hidden for long: **Known limit KL6**.
+- **I23 The clock is changed.** Set forward, the watchdog may wait once more and the time left disappears for a moment. Set
+  **back** by an hour, it hides the time left for 3 s and holds the progress back for at most 100 ms (PT2, PT4). The file is
+  not affected. *T27, T29, T105.* **Covered.**
+- **I24 A very slow machine.** Each frame, each 10 s of sound, and each block has 60 s. A single step that needs more fails the
+  export as `stalled`, at every try. *WD2, WD3; T104, T142.* **Known limit KL7.** Under Q5.126 (b), the real limit for a
+  frame of a source file is 10 s.
+
+**The graphics card, the encoders, and memory.**
+
+- **I25 The graphics context is lost.** The export ends as `context-lost`, or by another failure when the graphics process
+  itself died. *FR5, EL7; T5, T46; R4.* **Covered**; it cannot be resumed: **KL2**.
+- **I26 The browser takes an encoder back.** The WebCodecs specification (section 11) allows it for a codec that made no
+  progress for 10 s, when resources are short; one that is working is safe, in a hidden tab too. *(Corrected 2026-12-24,
+  review A3, from Mediabunny's code.)* A **video** encoder that was taken back is replaced by the library at the next
+  frame, which becomes a key frame, and the export goes on. The **sound** encoder rests while 10 s of picture are drawn;
+  if it were taken, the export would end as `encode-failed`, but the library's authors note that Chrome never does that
+  in practice. *MW6, MW7; T16, T17.* **Covered**; the lost export is **KL2**.
+- **I27 An encoder that stops answering** is noticed by the watchdog and ends the export as `stalled`. *WD3, MW9, EN2; T19,
+  T104, T108, T142.* **Covered.**
+- **I28 Large photos.** A photo is decoded at full size: up to about 400 MB each at 100 million pixels, two in a transition.
+  *FR4; T4.* **Known limit KL13.** Whether it should be reduced first, as architecture §9 says, is **question Q5.128.**
+- **I29 The preview is open or playing.** Playback is paused at the start and may be started again; up to five decoders are then
+  open. If the browser refuses one, the export fails as `picture-missing`. *XG5, WP6; T117, T131.* **Known limit KL15.**
+
+**Names, edits, and callers.**
+
+- **I30 Characters in the file name.** The browser's sink keeps small letters, digits, `_`, and dashes, at most 100: "Été à
+  Paris" becomes `ete-a-paris.mp4`, and a name in Japanese becomes `movie.mp4`. A name in use gets `-2`. *CM6; T64, T129, and
+  the sink's own tests.* **Covered**; the lost letters are **KL16**.
+- **I31 Edits, another project, or a closed session during an export.** The plan does not change. A session closed too early
+  ends the export only while it checks or prepares. *CM5, row 22; T63, T106, T130.* **Covered.**
+- **I32 A listener that calls a command.** Allowed at any time, from both kinds of listener. *NM1 to NM14; T69 to T81, T149.*
+  **Covered.** States may be joined, so a listener can miss one; `start`'s promise never does.
+- **I33 Text, effects, stabilization, ducking, or a changed speed in the project.** The file is as the preview shows and
+  plays it today, without them and without a message. *XG3, PS1; T32, T33.* **Known limit KL17.**
+
+**Known limits. KL1 to KL18 were accepted with the plan; KL19 came with its review and describes code that exists.**
+
+| | The limit | What it costs | Fixed or looked at again |
+|---|---|---|---|
+| **KL1** | Two browser tabs can export at once (Q5.93) | Under one name, the later file replaces the earlier one | Phase 6 stage 6.1: the app runs one window |
+| **KL2** | A lost graphics context, an encoder that broke, or a sound encoder that was taken back ends the export (Q5.99; I26) | A long export starts again from the beginning | Phase 9 stage 9.5 |
+| **KL3** | A picture this browser cannot decode fails the export and cannot be accepted beforehand (Q5.98) | The failure comes only when the export reaches it, and again at each try, until the clip is removed | Phase 6 stage 6.3, telling it earlier; Phase 8 stage 8.12 and Q8.4, decoding it |
+| **KL4** | A file deleted or damaged after this session probed it is not found by the check | The same, until the clip is removed or the app is started again | Phase 8 stage 8.11, with relinking |
+| **KL5** | Of two copies of one file, the session uses the first it saw | A sound may be reported as unusable although the project's copy is fine | Phase 8 stage 8.11 |
+| **KL6** | A hidden tab loses the lock, and the lock can be refused (Q5.107, Q5.113). Chrome may also slow, freeze, or close a tab hidden for long (not checked) | The computer may sleep and the export wait until it wakes; if the tab is closed, the export is lost | H2 looks at five minutes; Phase 6 stage 6.2; Phase 9 stage 9.5 |
+| **KL7** | One step has 60 s (Q5.112, provisional) | On a machine slower than that, no export works. A part that is stuck is noticed after 60 s, in a hidden tab after up to 150 s *(120 s until review A1, 2026-12-24)*. A sleep of less than about 90 s that begins when one step has already taken more than 30 s can still end a healthy export (WD4) | Stage 5.4, once speeds are known; Phase 9 stage 9.5 |
+| **KL8** | Closing the page ends the export without a question (Q5.102) | The export is lost. Up to a whole movie stays on disk until the next start; after a crash of the whole browser, Chrome's own temporary file may stay for good | Phase 6 stage 6.3 asks before closing. The temporary file: you decide once R4 has shown whether it stays |
+| **KL9** | Nothing says beforehand that the disk is too small (Q5.90). A disk that fills during the preparation is reported as a sound that failed | A long export can fail near its end; the reason is only in the log text | Phase 6 stages 6.2 and 6.3 |
+| **KL10** | An `abort()` silent for 10 s is given up, and so is a `close()` that was open at a cancel or a stall (Q5.112, EF9) | A partial file until the next start. If `close()` succeeds late, a whole file although the export said `cancelled`. A new export may start while the old file is still open | Not planned; no such silence is known |
+| **KL11** | An open save dialog cannot be closed by us (Q5.102) | `cancel()` and `dispose()` wait until the user answers it | Phase 6 stage 6.2; the browser shows no dialog |
+| **KL12** | Preparing one sound has 10 minutes (Phase 4 stage 4.1, G5). Opening it afterwards (PS7) has no limit, and the watchdog does not run yet *(2026-12-24, review A7)* | A very long or unusual sound file can be exported only as silence. If an opening never answered, which is not known to happen, the export would stay in `preparing` until Cancel, which works | Phase 9 stage 9.5 |
+| **KL13** | Memory is measured for 10 minutes of movie and not on the graphics card (Q5.117). Photos are decoded at full size (Q5.128) | Longer movies, files above 4 GiB, and photos near 100 million pixels are expected to work but unproven. The MP4 index grows with the length and is kept in memory | Phase 9 stage 9.5 |
+| **KL14** | The picture can be up to one frame (33 ms) longer than the sound, the sound track up to 21 ms longer than the movie (Q5.116). A player that ignores the track's start entry plays the sound late by the encoder's delay, not measured | A small difference at the very end; in such a player, sound slightly late throughout | Stage 5.4 measures it |
+| **KL15** | Up to five video decoders with the preview (Q5.84) | Slower; where the browser allows fewer, the export fails | Phase 9 stage 9.5 |
+| **KL16** | The browser's file names lose other letters. Finished files collect in the browser's storage, and nothing in the page deletes them (Q5.101) | Only the playground is affected | Phase 6 stage 6.2, whose sink must itself handle characters Windows forbids |
+| **KL17** | What the app cannot draw or play yet is missing from the file without a word: text, captions, effects, clip fades, stabilization, ducking, sound at a changed speed (Q5.123) | A finished movie can lack a title or a sound, stay shaky, or have its music as loud under speech as elsewhere | Phase 8 stages 8.5, 8.7, 8.8, 8.9, and 8.14 |
+| **KL18** | Exports with sound are tested on this one Windows machine only; CI has no AAC encoder (Q5.119) | A change that breaks them passes CI | Phase 6 stage 6.4 |
+| **KL19** | The store keeps the newest 50 diagnostics of all kinds (`DIAGNOSTIC_LIMIT`) *(2026-12-24, review A5)* | A project with more than 50 accepted gaps, such as one whose drive is missing, loses its first gap reports and every older diagnostic from the list. All those found by the check were in the answer `problems` | Phase 6 stage 6.3, with what the user sees of diagnostics |
+
+Where the table names Phase 9 stage 9.5 for KL2, KL7, KL12, KL13, or KL15, a desktop computer is meant too (NS24).
+
+Q5.125 (b) or (c), if chosen, adds one more: a movie with more than about 93 minutes of prepared sound cannot be exported. Q5.126
+(b) would add another: a picture that takes more than 10 s, or a sleep during one, ends the export.
+
+**Gaps, repaired on 2026-12-24.** Four had one reasonable repair; IG3 turned out to be a choice and became a question.
+
+| | What was wrong | The repair | Where |
+|---|---|---|---|
+| **IG1** | WD4 compares with the **last sign**. After an hour's sleep that sign is always more than 120 s old, so the watchdog waits again for ever, and a stuck export never ends | A timer that fires late becomes the new starting point: the next 60 s are counted from it *(the limits changed the same day, review A1: WD4 has them)* | WD4; T105 adds: late once, then silent for 60 s, ends as `stalled` |
+| **IG2** | With the clock set back, "100 ms since the last change" and "the first 3 s" are not over until the old time is reached again. *B4* says that only the time left is disturbed | A clock that went back starts these spans again from now | PT2, PT4; T27 and T29 one case each |
+| **IG3** | The frame source ends a request after 10 s (`requestTimeoutMs` in `frame-tuning.ts`). That is a second, shorter limit beside Q5.112's one watchdog, and it does not know about sleep | The export worker makes its source with the longest limit a timer can have, through the existing `tuning` option; the watchdog alone decides. Architecture §9 says otherwise today, so this is **Q5.126 (a), open** | *B7*, WP11; T57a |
+| **IG4** | An accepted file that was replaced by one of the same size is exported and not reported. T146 expects a diagnostic for every accepted `changed` | Report `changed` when it is accepted, as the plan's own problems are. The picture stays what the preview shows | DX3; T112 one case; T146 says which size its file has |
+| **IG5** | Chrome's `.crswap` file is not in the hook's list of staged files, so T139 and R4 could miss a movie-sized leftover | `files()` lists every name in the hidden folder; T139 and R4 report a `.crswap` separately | *B8*; T139, *D11* |
+
+*Checked in the code at `fbb4f7a`:* the cache's eviction and what it spares, the readers' lock, the 10 s limit, the size
+comparison, the photo limits, the file-name rule, where a session keeps a file's place, how the compiler cuts sound, and
+Mediabunny's fields for large files. *Read:* the WebCodecs specification, section 11 (draft of 2026-11-19). *From general
+knowledge only:* that timers count the time asleep, and what Chrome does to tabs hidden for long. Nothing was run.
+
+##### J. Not in this stage (accepted 2026-12-24)
+
+Written under the recommended answers, as *B* to *I* are. What this stage does not build, so that nobody takes it as covered.
+Most places below are already recorded in a stage's text, the architecture, or a question. **(proposed)** marks a place, or the lack of
+one, that this part proposed and that you accepted with the plan. The known limits KL1 to KL19 have their places in *I*; they are repeated here only where
+a later document needs an entry or where no stage takes them.
+
+**Left to a stage that exists.**
+
+| | Not built here | Where it goes |
+|---|---|---|
+| **NS1** | Export presets as data, hiding those this browser cannot encode, the reason, and asking again after an `unknown` answer. Here there is one settings constant (Q5.85) | Stage 5.4 |
+| **NS2** | The measured proof of length, frame count, and sound in sync within one frame; the player criterion; the export smoke test and its conventions. H1, T122, and T124 are a first look | Stage 5.4; in Electron, Phase 6 stage 6.4 |
+| **NS3** | Better numbers for bitrate, key frames, and the 60 s watchdog (Q5.86, Q5.112), once speeds are known | Stage 5.4 for this machine; Phase 9 stage 9.5 for phones |
+| **NS4** | 4K, 60 fps, and the rest of the preset list. 720p comes earlier only if a target refuses 1080p (Q5.2) | Phase 8 stage 8.12 |
+| **NS5** | Every screen: the **Export button**, the **Export dialog**, the **Export progress dialog**, the wording of refusals, problems, failures, and `export:*` diagnostics | Phase 6 stage 6.3; Phase 9 stage 9.4. The playground's two buttons and its link are test surfaces |
+| **NS6** | Three things the wireframes show and the controller does not give: the work still to do *before* Export is pressed, the place to save chosen *inside* the dialog, and a small picture of the current frame | Phase 6 stage 6.3 decides each with the Designer. The picture would need a new worker message **(proposed)** |
+| **NS7** | Opening the finished file or its folder (Q5.90). No wireframe shows it | Phase 6 stage 6.3, if you want it **(proposed)** |
+| **NS8** | Asking before the window closes during an export (Q5.102), and a warning when the disk looks too small (KL9; it may need a change to `ExportSink`, which is a question for you) | Phase 6 stage 6.3 for the first; 6.2 and 6.3 for the second |
+| **NS9** | Electron: its `ExportSink` and `KeepAwake`, their IPC channels, the granted lock, a hidden or minimised window | Phase 6 stage 6.2 |
+| **NS10** | macOS and Linux. The encoders are untested there (Phase 7 stage 7.1, no machine) | Phase 7 stage 7.1; Phase 10 stage 10.2 |
+| **NS11** | The FFmpeg sidecar, intermediates made before an export, an encoder where the browser has none (AAC on Linux), and WebM with VP9 and Opus as the last resort. Here such an export is refused as `unsupported` | Phase 8 stage 8.12 |
+| **NS12** | Android: the sink to MediaStore, AAC through MediaCodec, the lock on a device | Phase 9 stage 9.3 |
+| **NS13** | Android: pausing in the background and going on afterwards; deleting what a killed export left, with an offer to start again; waiting for a lost graphics context (Q5.99 (b)) | Phase 9 stage 9.5 |
+| **NS14** | What the app cannot draw or play yet is not in the file either (KL17): text and captions; effects and clip fades; sound at a changed speed; ducking; stabilization | Phase 8 stages 8.7, 8.5, 8.8, 8.9, and 8.14 |
+| **NS15** | Ducking and stabilization differ from the rest of NS14 in one way: a project can store both, but the compiler passes neither on (`audio-segments.ts`; no mention of stabilization in `edit-plan/`), so Phase 8 adds them to the plan first. Q5.123, XG3, I33, and KL17 name them since the repair of 2026-12-24 | Phase 8 stages 8.9 and 8.14 |
+| **NS16** | The analysis job for stabilization, which architecture §11 names among the work done before encoding | Phase 8 stage 8.14, which adds it to `preparation.ts` |
+| **NS17** | Finding a file again by its fingerprint (KL4, KL5), and photos above 64 MiB or 100 million pixels | Phase 8 stage 8.11; Phase 8 Q8.4 |
+
+**Nowhere yet.** No stage has these. All are **(proposed)** as "not planned"; if you want one, it needs a place first.
+
+- **NS18 On the desktop, going on with an export that failed or was interrupted,** or an offer to start it again. The offer is
+  planned for Android only (NS13). The next start only deletes what is left.
+- **NS19 A queue of exports,** or several at once (Q5.93).
+- **NS20 A part of the movie, the picture alone, or the sound alone.** The specification has only the whole movie.
+- **NS21 Anything more in the file:** title and date, chapters, a subtitle track, a second sound track, HDR. The renderer works
+  in 8-bit sRGB (architecture §8).
+- **NS22 A bitrate and frame rate chosen by the user.** An open question of the wireframes ("Advanced"); yours to answer.
+- **NS23 A system notification** when the export ends.
+- **NS24 Long exports on a desktop computer** beyond the 10 minutes of T151: an hour, a file above 4 GiB, very large photos,
+  graphics card memory (KL13), five decoders on another computer (KL15), a sound that needs more than 10 minutes (KL12).
+  *I* sends these to Phase 9 stage 9.5, whose text covers phones and, by name, only a few desktop runs. P3's entry there must
+  say "desktop too", or they stay without a place.
+- **NS25 Running the memory measurement again.** `pnpm measure:export` is outside the gate and on no schedule. After this
+  stage, nothing makes a later change to the loop, the writer, or the renderer run it.
+- **NS26 An `abort()` that stays silent for 10 s** (KL10).
+- **NS27 Chrome's own temporary file after a crash of the whole browser** (KL8). You decide once R4 has shown whether it stays.
+
+Out of the project's plan altogether: exporting on Android while the app is in the background (architecture §13.3), and iOS
+(§13.4).
+
+**What other documents gain when the stage closes.** P adds these, dated, under the accepted answers. Nothing is edited now.
+
+| Document | Entry |
+|---|---|
+| Stage 5.4 (P1) | *H*'s list of what is left to it; KL7 and KL14; that waiting for prepared sound is built here and only checked there; `export-projects.ts`, `read-movie.ts`, and the hook as its starting point; the numbers of NS3 |
+| Phase 6, stage 6.1 | One window also answers KL1, two exports at once |
+| Phase 6, stage 6.2 | The granted lock in Electron (Q5.114); a hidden or minimised window during an export (KL6); an open save dialog, which holds up `cancel()` and `dispose()` (KL11); file names with characters Windows forbids (KL16); the disk warning (KL9) |
+| Phase 6, stage 6.3 | One export controller per session, disposed before playback and the session (XG6); its listeners *may* call commands, unlike playback's; playback paused by the app at the start (Q5.104); asking before closing (KL8), and then ending the three parts in XG6's order, waited for (Q5.127); a picture that cannot be decoded, told early (KL3); what the user sees of problems, failures, and a cancel that came too late (Q5.103), and of more than 50 diagnostics (KL19); text or speed offered before they can be drawn or heard must say so (Q5.123); NS6, NS7, and the disk warning |
+| Phase 6, stage 6.4 | Exports with sound run nowhere but on this machine (KL18); a file's colours were compared only loosely, within 16 (EC7), so "matches the preview in content" needs a measure of its own |
+| Phase 8, stages 8.5, 8.7, 8.8, 8.9, 8.14 | Once drawn or played, the feature is also checked in an exported file (KL17, NS15); 8.14 adds its job (NS16) |
+| Phase 8, stage 8.11 | KL4 and KL5 |
+| Phase 8, stage 8.12, and Q8.4 | KL3; NS4 and NS11 replace today's `unsupported` |
+| Phase 9, stage 9.3 | The granted lock on a device (Q5.114); the page writes one block of about 1 MiB at a time and waits for the answer, to be set beside the channel's own acknowledgements |
+| Phase 9, stage 9.4 | As stage 6.3, for the phone's screens |
+| Phase 9, stage 9.5 | KL2 with Q5.99 (b); KL6 and KL7; KL12, KL13, and KL15, each "on the devices and on a desktop" (NS24) |
+| Wireframes (the Designer, not P) | Note 7 of the dialogs says that diagnostics "never block preview or export". Under Q5.95 (a) to Q5.98 (a) a missing file asks first, and an unexpected gap fails the export. NS6 too |
+
+Phases 7 and 10 gain nothing: stages 7.1 and 10.2 already name macOS and Linux. The architecture, glossary, test
+instructions, `AGENTS.md`, roadmap, and the specification's two drafts are P2's to P4's work (*F*).
+
+*Checked:* the stages' texts in Phases 6 to 10, architecture §11 and §13.3, the wireframes' dialogs, and `core`'s model and
+`edit-plan/` for what is stored and not compiled. No question is added by this part.
+
+##### K. Not checked, and conflicts (2026-12-24; settled the same day)
+
+Two lists, collected from the notes of the runs that wrote *A* to *J*, §5, and the code at `fbb4f7a`: what this plan relies on
+without having run or measured it (K1 to K20), and where two documents, or a document and the code, say different things
+(K21 to K45), and what the plan's review changed (K46). Each conflict was looked up again in both files before it was written here.
+
+**Settled on 2026-12-24, with the plan's acceptance:**
+
+- **A conflict that names a question** is settled by that question's answer, (a) each (§5).
+- **Where no question covers it and this part has a proposal,** the proposal is accepted: **K30, K33, K34, K40, K45**, and
+  the wording proposed in **K31**. K41's stop, if CI lacks an H.264 encoder too, stands.
+- **Where this part has no proposal,** nothing is decided; the later stage it names decides: **K36** and **K37** in Phase 6
+  stage 6.3, **K39** when stage 5.4 is planned.
+
+No other document was changed for this. The changes follow in the plan's P sessions, or with each document's owner.
+
+*What was run while planning,* and nothing else: ESLint on the planned import lines (*E*), and `tsc` on *B*'s declarations
+in a scratch folder, repeated today on the present text (no error). No test, build, browser, or export has run.
+
+**Not run or measured.** "None" means that this stage does not show it at all, and you accept that with the plan.
+
+| | What the plan relies on | What is known today | Shown by |
+|---|---|---|---|
+| **K1** | A `VideoFrame` made from a WebGL2 `OffscreenCanvas` has the drawn pixels | Nothing. The prototypes and the fixture generator used 2D canvases | **C1, then C2.** If it fails, the stage stops (Q5.76) |
+| **K2** | The encoder keeps the preview's colours, within 16 | Nothing; 16 is a guess | C4; T123 (C19). Only a loose comparison |
+| **K3** | Chrome encodes with our settings at 1920 × 1080, and at 320 × 180 with the same level | 1080p H.264 and AAC worked in Electron 45.5.0 on Windows, with our own encoders instead of the library's (Phase 7 stage 7.1) | C1, C4. **None** for the tall size, 1080 × 1920: no test encodes it |
+| **K4** | Mediabunny 1.66.5 works as *B2* and *C* read it: it waits at 4 queued frames, may write a place in the file twice, puts the index at the end, and ends a cancel | Read in its installed code. The documentation service had 1.66.4 | C4 in Chrome; C3 runs over a fake output *(2026-12-24, review B11)*. **None** for an encoder that never answers: a precaution, not a known fault |
+| **K5** | The library corrects AAC's start delay | Read in its code; the size of the delay is not known | C4; T122 and T124 (C19), within 50 ms. The exact sync is stage 5.4's |
+| **K6** | How fast an export is | No export has been timed on any machine, nor 1080p in software, nor the mixing of 10 s of sound | C1, C4, C19, C22, C25. **None** for the mixing alone |
+| **K7** | Memory stays flat | By design only | **C25** and R4, for 10 minutes. **None** for the graphics card's memory, an hour, or a file above 4 GiB (KL13) |
+| **K8** | The memory measurement itself: Chrome's processes show as one tree, the number is steady enough, and only a real profile keeps files on disk | The last point is from general knowledge | C23's short try |
+| **K9** | Writing blocks of 1 MiB to the browser's storage is fast enough | Nothing | C25, only as part of the whole |
+| **K10** | Five video decoders can be open at once (Q5.84) | Nothing | **None.** T131 plays photos while it exports |
+| **K11** | `app-state`'s root is small enough for a worker, without React | It runs only on the page today | C16 |
+| **K12** | Headed Google Chrome grants the wake lock, and the lock keeps Windows awake | Granted in headed Chromium | C1, T150 (C22, C24); H2, step 1. Electron and Android: Phases 6 and 9 |
+| **K13** | An export goes on in a hidden tab, and after the computer has slept | From general knowledge: hidden tabs' timers are slowed, and timers count the time asleep | H2, step 2: five minutes hidden. **None** for longer, or for a real sleep: T105 uses a false clock |
+| **K14** | CI's Linux Chrome has an H.264 encoder, which every export test there needs | Not recorded anywhere. That it has no AAC encoder is written in several places, but no test asserts it | Only a push (*F* proposes one after C22) |
+| **K15** | After a crash nothing stays on disk but what the next start deletes | Read in our code. Chrome's own `.crswap` file is not covered | T139 for a reload (C20); R4 for crashes; IG5 |
+| **K16** | The export also ends when the graphics process dies, or when Chrome takes the sound encoder back; a video encoder is replaced (I26; *2026-12-24, review A3*) | The WebCodecs specification and Mediabunny's code, read | R4 for the first. **None** for the second |
+| **K17** | Probing every file first is quick, also for many or very large files | A probe reads at most a few megabytes for its fingerprint; never timed | **None** |
+| **K18** | Q5.125's failure (the first sound deleted while the next is prepared) is real, and an open sound prevents it | Read in `cache-area.ts` and `source.ts`, not reproduced. `media`'s own tests show, with a small budget, that a sound held by a reader, in another context too, is not deleted | T38a (C6) and T125a (C19): the page holds the sounds. **None** with more than 2 GiB of real sound |
+| **K19** | The movie looks and sounds good on real photos and videos, and plays in other players | Nothing | H1: one movie, two players, your eyes. The rest is stage 5.4's |
+| **K20** | The numbers: 60 s, 10 s, 2 s (Q5.112), 100 MB (Q5.117), 3 minutes (Q5.118), 2 per channel (C1), 8 Mbit/s (Q5.86); and the counts of tests and sessions | Chosen, not derived | C4, C22, C24, and C25 replace some with measurements. **None** shows that 60 s suits a slow computer (KL7) |
+
+*Measured by the plan's review (2026-12-24, Chrome 159, headless and headed, in a scratch folder), with plain clears of the
+canvas and not with our renderer:* a `VideoFrame` from a WebGL2 `OffscreenCanvas` in a worker had the drawn pixels (K1); one
+colour, 0, 128, 64, came back from H.264 as 0, 128, 66 (K2); the library wrote blocks of at most 1 MiB, one at a time, with
+the index at the end, and two of them did share a buffer, so MW4's copy is needed (K4); a click at 1.000 s was heard at
+1.001 s (K5); 600 frames of 720p with 20 s of sound took 5.2 to 5.4 s (K6). These are early signs. C1 and C4 are still the
+proof.
+
+Electron, macOS, Linux, and Android are not touched by this stage at all (NS9, NS10, NS12). *H* lists four more things that
+no test shows in full.
+
+**Conflicts between the architecture and the plan.** Under the answers of 2026-12-24, P2 changes the architecture, from the
+code. Until then the architecture keeps its present words, and these differences are known.
+
+- **K21 The order of picture and sound.** Architecture §11's diagram: "loop each frame n", and after its end "loop each
+  audio chunk". The same section: the muxer "never holds the whole file in memory". Taken literally, the first breaks the
+  second, since the muxer keeps all pictures until sound arrives. The plan alternates every 10 s. **Q5.81.**
+- **K22 The thread.** §11's diagram draws the export in the "Engine worker", and §8.2 knows one engine worker, which draws on
+  the page's canvas. The plan has a second worker with its own canvas and graphics context. **Q5.77.**
+- **K23 Who waits for the encoder.** §11: "The controller pauses rendering while `encodeQueueSize` is above a
+  threshold"; this stage's Outcome says the same. In the plan the library waits, at its own fixed 4 (W8). **Q5.79.**
+- **K24 Who touches Mediabunny.** §9: "only `src/mediabunny-input.ts` touches Mediabunny"; §4 says the same as a convention.
+  The plan adds `movie-writer.ts`. **Q5.78.**
+- **K25 How many decoders.** §12: "with the preview's two up to three decoders run at once". The plan: up to five. **Q5.84.**
+- **K26 Progress.** §11: pending jobs "run first and report progress", and two lines later "Progress and ETA come from the
+  frame index". Jobs have no frames. The plan counts sounds first, then frames. **Q5.108.**
+- **K27 The time limit for a picture.** §9: "Every request settles within a timeout the pool owns (10 s, queue time
+  included)". WP11 lifts that limit for the export, so that the one watchdog of Q5.112 decides. **Q5.126,** added when IG3
+  was repaired; under (a) or (c), P2 adds the exception to §9.
+- **K28 The size of photos: new, found while writing this part.** §9, *Image decode*: photos are "downscaled to the largest
+  size needed (export resolution × maximum Pan & Zoom factor)". The code can do that (`photoMaxSize` in
+  `packages/media/src/frame-source.ts`), but only tests set it, although Phase 3 stage 3.3 left it to this phase (its *Plan*,
+  *Q*). Photos are decoded at full size, up to the graphics card's limit (I28, KL13), in the preview today and in this plan's
+  export. **Q5.128,** added on 2026-12-24. The plan assumes (a), full size; P2 then corrects §9.
+
+**Conflicts with this stage's own text, and with other stages.**
+
+- **K29 "Cancel at any point leaves no output file"** (criterion). Phase 3 Q3.15 and architecture §13.1: `abort` "may lose the
+  race against a `close` that has already begun replacing the name", and then the whole file stays. **Q5.103.** Its
+  proposed sentence was amended on 2026-12-24 for one more case (W2): `close()` and `abort()` both silent, then `close()`
+  succeeding, which Q5.112 (a) now names too. Both were answered (a), together.
+- **K30 Where waiting for prepared sound belongs.** This stage's Outcome: export "runs pending jobs first". The criterion that
+  checks it is in stage 5.4: "export waits until the prepared audio of every asset its plan hears is ready". The plan
+  builds it here and closes it there (*H*). *No question covers this.* **Accepted 2026-12-24:** the criterion stays in 5.4.
+- **K31 The same criterion against Q5.96 (a).** It goes on: "so the mixer never reads `not-prepared` during an export". With
+  the user's consent, a sound that could not be prepared is exported as silence, and then the mixer does read it. **Q5.96**
+  covers the behaviour, not the criterion's words. **Accepted 2026-12-24:** P1 adds "except a sound the user agreed to lose".
+- **K32 The lock.** Outcome: "`KeepAwake` is held throughout"; the wireframe: "The computer stays awake until export ends". The
+  plan takes the lock only after the file dialog, goes on when it is refused, and loses it in a hidden tab (W9, KL6).
+  **Q5.100, Q5.107, Q5.113.**
+- **K33 Stage 7.1.** This stage "depends on" it, and §7 says it "passed on Windows". Phase 7's table says *In progress*, because
+  macOS and Linux are untested; its text allows Phase 5 to "rely on WebCodecs on Windows only". So nothing blocks this
+  stage. *No question covers this.* **Accepted 2026-12-24:** that is enough, as Phase 7 already says.
+- **K34 Phase 6 beside this stage.** Phase 6's handoff: "Stage 6.1 can start earlier, in parallel with Phase 5". *G* assumes
+  that it does not: both change `eslint.config.js`, `tools/lint/package-boundary.test.ts`, and the root `package.json`, and
+  6.1 also installs Electron. *No question covers this.* **Accepted 2026-12-24:** 6.1 waits until this stage is Complete.
+
+**Conflicts with the specification, the wireframes, and the UI vocabulary.**
+
+- **K35 Problems that stop an export.** Wireframe of the dialogs, note 7: "Diagnostics never block preview or export". The plan
+  asks first when a file is missing, and fails the export on an unexpected gap. **Q5.95 to Q5.98.**
+- **K36 The place to save.** The wireframe has "Save to … Browse…" inside the **Export dialog**, before *Export* is pressed,
+  and the UI vocabulary lists "the destination" there. `ExportSink.open` asks and opens in one step, after the start.
+  Q5.100 mentions it and leaves it to Phase 6. **No proposal here: left to Phase 6 stage 6.3.** A change of the adapter
+  would be a question of its own.
+- **K37 What the dialogs show.** Wireframe note 2: "Jobs the export needs are listed before it starts"; the UI vocabulary: "see
+  **pending work** before export starts"; and the progress dialog has a picture of the "Current frame". The controller
+  tells the work only after the start, and gives no picture (NS6). **No proposal here: left to Phase 6 stage 6.3.**
+- **K38 Ducking and stabilization are missing without a word.** Specification §8: "When ducking is on, the music volume is
+  lowered automatically"; §7: "Apply video stabilization"; §1: an export is made "from the current edit". The project file
+  stores both. `core` compiles neither (`audio-segments.ts`: "Ducking is not compiled"), so preview and export leave them
+  out silently. Nothing in the app can switch them on yet; only a file made elsewhere can hold them. Q5.123 covers text,
+  captions, effects, clip fades, and changed speeds, and since the repair of 2026-12-24 these two as well, as do XG3, I33,
+  and KL17 (NS15). **Q5.123.**
+- **K39 Presets that cannot be used.** Stage 5.4: such a preset "is not offered, and the reason is available"; architecture §11:
+  "offers only presets the capability profile supports". Wireframe note 1: "Unsupported presets stay visible but disabled,
+  with the reason"; the UI vocabulary says the same. This stage has no presets. **No proposal here: left to stage 5.4's plan.**
+
+**Conflicts between other documents and the code.**
+
+- **K40 `renderFrame`'s form.** ADR-0002: `renderFrame(plan, t, target)`. Architecture §8.1 and the code also take `sources` and
+  `options`. This is older than the stage, and the decision itself is kept. *No question covers this.* **Accepted 2026-12-24:**
+  the ADR stays as it is, since decisions are not rewritten.
+- **K41 Which encoder CI lacks.** `AGENTS.md` and the test instructions: the generator "needs Chrome's H.264 and AAC encoders, so
+  it runs on Windows or macOS, never in CI". That can be read as if Linux had neither. Phase 3 (FX2) and
+  `capabilities.spec.ts` name AAC only, and H.264 there is unknown (K14). **Q5.119** covers AAC. *Without a question:* if
+  H.264 is missing too, no export test can pass on CI, and work stops for a new question.
+- **K42 The page's ending.** XG6 sets an order of closing. In the code, nothing but a test calls
+  `PlaygroundPlayback.close()`, and no file of the playground or of `app-state` listens for the page's end. Having C16 add
+  such a caller, as *H* first proposed, would be Q5.102 (b), which is not recommended. So this is a choice: **Q5.127,**
+  added on 2026-12-24. The plan assumes (a): one function, called in Chrome by the hook, never by a closing page.
+
+**Where parts of this plan did not match each other.** Defects of the text, not choices; repaired on 2026-12-24.
+
+- **K43 Questions that said less, or something else, than the rules made from them.** The questions' texts now say what the
+  rules do; none is answered by that:
+  - Q5.102 (a) and *A3* waited for the write in flight before the file is aborted; EN2 calls `abort()` at once, which waits
+    itself.
+  - Q5.107: "only the time left and the watchdog" use a timer; PT2 has one, and PT3, the time left, has none. PT5 holds
+    either way: the export needs no timer to go on.
+  - Q5.82 gave the worker `{ access, appPaths }`; *B7* adds an optional `frameSource` and `soundSource`, which Q5.120 (a)
+    needs.
+  - Q5.120: a fault "at the given time"; *B8* counts requests, because a photo is asked for once.
+  - Q5.91 (a) said that no configuration file changes; the memory run changes five (Q5.117, Q5.122).
+- **K44 Repairs written in:** *G*'s four gaps; *H*'s cases 2 to 4; IG1 to IG5, of which IG3 became Q5.126; NS15 with K38; the
+  "desktop too" of NS24; KL1's place, stage 6.1; *A7* and *B*'s opening; and K43. One rule was added (WP11), and nine test
+  cases: seven in Node and two in Chrome. After them, Q5.125 (a) was worked in: one more rule (PS7) and 16 test cases, 15
+  in Node and one in Chrome.
+
+**What is out of date because this plan now exists.**
+
+- **K45 The handoff.** Until 2026-12-24, §7 and its starting prompt announced this plan as still to be written, as did the
+  roadmap and `AGENTS.md` (*Current phase*), and §6 had no line about it. **Accepted and done 2026-12-24:** the status line,
+  §2, §6, §7 with a new starting prompt (its copy is `C:/tmp/phase5-start-prompt.md`), the roadmap, and `AGENTS.md` now say
+  that the plan is accepted. No question was open then. *(2026-12-24, after the review: Q5.129 is open; the next free number
+  is Q5.130.)*
+
+**What the plan's review changed (2026-12-24).**
+
+- **K46 The findings, and where each repair is.** Two Reviewer runs, by reading and with scratch measurements.
+  - *Rules and limits:* A1, WD4 and T105; A2, EF7, EF9, EN2, WD5, row 23, and T92; A3, I26, KL2, and K16; A4, MW2, EL1, and
+    two comments in *B2* and *B7*; A5, DX3 and KL19; A6, NM1, NM12, and T95; A7, KL12; A9, EL10. A9 also proposed to dispose
+    the frame source at `stop`, for a quicker answer. That is not built: the 2 s hold without it.
+  - *Sessions and tests:* B1, C1 and C2; B2 and B3, `holdJob` and `failJob` in *B8*, T132a, T133, and T145; B4,
+    `export-media.ts` in C17, for T151 and H1; B5, `MOVIEMAKER_EXPORT_MINUTES` in T151 and C23; B6, T146; B7, T150; B8,
+    C18 may be split; B9, *D11*; B10, T81; B11, C3, C4, and K4; B12, FR1 and T1; B13, `installExportHook`.
+  - *For you:* A8, what a consent covers: **Q5.129, open.**
+  - *Counts:* five Node cases more (T92 two, T105 two, T95 one) and one new file; no rule, test number, or session more.
+
+**Notes that were checked and left out.** ADR-0008 fits the plan: a worker, chunks of 10 s, an `AudioEncoder`, though the library
+makes it. ADR-0002's sentence that problems "never stop preview" says nothing of exports. Android pauses an export in the
+background (architecture §13.3) while the browser goes on (Q5.107): two platforms, no contradiction. H1's early look at a
+player repeats stage 5.4's criterion and does not replace it. The note that `AGENTS.md` calls both encoders missing was too
+strong; K41 has its real words.
+
 ### 5.4 Export presets and smoke tests
 
 - **Outcome:** export presets as data (resolution, frame rate, container, codecs, bitrates), filtered
@@ -6764,6 +10312,60 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
 | Q5.73 | R's re-check of `03f0c2c` found five more failures, all from notifications sent outside a command: a listener's command on a notification from a background audio event (AU5's retire, a host failure, the poll, a recovery) is undone or leaves a host and a feeder open after `dispose` (N1, N1b/N2, N2b, N11), and the plan feed notifies an emptied plan's state before its clamp (N12, N12a: `t` above `duration` 0). What is done with them? *(2026-12-23, from `C:/tmp/r52-C-report.md` and `C:/tmp/r52-C.md`; *K* K54.)* | **Resolved 2026-12-23: (a)**, the user's choice: a Coder's remediation 4 brings those notifications under ER6's deferral and epoch guards (new rule ER7) and clamps before notifying (new rule RV7), with tests T111 to T116 (*D*); then C14 re-run 3 (once) and R re-check 2 on the new diff. | 5.2: remediation 4, C14 re-run 3, R re-check 2, H2, H3, P |
 | Q5.74 | `preview-clock.spec.ts` :673 on the shared page (the sync pattern's clock rate, a Phase 4 assertion ported unchanged by C12, never loosened) has failed three times since C12 in about ten full runs, never in a run of the file alone, each time passing on a re-run: C14's headed run (flashes `[15]`), remediation 2's headless H2 (a rate deviation of 0.00215), and C14 re-run 3's headless run ("the clock advanced 9940.5 ms in 10010.5 ms", 0.00699, over the 0.002 tolerance), each with :1171, its cascade; the deviations vary from 0.2 % to 0.7 %, not a fixed offset. Phase 4's gate had it clean in three headless runs and one headed, with the old driver. How is it treated? (a) accept it as a known load flake with the re-run rule; (b) a Coder's diagnosis session in Node and Chrome; (c) loosen the tolerance. *(2026-12-23, from C14 re-run 3; *K* K55, *I*.)* | **Resolved 2026-12-23: (a)**, the user's choice, as recommended: a known load flake; the assertion and its tolerance unchanged; a failing run is re-run once (the file alone) and both runs reported. | 5.2: *I*'s known limits, P |
 | Q5.75 | R re-check 2 of `816f684` found the same family one layer out: a listener of the **session store** that calls a controller command synchronously on a diagnostic the controller reports inside its own work (`reportDiagnostic`, the store notifying at once) is undone, restarts a run after `dispose`, leaves a host and a feeder unclosed, makes `play()` throw or never settle, or leaves `scrubbing` while playing (E1, E1b, E2, E2b, E3, E10, E11, E12; E1 marked blocking in the Reviewer's draft); 29 failures in 56 firings of a store-listener chaos configuration, in a random harness of 160 000 steps whose other configurations failed once, a harness artefact. ER6 and ER7 cover only the controller's own listeners. What is done? (a) a documented contract with a known limit; (b) a third remediation routing session-store reports through the deferral; (c) a Planner redesign of the notifications through one outbox. *(2026-12-23, from `C:/tmp/r52-D.md` and the draft `C:/tmp/r52-D-report.md`; *K* K56.)* | **Resolved 2026-12-23: (a)**, the user's choice: **the listener contract**: listeners of the controller (`subscribe`) and of the session store must not call controller commands synchronously from within a notification; they defer (a microtask or the next frame). ER6 and ER7 stay as hardening for what they cover; E1, E1b, E2, E2b, E3, E10, E11, E12 and the notes N3, N5, N6, N7, N9, E5 are known limits of stage 5.2 (*I*), revisited in Phase 6 stage 6.3; no further remediation; R closed with notes. | 5.2: *B3*, *C* (ER6, ER7), *I*, *K* K56, P (architecture §6, §14.1); [Phase 6](phase-6-desktop-shell.md) stage 6.3 |
+| Q5.76 | How does the export reach `renderFrame`, which `@moviemaker/engine` does not export? (a) a new root function that makes a renderer giving one `VideoFrame` per time; (b) a new engine worker message answering a `VideoFrame`; (c) the development `capture` message; (d) export `renderFrame` and its parts as they are. *(2026-12-24, stage 5.3's plan.)* | **Resolved 2026-12-24, answered as recommended:** (a), a frame renderer in `engine`'s root over the same `renderFrame`; the worker protocol unchanged. | 5.3: *B* (the engine interface), the engine session |
+| Q5.77 | On which thread does an export run? (a) one export worker of its own that renders, mixes, encodes, and muxes; (b) the preview's engine worker; (c) two export workers, picture and sound; (d) encoding on the page. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), one dedicated worker per export, ended with it. | 5.3: *A*, *B*, every session after the engine's |
+| Q5.78 | In which package do encoding and muxing live? No package muxes today. (a) `media`; (b) `app-state`; (c) the app's own worker file; (d) a new package. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a) `media`, where Mediabunny is already allowed. | 5.3: *B* (`media`'s interface), *E*, the `media` session |
+| Q5.79 | Who owns the `VideoEncoder` and the `AudioEncoder`: (a) Mediabunny's sample sources; (b) our own encoders, Mediabunny only muxing; (c) our own for video, Mediabunny's for audio? *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a); it also corrects the AAC encoder's start delay, which our own would have to do. | 5.3: *B*, *C* (backpressure), the `media` session; Q5.86's queue threshold |
+| Q5.80 | How do the encoded bytes reach `ExportSink`, a UI-thread interface with one write at a time, and how is the MP4 laid out? (a) one block at a time to the page, answered before the next; (b) several blocks in flight; (c) the sink opened in the worker; (d) the whole file in memory. Layout: (i) index at the end; (ii) fragmented; (iii) space reserved at the start. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a) with blocks of about 1 MiB, and (i). | 5.3: *B* (the worker's messages), *C*, the `media` and controller sessions |
+| Q5.81 | Where does the mixer run for an export, and who owns its mix feed and prepared-audio reader? (a) in the export worker, which makes and closes its own; (b) in a second worker for sound; (c) in the preview's feeding worker. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), each 10 s of sound mixed just before the 10 s of picture it belongs to. | 5.3: *B*, *C* (mixing), the worker session |
+| Q5.82 | Where does the code live that joins the renderer (`engine`), the mixer (`audio`), and the writer (`media`) inside the export worker? (a) `app-state`'s root exports `startExportWorker`, the app owns a short worker file; (b) all of it in the app's worker file; (c) as (a), behind a separate entry point of `app-state`; (d) a new package. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B*, *E*, the worker session; Q5.91 |
+| Q5.83 | What are the export controller's seams: (a) `createExportController` in `app-state`, made by the app over the session, as the playback controller is; (b) a part of the session; (c) a part of the playback controller? *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), with `exportSink`, `keepAwake`, `resolveAsset`, and a worker factory passed by the app. | 5.3: *B* (the controller's interface), the controller session |
+| Q5.84 | How many video decoders does an export use while the preview may hold two and the job worker one? (a) the capability profile's number, two, the preview's kept; (b) one; (c) two, the preview's released first. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a) for the skeleton, measured on devices in Phase 9 stage 9.5. | 5.3: *B*, *C*, *I*, the worker session |
+| Q5.85 | What does the controller accept as the export's settings, stage 5.4 owning the preset data? (a) a plain settings object, with one constant for Q5.2's preset; (b) a preset ID; (c) nothing, the one preset built in. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B*, the `media` and controller sessions; 5.4's preset data |
+| Q5.86 | Which encoder settings does the one preset use (Q5.2 fixed only 1080p, 30 fps, MP4, H.264, AAC)? (a) those the capability checks already ask about: H.264 High level 4.0 at 8 Mbit/s, AAC at 192 kbit/s; (b) a higher video bitrate; (c) a quality level in place of a bitrate. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), provisional, with a key frame every 2 s. | 5.3: *B*, *C*, the `media` session; 5.4 |
+| Q5.87 | What size is a "1080p" export of a project that is not 16:9? No document says. (a) the largest even size of the project's proportions inside 1920 × 1080, or inside 1080 × 1920 when it is taller than wide; (b) always inside 1920 × 1080; (c) always 1920 × 1080, with bars; (d) refuse it for now. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (the output size), the controller session; specification §2 or §9 |
+| Q5.88 | "Pending jobs run first": which jobs, and who submits them? Only `probe`, `thumbnail`, and `prepared-audio` exist. (a) the controller prepares every sound the plan hears, through `session.media`, before the worker starts; (b) the worker starts at once and the controller prepares what its feed reports missing; (c) the app prepares, and the controller refuses to start until all is ready. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), with a probe first for an asset this session has not probed yet. | 5.3: *B*, *C* (jobs), the controller session; stage 5.4's criterion on prepared audio |
+| Q5.89 | Which accepted interfaces change? (a) only `DiagnosticKind`, which gains `'export'`; the export's state stays in its controller; (b) none, export problems reported under existing kinds; (c) as (a), and an export slice in the store. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B*, the controller session |
+| Q5.90 | Does stage 5.3 need a third-party dependency, a platform adapter change, an Electron IPC channel, an Android permission, a project file change, or a preset family? (a) none of them; (b) an addition to `ExportSink`'s request, such as the expected size. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), none. | 5.3: *B*, the plan's scope |
+| Q5.91 | Approve the manifest, tsconfig, lockfile, lint, Playwright, CI, and Vite changes of stage 5.3? (a) none is needed under the recommended answers, but the five for the memory run, asked in Q5.117 and Q5.122; other answers need those listed in the *Options*. *(2026-12-24; amended the same day.)* | **Resolved 2026-12-24, answered as recommended:** (a), none but those five. | 5.3: *E*, every session |
+| Q5.92 | Is the export worker and its controller a new architectural pattern, or in conflict with an active ADR? (a) neither, no ADR, the architecture updated from the code; (b) an ADR for "one export worker does everything". *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B*, *P*'s documents |
+| Q5.93 | What does a second `start` answer while an export runs? (a) it is refused as `busy`, the first goes on; (b) it waits in a queue; (c) it replaces the first. Two browser tabs: a known limit? *(2026-12-24, stage 5.3's plan, behaviour and testing questions, Q5.93 to Q5.121.)* | **Resolved 2026-12-24, answered as recommended:** (a), two tabs a known limit. | 5.3: *C* (start), *I*, the controller session |
+| Q5.94 | Which starts are refused at once, with nothing opened? (a) no document, an empty movie, a movie too long, a gesture in progress, a codec this browser cannot encode, a disposed controller; (b) as (a), but a start during a gesture exports the last finished edit. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). A read-only project exports, as settled. | 5.3: *B* (the refusals), *C*, the controller session |
+| Q5.95 | What does an export do when the plan already has a problem: a missing file, an unknown preset, a clip longer than its source? (a) `start` answers the list of problems, and exports only when called again with consent; (b) it refuses; (c) it exports and only reports. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B* (`start`'s options), *C*, the controller session; Q5.96 to Q5.98 |
+| Q5.96 | What if a pending job fails: a sound cannot be prepared, or its file is gone or changed? (a) the export fails before anything is encoded, unless the user consented under Q5.95 (a); (b) it always goes on with silence; (c) it always fails. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (jobs), the controller session |
+| Q5.97 | What does a non-zero missing-frame count or a fill's issue do to an export (stage 5.3's criterion from Phase 4)? (a) the export fails and leaves no file; (b) silence in the file and a diagnostic; (c) the sound is prepared again once, then as (a). *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), except for a sound the user accepted as missing. | 5.3: *C* (mixing), the worker session |
+| Q5.98 | What does a picture that cannot be drawn as planned do to an export: a source frame missing or failing to decode, a preset whose program fails, a render error? (a) the export fails; (b) it goes on with what the preview would show, and a diagnostic; (c) the frame is tried once more, then as (a). *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), except for what the user accepted at the start. | 5.3: *B* (the frame renderer's answers), *C*, the engine and worker sessions |
+| Q5.99 | What does a lost graphics context do to an export? (a) the export fails; (b) it waits for the context to come back, draws the frame again, and goes on. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a) for the skeleton. | 5.3: *B*, *C*, *I*, the engine and worker sessions |
+| Q5.100 | In which order does an export open its file, take the keep-awake lock, and run the pending jobs? (a) checks, then the file, then the lock, then the jobs, then the encoding; (b) the jobs first, the file just before the encoding. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (the order), the controller session |
+| Q5.101 | Which file name does an export suggest, and what happens to an earlier export of that name? (a) the project file's name, or "Movie" for one never saved, and an earlier export is never replaced unless the user says so in the system's own dialog; (b) the app must always pass a name; (c) an earlier export is replaced. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B* (`start`'s options), *C*, the controller session; specification §1 |
+| Q5.102 | How is the file closed or removed on every path: cancel, a failure in each phase, a dead worker, `dispose()`, the page closing, a crash? (a) one ending used by every path, and the start-up sweep for what a closed page or a crash leaves; (b) as (a), and the page also tries to remove it while closing; (c) as (a), and the browser asks before the page closes. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a); (c) belongs to the apps. | 5.3: *C* (the ending), *D*, *I*, the controller session |
+| Q5.103 | What is reported when a cancel comes too late, while the finished file is being put in its place (Phase 3 Q3.15)? (a) the truth: the export ends as done, with its file, and the cancel says it came too late; (b) the file is then deleted; (c) Cancel is not possible in that last moment. *(2026-12-24; the criterion's wording amended the same day for a `close()` that succeeds only after the export was given up, see the Options and Q5.112.)* | **Resolved 2026-12-24, answered as recommended:** (a), with the criterion "cancel at any point leaves no output file" worded to match. | 5.3: *B* (`cancel`'s answer), *C*, *H*, the controller session |
+| Q5.104 | What does playback do during an export? (a) the app pauses it when the export starts, and playing again is not prevented; (b) paused and locked until the export ends; (c) nothing changes. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C*, *I*, the playground session; Q5.89 if (b) |
+| Q5.105 | What do an edit, an undo, or a redo do to a running export? (a) nothing: the export is of the edit as it was at the start; (b) editing is refused while it runs; (c) the export is cancelled. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C*, the controller session |
+| Q5.106 | What do New, Open, a restore, and closing the project do to a running export? (a) it goes on to its end; (b) it is cancelled; (c) they are refused while it runs. And closing the session: always cancelled? *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a); closing the session cancels it. | 5.3: *C*, the controller and playground sessions; [Phase 6](phase-6-desktop-shell.md) stage 6.3 |
+| Q5.107 | What does a hidden page or window do to a running export? (a) it goes on; (b) it pauses until shown; (c) it is cancelled. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a) here; Android's pause stays in Phase 9 stage 9.5. | 5.3: *C*, *I*, the controller session |
+| Q5.108 | What do the controller's state and progress look like, the pending jobs having no frames to count? (a) one state with a step name, and each step's own count: sounds prepared of a total, then frames of a total; (b) one percentage for everything; (c) progress only while frames are encoded. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), told at most about 10 times a second. | 5.3: *B* (the state), *C*, the controller session; Q5.89 |
+| Q5.109 | How is the time left estimated? (a) from the speed of about the last 10 s, only while frames are encoded and only after the first 3 s; (b) from the average since the first frame; (c) not in this stage. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), numbers provisional. | 5.3: *C* (progress), the controller session |
+| Q5.110 | What is the export controller's notification model, and what may a listener do? (a) every input handled one at a time to its end, and listeners and diagnostics told only afterwards, from a microtask, so a listener may call `start`, `cancel`, or `dispose`; (b) listeners told at once, with the deferral rules of stage 5.2; (c) listeners told at once, and forbidden to call the controller. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). To be settled before any state-machine code (Q5.72, Q5.73, Q5.75). | 5.3: *B* (the contract), *C*, *D*, the controller session |
+| Q5.111 | What do `start`, `cancel`, and `dispose` answer? (a) `start` one promise that settles once with how the export ended (refused, done, cancelled, failed), and `cancel` and `dispose` once everything is cleaned up; (b) `start` answers when the export is accepted, the ending read from the state. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). None of them ever rejects. | 5.3: *B*, *C*, the controller session |
+| Q5.112 | What if the worker, an encoder, the renderer, or a write stops answering? (a) one watchdog: no progress of any kind for 60 s ends the export as failed; (b) none, the user presses Cancel; (c) a limit of its own for each step. *(2026-12-24; amended the same day: under (a), a file that is given up can turn out whole, see the Options and Q5.103.)* | **Resolved 2026-12-24, answered as recommended:** (a), 60 s provisional. | 5.3: *C*, *D*, the controller session |
+| Q5.113 | What does an export do when the keep-awake lock is refused or not there? (a) it goes on, with a diagnostic; (b) it fails; (c) it asks. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (the lock), the controller session |
+| Q5.114 | How is the lock checked against one really granted, and on which platforms (the criterion from Phase 3)? (a) a case in the export's browser spec that asserts it in the headed run, on the browser on this Windows machine, the one platform this stage ships; (b) a hand check only. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a); Electron in Phase 6 stage 6.2, Android in Phase 9 stage 9.3. | 5.3: *D*, *H*, the browser-tests session |
+| Q5.115 | Does a movie with no sound at all get a sound track? (a) no, picture only; (b) yes, a silent one. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C*, the `media` and worker sessions; Q5.119 |
+| Q5.116 | How many frames does an export have when the movie's length is not a whole number of frames? No document says. (a) every frame that begins before the end, so the picture may last up to one frame longer than the movie; (b) rounded to the nearest; (c) as (a), the last frame shortened to end exactly with the movie. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (the frames), the worker session; 5.4's duration check |
+| Q5.117 | How is flat memory measured? (a) a separate automated run outside the gate, a 10-minute 1080p export in headed Chrome, the memory of all of Chrome's processes read from Windows, passing when it grows by at most 100 MB from minute 2 to the end; (b) the same by hand with the Task Manager; (c) a script memory figure inside the gate. It needs configuration changes if (a). *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), with its configuration changes approved here. | 5.3: *D*, *E*, *H*, the memory session |
+| Q5.118 | How long and how large are the exports tested in a browser, how is the file checked, and what is left to stage 5.4? (a) movies of 1 to 3 s at 320 × 180, one of 2 s at 1080p, checked for tracks, frame count, and length; the sync and smoke tests stay in 5.4; (b) longer ones at full size; (c) no browser export before 5.4. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *D*, the browser-tests session; 5.4 |
+| Q5.119 | Which command runs the export specs, and what happens on CI, whose Linux Chrome has no AAC encoder? (a) `pnpm test:golden`, the cases that need an encoder the browser lacks skipped there with a checked reason, never on Windows; (b) a command of their own, not run on CI; (c) a WebM test export that CI can encode. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *D*, *E*, the browser-tests session; 5.4's smoke command |
+| Q5.120 | How do the Chrome cases start exports and cause faults? (a) a test hook that wraps the parts the app gives the controller, plus a playground-only worker file with a faulty source; faults inside the graphics context in Node only; (b) fault switches in the product code; (c) Chrome tests only the success and the cancel. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *B* (the hook's methods), *D*, the playground session |
+| Q5.121 | Which checks does the user run by hand? (a) two: play an exported file in a common player, and one long export with the computer's sleep set short and the tab hidden for a while; (b) only the first; (c) none, all left to stage 5.4. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a), with a "Save exported file" link added to the playground. | 5.3: *F* (the hand checks), *H*, the playground session |
+| Q5.122 | May `apps/playground/tsconfig.node.json` name the memory run's new Playwright configuration file? Q5.117 (a) does not list this file. Asked only if Q5.117 is answered (a). (a) yes, one line, so the file is type-checked like the three others; (b) no, it is left out of the type check. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *E*, *G*, the memory session |
+| Q5.123 | What does an export do with what a project can store but the app cannot draw or play yet (text and captions, effects, clip fades, stabilization, ducking, the sound of a clip at a changed speed)? (a) the file is as the preview shows and plays it, with no message, a known limit until Phase 8; (b) they are listed as problems the user must accept. *(2026-12-24; ducking and stabilization added the same day.)* | **Resolved 2026-12-24, answered as recommended:** (a). | 5.3: *C* (PS1, CH6, XG3), *I*, the controller session |
+| Q5.124 | May session C1, a throwaway check in Chrome that commits nothing, run before the plan is accepted? (a) yes, on the user's word; (b) no, it waits like every other session. *(2026-12-24.)* | **Resolved 2026-12-24, answered as recommended:** (a); moot, since the plan was accepted with the answer and C1 runs after it. | 5.3: *F*, C1 only |
+| Q5.125 | What does an export do when its sounds, prepared whole, need more than the cache's 2 GiB (about 93 minutes), so that preparing one deletes another? With nothing done, it fails at every try. (a) the page keeps each prepared sound open until the export ends, which already protects it from deletion; (b) such an export is refused at the start; (c) a known limit; (d) a larger cache. *(2026-12-24, from the Plan's *I*, I8.)* | **Resolved 2026-12-24, answered as recommended:** (a), one more part passed by the app, which the plan assumes. | 5.3: *B4*, *B8*, *C* (PS7, EN2, EN3, EN6), *D* (T38a, T96a, T109a, T125a), C6, C9, C12, C13, C16, C19 |
+| Q5.126 | How long may an export wait for one picture? The frame source gives up after 10 s, and architecture §9 says so. (a) no limit of its own during an export: only the watchdog of Q5.112 decides; (b) 10 s, as in the preview; (c) 60 s, the watchdog's number. *(2026-12-24, from the Plan's *I*, IG3, and *K*, K27.)* | **Resolved 2026-12-24, answered as recommended:** (a), which the plan assumes. | 5.3: *B7*, *C* (WP11), *D* (T57a), C8 and C18; architecture §9 in P2 |
+| Q5.127 | Who ends the page's parts (export controller, then playback, then session) when the playground's page closes? Nothing does today. (a) nobody at that moment: the order is one function, tested in Node and called for real by a Chrome case; (b) the page also calls it while it closes; (c) nobody, and only the Node test with fakes. *(2026-12-24, from the Plan's *H*, EC8, and *K*, K42.)* | **Resolved 2026-12-24, answered as recommended:** (a), which the plan assumes. | 5.3: *B8*, *C* (XG6), *D* (T118, T138a), C16, C18, C20 |
+| Q5.128 | At what size does an export decode photos? Architecture §9 says reduced to "the largest size needed (export resolution × maximum Pan & Zoom factor)"; the code never does that, in the preview either. (a) full size, as the preview; §9 is corrected; (b) reduced, in the export only; (c) reduced to one and the same limit in preview and export. *(2026-12-24, from the Plan's *K*, K28.)* | **Resolved 2026-12-24, answered as recommended:** (a), which the plan assumes. | 5.3: C8; *I* (I28, KL13); architecture §9 in P2 |
+| Q5.129 | What does the user's consent to problems (Q5.95 (a)) cover? The second `start` checks again and, after an edit, may find a problem that was not in the list the user saw. (a) all that this check finds; each is reported afterwards; (b) only the problems of the list, which the app hands back; a new one is asked about again; (c) as (b), but the controller remembers its last list, so the interface does not change. *(2026-12-24, from the plan's review, A8.)* | **OPEN.** Recommended: (a), which the plan assumes. | 5.3: **C9**, and so all after it, not C1 to C8; *B5* under (b); *C* (CH7), *D* (T85), *H* (EC3), *I* (I11) |
 
 ### Options
 
@@ -6799,6 +10401,29 @@ same day, (a). No question is open; the next free number is Q5.74.)*
 *(2026-12-23, later: Q5.74 added from C14 re-run 3, **open**; the next free number is Q5.75.)*
 *(2026-12-23, later: Q5.75 added from R re-check 2; the user answered Q5.74 and Q5.75 the same
 day, (a) each ("a and a"). No question is open; the next free number is Q5.76.)*
+*(2026-12-24: Q5.76 to Q5.92 added for stage 5.3's plan, its structure and interface questions, all
+**open**; the facts were read at `fbb4f7a`. "Blocks" names the parts of stage 5.3's plan, which is not
+written yet; its part *F* maps them to sessions. The behaviour and testing questions follow, from
+Q5.93.)*
+*(2026-12-24, later: Q5.93 to Q5.121 added, the behaviour, lifecycle, and testing questions of the same
+plan, all **open**; the next free number is Q5.122.)*
+*(2026-12-24, later: Q5.122 added from the same plan's part *B*, **open**; the next free number is
+Q5.123.)*
+*(2026-12-24, later: Q5.123 added from the same plan's part *C*, **open**; the next free number is
+Q5.124.)*
+*(2026-12-24, later: Q5.124 added from the same plan's part *F*, **open**; the next free number is
+Q5.125.)*
+*(2026-12-24, later: Q5.125 added from the same plan's part *I*, **open**; the next free number is
+Q5.126.)*
+*(2026-12-24, later: Q5.126 and Q5.127 added while the same plan was repaired, both **open**; Q5.82, Q5.91,
+Q5.102, Q5.103, Q5.107, Q5.112, Q5.120, and Q5.123 amended, none answered. The next free number is Q5.128.)*
+*(2026-12-24, later: Q5.128 added from the same plan's K28, **open**; Q5.125 amended, not answered. The next free
+number is Q5.129.)*
+*(2026-12-24, last: the user answered Q5.76 to Q5.128 as recommended, (a) each ("I accept your suggestions"),
+and accepted stage 5.3's plan ("accept the plan, go"); Q5.124 is thereby moot. No question is open; the next free
+number is Q5.129.)*
+*(2026-12-24, after the plan's independent review: Q5.129 was added from its finding A8. It is **open**, and holds up
+session C9 of stage 5.3. The next free number is Q5.130.)*
 
 **Q5.1 (Zustand and Immer).** *Answered 2026-12-19: (c), a hand-written store, no Immer.*
 Verified (2026-12-18, `npm view`, recorded by the Planner):
@@ -7870,7 +11495,893 @@ gate and review again. **Chosen: (a)** (the user, 2026-12-23, "a and a"). R re-c
 **closed with notes by the user's Q5.75 (a)**: its verdict was pending in the draft, where
 E1 was marked blocking; the user accepted E1 as a known limit. P writes the contract into
 architecture §6 and §14.1. Blocks: nothing; next H2, H3, then P.
-*The next free number is Q5.76.*
+
+**Q5.76 (how the export reaches `renderFrame`).** *Answered 2026-12-24: (a).* *(2026-12-24, stage 5.3's plan; facts read at
+`fbb4f7a`.)* `renderFrame(plan, t, target, sources, options)` is internal to `engine`. The root
+gives `startEngineWorker` and types. The worker draws on the canvas the page transferred and
+answers `frame-ready`, without the picture. The export needs one picture per output frame, at the
+export's own size, as a `VideoFrame` (what an encoder takes). ADR-0002 requires the same
+`renderFrame` for both.
+**(a)** `engine`'s root gains one function, for example `createFrameRenderer({ width, height,
+frameSource, onDiagnostic })`, whose result has `setPlan(plan)`, `render(t, duration)` answering a
+`VideoFrame` or that the graphics context was lost, and `dispose()`. It makes its own
+`OffscreenCanvas` of the export size and calls the same `renderFrame`. It runs in whichever worker
+calls it. Cost: a new public function of `engine`; the handling of a lost context and of the
+renderer's diagnostics, now inside the worker's loop, is shared or written twice. `HostMessage`,
+`WorkerMessage`, and the preview do not change.
+**(b)** A new message pair on the engine worker, such as `export-frame`, answering a transferred
+`VideoFrame`. The export would start a second engine worker. Cost: two accepted message types grow,
+the playback controller's port sees a message it never uses, and every frame crosses from one thread
+to another before it is encoded.
+**(c)** `capture`, which exists behind a development switch. It reads the pixels back to memory,
+about 8.3 MB per 1080p frame, and the encoder uploads them again. Cost: slow, and a development
+switch becomes product behaviour. Not recommended.
+**(d)** Export `renderFrame`, `createRenderTarget`, `createSourceTextures`, and the WebGL2 backend
+as they are. Cost: four internal parts become public, and every later change of them is an
+interface change.
+**Recommended: (a).** Checked: `renderFrame` ends by copying the picture to the canvas, and the
+canvas keeps no picture after the task (`preserveDrawingBuffer` is false), so the `VideoFrame` must
+be made at once, inside `engine`. **Not checked:** making a `VideoFrame` from a WebGL2
+`OffscreenCanvas`; the prototypes 7.1 and 7.2 and the fixtures used 2D canvases. The engine session
+checks it first, in Chrome, and stops if it fails. Also not checked: whether the encoder's
+conversion keeps the colours of the preview.
+
+**Q5.77 (the export's thread).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Architecture §11 draws the renderer in "the engine
+worker" and leaves the encoders' and the muxer's threads open. ADR-0008 puts the export's mixing in
+a worker.
+**(a)** One **export worker**, started for each export and ended with it, does everything: the
+renderer of Q5.76, the video decoders, the mixer, both encoders, and the muxer. Only the plan and the
+settings go in; only bytes, progress, and the outcome come out. Ending the worker frees its
+decoders, encoders, and graphics memory whatever state it was in. Cost: a second WebGL2 context
+and a second set of video decoders while the preview keeps its own (Q5.84); the shaders are compiled
+again; while 10 s of sound is mixed, no frame is drawn (its length is not measured).
+**(b)** The preview's engine worker. One graphics context and one set of decoders. Cost: it draws on
+the canvas on screen, so the export would resize it and the view would show the export; preview is
+impossible meanwhile; and the playback controller is by contract the only sender of `plan` and
+`render` (architecture §8.2), so stage 5.2's accepted interface would change.
+**(c)** Two workers: picture in one, sound and muxer in the other. Mixing never delays the picture.
+Cost: encoded video crosses between them, and there are two workers to start, watch, and end on every
+path.
+**(d)** Rendering in a worker, encoding on the page. Cost: one `VideoFrame` per frame crosses to the
+page, and the interface shares its thread with the encoders' and the muxer's work. Not recommended.
+**Recommended: (a).** It is the simplest to cancel: end one worker, abort one file. Not checked: how
+fast it runs beside an idle preview on this machine; stage 5.4's smoke test gives the first number.
+
+**Q5.78 (the package of encoding and muxing).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked in `eslint.config.js`:
+`mediabunny` is allowed in `media` and in the playground's source, nowhere else. `media` may not
+import `engine` or `audio`, and does not need to: a movie writer takes `VideoFrame`s and blocks of
+stereo samples and gives bytes with their positions.
+**(a)** `media`: a new root function, for example `createMovieWriter(settings, write)`, with
+`addFrame`, `addAudio`, `finish`, and `cancel`, in a new file beside `mediabunny-input.ts`. Cost:
+`media`'s root grows; architecture §9's sentence that only `mediabunny-input.ts` touches Mediabunny
+is amended. No lint, manifest, or lockfile change.
+**(b)** `app-state`: the code sits beside the controller. Cost: `mediabunny` added to `app-state`'s
+`package.json`, the lockfile, and the lint tables, and codec details in the package of application
+state.
+**(c)** The app's worker file: allowed today in the playground. Cost: Phase 6's desktop app and
+Phase 9's mobile app each copy it, and it has no package tests.
+**(d)** A new package, such as `export`. Cost: every place a package is registered (test
+instructions), for one consumer.
+**Recommended: (a).** Encoding and muxing are the counterpart of the decoding `media` already does.
+
+**Q5.79 (who owns the encoders).** *Answered 2026-12-24: (a).* *(2026-12-24; read in Mediabunny 1.66.5 as installed.)*
+Mediabunny can own the WebCodecs encoders (`VideoSampleSource`, `AudioSampleSource`), as our fixture
+generator does, or take packets from encoders of ours (`EncodedVideoPacketSource`,
+`EncodedAudioPacketSource`), as prototype 7.1 did.
+**(a)** Mediabunny owns both. Its `add()` waits while the encoder's queue holds 4 or more, then waits
+for the file writer, so awaiting it is the backpressure of architecture §11. It also measures and
+corrects the start delay that WebCodecs' AAC encoder adds and does not report, which stage 5.4's
+"audio in sync within one frame" depends on. Cost: the threshold of 4 is fixed in the library; our
+code never sees `encodeQueueSize`; it encodes and decodes a short test sound at the start of an
+export.
+**(b)** Our own encoders. The threshold is ours (prototype 7.1 used 8), and Node tests can replace
+the encoders with fakes. Cost: more code, encoder errors to route ourselves, and the AAC start delay
+to measure and correct ourselves; missed, all sound is late by that delay.
+**(c)** Our own for video, Mediabunny's for audio. Cost: two mechanisms for one job.
+**Recommended: (a).** The threshold in the stage's Outcome ("rendering pauses while `encodeQueueSize` is
+above a threshold") is then met by awaiting `add()`. Not checked: the size of the AAC delay on this
+machine, and Mediabunny's hooks for encoders of one's own, which the FFmpeg sidecar may need later.
+
+**Q5.80 (from the muxer to `ExportSink`, and the file's layout).** *Answered 2026-12-24: (a), layout (i).* *(2026-12-24.)* `ExportSink` is a
+UI-thread interface. Its writer takes `write(position, data)`, one at a time; a second call before
+the first answers throws `busy`. Mediabunny's `StreamTarget` gives blocks with a position, may write a
+position twice, and slows the export down when a write is slow to answer. The two fit.
+**(a)** The worker sends one block (transferred, not copied) and waits for the page's answer before
+the next. A failed write (disk full) comes back as that answer. Blocks of about 1 MiB, by
+Mediabunny's `chunked` option, whose default is 16 MiB. Cost: one round trip per block, about one a
+second of movie at 8 Mbit/s.
+**(b)** Several blocks in flight, queued on the page. Faster where a write is slow to answer, as on
+Android (prototype 7.3 passed with 1 MiB blocks and a window). Cost: a queue on the page to bound and
+to empty on cancel. It can be added later without changing `platform`.
+**(c)** The sink opened inside the worker. Cost: against the interface approved in Phase 3 Q3.2 (UI
+thread); it could work in the browser, not with Electron's dialog or Android's plugin.
+**(d)** The whole file in memory, then one write. Cost: memory grows with the movie, against the exit
+criterion. Not recommended.
+*Layout.* **(i)** The index at the end of the file (`fastStart: false`): the least memory, and an
+ordinary MP4. Cost: a player on a web server must fetch the end first; for a local file it does not
+matter. (ii) Fragmented: written strictly in order. Cost: "not as widely supported" (Mediabunny's
+documents), and some players cannot seek. (iii) Space reserved at the start for the index: starts
+faster on the web. Cost: the number of packets must be bounded in advance for each track, and a wrong
+bound fails the export at its end.
+**Recommended: (a) with 1 MiB, and (i).** The block size is provisional. Not checked: the speed of
+OPFS writes of this size beside an encoder.
+
+**Q5.81 (the mixer for export).** *Answered 2026-12-24: (a).* *(2026-12-24.)* ADR-0008 and architecture §10.4 fix a worker, the
+same mixer, and chunks of about 10 s. Checked: `createMixFeed`, `createAudioMixer`, and `media`'s
+`createPreparedAudioSource({ access, appPaths })` use no page API and run in any worker; `MediaAccess`
+and `AppPaths` are "any thread", and each playground worker already makes its own.
+**(a)** The export worker of Q5.77 makes one mixer, one feed, and one reader for the export and closes
+them on every path. It works in steps of 10 s: `fill` and `mix` the sound of the step, encode it, then
+render and encode the frames of the same step. Mediabunny holds back packets until both tracks have
+data, so this order keeps about 10 s of encoded sound waiting (about 240 KB at 192 kbit/s), never the
+movie. Cost: the picture waits while a step is mixed.
+**(b)** A second worker for sound. Cost: Q5.77 (c)'s.
+**(c)** The preview's feeding worker. Cost: it serves the preview host and its ring, so playback and
+export would share one feed, and a `fill` replaces what the other had read. Not recommended.
+**Recommended: (a).** The diagram of architecture §11 shows all frames, then all sound; taken
+literally it would hold every video packet in memory, so *P* redraws it with the two interleaved.
+What a missing source frame or a fill's issue does to the export is a behaviour question of the next
+batch, and so is whether a movie without sound gets a sound track.
+
+**Q5.82 (where the export worker's code lives).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The worker needs `engine`,
+`audio`, and `media` together. Checked in `eslint.config.js`: only `app-state` and the apps may import
+all three, and architecture §4 already lets `app-state` or an app's worker start-up connect them.
+**(a)** `app-state`'s root exports `startExportWorker(port, { access, appPaths })`, with two more options, a frame
+source and a sound reader, that only the playground's faulty worker passes (Q5.120 (a); added 2026-12-24). The app owns a
+worker file of a few lines that calls it with its platform's adapters, the pattern of
+`startEngineWorker`, `startMediaJobWorker`, and `startMixFeeder`. The loop is tested in Node with
+fakes. Cost: `app-state` runs in a worker for the first time (everything in it runs on the page
+today), and the worker's bundle imports `app-state`'s root; the unused part should be dropped by the
+build (`sideEffects: false`), which is not measured.
+**(b)** The loop in the app's own worker file. Cost: Phase 6 and Phase 9 copy it, and the core of the
+export has no package tests.
+**(c)** As (a), behind an entry point such as `@moviemaker/app-state/export-worker`, so the page's and
+the worker's code are apart by construction. Cost: edits to `app-state`'s `exports`, to the entry
+point and isolation tables in `eslint.config.js`, and to the hand-written tables in `tools/lint/`.
+**(d)** A new package. Cost: as Q5.78 (d).
+**Recommended: (a).** If the bundle proves too large, (c) can follow without changing the loop.
+
+**Q5.83 (the controller's seams).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The session (stage 5.1) takes no `ExportSink` and
+no `KeepAwake`; the playground creates both and nothing uses them. The playback controller is made by
+the app over the session, with ports.
+**(a)** `createExportController(options)`, in a new `export/` folder of `app-state`. The app passes the
+session (only its store and `media` are used), `resolveAsset` (the same function the playback
+controller gets, here asked in mode `'export'`), `exportSink`, `keepAwake`, `startExportWorker` (a
+factory for the worker, called once per export), and timers for the time left. It has `getState`,
+`subscribe`, `start`, `cancel`, and `dispose`. It compiles the plan once, at the start, in mode
+`'export'`, and that one plan serves the whole export. Cost: one more object the app creates and
+disposes before it closes the session.
+**(b)** A part of the session, `session.exports`. One object fewer. Cost: the session's accepted
+interface (*B3* of stage 5.1) changes, and every app and test that starts a session must pass a sink, a
+lock, and a worker.
+**(c)** Methods of the playback controller. Cost: its accepted interface changes, and two unrelated
+state machines share one object. Not recommended.
+**Recommended: (a).** What `start` answers when an export already runs, the states, and the listener
+contract are questions of the next batch.
+
+**Q5.84 (video decoders).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: the preview's frame source keeps up to two
+decoders open, also when paused, since a slot is closed only to make room or by `dispose()`; the job
+worker's own source has one, for thumbnails.
+**(a)** The export's source takes the capability profile's count, two, one for each side of a
+transition. Up to five decoders are then open at once. Cost: more memory; Android limits hardware
+decoders, and what a phone does at five is not known (this stage ships on the desktop browser only).
+**(b)** One. Cost: in a transition between two videos every frame reopens a decoder for each side and
+decodes again from the last key frame; the picture is right, but the transition is very slow.
+**(c)** Two, the preview's two released during the export and reopened after it. Cost: a new message
+to the preview's engine worker and a change to the playback controller, and the preview is dead while
+an export runs.
+**Recommended: (a)** for the skeleton, with the count on a phone added to Phase 9 stage 9.5's checks.
+Not checked: five open decoders in Chrome on this machine.
+
+**Q5.85 (what the controller accepts as a preset).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Q5.2 gives one preset. Its data,
+its list, and its filtering by the capability profile are stage 5.4's.
+**(a)** `start` takes a plain **settings** object: the size limit, the frame rate as a rational, the
+container, the video codec with its string and bitrate, and the audio codec with its bitrate. The
+types allow only what the skeleton writes (MP4, H.264, AAC). Stage 5.3 exports one constant with
+Q5.2's values; stage 5.4 puts it in its preset list with an ID, a name, and the filter, and passes
+`preset.settings`. Cost: a type fixed before the preset list exists; adding codecs later only widens
+it.
+**(b)** `start` takes a preset ID. Cost: the preset table and part of the filter move from 5.4 to 5.3.
+**(c)** Nothing: the values are inside the controller. Cost: stage 5.4 changes an accepted interface,
+and tests cannot ask for a small, fast export.
+**Recommended: (a).** The browser tests also need it: a small size and a low rate keep them short.
+
+**Q5.86 (the encoder settings).** *Answered 2026-12-24: (a).* *(2026-12-24.)* `media`'s `CAPABILITY_CHECKS` already ask the browser
+about `avc1.640028` (H.264 High, level 4.0) at 1920 × 1080, 30 fps, 8 Mbit/s, and `mp4a.40.2` (AAC) at
+48 kHz stereo, 192 kbit/s.
+**(a)** Encode with exactly those, so that the answer in the profile is about the file really made. The
+rest: a key frame every 2 s (Mediabunny's default; prototype 7.1 used 1 s), variable bitrate, no
+preference between hardware and software, the encoder's `quality` mode, in which it drops no frame. A
+minute is about 60 MB.
+**(b)** 12 Mbit/s or more: better in fast scenes, larger files. Cost: the capability check must change
+with it.
+**(c)** A quality level: the size follows the content. Cost: neither the file size nor the capability
+check is then exact.
+**Recommended: (a),** all provisional: stage 5.4 looks at the first real exports. The encoder-queue
+threshold is 4 under Q5.79 (a), fixed by the library; under Q5.79 (b) it would be 8, as in prototype
+7.1. Not checked: how these settings look on real photos and videos.
+
+**Q5.87 (the size for other proportions).** *Answered 2026-12-24: (a).* *(2026-12-24.)* A project stores its proportions (16:9, 4:3,
+or custom), not pixels; architecture §5.1 gives the resolution to the export preset. H.264 needs even
+sides.
+**(a)** The preset's 1920 × 1080 is a box, turned to 1080 × 1920 for a project taller than wide. The
+export is the largest even size of the project's proportions inside it: 4:3 gives 1440 × 1080, 9:16
+gives 1080 × 1920. It never has more pixels than the encoder was asked about. Cost: rounding to an even
+side can differ from the exact proportions by one pixel.
+**(b)** The box is never turned: 9:16 gives 606 × 1080. Cost: a tall movie has about a third of the
+pixels.
+**(c)** Always 1920 × 1080, bars added around the project's canvas. Cost: the renderer has no bars
+outside the canvas, so new rendering for export only, against ADR-0002's purpose. Not recommended.
+**(d)** Refuse anything but 16:9 until later. Cost: 4:3 is a choice in the specification today.
+**Recommended: (a).** This is product behaviour, so the answer also needs a line in the specification,
+drafted by the Planner for your approval.
+
+**Q5.88 (pending jobs).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Of the jobs architecture §11 names, only audio preparation
+exists; stabilization and intermediates are Phase 8's. Thumbnails do not matter to an export. A sound
+that is not prepared does not stop the mixer: it plays as silence. Checked:
+`session.media.prepareAudio(fingerprint)` is refused with `unknown-fingerprint` until this session has
+probed the asset, and an opened project's assets are probed in the background after it opens, so an
+export started right after Open would be refused.
+**(a)** The controller lists the distinct fingerprints of the plan's audio segments. For one the
+session has no location for, it first calls `session.media.probe(location)` and compares the
+fingerprint; a probe already running for that file is shared. Then it calls `prepareAudio` at `user`
+priority, with progress. When all are done, the worker starts. Audio already prepared costs one short
+job. Cost: the export begins with a wait that has no frame count (a job may take minutes for a long
+file), so it needs a state and a progress of its own.
+**(b)** Start at once; the feed reports `not-prepared`, the controller prepares that sound and the
+worker fills the chunk again. Shorter for a movie whose first sound is late. Cost: a way back from the
+middle of an encode, a second state to cancel from, and a file already open when a job fails.
+**(c)** `start` answers `not-ready` with the fingerprints. Cost: each app writes the same wait.
+**Recommended: (a).** It would also meet stage 5.4's criterion that the export waits for prepared audio,
+which could then move to this stage. What a failed job, a missing file, or a changed file does to the
+export is a question of the next batch. Not checked: whether the 2 GiB cache limit could evict one
+sound while another is prepared; the cache protects only files being read or just written.
+
+**Q5.89 (accepted interfaces).** *Answered 2026-12-24: (a).* *(2026-12-24.)* `DiagnosticKind` is `'document' | 'platform' | 'job' |
+'feed' | 'engine' | 'playback'` (stage 5.1's *B1*, widened once in 5.2).
+**(a)** It gains `'export'`. Nothing else changes: the session and the playback controller keep their
+interfaces, and the export's state and progress stay in the export controller, as the playhead stays in
+the playback controller (Q5.18). Cost: one accepted type widened, with its assertion in
+`app-state`'s `index.test.ts`; no code in `app-state` or the playground branches on every kind.
+**(b)** Nothing changes; export problems are reported as `'engine'`, `'feed'`, or `'platform'`. Cost: a
+reader of the list cannot tell a preview problem from an export's, and one can replace the other when
+their keys are equal.
+**(c)** Also a slice of the store for the export's state. Cost: the store changes at each progress
+update, and every store listener is called for it.
+**Recommended: (a).** The app disposes the export controller before it closes the session, as it does
+the playback controller. If the answer on playback during an export (next batch) needs more than the
+existing `pause()`, that change is asked there.
+
+**Q5.90 (dependencies, adapters, permissions, formats).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked against AGENTS.md's
+*What to ask before doing*, item by item.
+**(a)** None is needed. *Dependency:* Mediabunny is in `media` already and has the writing half.
+*Adapters:* `ExportSink.open({ suggestedName, mimeType })` both chooses the destination (a dialog, or a
+fixed folder) and opens it; a dismissed dialog answers `cancelled`; `abort()` removes the file; and
+`KeepAwake` has `acquire` and `release`. The browser has both. *Electron IPC:* Phase 6 stage 6.2's.
+*Android permission:* none, no Android code here. *`.mmproj`:* the export's settings are not stored in
+the project. *Preset family:* none; an export preset is not one. Cost: two known limits: the sink cannot
+say in advance that the disk is too small (a write then fails with `no-space`), and nothing opens the
+finished file or its folder (a Phase 6 matter).
+**(b)** An optional expected size in the request, so that a platform can refuse early. Cost: a change to
+an interface you approved in Phase 3 (Q3.2), its fake, its contract suite, and its implementation, for
+an estimate.
+**Recommended: (a).**
+
+**Q5.91 (configuration files).** *Answered 2026-12-24: (a).* *(2026-12-24.)* These files change only with your approval, given here.
+Under the recommended answers, checked one by one:
+**(a)** No change but the five edits for the memory run, asked and approved apart in Q5.117 and Q5.122 *(added
+2026-12-24)*. For everything else, no change to: any `package.json` (`app-state` declares `audio`, `core`, `engine`, `media`, and
+`platform`; the playground declares them all and `mediabunny`); any `tsconfig` (the references exist);
+`pnpm-lock.yaml`; `eslint.config.js` (each import used is on its list, the fakes of `ExportSink` and
+`KeepAwake` included, in tests); `tools/`; `playwright.config.ts` (the project `media` runs every spec
+in `tests/media/` but two named ones, so a new `export.spec.ts` is picked up); `ci.yml`; and
+`vite.config.ts` (a worker file is found through `new URL(…, import.meta.url)`, as the others are).
+*Other answers would need:*
+- Q5.78 (b): `mediabunny` in `packages/app-state/package.json`, in the lockfile, and in
+  `eslint.config.js`'s `allowedImports` row of `app-state`; and the tests in
+  `tools/lint/package-boundary.test.ts` and `tools/lint/workspace-configuration.test.ts` that say
+  only `media` and the playground may import it.
+- Q5.82 (c): `exports` in `packages/app-state/package.json`; the `entryPoints` row and a new
+  `entryIsolation` row in `eslint.config.js`; the hand-written tables in
+  `tools/lint/package-boundary.test.ts`.
+- Q5.78 (d) or Q5.82 (d): a new package: its `package.json` and two tsconfigs, the root `tsconfig.json`
+  and `vitest.config.ts`, the lockfile, `eslint.config.js`, the tables in `tools/lint/`, and the
+  manifests and tsconfigs of what imports it.
+**Recommended: (a).** One warning for the next batch: CI runs Google Chrome on Linux, where AAC
+encoding is not expected to exist (AGENTS.md, on the fixture generator). How the export's browser tests
+behave there, and where a long memory test runs, may need a configuration change; it is asked with them.
+
+**Q5.92 (an ADR or not).** *Answered 2026-12-24: (a).* *(2026-12-24.)* ADR-0002 asks for one plan and one `renderFrame`: kept (Q5.76
+(a)). ADR-0008 asks for the export's mixer in a worker, in chunks of about 10 s: kept (Q5.81 (a)).
+ADR-0006 on licences: no new dependency. ADR-0009's FFmpeg sidecar is not in this stage and stays
+possible.
+**(a)** No ADR. The export worker follows the pattern of the engine, job, and feeding workers (a short
+file owned by the app, a `start…` function of a package, plain messages), and the controller that of the
+playback controller. *P* updates the architecture from the code: §11 (the diagram, the backpressure, the
+decoders), §4, §8.2, §9, and §12; and the glossary gains **Export worker** and **Export controller**.
+Cost: the reason for one worker is recorded only here and in the architecture.
+**(b)** An ADR recording one export worker for picture, sound, and file, against the alternatives of
+Q5.77. Cost: a record for a choice that stays inside two packages and can be changed without touching
+projects or adapters.
+**Recommended: (a),** if Q5.76 to Q5.82 are answered as recommended. Q5.77 (b) or Q5.78 (d) would need
+this question asked again.
+
+**Q5.93 (a second start).** *Answered 2026-12-24: (a).* *(2026-12-24; facts for Q5.93 to Q5.121 read at `fbb4f7a`.)* The stage's
+criterion already says one export at a time; the question is what the second call gets. The
+specification says nothing about it.
+**(a)** `start` answers a refusal, `busy`, and the running export is not touched. It stays `busy` until
+the first has finished cleaning up, a cancelled one included. Cost: none beyond a test.
+**(b)** A queue. Cost: a list of exports to show, to cancel, and to keep when the project changes; no
+document asks for it.
+**(c)** The new one replaces the first. Cost: one wrong click loses a long export.
+*Two tabs.* Each has its own controller, so two exports can run. Checked: the browser's sink picks a
+free name when it **opens**, so two exports opened under one name get the same one, and the later to
+close replaces the earlier file (Phase 3 stage 3.1 G2). Preventing it needs a lock between tabs, which no
+adapter offers. The desktop and Android apps have one window, so it stays a browser-only known limit.
+**Recommended: (a),** two tabs a known limit in part *I*.
+
+**Q5.94 (what is refused at once).** *Answered 2026-12-24: (a).* *(2026-12-24.)* A refusal opens no file, asks for no lock, and starts
+no worker; the controller's state does not change.
+**(a)** Refused: no document open; an empty movie (duration 0); a movie the plan reports as
+`movie-too-long`; an edit gesture in progress (a drag not yet released), because `selectRevision` would
+give its unfinished state; an export running (Q5.93); a controller already disposed. An encoder this
+browser lacks is found by asking it, which takes a moment, so it is an `unsupported` failure given just
+after the start and still before any file is opened. Cost: the user releases the mouse before exporting,
+which the dialog makes them do anyway.
+**(b)** A start during a gesture exports the last finished edit. Cost: the file differs from what is on
+screen at that moment.
+*Settled, not asked:* a project opened read-only can be exported (specification §1, Phase 6 Q6.6).
+**Recommended: (a).** The codec check asks `isConfigSupported` for the settings given, not only the stored
+profile, whose answers may be `unknown` (stage 5.4's criterion G43).
+
+**Q5.95 (problems the plan already has).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: the compiler never fails for these. A
+missing asset shows the background and is silent, an unknown preset is left out, and a clip longer
+than its source is reported (`missing-asset`, `unknown-preset`, `beyond-source`). A shortened transition
+is only a notice, already shown when the edit was made; it never asks anything. The compiler knows a file
+is missing only when the project has no location for it here; a file deleted since is found by reading
+it. The wireframe's note 7 says "Diagnostics never block preview or export".
+**(a)** `start(settings)` answers a refusal, `problems`, with the list. The app shows it, and the user
+chooses; `start(settings, { acceptProblems: true })` exports with those gaps. The controller first checks
+that every asset's file is there, by a probe, so the list is complete before the wait begins. Cost: one
+more answer to handle, and a probe per asset not yet probed in this session.
+**(b)** Refused until repaired. Cost: relinking comes in Phase 8, so a project with one lost photo could
+not be exported at all; and it is against note 7.
+**(c)** Exported with the gaps, and diagnostics in the list. Cost: a black hole in the movie is found by
+watching it.
+**Recommended: (a).** It blocks nothing and hides nothing. Not checked: how long probing every asset of a
+large project takes; a probe reads only parts of a file.
+
+**Q5.96 (a job that fails).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Q5.88 (a) prepares every sound before the worker starts. A job
+answers done, failed, or cancelled; it has its own limit of 10 minutes and is sent again once if the
+job worker dies. An asset without sound answers `none`, which is not a failure.
+**(a)** Without consent, the export ends as failed, naming every sound that could not be prepared; nothing
+was encoded and no file is left. With `acceptProblems` (Q5.95 (a)), it goes on, that sound is silence, and
+a diagnostic says so. Cost: the user may wait for the other sounds before learning it; the controller
+stops at the first failure when there is no consent, which shortens that.
+**(b)** Always silence and a diagnostic. Cost: a movie that lost its music looks like a success.
+**(c)** Always a failure. Cost: one damaged music file blocks the export until it is removed.
+**Recommended: (a).** The same rule as Q5.95, so the user learns one thing.
+
+**Q5.97 (missing sound while mixing).** *Answered 2026-12-24: (a).* *(2026-12-24.)* After Q5.88's wait every sound is ready, so this
+is an accident: the file was evicted from the cache (2 GiB limit), or could not be read. Checked in the
+code: a sound the feed cannot read gives **one** issue, at the first fill that needs it, and is then
+silence that is **not** counted as missing; so the count alone would hide it, and both must be watched. A
+count above 0 after a completed fill means a mistake in our own steps. The part of a clip past the end of
+its sound is zero and gives neither, so a normal movie has none.
+**(a)** Any issue or a count above 0 ends the export as failed, naming the sound, unless it is one the user
+accepted (Q5.95, Q5.96). Cost: a long export can fail near its end.
+**(b)** Silence, and a diagnostic. Cost: a finished file with a hole nobody was asked about.
+**(c)** The worker asks the page to prepare the sound again, fills the same 10 s once more, and then fails.
+Cost: a request from the worker back to the page, a wait of up to 10 minutes inside an encode, and tests
+for both.
+**Recommended: (a).** A file that is reported as finished is then always complete. (c) can be added if
+evictions happen in practice.
+
+**Q5.98 (a picture that fails).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: the preview draws on. A frame that cannot be read
+or decoded becomes the background colour with `source-unavailable`, reported once per asset and reason;
+a preset whose program fails gives `preset-program-failed` and is left out; an exception gives
+`render-failed` and no frame. In an export nobody is watching.
+**(a)** Each of them ends the export as failed, with the clip's asset or the preset in the message; no file
+is left. What the user accepted at the start is not a failure. Cost: one bad frame in an hour of video
+fails the export; the user removes or trims that clip.
+**(b)** Go on and report. Cost: a flash of background in the file, noticed later or never.
+**(c)** Try the frame once more first. Cost: a second path in the loop, and most decode errors repeat.
+**Recommended: (a).** The frame renderer (Q5.76) therefore answers with each frame what it could not draw,
+which ADR-0002 allows: the picture is the same, only the reaction differs. Not checked: whether real phone
+videos sometimes give no frame at their very end, which would fail exports that preview well; Phase 9's
+device videos will show it.
+
+**Q5.99 (a lost graphics context).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The browser can take the graphics context away: a driver
+reset, a graphics process crash, sometimes sleep. The preview waits and draws again when it returns.
+**(a)** The export fails as `context-lost`, and the user starts it again. Cost: a long export is lost.
+**(b)** The worker waits, up to a limit, for the context to return and renders the same frame again.
+Cost: the textures and programs are rebuilt, a limit to choose, and tests of it; and it may not be enough,
+since a crash of the graphics process can also break the hardware encoder and decoders, which cannot be
+resumed.
+**Recommended: (a)** for the skeleton, with (b) looked at again in Phase 9 stage 9.5, where an export must
+survive the app going to the background. Not checked: what Chrome's encoder does when the graphics
+process dies.
+
+**Q5.100 (the order at the start).** *Answered 2026-12-24: (a).* *(2026-12-24.)* `ExportSink.open` both asks where to save (a dialog on
+the desktop) and opens the file. The jobs may take minutes.
+**(a)** The checks of Q5.94 and Q5.95; the file; the keep-awake lock; the jobs; the worker. The user
+answers the dialog at once and can walk away; a dismissed dialog ends the export as cancelled, with no
+error; the computer stays awake during the jobs too. Cost: an empty unfinished file exists during the
+jobs and is removed if one fails.
+**(b)** The jobs first. Nothing to remove when one fails. Cost: on the desktop the dialog would appear
+minutes later, when nobody is there, and the export would wait for it.
+**Recommended: (a).** One thing to know: the wireframe shows the place chosen inside the **Export dialog**
+before Export is pressed, while the adapter chooses and opens in one step. That is Phase 6's to settle; it
+is noted for part *K*.
+
+**Q5.101 (the file name).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: the browser's sink turns the name into lower-case
+letters, digits, and dashes, and takes the first free one: `summer-2026.mp4`, then `summer-2026-2.mp4`. It
+never replaces an export. The real name is known only when the export is done (`displayName`).
+**(a)** `start` may be given a name; without one, the controller suggests the project file's name without
+its extension, or "Movie". On the desktop the system's save dialog asks before replacing, as everywhere.
+Cost: repeated exports pile up in the browser's storage, which only the playground uses.
+**(b)** The app must pass a name. Cost: each app repeats the rule.
+**(c)** Replace the earlier one. Cost: a good export is lost to a bad one, and the browser's sink, already
+approved and tested, changes.
+**Recommended: (a).** The specification gets one line, drafted for your approval.
+
+**Q5.102 (closing or removing the file on every path).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: an unfinished export is a
+hidden staged file with a lock on it. `abort()` removes both. After a failed write the writer still holds
+them until `abort()` is called. `abort()` waits for a write in flight. When the page or the browser dies,
+the lock is freed and the file stays; the sweep at the next start of the app deletes staged files nobody
+locks (not where the browser has no Web Locks).
+**(a)** One ending, used by every path. In order: end the worker (after a short, bounded time to stop by
+itself); `close()` for a complete movie or `abort()` for anything else, which itself waits for a write in
+flight *(reworded 2026-12-24)*; release the keep-awake lock; report. It covers:
+- cancel before the file is open (a dialog still showing is waited for, then its file is aborted), during
+  the jobs (they are cancelled), during the encoding, and during the close (Q5.103);
+- a failure of a job, the renderer, the mixer, an encoder, or a write (a full disk answers `no-space`),
+  and a failed `close()`;
+- the worker dying or failing to start; it is not started again;
+- `dispose()`, which is a cancel that also ends the controller.
+
+A page that closes, reloads, or crashes runs none of this: its staged file is removed by the next start-up
+sweep. Cost: up to one movie's size stays on disk until then.
+**(b)** Also start an `abort()` when the page is being closed. Cost: the browser does not wait for it, so it
+sometimes works; the sweep is needed all the same.
+**(c)** The browser's own "Leave site?" question while an export runs. Cost: the text cannot be ours; it
+belongs to the app, not to the controller, and Phase 6 has the window's close to decide for unsaved work
+too.
+**Recommended: (a).** Not checked: whether Chrome leaves a second temporary file of its own beside the
+staged one after a crash. The tests kill a page during an export, start the app again, and look.
+
+**Q5.103 (a cancel that comes too late).** *Answered 2026-12-24: (a).* *(2026-12-24.)* In the last moment the finished file is being
+moved under its name. Checked: an `abort()` before the move wins and leaves nothing; after the move has
+begun, `close()` wins, the whole file is there, and `abort()` only waits. The controller learns which from
+`close()`'s answer.
+**(a)** The export ends as **done**, with the file's place, and `cancel()` answers that it came too late.
+Cost: the user pressed Cancel and has a file; it is complete and can be deleted. The stage's criterion
+"cancel at any point leaves no output file" becomes: "a cancel that is answered as cancelled leaves no
+output file, unless `export:file-left` is reported; one that comes after the finished file began to take its
+name is answered as too late".
+*The exception, added 2026-12-24:* if `close()` and `abort()` both stay silent for 10 s (Q5.112 (a)), the export is
+reported as cancelled with `export:file-left`. If `close()` then still succeeds, the whole file is there although
+the answer was "cancelled". No such silence is known. Without the exception the sentence would promise more than any
+adapter can. Please answer this question and Q5.112 together.
+**(b)** Delete the file afterwards. Cost: `ExportSink` has no delete, so an approved interface changes.
+**(c)** The state `finishing` accepts no cancel. Cost: finishing also writes the file's index and may take a
+moment on a long movie, in which Cancel would do nothing although it still could.
+**Recommended: (a).**
+
+**Q5.104 (playback during an export).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: `pause()` exists; the playback controller has
+no "locked" state and no refusal for one. The export has its own renderer and decoders (Q5.77, Q5.84), so
+playing is possible, only slower for both. The wireframe's **Export progress dialog** is modal, so in the
+finished app the user cannot reach Play.
+**(a)** The app calls `pause()` when the export starts. Nothing prevents Play afterwards. The export
+controller does not know the playback controller; the app connects them, in one line. Cost: a user who plays
+during an export slows it.
+**(b)** Locked. Cost: a new command and a new refusal in the interface accepted for stage 5.2, for something
+the modal dialog already prevents.
+**(c)** Not even paused. Cost: an export started while playing competes with it from the first frame.
+**Recommended: (a).** Playback does not resume when the export ends, as after hiding (specification §1).
+
+**Q5.105 (edits during an export).** *Answered 2026-12-24: (a).* *(2026-12-24.)* A revision never changes once made (architecture §6), and
+the export compiles its plan once, from the revision at the start.
+**(a)** The export goes on with that plan. Editing, undo, redo, and saving stay possible. Cost: the file is
+of the project as it was at the start; an app that allows edits meanwhile should say so.
+**(b)** Editing refused. Cost: a change to the store accepted in stage 5.1.
+**(c)** Cancelled at the first edit. Cost: one key press loses a long export.
+**Recommended: (a).** A start in the middle of a gesture is Q5.94.
+
+**Q5.106 (New, Open, closing).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The plan holds all it needs, with the files' locations.
+`OpenDocument.opened` tells the controller that another project took the place of the exported one. The
+session's jobs go on across projects.
+**(a)** The export goes on. Its state and its diagnostics name the project it was started from. Cost: for a
+time the app shows one project and exports another.
+**(b)** Cancelled when `opened` changes. Cost: opening another project loses the export without a question.
+**(c)** New and Open refused. Cost: a change to the document controller accepted in stage 5.1.
+*Closing the session* (the app is ending): the app disposes the export controller first, which cancels the
+export and removes its file, then the playback controller, then closes the session. The order matters,
+because the session ends the jobs. No other option was found.
+**Recommended: (a).** In the finished app the modal dialog prevents it; whether closing the window asks
+first is for Phase 6 stage 6.3.
+
+**Q5.107 (a hidden page).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: the browser takes the keep-awake lock away from a hidden
+page, and our adapter asks for it again when the page is shown. Playback pauses when hidden, because
+nobody is watching; an export is the kind of work one leaves alone.
+**(a)** It goes on. While hidden the computer may go to sleep; it then continues when it wakes, or fails if
+the graphics context was lost (Q5.99). Cost: that gap in the lock, listed as a known limit.
+**(b)** Paused until shown. Cost: switching to another tab stops the export, which surprises on a desktop.
+Architecture §13.3 asks for this on Android, and Phase 9 stage 9.5 plans it.
+**(c)** Cancelled. Cost: not reasonable on a desktop.
+**Recommended: (a).** Not checked: whether Chrome slows a worker or its page's messages in a tab hidden for
+many minutes. It slows page timers, on which the export must therefore not depend (only the watchdog of Q5.112,
+the limits of the clean-up, and the display of a held-back progress count use one; reworded 2026-12-24). A hand run would show it (Q5.121).
+
+**Q5.108 (state and progress).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The stage's Outcome takes progress from the frame index;
+architecture §11 also wants the pending jobs to report progress, and they have no frames. The wireframe
+shows steps ("Prepare audio 2 of 2"), then "frame 1 320 of 3 150", "42%", and "About 1 min left".
+**(a)** One state object with a `status`:
+- `idle`; then `checking` (Q5.94, Q5.95), `opening` (the file, perhaps a dialog), `preparing` (sounds done
+  of a total, and the current job's own fraction), `encoding` (frames done of a total, and the time left),
+  `finishing` (the file's index and its closing, no count);
+- `cancelling`, while things are cleaned up after a cancel;
+- the ending, kept until the next start: `done` with the file, `cancelled`, or `failed` with a code, a
+  message, and the asset where there is one.
+
+A frame counts as done when the encoder has accepted it. The state changes at each new status, and for
+progress at most about every 100 ms. A failure, and each gap the user accepted, is also one diagnostic of
+kind `export` in the session's list (Q5.89 (a)), so that it is still seen after the next start. Cost: the UI
+shows steps, as the wireframe does, not one bar for all.
+**(b)** One percentage over all steps. Cost: the share of the jobs has to be guessed, so the bar jumps.
+**(c)** Nothing during the jobs. Cost: a wait of minutes that looks frozen.
+**Recommended: (a).** The frame count stands still while 10 s of sound is mixed (Q5.81); that time is not
+measured.
+
+**Q5.109 (the time left).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Photos and videos encode at very different speeds, and we have
+no measured export speed.
+**(a)** Frames remaining divided by the speed of about the last 10 s; none shown in the first 3 s or in any
+other step. Cost: the number changes when the movie goes from photos to video.
+**(b)** The average since the first frame. Steadier. Cost: wrong for long after such a change.
+**(c)** Left out. Cost: the stage's Outcome asks for it, and Phase 6's dialog shows it.
+**Recommended: (a),** both numbers provisional until a real export is watched. The words ("about 1 min
+left") are the UI's.
+
+**Q5.110 (notifications and listeners).** *Answered 2026-12-24: (a).* *(2026-12-24.)* In stage 5.2 three review rounds each found one more
+layer of one defect: a listener, told in the middle of the controller's work, called a command, and
+the work then went on with a state that was no longer true (Q5.72, Q5.73). The last layer, listeners of
+the session's store, was accepted as a known limit with a rule for callers (Q5.75). Checked: the store and
+the playback controller both call listeners at once, inside the call that changed the state.
+**(a)** A model that has no "inside":
+1. Everything that reaches the controller is an input: a command, a message of the worker, a promise that
+   settled, a timer. Inputs are handled one at a time, each to its end.
+2. Handling an input changes the state first, then calls out (worker, file, lock, jobs). What these answer
+   later is a new input. An answer that belongs to an earlier export is dropped by its number.
+3. Listeners are called from a microtask after that, never inside a command and never inside the handling
+   of an input. All get the same state and the one told before; what changed meanwhile comes in the next
+   round. Changes made in one go may be told as one.
+4. The diagnostics for the session's store are reported from that microtask too, so a listener of the store
+   is also outside the controller's work.
+5. **The contract:** a listener may call any method of the export controller. It should read `getState()`
+   first, since another listener may have acted. A listener that throws stops nobody; its error is raised in
+   the next task, as in the store. After `dispose()` has settled, no listener is called.
+
+Cost: a listener hears of a change a moment after `getState()` shows it (less than a frame, not visible);
+and the pattern differs from the store's and the playback controller's, so the architecture says so.
+**(b)** Told at once, with stage 5.2's rules ER6 and ER7. Cost: the design that needed three rounds and still
+has its known limits.
+**(c)** Told at once, and calling back is forbidden. Cost: a rule the code does not enforce; a UI that
+cancels or restarts from a listener would break it.
+**Recommended: (a).** The tests call `start`, `cancel`, and `dispose` from a listener of the controller and
+of the store at every status, and run a random sequence of inputs against the rules. Q5.75's rule for
+**playback** commands is unchanged: a listener of the export controller that wants to pause playback may,
+because it is not inside the playback controller's or the store's work. This is a pattern inside one
+controller; it needs no ADR.
+
+**Q5.111 (what the commands answer).** *Answered 2026-12-24: (a).* *(2026-12-24.)*
+**(a)** `start(settings, options)` gives one promise. It settles once and never rejects: `refused` with the
+reason (Q5.93 to Q5.95; the simple refusals at once, `problems` after the check), `done` with the file,
+`cancelled`, or `failed` with the code. `cancel()` settles when everything is cleaned up, with how the
+export ended: `cancelled`, or `done` when it came too late (Q5.103), or that nothing was running; a second
+`cancel()` gives the same promise. `dispose()` cancels, settles after the cleaning, and may be called
+twice; a `start` after it is `refused` as `disposed`. Cost: a caller that only wants to know "has it
+started" reads the state.
+**(b)** `start` settles when the export is accepted; the ending is only in the state. Cost: a caller that
+waits for the file must subscribe, and could confuse one export's ending with the next one's.
+**Recommended: (a).** The state shows the same endings, so a UI may ignore the promises. A programming
+error, such as an impossible size in the settings, is thrown by `start`, as elsewhere in the code.
+
+**Q5.112 (something stops answering).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Awaiting the encoder and one block at a time (Q5.79,
+Q5.80) keeps memory flat, and also means that one part that never answers stops everything silently. A dead
+worker is noticed; a stuck one is not.
+**(a)** One watchdog on the page. From the start of `encoding` to the end of `finishing`, each finished frame,
+mixed step, and written block is a sign of life; none for 60 s ends the export as failed, code `stalled`,
+with the last thing it did. The ending of Q5.102 then runs, and in it `abort()` gets 10 s: if it does not
+answer, the export is reported as ended with a diagnostic, `export:file-left`: a partial file may remain until the
+next start, or, if a `close()` that was silent too still succeeds later, the whole file for good (Q5.103). A dialog
+waiting for the user and the jobs (10 minutes of their own) are not watched. After the
+computer has slept, the timer notices that it fired late and waits once more. Cost: two numbers; a very
+slow machine that needs over 60 s for one step would fail, which is not expected and not measured.
+**(b)** None. Cost: an export left overnight stays at 42 %.
+**(c)** A limit per step: the frame, the mix, the write, the close. Cost: five numbers to choose and to test,
+for little more information.
+**Recommended: (a).**
+
+**Q5.113 (the lock refused).** *Answered 2026-12-24: (a).* *(2026-12-24.)* The lock is taken after the file is open (Q5.100) and released
+at every ending (Q5.102). A browser may refuse it (power saving, a hidden page) or not have it; the
+headless browser of our tests always refuses.
+**(a)** The export goes on, and one diagnostic says that the computer may go to sleep. Cost: an unattended
+export may stop halfway through the night and go on in the morning.
+**(b)** It fails. Cost: exports become impossible where the lock is not available, though nothing is wrong
+with the movie; and no headless test could export.
+**(c)** It asks. Cost: a question few can answer.
+**Recommended: (a).** The wireframe's "The computer stays awake until export ends" should then show only
+when the lock is held; the state says whether it is.
+
+**Q5.114 (checking a granted lock).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: `platform`'s own tests already prove, in headed
+Chromium, that a lock is held until released and comes back after hiding. What is not proved is that an
+export takes and frees one. This stage ships on one platform, the browser, tested on this Windows machine;
+there is no Electron or Android app yet.
+**(a)** One case in the export spec records, before the page loads, each request to `navigator.wakeLock` and
+each release. In the headed run it asserts: one lock granted, held through the encoding, released after a
+finished, a cancelled, and a failed export. In a headless run, where the lock is refused, the same case
+asserts Q5.113's diagnostic and that the export finishes. The case prints which of the two ran, and the gate
+of record must include a headed run that says "granted". Cost: the criterion is met only by a headed run,
+not by CI.
+**(b)** By hand. Cost: it proves one export, once.
+**Recommended: (a).** The criterion for the other platforms is carried to Phase 6 stage 6.2 and Phase 9 stage
+9.3 when stage 5.3 closes. Not checked: that Google Chrome, which runs this spec, grants the lock headed as
+Chromium does.
+
+**Q5.115 (a movie without sound).** *Answered 2026-12-24: (a).* *(2026-12-24.)* A movie of photos with no music has no audio segment in its
+plan.
+**(a)** No sound track. The file is simpler, and such a movie can be exported where there is no AAC encoder,
+CI's Linux included. Cost: one more path to test; a few programs that join movies expect a sound track.
+**(b)** Always one, silent where needed. Cost: an AAC encoder is needed even for silence, and a little file
+size.
+**Recommended: (a).** A plan with any audio segment gets a track over the whole movie, silent parts included.
+
+**Q5.116 (the number of frames).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: `core` has `frameTime(n, rate)`, the exact time of
+frame *n*, and no function for a count. Stage 5.4 compares the file's frame count with the plan's length.
+**(a)** Frames 0, 1, 2, … while `frameTime(n)` is before the end, each shown for a whole frame. A movie of
+2.01 s at 30 fps has 61 frames, 2.033 s. The sound ends with the movie, at the sample. Cost: the picture can
+be up to one frame (33 ms) longer than the sound.
+**(b)** Rounded: 60 frames. Cost: up to half a frame of the movie is cut, or the plan is asked for a time
+past its end.
+**(c)** 61 frames, the last shown for 10 ms. The length is exact. Cost: files with one odd frame are read as
+"variable frame rate" by some programs.
+**Recommended: (a).** Also to know: AAC works in blocks of 1024 samples, so a player may report the sound as
+up to 21 ms longer; stage 5.4's check allows for it.
+
+**Q5.117 (flat memory).** *Answered 2026-12-24: (a), its configuration edits approved.* *(2026-12-24.)* The criterion says "flat during a long export, measured on a
+project of several minutes". The memory in question is outside JavaScript: pictures in the graphics
+process, encoder buffers, and the file in the browser process. So the number to read is the operating
+system's: the **private memory of all of Chrome's processes of the run, added up**.
+**(a)** An automated run outside the gate, like `pnpm benchmark:media`. A 10-minute movie (generated 1080p
+video, photos with Pan & Zoom, transitions, music) is exported at 1080p, 30 fps, 8 Mbit/s, about 600 MB.
+A script reads the memory every 5 s through Windows and writes the table. **Pass:** the mean of the last
+minute of encoding is at most **100 MB** above the mean of its second minute; the highest value is
+recorded, with no limit. A run that kept the file, or the encoded packets, in memory would grow by about
+500 MB, and one that kept pictures (8 MB each) far more, so the limit tells them apart. Cost: it needs these
+files, approved with this answer:
+- a new `apps/playground/playwright.export-memory.config.ts`, and one script line, `measure:export`, in the
+  root and the playground `package.json`;
+- in `eslint.config.js`, a row for that configuration, and a row for a new folder
+  `tests/export-memory/` that may import `@playwright/test`, `node:fs`, `node:path`, and
+  `node:child_process` (to ask Windows);
+- `tools/lint/package-boundary.test.ts`, which lists each configuration file and, today, expects
+  `node:child_process` to be refused.
+
+**(b)** By hand: the user starts the same export on the dev server and notes Chrome's memory from its Task
+Manager at minute 2 and at the end. No configuration change. Cost: it is done once, and repeating it after a
+change costs the user the same time again.
+**(c)** Inside the gate, `performance.measureUserAgentSpecificMemory()` on a short export. Cost: it sees
+script memory only, so it would miss the leaks that matter, and a short export is not "several minutes".
+**Recommended: (a),** run on this machine by the memory session and once more by the Reviewer. One trap: a page
+opened by Playwright in the usual way is like a private window, where Chrome may keep the site's files in
+memory instead of on disk; the run must therefore use a real profile folder (a "persistent context"). That
+is from general knowledge of Chrome and was not checked. Also not checked: how long the run takes (the
+speed of an export has never been measured), how noisy the number is, and memory on the graphics card
+itself, which Windows does not count in it. If noise alone is over 100 MB, the session stops and asks.
+
+**Q5.118 (the exports in the browser tests).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: Playwright stops a test after 30 s
+unless the test asks for more; our longer specs ask for 120 s or more. The headless runs draw in software.
+Every picture spec so far draws about 640 pixels wide, so **no speed is recorded for 1080p in software, nor
+for any export**. An estimate would be a guess, so none is given.
+**(a)** Small and short: 1 to 3 s at 320 × 180 and 30 fps (30 to 90 frames), for the success, each fault,
+and each cancel; one export of 2 s at 1080p with the real settings. Each test asks for 120 s. The first
+browser session measures what the file adds to the gate and reports it; above **3 minutes** headless it stops
+and asks. The output is read back with `probeAsset` and Mediabunny: container, codecs, size, tracks, frame
+count, key frames, and length; and a few frames are decoded and compared with the preview's colours, loosely,
+because encoding changes them. *Left to 5.4:* the preset list and its filter, the smoke test over the
+fixture projects, the measured sync of sound and picture, the player check of record, and the conventions in
+the test instructions. Cost: a small export does not show problems of size; the one at 1080p and Q5.117's run
+do.
+**(b)** Full size and half a minute each. Cost: minutes per case in software, for cases that test orders of
+events, not pictures.
+**(c)** Only Node tests with fakes here. Cost: the first real file appears in stage 5.4, and the open points of
+Q5.76 (a `VideoFrame` from WebGL2, its colours) are found late.
+**Recommended: (a).** Not checked: whether the H.264 encoder accepts 320 × 180 at level 4.0; our fixture
+videos are 320 pixels wide, encoded in Chrome with another setting.
+
+**Q5.119 (the command, and CI).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: CI is one Linux job (`ubuntu-latest`, stopped after
+30 minutes) that runs `pnpm test:golden` headless, the project `media` on Google Chrome. Our own spec notes
+"CI's Linux Chrome has no AAC encoder". Whether it can encode **H.264** is not recorded anywhere: the spec
+lets that answer be anything.
+**(a)** A new `tests/media/export.spec.ts`, picked up by `pnpm test:golden` with no configuration change. Before
+exporting, the spec asks the browser for its encoders. With AAC: every case runs. Without: cases with sound
+are skipped with the reason `no AAC encoder`, one case asserts that such an export ends as `unsupported` and
+leaves no file, and the movies without sound (Q5.115 (a)) are exported if there is H.264. A skip is allowed
+only on Linux; on Windows a missing encoder fails the run. Cost: exports with sound are proved on Windows
+only, which is what Phase 7 stage 7.1 allows this phase to rely on; the first push tells whether CI has
+H.264.
+**(b)** Their own command, outside CI. Cost: a change that breaks exports passes CI.
+**(c)** The settings also allow WebM with VP9 and Opus, and CI exports that. Cost: a second format to build now,
+planned as a last resort for later (architecture §11). VP9 encoding on CI is not recorded either.
+**Recommended: (a).** Stage 5.4's smoke test then decides whether its command is `test:golden` too or one of
+its own; AGENTS.md says that change records it.
+
+**Q5.120 (the test hook and faults).** *Answered 2026-12-24: (a).* *(2026-12-24.)* In stage 5.2 a session stopped because the hook lacked two
+methods (Q5.67), so they are listed now.
+**(a)** The playground gets `moviemakerPlayground.export`, made for the specs. It builds the controller with the
+real parts, each wrapped so that a test can disturb it. Methods:
+- `arm(project, options)`, `start(settings, options)`, `cancel()`, `dispose()`, `close()`;
+- `state()`, `stateLog()` (every state told to a listener), `outcome()`, `diagnostics()`;
+- `files()` (finished exports and staged files, by name and size), `read(location)` (the probe, the packet
+  counts, and chosen frames), `lockLog()` (keep-awake taken and released);
+- `callFromListener(status, command)`, for the contract of Q5.110;
+- faults on the page: `failWrite(n, code)`, `holdWrite(n)` and `holdClose()` with `letGo()`, `refuseLock()`,
+  `failJob(fingerprint)`, `killWorker()`, `silenceWorker()`;
+- faults in the worker: `useFaultyWorker({ frame, sound })`, which starts a second worker file of the
+  playground whose frame source or sound reader fails at the given request, counted from 1 *(reworded
+2026-12-24: a photo is asked for once and has no time)*. *B8* has the full list of methods.
+
+A lost graphics context and a failing preset program are tested in Node with the fake graphics backend the
+engine's tests already have. Cost: about one more file in the playground than the success alone needs; no
+product code knows about tests.
+**(b)** Switches in the product, like the engine's `allowContextLossSimulation`. Cost: each app must be tested
+never to turn them on (Phase 2 Q2.16).
+**(c)** Faults in Node only. Cost: the real file system and locks are never tested in a failure, where
+stage 5.1's worst defect was found.
+**Recommended: (a).** Every fault is also a Node test over `platform`'s fakes; Chrome repeats those that touch
+a real file, lock, or worker.
+
+**Q5.121 (hand checks).** *Answered 2026-12-24: (a).* *(2026-12-24.)* Checked: a finished export lies in the browser's private storage,
+which File Explorer does not show, and the playground has no way to save it out.
+**(a)** Two checks, on the dev server in Chrome, written out in the plan step by step:
+1. *The file plays.* Export a short movie with photos, a video, a transition, and music; save it with the
+   playground's new link **Save exported file**; open it in the Windows player and, if installed, VLC. Look
+   for picture, sound, sync by ear, and jumping to the middle.
+2. *It survives being left alone.* Set Windows to sleep after 1 minute, start an export that takes longer,
+   and touch nothing: it must finish. Then once more with the tab hidden for a few minutes (Q5.107), sleep
+   set back to normal: it must finish, and the time it took is noted.
+
+Cost: your time, once, at the end of the stage; and one link in the playground.
+**(b)** Only the first. Cost: that the lock really keeps a computer awake is then never seen, only that it
+was granted.
+**(c)** Neither: stage 5.4 has "the file plays in a common player" as its criterion. Cost: a file no player
+opens would be found one stage later.
+**Recommended: (a).** The first is an early look; stage 5.4 repeats it for its criterion.
+
+**Q5.122 (type-checking the memory run's configuration).** *Answered 2026-12-24: (a), the edit approved.* *(2026-12-24, from part B.)* Checked:
+`apps/playground/tsconfig.node.json` lists `vite.config.ts` and the three `playwright*.config.ts` files by name.
+Q5.117 (a) adds a fourth and lists the files that change with it, but not this one.
+**(a)** One line added there. `pnpm typecheck` then covers the new file. Cost: one more configuration file
+changed with your approval.
+**(b)** Not added. Cost: a type error in that file is seen only when the memory run is started.
+**Recommended: (a).** If Q5.117 is answered (b), there is no such file and this question falls away.
+
+**Q5.123 (what the app cannot draw or play yet).** *Answered 2026-12-24: (a).* *(2026-12-24, from part C.)* Checked: a project can store
+things that no code draws or plays yet: the words of text clips and captions, effects, clip fades, stabilization,
+ducking (lowering the music under speech), and the sound of a clip whose speed was changed. The preview leaves them
+out: a text clip is its plain background, the changed clip is silent, a shaky video stays shaky, and the music stays
+loud. For the last two the compiler passes nothing on, so neither the renderer nor the mixer can know. Phase 4 accepted that silence, without a message, as a known limit. Phase 8 builds them.
+An export uses the same renderer and mixer, so its file lacks them too.
+**(a)** The file is as the preview shows it, and nothing is said. Cost: a finished file can lack a title or a sound
+without a word; until Phase 8 this is a known limit, listed in part *I*.
+**(b)** They are listed as `problems` (Q5.95 (a)), so the user must accept them. Cost: new codes in
+`ExportProblem`, one check per feature in the controller, each removed again when Phase 8 delivers the feature.
+**Recommended: (a).** What you see in the preview is what you get, and nobody but us can make an export before
+Phase 6. If Phase 6 offers text or speed before they are drawn or heard, it should say so where they are edited.
+
+**Q5.124 (the Chrome probe first).** *Answered 2026-12-24: (a); moot, the plan being accepted before C1 runs.* *(2026-12-24, from part F.)* The stage rests on one fact that nobody has checked:
+that Chrome makes a `VideoFrame` from a WebGL2 canvas in a worker, with the right pixels, and encodes it. C1 checks it
+with a throwaway page, headless and headed, and times it. C1 writes no product code, commits nothing, and leaves no
+file.
+**(a)** C1 may run now, on your word, before the other questions are answered and the plan is accepted. You then answer
+Q5.76 and Q5.118 knowing the result and the first speeds. Cost: one run whose page is thrown away.
+**(b)** C1 waits for the accepted plan like the others. Cost: if the check fails, Q5.76 and part of *A* to *F* are
+written again after you have accepted them.
+**Recommended: (a).**
+
+**Q5.125 (more prepared sound than the cache holds).** *Answered 2026-12-24: (a).* *(2026-12-24, from part I.)* Q5.88 (a) prepares every sound before
+the encoding, and Q5.88 left open whether one sound could push another out of the cache. Checked: it can. A sound is prepared
+whole, even when the movie uses one minute of it, at 384 000 bytes a second. When the cache is above 2 GiB, it deletes the
+longest unused sounds, and spares only the one being written, the one last handed out, and those a reader has open. While the
+export prepares, no reader is open. A two-hour video and one song are enough: the second deletes the first, the export fails
+as `sound-missing`, and the next try does the same.
+**(a)** The page opens each sound as soon as it is prepared and closes them all in the clean-up. An open reader holds a lock
+that the cache already respects, in every tab and worker, and `media`'s reader works on the page. *(Checked again in the
+code on 2026-12-24: it works as described; `media`'s tests already show that a sound held in another context is not
+deleted.)* It also protects the sounds from the preview and from another tab during a long export, the accident of Q5.97.
+Cost: `ExportControllerOptions` gets one more part, `soundSource` (the prepared-sound reader the app already makes in its
+workers); one rule more (PS7), a line in the clean-up, 15 Node cases, and one in Chrome; and the cache may stay above 2 GiB
+until the next sound is prepared after the export. A sound is without a lock for the moment between the end of its job and
+its opening; if it is deleted just then, that counts as a sound that could not be prepared (Q5.96).
+**(b)** The controller adds up the lengths of the sounds and refuses at the start, with a reason of its own. Cost: such
+movies cannot be exported, and the check repeats a number that belongs to `media`; but the user knows at once.
+**(c)** Nothing: a known limit. Cost: the export fails after the whole preparation, with a message about a missing sound, and
+trying again never helps.
+**(d)** A larger cache, such as 8 GiB. Cost: the same failure at about six hours of sound, and more of the disk used at all
+times; the number is provisional until Phase 9 stage 9.5.
+**Recommended: (a).** The plan is written for it. It adds to *B4*, so it is best answered before *B* is accepted, although
+only C6 needs it. In the browser, an open sound keeps no file open between reads. If the browser refuses a lock, the
+sound opens without one and the page is not told: it is then as unprotected as today, and Q5.97 applies. Not checked: how many
+locks a page may hold; each sound is one.
+
+**Q5.126 (how long to wait for a picture).** *Answered 2026-12-24: (a).* *(2026-12-24, from parts I and K.)* Checked in `packages/media/src/`: each
+request for a photo or a video frame ends after 10 s (`requestTimeoutMs`), and architecture §9 states it as a rule. In
+the preview that is right: a late picture is of no use. In an export it is a second, shorter limit beside the 60 s of
+Q5.112. The wait also counts the time the computer slept, so a sleep at the wrong moment ends the export as
+`picture-missing`, and a machine that needs more than 10 s for one picture can never export that movie.
+**(a)** The export's own frame source gets the longest limit a timer can have, about 25 days, through the option
+`tuning`, which exists and is exported. Only the watchdog then ends a wait, and it knows about sleep. Cost: P2 adds an
+exception to architecture §9; the option's comment, "Tests and the benchmark; an app passes none", is corrected; and a
+picture that never comes is reported after 60 s as `stalled`, without its name, instead of after 10 s with it.
+**(b)** 10 s stays. Nothing changes in the code or in §9. Cost: the two failures above become a known limit, and WP11
+and T57a fall away.
+**(c)** 60 s for both. Cost: the same exception in §9, a sleep still ends the export, and which of the two limits
+reports is chance.
+**Recommended: (a).** The plan is written for it. The preview keeps its 10 s under every answer.
+
+**Q5.127 (ending the page's parts).** *Answered 2026-12-24: (a).* *(2026-12-24, from parts H and K.)* Three things have to end in this order: the
+export controller, the playback controller, the session (Q5.106). Checked: `PlaygroundPlayback.close()` does the last
+two, but nothing except tests calls it, and nothing in the playground listens for the page's end. A page that closes
+does not wait for promises, so nothing started then is sure to finish; that is why Q5.102 (a) leaves the file to the
+next start.
+**(a)** Nobody calls it while the page closes. The order is one function, `PlaygroundExport.close()`. A Node test checks
+the order; a new hook method, `endPage()`, calls it with the real parts during an export, and a Chrome case looks at the
+result. Phase 6 needs the same order when its window closes, where it can be waited for. Cost: one hook method and one
+case.
+**(b)** As (a), and the page calls it on `pagehide`. Cost: it sometimes works, as Q5.102 (b) says, which is not
+recommended there; and a page the browser keeps for the Back button would come back with its parts ended.
+**(c)** Only the Node test with fakes. Cost: that the real parts end cleanly together is first seen in Phase 6.
+**Recommended: (a).** The plan is written for it.
+
+**Q5.128 (the size of photos).** *Answered 2026-12-24: (a).* *(2026-12-24, from part K, K28.)* Architecture §9 says that a photo is reduced, while it is
+decoded, to "the largest size needed (export resolution × maximum Pan & Zoom factor)". Checked in the code: it is not.
+The engine asks for each photo at up to the graphics card's limit, and `media`'s option for a smaller limit,
+`photoMaxSize`, is set by tests only; Phase 3 stage 3.3 left setting it to this phase. So a photo is held at full size,
+in the preview and in this plan's export: 4 bytes a pixel, about 48 MB at 12 megapixels and 400 MB at the largest size
+allowed, and two of them in a transition. The option is one number for the longer side of every photo. A photo that is
+cropped to fill the picture needs more than §9's formula gives: at 1920 × 1080 and a zoom of 1.25, the formula gives 2400,
+a 3:4 photo needs 3200, and a 4:1 panorama 5400. Each clip can also store a stronger zoom than the presets have.
+**(a)** Full size, as the preview. P2 corrects §9 to what the code does. Cost: the memory above, which stays a known limit
+(KL13) and is looked at again in Phase 9 stage 9.5, where phones have less of it.
+**(b)** The export worker sets the option, from the movie's size. Cost: one more rule and its tests; the browser reduces
+a photo more smoothly than the graphics card does, so a large photo looks slightly different in the file than in the
+preview, and FR1 no longer holds for it; and a cropped or strongly zoomed photo gets blurred if the number is too small.
+**(c)** Preview and export get the same number. The picture is then the same in both. Cost: as (b) for cropped and zoomed
+photos; the number has to suit the largest export, so it saves less; and the preview's worker changes, which this stage
+otherwise leaves alone (*G*).
+**Recommended: (a).** The plan is written for it. A good limit has to be worked out for each clip, which is work of its own.
+Not checked: how visible the difference in (b) is, and how much memory Chrome really uses for a photo.
+
+**Q5.129 (what a consent to problems covers).** *OPEN.* *(2026-12-24, from the plan's review, A8.)* Under Q5.95 (a), `start`
+answers a list of problems, the app shows it, and `start(settings, { acceptProblems: true })` exports with those gaps.
+That second `start` compiles the project again and probes the files that were unreadable before. If an edit was made in
+between, it can find a problem that the user never saw, and today's plan exports with it. Nothing is hidden
+afterwards: the gap is reported as a diagnostic (DX3). But the user said yes to another list. *Checked in
+`media-jobs.ts`:* the review also named a file lost in between. That is not this case: a file whose probe succeeded is not
+probed again (CH4), so its loss is not found here and fails the export later (KL4, CH8). A sound that fails only
+while it is prepared is not part of this question either: Q5.96 (a) covers it under every answer.
+**(a)** The consent covers all that the second check finds. Nothing in the plan changes. Cost: in a rare case the movie
+has a gap the user was not asked about, and must be exported again once it is noticed.
+**(b)** The app hands the list back: `acceptProblems` becomes that list instead of a yes. A problem that is not in it gives
+`problems` again, with the new list. Cost: a change to *B5*, which you accepted; a rule for when two problems are the
+same; about four more test cases; and an export can be asked about more than once.
+**(c)** The same without a change to *B5*: the controller remembers the list it answered last and compares. Cost: as (b)
+for rule and tests; and a yes that no list came before, as a script might send, is answered with `problems` once more.
+**Recommended: (a).** Between the list and the answer the app shows a dialog, in which nobody edits, so a change is
+rare, and it is reported. If you want it closed, (c) costs less than (b). It has to be answered before session C9, which
+builds `start`; C1 to C8 do not depend on it. Not checked: nothing was run for this question.
+
+*The next free number is Q5.130.*
 
 ## 6. Stage log
 
@@ -7944,10 +12455,14 @@ architecture §6 and §14.1. Blocks: nothing; next H2, H3, then P.
 | 2026-12-23 | Stage 5.2's **R re-check 2** of `816f684` recorded from the Reviewer's findings log `C:/tmp/r52-D.md` and draft report `C:/tmp/r52-D-report.md` ("DRAFT (mutation running)", its verdict pending; the mutation batch produced no result), in the clone `C:/git/_rev52`; the reproductions `zz-e.test.ts` only in the clone (`packages/app-state/src/playback/`), no copy in `C:/tmp/r52/`: N1 to N12a fixed (8 of 8), R1 to R5 still fixed, the Coder's two equivalent mutants confirmed; new findings E1, E1b, E2, E2b, E3, E10, E11, E12, a **session-store** listener calling a controller command synchronously on a diagnostic the controller reports inside its work (E1 marked blocking in the draft; E1, E3, E10 pre-existing at `03f0c2c`); the random harness 160 000 steps, cfg7 store-listener chaos 29 failures in 56 firings, the rest clean but one harness artefact; *K* **K56**. New question **Q5.75**; the user answered **Q5.74 (a)** and **Q5.75 (a)** the same day ("a and a"): the :673 shape a known load flake, the assertion unchanged, a failing run re-run once alone and both runs reported; **the listener contract** (listeners of the controller and of the session store must not call controller commands synchronously from within a notification; they defer), ER6 and ER7 kept as hardening, E1 to E12 and the notes N3, N5, N6, N7, N9, E5 known limits of stage 5.2 revisited in Phase 6 stage 6.3; no further remediation; **R closed with notes by the user's Q5.75 (a)** (E1, marked blocking in the Reviewer's draft, accepted as a known limit by the user). Recorded: *B3*'s and *B4*'s notes, ER6's and ER7's notes, *I* (the :673 item answered; the contract and its known limits), *K* K55's note and K56, *F* (the R re-check 2 row; the H2 and H3 rows with numbered procedures for the user; P's file list with the listener contract in architecture §6 and §14.1 and Phase 6 stage 6.3; *Remediation*), §5's Q5.74 and Q5.75 rows and *Options*, the *Plan*'s head, the status line, §2, §7 (State, the questions, Do next, the starting prompt) and `C:/tmp/phase5-start-prompt.md`. No question open; the next free number Q5.76. Next: H2 and H3 (the user), then P. |
 | 2026-12-23 | The user had stage 5.2's 17 commits pushed with stage 5.1's closing record `23b7c91` (18 commits, `6f2873a..816f684`; `origin/main` `816f684`). **P, step P1** (the Planner, documents only, no build): stage 5.2's *Result* written after *K* (the commits and what landed, the root's names as built, the counts per commit, the gate of record C14 re-run 3 at `816f684`, the review closed with notes, every exit criterion of §3 and *H* H-1 to H-24 and the two added rows checked on disk at `816f684` with its verdict, the departures the user accepted, the known limits confirmed by Q5.70 (a) to Q5.75 (a), what Phase 6 and later rely on, the stale items for P's other steps); §3's criteria marked where the plan moved, narrowed, or read them (accepted 2026-12-22), the text unchanged; H-16 noted as 19 tests. **Stage 5.2 Implemented (2026-12-23), not Complete**: awaiting the user's hand checks H2 and H3 (pending the user's words) and the user's report of CI's green run of `816f684`. Recorded: the status line, §2, the *Plan*'s head, *F*'s P row, §7 (State, Do next, the starting prompt) and `C:/tmp/phase5-start-prompt.md`. Next: H2, H3, and CI's report; then stage 5.3's plan (questions from Q5.76). |
 | 2026-12-24 | **Stage 5.2 Complete.** The user, verbatim: "ok I run the H2 and H* tests. They are good. Ci is green. I committed the docs. About Q5.40 or Q5.42 I 'd go with your recommendation. Record what you have to record. Push the changes. Then I would like to start 5.3 plan on a new fresh chat." **H2 and H3 good** ("H\*" read as H3), with no per-step answer, `stats()` output, Chrome version, or output device given, and none recorded; **CI green**, no run id (`origin/main` `8d4f76a`: `14b8559` and `8d4f76a`, both the user's, documents and agent files only, after the code's `816f684`). Specification §1 gains Q5.40's end and Q5.42's hidden pause (another Planner run, the same day). Recorded: the status line, §2, the *Plan*'s head, *F*'s H2, H3, and P rows, the *Result* (its heading, the criteria that waited for H2 and H3, the hand checks, CI, P's other documents), and §7, rewritten for a new chat with its superseded texts deleted (their history is in this log, *F*, *K*, and the *Result*), with `C:/tmp/phase5-start-prompt.md`. Left: the Phase 6 (stages 6.3, 6.4) and Phase 9 (stage 9.5) documents (the *Result*'s last part; added later the same day). Documents only, no build. Next: stage 5.3's plan, in a new chat, questions from Q5.76. |
+| 2026-12-24 | Stage 5.3's *Plan* (parts *A* to *K*) written by the Planner in small runs, under the recommended answers of the new questions **Q5.76 to Q5.128** (§5), and repaired the same day (*K*, K43 and K44). |
+| 2026-12-24 | **The user accepted stage 5.3's *Plan*** ("I accept your suggestions", then "accept the plan, go"): part *B* as written, with its one change to 5.1's *B1* (`DiagnosticKind` `'export'`); the five configuration edits of Q5.117 (a) and Q5.122 (a), for C23; one local commit per session. **Q5.76 to Q5.128 answered as recommended, (a) each** (§5), Q5.124 thereby moot; no question open, the next free number Q5.129. *K*'s conflicts settled: those with a question by its answer; K30, K31's wording, K33, K34, K40, and K45 as proposed; K36, K37 (Phase 6 stage 6.3), and K39 (stage 5.4's plan) left open there. **Stage 5.3 In progress**, no session started. Updated: the status line, §2, §7 with a new starting prompt, `C:/tmp/phase5-start-prompt.md`, `AGENTS.md`, and the roadmap; no other document. Next: an independent review of the plan by the Reviewer, then C1. |
+| 2026-12-24 | Stage 5.3's *Plan* **reviewed** by the Reviewer in two runs (`C:/tmp/r53p-A.md`, `C:/tmp/r53p-B.md`: nothing blocking, ten findings to repair, twelve notes) and **repaired** by the Planner, in wording, rules, and tests only (*K*, K46). No name, type, or message of *B*'s packages changed, no answered question, no configuration edit, no criterion. The rules that changed: WD4 (two waits of 30 s, so that a short sleep does not end a healthy export), EF7 and EF9 (`close()` and `abort()` are both waited for), NM1, NM12. Known limit KL19 added; KL7's figure for a hidden tab is 150 s instead of 120 s. One file more (`export-media.ts`, C17), five Node cases more (about 10 824 unit tests in 140 files). New question **Q5.129** (what a consent to problems covers; recommended (a)), **open**; it holds up C9, not C1 to C8. The next free number is Q5.130. Next: the documents' commit, then C1. |
 
 ## 7. Handoff
 
-*(The live handoff, rewritten 2026-12-24 when stage 5.2 closed, so that a new chat with no
+*(The live handoff, rewritten 2026-12-24 when stage 5.2 closed and updated the same day when stage
+5.3's plan was accepted, and again when it had been reviewed and repaired, so that a new chat with no
 memory can start from it. It holds one State, one Do next, and one starting prompt; the history
 is in §6 and in each stage's *Result*.)*
 
@@ -7957,17 +12472,20 @@ is in §6 and in each stage's *Result*.)*
   record is C14 re-run 3 at `816f684`, the last commit that changes code: unit 10 111 tests in
   130 files; browser 313 listed (90 + 22 + 201), 311 passed, 2 skipped (headless, two of the 311
   only when `preview-clock.spec.ts` was re-run alone: the known :673 load flake and its
-  cascade). **Stage 5.3 (export controller) is Not started: no plan, no code.** No question is
-  open; **the next free number is Q5.76**. Phase 7 stage 7.1 passed on Windows (2026-11-26), as
-  stage 5.3 needs. When this was written, HEAD and `origin/main` were `8d4f76a` and this record
-  was uncommitted; its commit closes stage 5.2 and is to be pushed, at the user's word. Check
+  cascade). **Stage 5.3 (export controller) is In progress: its plan is accepted, reviewed, and repaired (2026-12-24),
+  and there is no code yet.** It is under *5.3* in §3, parts *A* to *K*; its sessions are in *F*, C1 to C25, then R, H1, H2, and P.
+  **Q5.76 to Q5.128 are answered as recommended (§5). One question is open: Q5.129,** what a consent to problems covers,
+  from the review. It must be answered before session C9; C1 to C8 do not need it. The next free number is Q5.130.
+  The review's findings are in `C:/tmp/r53p-A.md` and `C:/tmp/r53p-B.md`; *K*, K46, says where each was repaired. Phase 7 stage 7.1 passed on Windows (2026-11-26), as
+  stage 5.3 needs. When this was written, HEAD and `origin/main` were `fbb4f7a`, the commit that closed stage 5.2, and
+  this document, `AGENTS.md`, and the roadmap were changed and not committed. Check
   `git --no-pager log --oneline -5`, `git --no-pager status --short`, and `origin/main` first.
-- **Read first** (for stage 5.3's plan): [AGENTS.md](../../AGENTS.md); this section; stage
-  5.3's text in §3 with every exit criterion, the carried ones included; §5; architecture §11,
+- **Read first** (for stage 5.3's sessions): [AGENTS.md](../../AGENTS.md); this section; stage
+  5.3's text in §3 and its *Plan*: the status, *A*, and *F*, then for each session its row in *F* and the
+  parts of *B*, *C*, and *D* that row names. For background: architecture §11,
   §8.2, §10, §12, and §13.1;
   [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md) and
-  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); then stage 5.2's *Result*,
-  and its *Plan*, parts *A* to *K*, as the model, read part by part as each is written.
+  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); stage 5.2's *Result*.
 - **What Phases 1 to 4 give this phase** (public names as exported at `5abf084`; each package
   has one root entry point unless named):
   - `@moviemaker/core`: timing; the model types; `parseProjectFile`, `serializeProject`,
@@ -8026,9 +12544,9 @@ is in §6 and in each stage's *Result*.)*
     autosave refused (Phase 6 Q6.6; stage 5.1's criterion). New photo clip 5 s, new
     transition 1 s (Phase 6 Q6.7, `core` constants). Schema version 1 is frozen; a new key
     (such as a browser asset location) is version 2 with a migration (ADR-0010).
-  - Questions Q5.1 to Q5.75 are all answered (§5). No question is open; **the next free number
-    is Q5.76.**
-- **What stage 5.3 needs from stages 5.1 and 5.2** (read in the code at `816f684`; read it
+  - Questions Q5.1 to Q5.128 are all answered (§5); Q5.129 is open. **The next free number is Q5.130.**
+- **What stage 5.3 needs from stages 5.1 and 5.2** (read in the code at `816f684`, before the plan was written; what is
+  called a gap or a question here is settled by the plan's *B* and §5; read the code
   again, not only this):
   - **The session and the store** (`startAppSession`, stage 5.1): `session.store` (`getState`,
     `subscribe`, `reportDiagnostic`); `selectRevision`, which answers the transient revision
@@ -8140,16 +12658,23 @@ is in §6 and in each stage's *Result*.)*
   --project platform --project media`). The counts to compare with are the State's, at
   `816f684`; 2 phone cases are skipped on every ordinary run. Known load flakes, re-run (the
   file alone) with both runs reported and nothing loosened: Phase 3 G65 (Chrome's aborted first
-  navigation), `preview-clock.spec.ts` :673 (Q5.74 (a)), T91's edit window (*K* K50). Export
+  navigation), `preview-clock.spec.ts` :673 (Q5.74 (a)), T91's edit window (*K* K50). **In stage 5.3** each
+  session runs the Node half and at most one spec at a time; `pnpm test:golden` and the headed run belong to C24 alone.
+  *D* expects about 10 824 unit tests in 140 files and 354 browser tests by then, estimates. From C23 on there is also
+  `pnpm measure:export`, the memory run of C25, outside the gate. Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next:** the Planner writes **stage 5.3's file-level plan** in this document (parts *A*
-  to *K*, as stage 5.2's), questions first, numbered from Q5.76, one part per run, each written
-  as it goes; then **stop for the user**. No session starts before the user accepts the plan.
+- **Do next:** (1) **the documents are committed locally,** not pushed: this one, `AGENTS.md`, and the roadmap;
+  (2) **session C1**, the Chrome
+  probe, then C2 and on, one at a time in *F*'s order; (3) **the user answers Q5.129** at any time before C9, where the
+  chain stops without it. If C1 shows that a `VideoFrame` from our canvas does not work,
+  the stage stops and Q5.76 goes back to the user. **The plan is written, accepted, reviewed, and repaired: do not write
+  or review it again.**
+  Phase 6 stage 6.1 waits until stage 5.3 is Complete (*K*, K34).
   Nothing of stage 5.2 is outstanding beside it: its Phase 6 (stages 6.1, 6.3, 6.4) and Phase 9
   (stages 9.4, 9.5) entries were added on 2026-12-24. Phase 7 continues alongside, as its
   handoff says.
-- **Starting prompt** for the Orchestrator in a new chat (*the only one; rewritten 2026-12-24
-  when stage 5.2 closed; `C:/tmp/phase5-start-prompt.md` holds the same text*):
+- **Starting prompt** for the Orchestrator in a new chat, to resume stage 5.3 wherever it stands (*the only one;
+  rewritten 2026-12-24 when the plan was accepted, updated when it was repaired; `C:/tmp/phase5-start-prompt.md` holds the same text*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -8158,62 +12683,50 @@ the documents are the record.
 
 1. Read, in this order:
    - AGENTS.md, all of it.
-   - docs/design/phase-5-playback-and-export.md: section 7 (the live handoff: State, what
-     stage 5.3 needs from stages 5.1 and 5.2, the traps, the lessons, the gate, Do next); in
-     section 3, stage 5.3's text with every exit criterion, the carried ones included; and
-     section 5 (the questions, Q5.1 to Q5.75 all answered).
-   - docs/moviemaker-architecture.md sections 11, 8.2, 10, 12, and 13.1.
-   - docs/adrs/0002-edit-plan-shared-by-preview-and-export.md and
-     docs/adrs/0008-shared-audio-mixer-with-prepared-pcm.md.
-   - Stage 5.2's Plan (section 3, parts A to K) as the model of a file-level plan: read it by
-     part, when that part is being written, never all at once.
+   - docs/design/phase-5-playback-and-export.md: section 7 (the live handoff: State, the traps,
+     the lessons, the gate, Do next); then in section 3, stage 5.3's text and its Plan: the
+     status, part A, and part F (the sessions and the rules for every session). Read the other
+     parts only as a session's row names them. It is a very long file: find headings with a
+     search and read ranges.
 
-2. State (2026-12-24). Phases 0 to 4 are Complete. In Phase 5, stages 5.1 (store and document
-   lifecycle) and 5.2 (playback controller) are Complete. Stage 5.3 (export controller) is Not
-   started: no plan, no code. No question is open; the next free number is Q5.76. The last
-   commit that changes code is 816f684; its gate: pnpm test 10 111 tests in 130 files;
-   pnpm test:golden 313 listed, 311 passed, 2 skipped (headless, two of them only on a re-run
-   of preview-clock.spec.ts alone). After it come 14b8559 and 8d4f76a, documents and agent
-   files only (my change of the agents' model is in 8d4f76a), then the commit that closes
-   stage 5.2, which should be pushed. Assume nothing: check git log, git status, and
-   origin/main first, and tell me what you find.
+2. State (2026-12-24). Phases 0 to 4 are Complete. In Phase 5, stages 5.1 and 5.2 are Complete.
+   Stage 5.3 (export controller) is In progress: I accepted its plan on 2026-12-24, part B's
+   interface and the five configuration edits of Q5.117 (a) and Q5.122 (a) included, and
+   answered Q5.76 to Q5.128 as recommended. The plan was then reviewed and repaired the same
+   day (part K, K46). One question is open, Q5.129: I must answer it before session C9; C1 to
+   C8 do not need it. The next free number is Q5.130.
+   When this was written no code of the stage existed; the last commit that changed
+   code was 816f684 (pnpm test: 10 111 tests in 130 files; pnpm test:golden: 313 listed).
+   Work may have gone on since. Assume nothing: have the Scout check git log (commits named
+   "Phase 5 stage 5.3 Cn: ..."), git status, origin/main, section 6's last lines, and the notes
+   C:/tmp/r53p-*.md and C:/tmp/c53-*, and tell me what you find.
 
-3. First task: ask the Planner for stage 5.3's plan, written in the phase 5 document.
-   - Parts A to K, one Planner run per part, each written as it goes, with notes in C:/tmp:
-     A summary, B public interface, C rules, D tests mapped to rules, E lint and registration,
-     F sessions, G shared files, H exit criteria added, I edge cases and known limits, J not
-     in this stage, K not checked and conflicts.
-   - Questions first, numbered from Q5.76. The Planner decides none of them: every item of
-     AGENTS.md's "What to ask before doing" and every behaviour choice is a question to me,
-     with options and a recommendation.
-   - Among them, at least:
-     - one export at a time: what a second start answers;
-     - how KeepAwake is checked against a granted lock (a headed or on-device run);
-     - how every writer is closed or aborted on every path, cancel and failure included;
-     - what a non-zero missing-frame count or a fill's issue does to an export;
-     - what playback does during an export;
-     - what an edit, a closed document, or a hidden page does to a running export;
-     - the export controller's notification model and listener contract, settled before any
-       state-machine code;
-     - how the export reaches renderFrame, which @moviemaker/engine does not export, and
-       where encoding and muxing live (lint allows mediabunny in media, not in app-state);
-     - how flat memory is measured, and how long the exports tested in a browser are.
-   - The plan lists every method the test hook needs for its Chrome cases, and keeps the
-     Reviewer's fault-injection and mutation step.
-   - Then STOP and report to me: a summary, the questions, and which question blocks which
-     session. No session starts before I accept the plan.
+3. First task: go on at the first step that is not finished, in this order:
+   - One local commit of the documents (the plan with its repairs, AGENTS.md, the roadmap), if
+     git status still shows them changed. The plan's review is done; do not repeat it.
+   - C1 to C23, one at a time in part F's order. C1 commits nothing, so its trace is its notes
+     and the Planner's record. If C1 stops the stage, stop and ask me. If Q5.129 is still open
+     when C8 is done, stop and ask me; the Planner records my answer before C9.
+   - C24 (the gate), C25 (the memory run), R (the Reviewer), H1 and H2 (my two hand checks: give
+     me the steps and wait for my words), and P (the Planner closes the documents).
+   - After C1, C4, C8, C15, C18, and C25 the Planner records the results in the phase 5
+     document, in a run of its own.
+   - An uncommitted, half-done session is completed by a finisher, not started again.
+   - Ask me about a push after C22 (only CI can show whether its Chrome has an H.264 encoder)
+     and after P. The stage is Complete only when I report CI green on the pushed head.
+   - Phase 6 stage 6.1 waits until this stage is Complete.
 
 4. Standing rules for the whole run:
    - Never push without my explicit instruction; each push is then the Coder's explicit step.
-   - Commit only when I say so or the accepted plan does. No code before I accept the plan.
+   - Commit only when I say so or the accepted plan does: one local commit per session.
    - Stop and ask me on: any interface change beyond the accepted plan; any edit to
      eslint.config.js, tools/, a package.json, a tsconfig, pnpm-lock.yaml, a Playwright
-     configuration, CI, or a vite.config.ts that the accepted plan does not approve; any
-     loosened assertion or changed threshold or tolerance; a red CI run.
+     configuration, CI, or a vite.config.ts that the accepted plan does not approve (it approves
+     five, all in C23); any loosened assertion or changed threshold or tolerance; a red CI run.
    - A failure under load is re-run, the file alone, and both runs are reported. Known load
      flakes: Chrome's aborted first navigation (Phase 3 G65), preview-clock.spec.ts :673 (the
      clock rate) with its cascade, and the edit window of playback-controller.spec.ts's T91.
-   - Small steps: one session at a time, one local commit each once the plan is accepted.
+   - Small steps: one session at a time, one local commit each.
      A docs-only run beside a Coder that uses a browser runs no command.
    - Runs often end without a report. Then the Scout checks git status, git log, the step's
      files, and the notes in C:/tmp, and a finisher does what is missing.

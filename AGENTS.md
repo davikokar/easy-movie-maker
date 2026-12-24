@@ -38,8 +38,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
-(2026-12-22, 2026-12-24). **Next: Phase 5 stage 5.3's plan** (the export controller), a Planner
-run with questions from Q5.76, no code before the user accepts it (the live handoff and the
+(2026-12-22, 2026-12-24). **Stage 5.3's plan (the export controller) is accepted, reviewed, and
+repaired (2026-12-24); no code yet. Next: session C1** (the live handoff and the
 Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
 §7); the remaining Phase 7 items continue alongside.
 
@@ -282,8 +282,10 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   accepted, as known limits, the listener contract of Q5.75 (a) (a listener of the controller
   or of the session store defers any controller command it calls from a notification;
   revisited in Phase 6 stage 6.3) and the load flakes of Q5.70 (a) and Q5.74 (a) (step 4).
-  Next: stage 5.3's plan (the export controller; a Planner run, questions from Q5.76, no code
-  before the user accepts it). Stage 5.4 follows.
+  Stage 5.3 (export controller) is **In progress**: the user accepted its plan on 2026-12-24 and
+  answered Q5.76 to Q5.128 as recommended; the plan was reviewed and repaired the same day. Q5.129
+  is open and holds up session C9 (the next free number Q5.130); no
+  code yet. Next: session C1. Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
