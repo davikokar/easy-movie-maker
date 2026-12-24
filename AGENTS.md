@@ -24,7 +24,8 @@ Capacitor). It is a personal learning project that may become open source.
 **Phases 0 to 4 complete; Phase 4 (audio) archived (2026-12-18).** Phase 4: `media`'s
 prepared-audio job and reader, and `audio`'s shared mixer and mix feed, preview host, and
 preview clock, in `packages/media` and `packages/audio`, with the playground's worklet module,
-feeding worker, *Play audio*, and *Play in sync*; closed on 2026-12-18 on the user's report of
+feeding worker, *Play audio*, and *Play in sync* (replaced by Phase 5 stage 5.2's playback
+controller); closed on 2026-12-18 on the user's report of
 CI's green run of the pushed head `5abf084` (no run id), and archived the same day when the
 user placed the five hand checks of stage 4.4's step P (Phases 5, 6, and 9). Phase 3 (media
 and platform) complete (2026-12-09, archived): `platform`'s six
@@ -36,9 +37,10 @@ transition compositing are in `packages/engine`, and the golden-frame harness, c
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). **Next: Phase 5 stage 5.2's plan** (stage 5.1 Complete on
-2026-12-22, on the user's report that CI's run of the pushed head `6f2873a`, `origin/main`, was
-green; the live handoff and the Orchestrator's starting prompt are in
+on 2026-11-27 (Phase 1 Q1.9). Phase 5 stage 5.2 (the playback controller) is Implemented
+(2026-12-23), awaiting the user's hand checks H2 and H3 and CI's green run of the pushed head
+`816f684`. **Next: Phase 5 stage 5.3's plan**, a Planner run with questions from Q5.76, once
+the user closes stage 5.2 (the live handoff and the Orchestrator's starting prompt are in
 [Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
 continue alongside.
 
@@ -183,7 +185,8 @@ Phase 7, architecture §15).
   Chrome. Stage 3.2's code landed on 2026-12-07 (`7caea6e` to `031f658`, review remediation
   `6b6e628`): `media`'s `probeAsset` (Mediabunny 1.66.5 for containers, an in-house JPEG and PNG
   header reader for photos) and the `fp1` fingerprint, fifteen fixture media made in house and
-  committed as modules (sixteen since Phase 4 stage 4.3's C7), and the Playwright project `media` on Google Chrome. Phase 2 G8 is
+  committed as modules (sixteen since Phase 4 stage 4.3's C7, seventeen since Phase 5 stage
+  5.2's `video-h264-aac-660hz`), and the Playwright project `media` on Google Chrome. Phase 2 G8 is
   confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s. The Coder's gate at
   `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115
   unit tests; 132 browser tests, 1 skipped: the phone case). On 2026-12-07 the user ran the
@@ -265,31 +268,25 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   hold assertions weakened to a window bounded by the lead, at the user's word. The Phase 4
   document's §2, §6, and each stage's *Result* keep every step; its §7 lists what Phases 5 to 9
   rely on and what is carried, and Phase 5 §7 gathers what Phase 5 needs.
-- **Phase 5** (playback and export) is in progress since 2026-12-19: stage 5.1 (store and
-  document lifecycle) is In progress, its file-level plan accepted (the user accepted its
-  public interface, part *B*, as written and answered Q5.1 to Q5.25 as recommended on
-  2026-12-19); the user answered Q5.26 (a read-only indication on the recovery offer) as
-  recommended on 2026-12-21. On 2026-12-21 sessions C6 (`9253194`: `media`'s job worker
-  disposes both caches on `dispose`, G62), C7 (`49cd648`: the browser writer answers
-  `io-error` when its Web Lock request is refused, G51 (b)), C8 (`214b4fe`: the playground's
-  engine worker disposes a frame source made after a `dispose`, G41), and C1 (`59d83a9`:
-  `app-state`'s store) were done, and C2 (`fb0c29b`: `app-state`'s document controller)
-  after them, all pushed with their record (`origin/main` `8ac1f64`); C3 (`e461520`:
-  autosave and the recovery copy) followed, pushed (`origin/main` `e461520`); C4 (`ce7e86a`:
-  the session's start-up and close, `startAppSession`) and C5 (`52940b0`: the job worker
-  seam and the feed path) followed, both pushed (`origin/main` `52940b0`), completing the
-  `app-state` chain; C9 (`d468345`: the playground's start-up through `app-state`, its
-  recovery panel a test surface) followed, pushed (`origin/main` `d468345`); C10 (`e8ede8a`,
-  `a649f56`: the playground's asset locations under the running system's key, its preview
-  host a reopen target of the session) followed, pushed (`origin/main` `a649f56`); C11, the
-  gate, passed at `875c5c0` (pushed) on 2026-12-21 (9 766 unit tests; 292 browser tests
-  listed, 290 passed and 2 skipped, headless and headed); R found one blocking defect (a
-  stale recovery record could link another document's copy to a file), fixed by remediation
-  1 (`d1bc95e`: the record is removed before a copy for a file it is not known to
-  name; 9 783 unit tests) and found resolved; the user's hand check H1 passed on 2026-12-22.
-  **Stage 5.1 is Complete (2026-12-22)**, on the user's report that CI's run of the pushed
-  head `6f2873a` (`origin/main`, with `d1bc95e`) was green; next, stage 5.2's plan, its
-  questions numbered from Q5.27.
+- **Phase 5** (playback and export) is in progress since 2026-12-19. Stage 5.1 (store and
+  document lifecycle) is Complete (2026-12-22), on the user's report that CI's run of the
+  pushed head `6f2873a` was green; the same day the user approved its specification §1 text
+  (autosave, recovery, unsaved changes) as written and kept its *K* item 17 and R's two small
+  items as known limits. Stage 5.2 (playback controller), In progress since 2026-12-22 with
+  its plan accepted that day (part *B*, Q5.27 to Q5.63 as recommended), is **Implemented
+  (2026-12-23), not Complete**: it awaits the user's hand checks H2 and H3 and CI's green run
+  of the pushed head `816f684` (`origin/main`). Its code (C1 `47893da` to C13 `21c3f8a`,
+  remediations 1 to 4 `c7cd6e2`, `24dc182`, `03f0c2c`, `816f684`): the playback controller
+  (`createPlaybackController`) in `app-state`'s `playback/` folder, behind ports from the app
+  (the engine port, the audio ports, the scheduler), and the playground's controller wiring
+  and test hook (`moviemakerPlayground.playback`) with a *Play movie* button; the old *Play in
+  sync* driver and `sync-check.ts` are removed. The gate of record is C14's re-run 3 at
+  `816f684` (*Definition of done* steps 3 and 4). The review closed with notes: the user
+  accepted, as known limits, the listener contract of Q5.75 (a) (a listener of the controller
+  or of the session store defers any controller command it calls from a notification;
+  revisited in Phase 6 stage 6.3) and the load flakes of Q5.70 (a) and Q5.74 (a) (step 4).
+  Next, once the user closes it: stage 5.3's plan (a Planner run, questions from Q5.76).
+  Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -343,8 +340,7 @@ processor's `'start'` and `'jump'` clock anchors through `anchors()`), run by th
 playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.worker.ts`), the
 playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
 fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
-`mixFrameAt`; tested in Node), which the playground's *Play in sync* driver and its
-`syncPlay` hook use to draw at the clock (`sync-play.ts`, `sync-check.ts`; §8.2, §10.3), and
+`mixFrameAt`; tested in Node; §10.3), and
 `app-state`'s store, document controller, autosave, and recovery copy (whose record is
 removed before a copy for another file is written, so a copy is never linked to a file it was
 not made from), internal, and its
@@ -355,7 +351,16 @@ check last; its media jobs over the app's job worker, restarted at most 3 times 
 prepared-audio jobs and reopens registered targets; §6, §12, §14.1), which the playground
 declares, creating its session at start-up (`app-session.ts`), its asset locations under the
 running system's `AssetPlatform` key (`RUNNING_ASSET_PLATFORM`) and the mix preview's host,
-when armed through the test hook, a reopen target of the session, exist as code.
+when armed through the test hook, a reopen target of the session, and `app-state`'s playback
+controller (`createPlaybackController`, exported from its root with its state, commands, and
+port types; internal to its `playback/` folder, the render driver, with one render in flight
+and the pending request replaced, the plan feed, and the audio preview, through which the
+controller owns the preview host's and the preview clock's lifecycle and draws at the clock;
+tested in Node; §6, §8.2, §10.3, §10.4, §14.1), which the playground creates once its session
+has started (`startBrowserPlayback` in `app-session.ts`, `playback-controller.ts`), attaches
+to its engine view, drives with its *Play movie* button, and exposes to the Chrome specs
+through its test hook (`playback-hook.ts`, `moviemakerPlayground.playback`, with the sync
+pattern's flash log in `sync-play.ts`), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -492,18 +497,10 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 9 783 tests in
-   124 files at Phase 5 stage 5.1's remediation 1 (`d1bc95e`; the Coder's and the Reviewer's re-review); 9 766 tests in
-   124 files at Phase 5 stage 5.1's C10 (`a649f56`; the Coder's, 2026-12-21); 9 745 tests in
-   124 files at Phase 5 stage 5.1's C9 (`d468345`; the Coder's, 2026-12-21); 9 741 tests in
-   123 files at Phase 5 stage 5.1's C5 (`52940b0`; the Coder's, 2026-12-21); 9 644 tests in
-   121 files at Phase 5 stage 5.1's C4 (`ce7e86a`; the Coder's, 2026-12-21); 9 606 tests in
-   120 files at Phase 5 stage 5.1's C3 (`e461520`; the Coder's, 2026-12-21); 9 470 tests in
-   118 files at Phase 5 stage 5.1's C2 (`fb0c29b`; the Coder's, 2026-12-21); 9 402 tests in
-   117 files at Phase 5 stage 5.1's C1 (`59d83a9`; the Coder's, 2026-12-21); 9 278 tests in
-   115 files at Phase 4 stage 4.4's remediation `561aafa` (the Coder's, 2026-12-17; 9 274 at
-   `ae37a46`, the stage's gate of record; 9 096 in 113 at stage 4.3's C12, `322b47a`; 8 673 in
-   109 at stage 4.2's `371ade5`). Under the full suite's load a few cases that are fast alone can
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 111 tests in
+   130 files at Phase 5 stage 5.2's `816f684` (the Coder's C14 re-run 3, the gate of record,
+   2026-12-23); earlier: 9 783 in 124 at stage 5.1's `d1bc95e`, 9 278 in 115 at Phase 4 stage
+   4.4's `561aafa`. Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
@@ -515,29 +512,36 @@ Run each command from the repository root, after `pnpm install`.
    specs in `apps/playground/tests/golden/`, and `platform`, the spec in
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
    `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`,
-   `jobs.spec.ts`, `prepared-audio.spec.ts`, `mix-preview.spec.ts`, and
-   `preview-clock.spec.ts` in `apps/playground/tests/media/` (Phase 3 Q3.18, stages 3.3 to
-   3.5; Phase 4 stages 4.1, 4.3, and 4.4), so every machine that runs the gate needs Chrome
+   `jobs.spec.ts`, `prepared-audio.spec.ts`, `mix-preview.spec.ts`,
+   `preview-clock.spec.ts`, and `playback-controller.spec.ts` in `apps/playground/tests/media/`
+   (Phase 3 Q3.18, stages 3.3 to 3.5; Phase 4 stages 4.1, 4.3, and 4.4; Phase 5 stage 5.2,
+   which also moved `preview-clock.spec.ts` onto the playback controller's test hook), so
+   every machine that runs the gate needs Chrome
    (*Environment*). Since Phase 4 stage
    4.3 (Q4.21 (a)) the playground is cross-origin isolated: its `vite.config.ts` sends COOP
    `same-origin` and COEP `require-corp` on every response of `vite` and `vite preview`, so
    every spec runs isolated, and `mix-preview.spec.ts` and `preview-clock.spec.ts` strip the
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
-   `--mute-audio`, so no run is audible: the preview host and the sync pattern are heard only
-   by hand, on the dev server (test instructions, *Media tests*).
-   289 tests at Phase 4 stage 4.4's `ae37a46` and `561aafa` (the gate of record's three
-   headless runs and one headed, 2026-12-17; one headless run at `561aafa`; 90 + 22 + 177,
-   the 177 being 25 + 34 + 7 + 18 + 51 + 16 + 9 + 17 for `media.spec.ts`,
-   `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`,
-   `prepared-audio.spec.ts`, `mix-preview.spec.ts`, and `preview-clock.spec.ts`, by
-   `playwright test --list`; 272 at stage 4.3's `322b47a`; 261 at
-   stage 4.1's `e4694ca` and stage 4.2's `371ade5`; 245 at Phase 3 stage 3.5's `7f5c3c8`;
-   *2026-12-21:* Phase 5 stage 5.1's C10 adds one `jobs.spec.ts` case (52) and two
-   `mix-preview.spec.ts` cases (11), `capabilities.spec.ts` staying 18, so 292, 90 + 22 +
-   180, listed by stage 5.1's gate C11 at `875c5c0`, 290 passed headless and headed), of
-   which 2 are skipped on every ordinary run, so 287 pass: the phone cases of `media.spec.ts` and
+   `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
+   are heard only by hand, on the dev server (test instructions, *Media tests*).
+   313 tests listed at Phase 5 stage 5.2's `816f684` (the Coder's C14 re-run 3, the gate of
+   record, 2026-12-23; `playwright test --list`): 90 + 22 + 201, the 90 being 3 + 19 + 45 +
+   6 + 10 + 7 for `engine-worker.spec.ts`, `golden.spec.ts`, `golden-harness.spec.ts`,
+   `presets.spec.ts`, `sources.spec.ts`, and `transitions.spec.ts`, and the 201 being
+   26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 for `media.spec.ts`, `decode.spec.ts`,
+   `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`, `prepared-audio.spec.ts`,
+   `mix-preview.spec.ts`, `preview-clock.spec.ts`, and `playback-controller.spec.ts`;
+   headless 309 passed and headed 311 passed (earlier: 292 at stage 5.1's `875c5c0`, 289 at
+   Phase 4 stage 4.4's `561aafa`). 2 are skipped on every ordinary run: the phone cases of
+   `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
-   instructions, *Media tests*). A headed run
+   instructions, *Media tests*). Known load flakes, accepted with their assertions unchanged:
+   Google Chrome's aborted first navigation (Phase 3 G65), `preview-clock.spec.ts`:673 (the
+   sync pattern's clock rate, Phase 5 Q5.74 (a); it failed in the headless run of the gate of
+   record and passed on its re-run), the edit window of `playback-controller.spec.ts`'s T91,
+   and the cold start of a fresh page beyond the preview clock's hold limit, which has its own
+   case per transport (Phase 5 Q5.71 (a)). A run that fails on one of them is re-run, the file
+   alone, and both runs are reported (Phase 5 Q5.70 (a)); never loosen an assertion. A headed run
    (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
    chromium --project platform --project media`, *Environment*) also runs the keep-awake cases
    that need a granted wake lock, which headless Chromium refuses (Phase 3 G12), and decodes on
@@ -562,8 +566,9 @@ Run each command from the repository root, after `pnpm install`.
    `--pass-with-no-tests`, so the gate fails when no spec runs. A run never writes references;
    `pnpm test:golden:update` writes missing ones, on SwiftShader only (test instructions, *Golden
    frames*). Audio
-   tests are part of `pnpm test`, except the preview host's and the preview clock's in Chrome,
-   `mix-preview.spec.ts` and `preview-clock.spec.ts`.
+   tests are part of `pnpm test`, except the preview host's, the preview clock's, and the
+   playback controller's in Chrome, `mix-preview.spec.ts`, `preview-clock.spec.ts`, and
+   `playback-controller.spec.ts`.
    Export smoke tests have no command yet; the change that adds the
    first one records it here.
 5. Documentation steps 1–5 above hold for the docs the change touched or made stale.

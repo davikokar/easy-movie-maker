@@ -41,7 +41,7 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > playground (`src/app-info.test.ts`), and the lint-rule tests in `tools/lint/`. *Layout and
 > commands*, *Unit test style*, *Stored project files*, *Command tests*, *Edit plan tests*,
 > *Engine tests*, *Browser checks*, *Golden frames*, *Platform tests*, *Media tests*, *Audio
-> tests*, and *app-state tests* below are
+> tests*, *app-state tests*, and *app-state playback tests* below are
 > what these established. The six
 > browser specs in `apps/playground/tests/golden/` are `engine-worker.spec.ts` (stage 2.1), a
 > check of the engine worker; `sources.spec.ts` (stage 2.2), `presets.spec.ts` (stage 2.3), and
@@ -55,6 +55,7 @@ These rules apply to test files and complement [AGENTS.md](../../AGENTS.md).
 > `jobs.spec.ts` (stage 3.5) the job checks, `prepared-audio.spec.ts` (Phase 4 stage 4.1) the
 > prepared-audio checks, `mix-preview.spec.ts` (Phase 4 stage 4.3) the preview host's checks,
 > `preview-clock.spec.ts` (Phase 4 stage 4.4) the preview clock's checks,
+> `playback-controller.spec.ts` (Phase 5 stage 5.2) the playback controller's checks,
 > `generate.spec.ts` is the fixture generator, run only by
 > `pnpm fixtures:media`, and `decode-benchmark.spec.ts` the decode benchmark, run only by
 > `pnpm benchmark:media` (*Media tests*). Conventions for export smoke tests are added by the
@@ -673,7 +674,7 @@ capability profile, and §14.2 the level.
   Mediabunny's first frame turned each way, and `canDecode` asks `VideoDecoder.isConfigSupported`.
   `media.spec.ts` reads each fixture module by path with `node:fs` and takes the text between
   `base64: '` and the next `'`, a string search.
-- **Counts.** `media.spec.ts` has 25 tests: the sixteen modules registered and probed, the
+- **Counts.** `media.spec.ts` has 26 tests: the seventeen modules registered and probed, the
   environment line (Chrome's version and whether it decodes the H.264 fixture), one per fixture
   on the page and in the worker, the eight EXIF orientations, an 8 MiB photo fingerprinted from
   three mebibytes, truncated files, a missing location, an abort before and during a probe, the
@@ -690,17 +691,25 @@ capability profile, and §14.2 the level.
   `png eXIf`); and the phone case. `playback.spec.ts` has 7: the plan's length and Play through
   every 33 333 µs step, nothing held after Play, the captured pictures, Pause and resume, Pause
   and Play while a render is in flight, a drawn fixture through the router, and the environment
-  line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 52 (*The job
+  line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 53 (*The job
   tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), `mix-preview.spec.ts`
-  11 (*The preview host's tests*), and `preview-clock.spec.ts` 17 (*The preview clock's tests*).
-  So the `media` project has 180 tests, 25 + 34 + 7 + 18 + 52 + 16 + 11 + 17, and
-  `pnpm test:golden` 292, 90 + 22 + 180, as Phase 5 stage 5.1's C10 (`a649f56`) counts them,
-  to be confirmed by `playwright test --list` at its gate C11 (177 and 289 at Phase 4 stage
+  11 (*The preview host's tests*), `preview-clock.spec.ts` 17 (*The preview clock's tests*),
+  and `playback-controller.spec.ts` 19 (*The playback controller's tests*). So the `media`
+  project has 201 tests, 26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19, and `pnpm test:golden`
+  313, 90 + 22 + 201, as `playwright test --list` counts them at Phase 5 stage 5.2's
+  `816f684` (180 and 292 at stage 5.1's `a649f56`; 177 and 289 at Phase 4 stage
   4.4, `220e0ec` to `561aafa`; 160 from stage 4.3's `322b47a`, 149 from stage 4.1's `e4694ca`,
   133 from Phase 3 stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's
   `349ec81`); 2 are skipped (`pnpm test:golden` 272 at
   `322b47a`, 261 at `e4694ca`, 245 at `7f5c3c8`). The sixteenth fixture, `audio-aac-stereo-20s`
-  (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`.
+  (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`, and so did the
+  seventeenth, `video-h264-aac-660hz` (Phase 5 stage 5.2, Q5.57 (a)).
+- **The seventeenth fixture's role.** `video-h264-aac-660hz` draws the same picture as
+  `video-h264-aac` and differs only in its tone, 660 Hz instead of 440 Hz (the generator's
+  optional tone frequency, default 440 Hz, so every older module is byte-identical). The
+  playback hook's `crossfade` project puts the two videos one after the other with a 1 s
+  crossfade, so the crossfade of their embedded audio is told apart by ear in the user's hand
+  check (Phase 5 stage 5.2, H3); no spec can hear it (*Listening is by hand*).
 - **The frame source's Node tests** run over fakes: `frame-select.test.ts`, `frame-cache.test.ts`,
   and `decoder-pool.test.ts` over a fake `VideoFrames` whose frames count `close` and `clone`;
   `photo-frame.test.ts` over a fake `createImageBitmap`; `frame-tuning.test.ts`, the window clamp
@@ -765,7 +774,7 @@ capability profile, and §14.2 the level.
   In Chrome, `jobs.spec.ts` drives the playground's job worker (`src/media-jobs.worker.ts`,
   which wraps its `MediaAccess` to count opens and readers and answers a stats message) through
   the hook `moviemakerPlayground.jobs` (`src/media-jobs-check.ts`, loaded on demand): probe jobs
-  of the sixteen fixtures equal to the page's probe; thumbnails upright and whole at 96, 192, and
+  of the seventeen fixtures equal to the page's probe; thumbnails upright and whole at 96, 192, and
   384, a video's at its tenth of a second identified by the generator's ring, the rotated video
   turned clockwise; the cache's hits, reuse of one entry for the same bytes under two locations,
   corrupt entries, a reload, the area deleted with `data` and `recovery` byte-identical, and a
@@ -849,9 +858,11 @@ capability profile, and §14.2 the level.
 - **The preview clock's tests** (Phase 4 stage 4.4). In Chrome, `preview-clock.spec.ts` (17
   tests: eight per transport, each transport a `test.describe` on its own page as in
   `mix-preview.spec.ts`, and a last test) drives the hooks `moviemakerPlayground.clockProbe`
-  (`src/clock-probe.ts`) and `moviemakerPlayground.syncPlay` (`src/sync-check.ts`, over the
-  driver `src/sync-play.ts`, the playground's *Play in sync* button), after the tone is
-  prepared. Per transport: the probe's refusals; the probe of the context's clock from the
+  (`src/clock-probe.ts`) and, since Phase 5 stage 5.2, `moviemakerPlayground.playback`, the
+  playback controller's hook (*The playback hook*), through the *Play movie* button, after the
+  tone is prepared; the old *Play in sync* driver and its hook `syncPlay` (`src/sync-check.ts`)
+  are removed, and `src/sync-play.ts` keeps only the sync pattern's flash log and the render
+  delay. Per transport: the probe's refusals; the probe of the context's clock from the
   click and while the tone plays (every value an annotation, nothing asserted about it); the
   20 s sync pattern (every flash drawn, the clock's rate within 0.2 % of wall time over 10 s
   from 2 s after its first `'running'` reading, the mean flash-to-beep offset within 45 ms,
@@ -859,7 +870,8 @@ capability profile, and §14.2 the level.
   the right rate; late frames under a 100 ms render delay (some counted late, not all, never
   two in flight, recovery after the delay); a seek and a resume; and the fallback with the
   context suspended through the hook's `suspendContext()`. The rules:
-  - **Posts, not samples, are checked for order.** The driver's posted times must increase and
+  - **Posts, not samples, are checked for order.** The driver's (since Phase 5 stage 5.2, the
+    playback controller's render driver's) posted times must increase and
     never be earlier than the clock at the instant posted, with at most one render in flight;
     the page's own sampler reads the clock at instants of its own, which the clock's floor does
     not bind, so its readings are not checked for monotony (stage 4.4 C5).
@@ -885,6 +897,61 @@ capability profile, and §14.2 the level.
     timestamps (its `outputLatency` 0 for about the first 0.5 s, then 0.032 to 0.04 s), so the
     spec runs; the offset heard and seen is the user's hand run on the dev server (stage 4.4
     *Session U1's procedure* and *Session U2's procedure*).
+- **The playback controller's tests** (Phase 5 stage 5.2). In Chrome,
+  `playback-controller.spec.ts` (19 tests) drives the playback controller through the hook
+  `moviemakerPlayground.playback` and the *Play movie* button, after the 20 s tone is prepared
+  by the job worker; `audio-aac` is stored but left unprepared for the feed case. Each
+  transport is a `test.describe` on a page of its own, as in `mix-preview.spec.ts`, with seven
+  cases: the cold start, kept first in its `describe` so that it gets the page's first play;
+  the click on *Play movie* (T90: the sound on, the audio clock, a 48 000 Hz context, the
+  transport, no `playing` before the clock runs); an edit during
+  play (T91); a scrub during play (T92); a feeding worker that ends (T93, through `failFeeder`);
+  a tone not yet prepared (T94); and `close()` (T95). Four cases run once, on the `'shared'`
+  page: 200 scrub steps under a 100 ms render delay with a capture in the burst (T96), a silent
+  movie played to its end and again from 0, with a 4:3 fixture view left by the controller
+  (T97), a new document during play (T98), and a hidden document (T99, the wiring only: a real
+  hidden tab is the user's check). The last test is "the groups ran every case". The spec
+  watches the page from outside the hook (every message posted to a worker and every frame
+  answer, the audio contexts made and resumed inside a click, the store's diagnostics and the
+  host's issues) and reads the hook's `stateLog()`. Test titles start with the transport or
+  `once:` and do not carry the plan's T numbers. The rules:
+  - **The playback hook** (`src/playback-hook.ts`) is the specs' test surface and the user's
+    console's: `arm(name, options)` builds one of the projects of `src/playback-projects.ts`
+    (`sync`, `silent`, `tone`, `crossfade`), opens it as the document, and makes a new
+    controller, so each arm starts with clean counters and a fresh context (`audio: false`
+    makes one without audio ports); `started()` resolves once *Play movie*'s `play()` has
+    started a run or stopped first; `play()` is the controller's, for a resume (the first run
+    needs the click, a gesture); `pause`, `seek`, `beginScrub`, `scrubTo`, `endScrub`, and
+    `setHidden` are the controller's commands; `edit('volume' | 'shorten' | 'transition')` is
+    one store command during play (the volume edit is a command result built by hand for the
+    hook alone, since `core` has no volume command: Phase 5 Q5.65 (a)); `state()`, `read()`
+    (the controller's `readClock()`), `counters()`, and `stats()` (the state, counters, lead,
+    clock, and the host's stats and anchors since the last `arm`) read it; `flashes()` is the
+    sync pattern's flash log, `stateLog()` every change of status, scrubbing, or duration with
+    the clock's reading, and `diagnostics()` the store's; `setRenderDelay(ms)` holds each
+    render in the engine worker, `suspendContext()` suspends the audio context,
+    `failFeeder()` ends the feeding worker as a crash does (terminated, then an `error`
+    event), and `close()` disposes the controller.
+  - **The last test counts per worker.** `executed` is a module-level counter, kept in the
+    Playwright worker process that runs the cases. A failing case restarts the worker, so
+    "the groups ran every case" then fails too, as a consequence: report the first failure,
+    not that one.
+  - **The cold start** of a fresh page can take longer than the preview clock's 2 s hold
+    limit, and the clock then falls to `'system'` by design (Phase 5 Q5.71 (a)): the cold
+    start's case accepts `'audio'`, or `'system'` only through the hold limit's fall, and the
+    warm T90 asserts the audio clock. This supersedes, for that case alone, the preview
+    clock's rule that a fall to `'system'` on a first start fails.
+  - **Known load flakes.** Google Chrome launched under load aborting a first navigation, or
+    failing a run beyond the retrying helper (Phase 3 G65), `preview-clock.spec.ts`:673 (the
+    sync pattern's clock rate, Phase 5 Q5.74 (a)), and T91's window of about 150 ms around an
+    edit catching one of Chrome's jump-anchor pairs on Windows (Phase 5 stage 5.2 K50) can
+    fail under a full run's load. Such a run is re-run once, the failing file alone
+    (`pnpm --filter @moviemaker/playground exec playwright test tests/media/<file>
+    --project=media`), and both runs are reported (Phase 5 Q5.70 (a)); an assertion is never
+    loosened and the worker count is not changed.
+  - **Muted.** Chrome keeps `--mute-audio` (*Listening is by hand*): the specs assert what
+    the page reads, and the crossfade heard and the picture's sync seen are the user's hand
+    checks on the dev server (Phase 5 stage 5.2, H2 and H3).
 - **A type-level mutation needs `tsc -b --force`.** After a mutation that only types can catch,
   such as one in `prepared-audio-compat.test.ts`, a plain `tsc -b` (and so `pnpm typecheck`) can
   report the project up to date from its build info and pass; run `pnpm exec tsc -b --force` to
@@ -927,9 +994,9 @@ local to each test file.
   (the clock over a fake context and a fake host's anchor list, with an injected `now`:
   anchors, jumps and their gaps, stale and zero output timestamps, holds, the fall to
   `'system'`, the end, and start's refusals), and `index.test.ts` (the root's exports). The
-  playground's sync driver is tested in Node too, in `apps/playground/src/sync-play.test.ts`
-  over a fake clock (one render in flight, the lead, late frames, no post earlier than the
-  latest, the flash log).
+  playground's sync driver, tested in `apps/playground/src/sync-play.test.ts` until Phase 5
+  stage 5.2, was replaced by the playback controller's render driver (*app-state playback
+  tests*); that file now tests the flash log and the render delay.
 - **The preview host's parts run over fakes driven by hand** (stage 4.3): a fake base class
   with a port for the processor, ports whose messages the test delivers in order, a fake
   scope and timer for the feeder (through `startMixFeederWith`'s `every`), a fake audio
@@ -1011,6 +1078,50 @@ describe what they check.
   prepared-audio tests*).
 - **Rule tags** of the plan (`ST2`, `AS7`, `RO1`) name the rule in a test's title or its
   `describe`, as *Unit test style* says; they are not written in source comments.
+
+## app-state playback tests
+
+Established by the tests of `packages/app-state/src/playback/` (Phase 5 stage 5.2). They run in
+Node with Vitest, in `pnpm test`, and follow *app-state tests*; architecture §8.2, §10.3, and
+§14.1 describe what they check. The playback controller in Chrome is
+`playback-controller.spec.ts` (*Media tests*, *The playback controller's tests*).
+
+- **The files.** `render-driver.test.ts` (one render in flight, the lead, late frames, latest
+  wins), `plan-feed.test.ts` (one subscription, one compile per animation frame, transient
+  revisions), `audio-preview.test.ts` (the host's creation, retries, recoveries, the silence
+  reasons, and the gesture), and `controller.test.ts` (the controller whole, through
+  `createPlaybackControllerWith`, over a real store and, for the feed path, a real session over
+  `platform`'s fakes). In the playground, `src/playback-controller.test.ts` checks the wiring and
+  `src/playback-projects.test.ts` the hook's projects and edits.
+- **Fakes are local to each test file.** The engine port, the scheduler (its clock, animation
+  frames, and timeouts, advanced by hand), the audio context, the feeding worker, and the preview
+  host are faked in the file that uses them (`audio`'s real preview clock runs over them where a
+  file needs it); no test helper is shared between
+  files, and a test file imports nothing from another.
+- **The seam is not in the root.** `createPlaybackControllerWith` (from `./controller`) takes
+  the parts a test replaces; the root exports only `createPlaybackController` and its types and
+  constants, and `index.test.ts` checks that neither the seam nor the factories of the three
+  modules (`createRenderDriver`, `createRenderSender`, `createPlanFeed`, `createAudioPreview`)
+  are exported.
+- **Titles.** A `describe` carries the plan's rule tags (`TR2`, `AU5`, `DP2`); a test title says
+  what holds, without the tags again and without the plan's T numbers. Rule tags are never
+  written in source comments (stage 5.2's review, S1).
+- **State-machine code is tested by attack, not only by cases** (stage 5.1's and 5.2's review
+  lessons). Three checks are required of a change to the controller or a part of it:
+  - **Fault injection.** A `dispose` inside every await of the controller and the audio
+    preview (it must close what the await answers and start nothing after), and ports that
+    throw (the engine port, the audio factories, the feeding worker), each answered as a
+    refusal or a diagnostic, never an escaped throw.
+  - **A seeded random walk.** Commands, audio events, edits, and disposes in a seeded order
+    (a mulberry32 in the test, so a failing seed reproduces), with every invariant checked after
+    every step, not only at the end: at most one render in flight, no request ID posted twice,
+    only `plan` and `render` posted, `playing` only while the clock runs, the playhead within
+    `[0, duration]`, at most one live host, no fake closed twice, the history changed by store
+    commands alone, and nothing called or pending after `dispose`. The walk also asserts that it
+    reached what it checks (renders, hosts, playing and ended steps, skipped frames).
+  - **Hand mutations.** Each rule of the plan is broken by hand in the source, once, and a test
+    must fail; the review lists the mutations and any that survived, which are fixed by a new
+    test, not by loosening one.
 
 ## Test levels
 

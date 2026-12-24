@@ -7,8 +7,24 @@ This document describes the intended product capabilities for desktop and Androi
 ## 1. Projects and output
 
 - **New Project** creates an empty editable project. **Open Project** reopens an existing project with its timeline and settings.
-- **Save** updates the current project. **Save As** writes a separate editable project under a different name or location.
+- **Save** updates the current project; a project never saved asks for a name and place,
+  as Save As does. **Save As** writes the current edit as a separate editable project
+  under a different name or location, which becomes the current project. A project that
+  opened read-only cannot be saved, with Save As or otherwise (see below).
 - A project saved by a newer version of MovieMaker opens read-only, with an explanation; updating the app makes it editable. It can still be played and exported, but it cannot be edited or saved.
+- **Autosave and recovery.** While a project has unsaved changes, MovieMaker keeps a
+  recovery copy of its latest edit: a few seconds after each edit, undo, or redo, and at
+  least once a minute. The copy never replaces the saved project, and it is removed when
+  the project is saved, when its changes are discarded, or when undo or redo returns it to
+  its saved state. If MovieMaker closes without saving, the next start offers to restore
+  that work; restoring opens it with unsaved changes, and discarding removes the copy. A
+  restored project saves to its original file unless that file is gone, or now opens
+  read-only, or cannot be known for sure, in which case Save asks for a new name and place.
+  A recovery copy from a newer version of MovieMaker restores read-only, and the offer says
+  so. Changes made in the last few seconds before a crash may be lost.
+- **Unsaved changes.** New Project, Open Project, closing the project, and restoring a
+  recovery copy ask before discarding unsaved changes; while a recovery offer is waiting,
+  New Project and Open Project ask before discarding it.
 - **Export Movie** produces a playable video file from the current edit and output settings.
 - **Aspect Ratio** sets the proportions of the output canvas. The choices are Widescreen (16:9), Standard (4:3), and Custom.
 - **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with bars in the project background color and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.

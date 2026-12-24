@@ -181,6 +181,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   names speakers and wired headphones), and **the port transport is heard by hand** here,
   since the WebView has only it and Phase 4 did not hear it on Windows (a known limit there;
   Phase 4 stage 4.3's step 6).
+  *(Added 2026-12-23, [Phase 5](phase-5-playback-and-export.md) stage 5.2 K50:)* check on the devices whether the processor's jump-anchor pairs (about one per 8 s in Chrome on Windows, Phase 5 stage 5.2 K50) also occur there and whether they are audible.
 
 ## 4. Decisions already taken
 
