@@ -38,7 +38,8 @@ export interface AppNotice {
   readonly notice: Notice;
 }
 
-export type DiagnosticKind = 'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback';
+export type DiagnosticKind =
+  'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback' | 'export';
 
 /** A problem for logs and a developer's view; never UI text. */
 export interface Diagnostic {
