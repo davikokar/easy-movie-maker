@@ -58,7 +58,7 @@ export interface MediaFrameSourceOptions {
   readonly photoMaxSize?: number;
   /** Called once per asset location and code for the source's life. */
   readonly onDiagnostic?: (diagnostic: FrameSourceDiagnostic) => void;
-  /** Tests and the benchmark; an app passes none. */
+  /** Tests and the benchmark; the preview passes none. The export worker passes `requestTimeoutMs` alone. */
   readonly tuning?: Partial<FrameSourceTuning>;
 }
 

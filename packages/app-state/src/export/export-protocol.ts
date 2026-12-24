@@ -77,3 +77,55 @@ export type ExportWorkerMessage =
   | { readonly type: 'finished'; readonly bytes: number }
   | { readonly type: 'failed'; readonly failure: ExportFailure }
   | { readonly type: 'stopped' };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return isCount(value) && value > 0;
+}
+
+function isStringList(value: unknown): boolean {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+// Checks the fields the worker uses: the plan is not looked into, `core` made it.
+function isStart(message: Record<string, unknown>): boolean {
+  const { plan, movie, accepted } = message;
+  if (!isRecord(plan) || !isRecord(movie) || !isRecord(accepted)) return false;
+  const video = movie['video'];
+  if (!isRecord(video) || !isRecord(video['frameRate'])) return false;
+  return (
+    isPositiveInteger(video['width']) &&
+    isPositiveInteger(video['height']) &&
+    isPositiveInteger(video['frameRate']['num']) &&
+    isPositiveInteger(video['frameRate']['den']) &&
+    isCount(message['frameCount']) &&
+    isCount(message['soundFrames']) &&
+    isPositiveInteger(message['maxDecoders']) &&
+    isStringList(accepted['assetIds']) &&
+    isStringList(accepted['fingerprints'])
+  );
+}
+
+/** The message from the page as the worker may use it, or `undefined` for anything else (WP1). */
+export function readHostMessage(data: unknown): ExportHostMessage | undefined {
+  if (!isRecord(data)) return undefined;
+  switch (data['type']) {
+    case 'start':
+      return isStart(data) ? (data as unknown as ExportStartMessage) : undefined;
+    case 'written':
+      return isPositiveInteger(data['id']) && typeof data['ok'] === 'boolean'
+        ? { type: 'written', id: data['id'], ok: data['ok'] }
+        : undefined;
+    case 'stop':
+      return { type: 'stop' };
+    default:
+      return undefined;
+  }
+}
