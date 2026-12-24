@@ -54,9 +54,11 @@ When any two disagree, the **ADR wins**. The architecture is a map; a design doc
 > `createMixPreviewHost` with `chooseMixTransport`), run by the playground's worklet module and
 > feeding worker, the playground cross-origin isolated by its COOP and COEP headers, and
 > `audio`'s preview clock (`createPreviewClock`, `mixFrameAt`) with the processor's clock
-> anchors and the host's `anchors()`, which the playground's sync driver draws by, and
+> anchors and the host's `anchors()`, and
 > `app-state`'s store, document controller, autosave and recovery copy, and session
-> (`startAppSession`), through which the playground starts, exist as
+> (`startAppSession`), through which the playground starts, and its playback controller
+> (`createPlaybackController`), which owns the preview host and the preview clock, draws at that
+> clock, and is driven by the playground's *Play movie* button, exist as
 > code (AGENTS.md *Current phase*).
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.

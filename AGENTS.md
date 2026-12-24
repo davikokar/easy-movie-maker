@@ -37,12 +37,11 @@ transition compositing are in `packages/engine`, and the golden-frame harness, c
 Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). Phase 5 stage 5.2 (the playback controller) is Implemented
-(2026-12-23), awaiting the user's hand checks H2 and H3 and CI's green run of the pushed head
-`816f684`. **Next: Phase 5 stage 5.3's plan**, a Planner run with questions from Q5.76, once
-the user closes stage 5.2 (the live handoff and the Orchestrator's starting prompt are in
-[Phase 5](docs/design/phase-5-playback-and-export.md) §7); the remaining Phase 7 items
-continue alongside.
+on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
+(2026-12-22, 2026-12-24). **Next: Phase 5 stage 5.3's plan** (the export controller), a Planner
+run with questions from Q5.76, no code before the user accepts it (the live handoff and the
+Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
+§7); the remaining Phase 7 items continue alongside.
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
@@ -272,11 +271,9 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   document lifecycle) is Complete (2026-12-22), on the user's report that CI's run of the
   pushed head `6f2873a` was green; the same day the user approved its specification §1 text
   (autosave, recovery, unsaved changes) as written and kept its *K* item 17 and R's two small
-  items as known limits. Stage 5.2 (playback controller), In progress since 2026-12-22 with
-  its plan accepted that day (part *B*, Q5.27 to Q5.63 as recommended), is **Implemented
-  (2026-12-23), not Complete**: it awaits the user's hand checks H2 and H3 and CI's green run
-  of the pushed head `816f684` (`origin/main`). Its code (C1 `47893da` to C13 `21c3f8a`,
-  remediations 1 to 4 `c7cd6e2`, `24dc182`, `03f0c2c`, `816f684`): the playback controller
+  items as known limits. Stage 5.2 (playback controller) is **Complete (2026-12-24)**: the
+  user reported the hand checks H2 and H3 passed and CI green (no run id; `origin/main`
+  `8d4f76a`, documents only after `816f684`). Its code (`47893da` to `816f684`): the playback controller
   (`createPlaybackController`) in `app-state`'s `playback/` folder, behind ports from the app
   (the engine port, the audio ports, the scheduler), and the playground's controller wiring
   and test hook (`moviemakerPlayground.playback`) with a *Play movie* button; the old *Play in
@@ -285,8 +282,8 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   accepted, as known limits, the listener contract of Q5.75 (a) (a listener of the controller
   or of the session store defers any controller command it calls from a notification;
   revisited in Phase 6 stage 6.3) and the load flakes of Q5.70 (a) and Q5.74 (a) (step 4).
-  Next, once the user closes it: stage 5.3's plan (a Planner run, questions from Q5.76).
-  Stage 5.4 follows.
+  Next: stage 5.3's plan (the export controller; a Planner run, questions from Q5.76, no code
+  before the user accepts it). Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 

@@ -1,6 +1,6 @@
 # Phase 5 — Playback and Export
 
-**Status:** In progress (stage 5.1: Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; stage 5.2: **Implemented (2026-12-23), not Complete**, awaiting the user's hand checks H2 and H3 and the user's report of CI's green run of the pushed head `816f684` (`origin/main`; stage 5.2's *Result*); its history: plan accepted 2026-12-22, C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09` (under the user's decision of 2026-12-22, *K* K47; its changed assertion input accepted 2026-12-23, *K* K48); C13 done `21c3f8a` (2026-12-23, after `9b6ec09`: `playback-controller.spec.ts`, 17 tests, and the hook's `diagnostics()` and `stateLog()`; under Q5.67 (a) and Q5.68 (a), *K* K49, K50); C14, the gate, **failed** at `21c3f8a` (2026-12-23, *K* K51, K52), remediation 1 done `c7cd6e2`, remediation 2 done `24dc182` (the spec, Q5.71 (a)), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed), R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53), remediation 3 done `03f0c2c` (Q5.72 (a): ER6, TR12, TR13, 18 tests, S1; unit 10 089 in 130 files), C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure), R's re-check done (2026-12-23: five new findings, N1 to N12a, *K* K54; Q5.73 (a)), remediation 4 done `816f684` (ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files), C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, the known `preview-clock.spec.ts` :673 clock-rate load flake and its :1171 cascade, both passing on a re-run of the file alone, *K* K55), R re-check 2 closed with notes by the user's Q5.75 (a) (2026-12-23: session-store listener findings E1 to E12 known limits under the listener contract, *K* K56), the 17 commits pushed by the user on 2026-12-23 (`6f2873a..816f684`, with `23b7c91`), P's *Result* written 2026-12-23; next the user's H2 and H3 and CI's report, then stage 5.3's plan; Q5.64 to Q5.75 answered 2026-12-23; no question open, the next free number Q5.76) · Part of the walking skeleton · [Roadmap](roadmap.md)
+**Status:** In progress (stage 5.1: Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; stage 5.2: **Complete (2026-12-24)**, on the user's words that the hand checks H2 and H3 are good and that CI is green (no run id; `origin/main` was `8d4f76a`, documents and agent files only after the code's `816f684`; stage 5.2's *Result*); stage 5.3: Not started, its plan next; stage 5.2's history: plan accepted 2026-12-22, C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09` (under the user's decision of 2026-12-22, *K* K47; its changed assertion input accepted 2026-12-23, *K* K48); C13 done `21c3f8a` (2026-12-23, after `9b6ec09`: `playback-controller.spec.ts`, 17 tests, and the hook's `diagnostics()` and `stateLog()`; under Q5.67 (a) and Q5.68 (a), *K* K49, K50); C14, the gate, **failed** at `21c3f8a` (2026-12-23, *K* K51, K52), remediation 1 done `c7cd6e2`, remediation 2 done `24dc182` (the spec, Q5.71 (a)), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed), R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53), remediation 3 done `03f0c2c` (Q5.72 (a): ER6, TR12, TR13, 18 tests, S1; unit 10 089 in 130 files), C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure), R's re-check done (2026-12-23: five new findings, N1 to N12a, *K* K54; Q5.73 (a)), remediation 4 done `816f684` (ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files), C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, the known `preview-clock.spec.ts` :673 clock-rate load flake and its :1171 cascade, both passing on a re-run of the file alone, *K* K55), R re-check 2 closed with notes by the user's Q5.75 (a) (2026-12-23: session-store listener findings E1 to E12 known limits under the listener contract, *K* K56), the 17 commits pushed by the user on 2026-12-23 (`6f2873a..816f684`, with `23b7c91`), P's *Result* written 2026-12-23, H2, H3, and CI recorded 2026-12-24; Q5.64 to Q5.75 answered 2026-12-23; no question open, the next free number Q5.76) · Part of the walking skeleton · [Roadmap](roadmap.md)
 
 ## 1. Goal and scope
 
@@ -19,7 +19,7 @@ export preset list (Phase 8).
 | Stage | Title | Status |
 |---|---|---|
 | 5.1 | Store and document lifecycle | **Complete (2026-12-22)**, on the user's report that CI's run of the pushed head `6f2873a` (which includes remediation 1 `d1bc95e`) was green (no run id); H1 passed the same day. *(History: Implemented 2026-12-22 after C1 to C11, R, remediation 1 `d1bc95e`, H1, and P, awaiting the push and CI; plan accepted 2026-12-19; C1 to C10 done and pushed 2026-12-21, `origin/main` `a649f56`.)* |
-| 5.2 | Playback controller | **Implemented (2026-12-23), not Complete**: awaiting the user's hand checks H2 and H3 and the user's report of CI's green run of the pushed head `816f684` (pushed by the user on 2026-12-23, `origin/main`); the *Result* written by P the same day; gate of record C14 re-run 3 at `816f684` (unit 10 111 in 130 files; browser 313 listed, headed 311 passed, headless 309 passed with the known :673 flake passing on its re-run, 2 skipped); review closed with notes (Q5.75 (a)). *(History: plan accepted 2026-12-22; C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09`, C13 done `21c3f8a` (the Chrome spec `playback-controller.spec.ts`, 17 tests; browser 311 listed), all local; C14, the gate, **failed** at `21c3f8a` (2026-12-23; browser 3 failed headless, 2 headed; *K* K51), remediation 1 done `c7cd6e2` (`PlaybackState.lastReading`; unit 10 071 in 130 files), remediation 2 done `24dc182` (the spec only, Q5.71 (a), *K* K52; 19 tests in the spec, browser 313 listed), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53; Q5.72 (a)); remediation 3 done `03f0c2c` (2026-12-23, Node only: ER6, TR12, TR13, T105 to T110 in 18 tests, S1; unit 10 089 in 130 files); C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's re-check done (2026-12-23: R1 to R5 and O4 fixed; five new findings from notifications sent outside a command, N1, N1b/N2, N2b, N11, N12, and a notified `t` above `duration`, N12a; *K* K54); Q5.73 (a): remediation 4 done `816f684` (2026-12-23, Node only: ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files; 37 mutants, 35 killed, 2 equivalent); C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, `preview-clock.spec.ts` :673 shared, the known clock-rate load flake, and its :1171 cascade, both passing on a re-run of the file alone, 17 passed; *K* K55; Q5.74 (a), a known load flake); R re-check 2 **closed with notes by the user's Q5.75 (a)** (2026-12-23: N1 to N12a fixed; new findings from session-store listeners on the controller's diagnostics, E1 to E12, E1 marked blocking in the Reviewer's draft, accepted by the user as known limits under the listener contract; *K* K56); P's record 2026-12-23; Q5.64 to Q5.75 answered 2026-12-23; no question open.)* |
+| 5.2 | Playback controller | **Complete (2026-12-24)**, on the user's words that H2 and H3 are good and that CI is green (no run id; `origin/main` was `8d4f76a`, documents and agent files only after the code's `816f684`); the *Result* written by P on 2026-12-23; gate of record C14 re-run 3 at `816f684` (unit 10 111 in 130 files; browser 313 listed, headed 311 passed, headless 309 passed with the known :673 flake passing on its re-run, 2 skipped); review closed with notes (Q5.75 (a)). *(History: plan accepted 2026-12-22; C1 done `47893da`, C2 done `bfe8036`, C3 done `622ccdf`, C4 done `24a59ef`, C5 done `bd307fb`, C6 done `a8ed06e`, C7 done `98fcbd5`, C8 done `bb3cc5a`, C9 done `38938cb`, C10 done `696da35`, C11 done `654f71e`, C12 done `9b6ec09`, C13 done `21c3f8a` (the Chrome spec `playback-controller.spec.ts`, 17 tests; browser 311 listed), all local; C14, the gate, **failed** at `21c3f8a` (2026-12-23; browser 3 failed headless, 2 headed; *K* K51), remediation 1 done `c7cd6e2` (`PlaybackState.lastReading`; unit 10 071 in 130 files), remediation 2 done `24dc182` (the spec only, Q5.71 (a), *K* K52; 19 tests in the spec, browser 313 listed), C14 re-run **passed** at `24dc182` (2026-12-23, the gate of record until re-run 2: unit 10 071 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's first pass done (2026-12-23: no blocking finding, five should-fix, *K* K53; Q5.72 (a)); remediation 3 done `03f0c2c` (2026-12-23, Node only: ER6, TR12, TR13, T105 to T110 in 18 tests, S1; unit 10 089 in 130 files); C14 re-run 2 **passed** at `03f0c2c` (2026-12-23, the gate of record until re-run 3: unit 10 089 in 130 files; browser 313 listed, 311 passed, 2 skipped, headless and headed; no failure, no re-run); R's re-check done (2026-12-23: R1 to R5 and O4 fixed; five new findings from notifications sent outside a command, N1, N1b/N2, N2b, N11, N12, and a notified `t` above `duration`, N12a; *K* K54); Q5.73 (a): remediation 4 done `816f684` (2026-12-23, Node only: ER7, RV7, T111 to T116 in 22 tests; unit 10 111 in 130 files; 37 mutants, 35 killed, 2 equivalent); C14 re-run 3 **passed** at `816f684` (2026-12-23, the gate of record for the stage's code: unit 10 111 in 130 files; browser 313 listed; headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2 failed, `preview-clock.spec.ts` :673 shared, the known clock-rate load flake, and its :1171 cascade, both passing on a re-run of the file alone, 17 passed; *K* K55; Q5.74 (a), a known load flake); R re-check 2 **closed with notes by the user's Q5.75 (a)** (2026-12-23: N1 to N12a fixed; new findings from session-store listeners on the controller's diagnostics, E1 to E12, E1 marked blocking in the Reviewer's draft, accepted by the user as known limits under the listener contract; *K* K56); P's record 2026-12-23; Q5.64 to Q5.75 answered 2026-12-23; no question open.)* |
 | 5.3 | Export controller | Not started |
 | 5.4 | Export presets and smoke tests | Not started |
 
@@ -2095,15 +2095,13 @@ Planner in the same change. **Known limits of stage 5.1:**
     controller creates it from the app's factories", *H* item 8, accepted 2026-12-22; see
     *Result*.)*
 
-#### Plan (2026-12-22; accepted 2026-12-22; status 2026-12-23)
+#### Plan (2026-12-22; accepted 2026-12-22; status 2026-12-24)
 
-**Status (2026-12-23): the plan is accepted (2026-12-22); sessions C1 to C13, remediations 1
-to 4, and the gate's C14 re-run 3 (`816f684`, the gate of record) are done; R's review is
-closed with notes by the user's Q5.75 (a) (R re-check 2, *K* K56; Q5.74 (a) the same day); no
-question is open. Next: the user's hand checks H2 and H3, then P.** The record follows.
-*(2026-12-23, later: the user had the 17 commits pushed (`origin/main` `816f684`), and P's
-step P1 wrote the *Result* (after *K*): **stage 5.2 is Implemented (2026-12-23), not
-Complete**, awaiting H2, H3, and the user's report of CI's green run of `816f684`.)*
+**Status (2026-12-24): stage 5.2 is Complete.** The plan was accepted on 2026-12-22; sessions
+C1 to C13, remediations 1 to 4, and the gate's C14 re-run 3 (`816f684`, the gate of record) are
+done; R's review is closed with notes by the user's Q5.75 (a) (R re-check 2, *K* K56); the user
+reported H2 and H3 good and CI green on 2026-12-24 (the *Result*, after *K*); no question is
+open. The record follows.
 
 **Status (2026-12-22): the plan is accepted by the user.** Part *B*, the public interface, is
 accepted as written, with its two changes to 5.1's accepted *B1* (*B8*: `DiagnosticKind` gains
@@ -4910,10 +4908,10 @@ answer the rule and its T item drop, as *C* and *D* say.)*
 | Remediation 4 *(Done: `816f684`, 2026-12-23, local, after `03f0c2c`; five files in `packages/app-state/src/playback/`, +591/−36: `audio-preview.ts` (603 lines; an optional `work` option, every step after an await inside it: a host `play()` answer, a `stats()` poll answer, a creation answer, a creation that throws), `controller.ts` (passes `withinCommand` as `work`; `endScrub` restarts only when `duration > 0`), `plan-feed.ts` (the same `work` for a flush's `clearPlan`, `documentChanged`, and `sendPlan`; a stopped playhead settled before `sendPlan`, `t` clamped and `ended` kept only at an equal `duration`; one lint fix, an unused `plan` parameter of `redrawStopped` removed), `audio-preview.test.ts` (+8 `it`), `controller.test.ts` (+12 `it`): 20 `it` blocks, 22 tests, the 16 new tests failing against `03f0c2c`'s sources; R's `zz-d.test.ts` (5) and `findings.test.ts` (3) copied in, 8 passed, removed; T105 to T110 (24 cases) pass; no assertion removed or loosened; `index.ts` unchanged, no new export, no DOM global, no rule tag in source comments; 37 mutants, 35 killed, 2 survivors equivalent (`pause` and `setHidden` outside `withinCommand`; E16 and A6 killed by tests added in the session; *D*'s mutation targets); the Coder's `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check` exit 0, `pnpm test` 130 files, 10 111 tests (+22); no browser run; by reading, the playground's `stateLog()` receives audio-event and plan-clear changes at the end of their work, in order, changes in `onFrame` still immediate (CL2 unaffected); notes and report `C:/tmp/c52-rem4/`; the design in *C*'s as-built notes on ER7 and RV7. Added 2026-12-23, Q5.73 (a), *K* K54)* | **A Coder, Node only: notifications of audio events and plan clears.** The notifications that come from **background audio events** (the host retired after AU5's retries, a host `failure`, the feed's poll, a recovery) and from the **plan feed's** `clearPlan` and `documentChanged` go through the same deferral and epoch guards as commands and frames (remediation 3's ER6 design: a command's notifications queued to the end of the outermost command; frames notify at once with a `runEpoch` check), so a listener that calls a command on them cannot have its effect undone or leave a resource open (ER7); the feed clamps before it notifies (RV7). Port R's five tests and write N2 and N2b (T111 to T116, adapted from `C:/tmp/r52/zz-d.test.ts` and `C:/tmp/r52-C.md`); kill ER6's surviving deferral mutants (E13, E15 to E17: `dispose`, `pause`, `beginScrub`, `endScrub` outside `withinCommand`) with a test or report each equivalent with its reason. No change to *B*'s code; no rule tag in source comments (S1); nothing loosened; every existing test unchanged; a fix found to need a file outside this row, or a rule that cannot hold as written, stops and reports. One local commit, message `Phase 5 stage 5.2 remediation 4: notifications of audio events and plan clears`. **The third round of fixes since C14's failure and the second since R's review: if C14 re-run 3 or R re-check 2 fails again, the work returns to the Planner and the user, not to a remediation 5** | `packages/app-state/src/playback/*`: the sources `controller.ts`, `audio-preview.ts`, `plan-feed.ts`, `render-driver.ts` (the Coder decides which each fix needs and reports it) and their tests `controller.test.ts`, `audio-preview.test.ts`, `plan-feed.test.ts`, `render-driver.test.ts` (only as the tests need) | ER7, RV7; T111 to T116 (about 7 tests) | Node only: `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check`, `pnpm test`; no browser run; R's `zz-d.test.ts` passing when run against the fix (its five tests); notes `C:/tmp/c52-rem4/` | R's re-check; Q5.73 (a) |
 | C14 re-run 3 *(Done: **`816f684`, PASSED 2026-12-23**, with one known load flake; the gate of record for the stage's code (C1 to C13 and remediations 1 to 4; the failed and earlier runs kept as history); a Coder, alone, background scripts to `C:/tmp/c52-gate4/`, report `C:/tmp/c52-gate4/report.md`: `pnpm typecheck` exit 0, `pnpm exec tsc -b --force` exit 0, `pnpm lint` exit 0, `pnpm format:check` "All matched files use Prettier code style!"; `pnpm test` 130 files, 10 111 tests passed (41.6 s); `pnpm test:golden` headless exit 1 (4.6 min): 313 listed, 309 passed, 2 skipped, 2 failed: `preview-clock.spec.ts` :673 shared ("the sync pattern: the clock advanced 9940.5 ms in 10010.5 ms", a rate deviation of 0.00699 over the 0.002 tolerance; the assertion at :509, reached from :701) and :1171 "the groups ran every case", its cascade (the counters pattern, probe, and refusal 0 instead of 1: a new worker after the first failure); `preview-clock.spec.ts --project=media` re-run alone: 17 passed (2.8 min), both cases passing; headed (`--workers=2`, the three projects) "2 skipped, 311 passed" (5.8 min), no failure; `playwright test --list` 313 in 16 files: `chromium` 90, `platform` 22, `media` 201 (capabilities 18, decode 34, jobs 53, media 26, mix-preview 11, playback 7, playback-controller 19, prepared-audio 16, preview-clock 17); all 19 `playback-controller.spec.ts` cases (T90's warm case, the cold start, T92 to T99, the CL2 and `stateLog()` checks) passed in both full runs; nothing loosened. The :673 shape's third sighting: *I*'s known load flakes, *K* K55, Q5.74 (answered (a), 2026-12-23). Added 2026-12-23, Q5.73 (a))* | **The gate once more**, whole, **once**, over remediation 4's commit, as the C14 row says (headless and headed; a Coder, alone, background scripts to `C:/tmp/c52-gate4/`); expected unit 10 111 in 130 files (the Coder's count at `816f684`), browser 313 listed (90 + 22 + 201), 311 passed, 2 skipped. A failure under load is re-run and both runs reported (Q5.70 (a)), nothing loosened | — | — | the gate | remediation 4 |
 | R re-check 2 *(Done: **closed with notes by the user's Q5.75 (a)**, 2026-12-23 (a Reviewer, Node only, in the clone `C:/git/_rev52` at `816f684`; the findings log `C:/tmp/r52-D.md` and the draft report `C:/tmp/r52-D-report.md`, "DRAFT (mutation running)", its verdict pending when the user closed it; the reproductions `zz-e.test.ts` only in the clone, `C:/git/_rev52/packages/app-state/src/playback/zz-e.test.ts`, no copy in `C:/tmp/r52/`): N1 to N12a fixed (`zz-d.test.ts` and `findings.test.ts` 8 of 8), R1 to R5 still fixed, the Coder's two equivalent mutants confirmed equivalent; the mutation batch produced no result (`D-mut.log`); new findings from **session-store** listeners on the controller's diagnostics, E1, E1b, E2, E2b, E3, E10, E11, E12 (**E1 was marked blocking in the Reviewer's draft, accepted as a known limit by the user**); the random harness 160 000 steps, cfg7 store-listener chaos 29 failures in 56 firings; *K* K56; the listener contract and the known limits in *I*; no further remediation. Added 2026-12-23, Q5.73 (a))* | **The Reviewer, on the new diff** (remediation 4's, `03f0c2c..816f684`, in the clone `C:/git/_rev52` or a fresh one; Node only): `C:/tmp/r52/zz-d.test.ts` re-run (its five tests pass; the Coder's copy passed 5 of 5 at `816f684`), N2 and N2b re-run, the attack harness `C:/tmp/r52/zz-attack.test.ts`, and the mutation batch re-run on the new diff, ER6's and ER7's deferral points and RV7's clamp first, the two survivors the Coder reports equivalent (`pause` and `setHidden` outside `withinCommand`) confirmed or refuted; the fresh-clone gate not repeated unless the Reviewer asks; a blocking finding returns to the Planner and the user (Remediation 4's row) | — | ER7, RV7 read against the code | the attack harness, the mutation batch | C14 re-run 3 |
-| H2 *(Done: —)* | **The user, by hand: the hidden tab** (*D*'s H2; stage 5.2's hidden-tab criterion; VS1, VS2), on Windows in Google Chrome, the dev server, after R; the hook is `moviemakerPlayground.playback` (`const pg = moviemakerPlayground`), the project `arm('sync')`, the control `Play movie`. Its step 1 also serves Q5.49 (a)'s "the sync pattern heard once through the controller" (*K*: *D*'s step 1 records only that the beeps are heard). The record, the user's words alone, quoted in the *Result*, with Chrome's version and the output device; what a hidden tab does to the context and the feeding worker goes to Phase 9 (Q5.42 (a)). *(Procedure, 2026-12-23, from *D*'s H2 with the names checked against `playback-hook.ts` and C11's report; the user runs it, about five minutes:* **(1)** In Windows, choose the output device and turn the speakers down. Start the dev server, `cd /c/git/easy-movie-maker && pnpm --filter @moviemaker/playground dev` (or use one already running; reload the page), and open the URL it prints (by default `http://localhost:5173/`) in Google Chrome. **(2)** DevTools (F12), *Console* (type `allow pasting` if Chrome asks); once per page load, paste and run: `const pg = globalThis.moviemakerPlayground; const { FIXTURE_MEDIA } = await import('/@fs/C:/git/easy-movie-maker/packages/media/src/fixtures/index.ts'); const loc = {}; const jobs = await pg.jobs.start({}); for (const n of ['audio-aac-stereo-20s', 'video-h264-aac', 'video-h264-aac-660hz']) { loc[n] = await pg.media.storeMedia(n + '.bin', FIXTURE_MEDIA.find((f) => f.name === n).base64); console.log(n, (await pg.jobs.outcome(jobs, (await pg.jobs.prepareAudio(jobs, loc[n])).job)).status); }`: it logs `done` three times (an error is a finding: stop and report it). **(3)** Run `await pg.playback.arm('sync', { locations: loc })` (it answers `duration` 20000000 and `flashes` 20), click *Play movie*, and watch and listen 3 s: is each white flash seen with its beep? **(4)** About 3 s in, switch to another tab (Ctrl+T) for about 10 s, then back: did the sound stop at once when the tab was left, and was it silent while away (VS1)? **(5)** Run `copy(JSON.stringify(await pg.playback.stats()))` and paste the clipboard into the report: `state.status` should be `paused` and `state.t` near the time the tab was left. **(6)** Click *Play movie*: do picture and sound start together from that time? **(7)** Repeat (3) to (6) (re-arming with (3)'s line first) minimising the window instead of switching tab, and once more covering the window with another window without minimising (a covered window is not hidden in Chrome: record what is heard). **(8)** Recorded: the user's words alone for (3), (4), (6), and (7), the pasted JSON, Chrome's version from `chrome://version`, and the output device. *D*'s step 4 says *Play*: the controller's button is *Play movie* (*Play* is the decode stepper, Q5.48 (a)).)* | — | VS1, VS2 by hand | — | C14, R; since Q5.73 (a), R re-check 2 |
-| H3 *(Done: —)* | **The user, by hand: the crossfade heard** (*D*'s H3; stage 5.2's crossfade criterion; ED2, PL2), the same set-up, `arm('crossfade')` over `video-h264-aac` and C9's `video-h264-aac-660hz`, the edits through `edit('volume')` and `edit('transition')`. *(Procedure, 2026-12-23, from *D*'s H3 with the names and the project checked against `playback-hook.ts`, `playback-projects.ts`, and C11's report; the user runs it, about five minutes. The two videos have the same picture and differ in sound only: `video-h264-aac` 440 Hz and 880 Hz, `video-h264-aac-660hz` 660 Hz and 1 320 Hz (Q5.64 (a)); the project is the first video, then the second with `transition.blend.crossfade@1` of 1 s, so the crossfade runs from about 1 s to 2 s of a movie of about 3 s:* **(1)** and **(2)** as H2's, in the same page if it is still open (the set-up block runs once per page load). **(3)** Run `await pg.playback.close(); await pg.playback.arm('crossfade', { locations: loc })` (it answers `flashes` 0 and the movie's `duration`), then click *Play movie* (the movie starts at 0, 1 s before the transition): does the first video's sound (440/880 Hz) fade out while the second's (660/1 320 Hz) fades in, over about 1 s, with no click, gap, or jump in level? Each video's audio track ends about 0.1 s before its picture and may stop with a click (Phase 4 stage 4.4, step 7): judge the rest. **(4)** Play it twice more: run `pg.playback.seek(0)`, then click *Play movie*; listen as in (3). *D*'s "once from 3 s before" cannot apply: the movie is about 3 s long and its transition starts at 1 s. **(5)** The volume edit during play: run `pg.playback.seek(0); await pg.playback.play(); setTimeout(() => pg.playback.edit('volume'), 1200)`: is the change of level heard without a stop? The hook toggles the **first** video's volume between 1 and 0.5 (*D* says the second clip's; the crossfade project has no music clip, so the hook's `edit('volume')` takes the first video clip); run the line again to toggle it back. **(6)** The transition edit during play: run `pg.playback.seek(0); await pg.playback.play(); setTimeout(() => pg.playback.edit('transition'), 500)` twice: the first toggles the crossfade from 1 s to 0.5 s, the second back to 1 s (*D*'s "lengthen"); is a gap heard (up to one fill may be, ED2, PL2, a known limit)? **(7)** Run `await pg.playback.close()`. **(8)** Recorded: the user's words alone for (3) to (6), Chrome's version from `chrome://version`, and the output device; optionally `copy(JSON.stringify(await pg.playback.stats()))` pasted after a run.)* | — | ED2 heard | — | C14, R, C9; since Q5.73 (a), R re-check 2 |
+| H2 *(Done: **2026-12-24, good**, on the user's words alone, "ok I run the H2 and H* tests. They are good."; no per-step answer, `stats()` output, Chrome version, or output device was given; the *Result*)* | **The user, by hand: the hidden tab** (*D*'s H2; stage 5.2's hidden-tab criterion; VS1, VS2), on Windows in Google Chrome, the dev server, after R; the hook is `moviemakerPlayground.playback` (`const pg = moviemakerPlayground`), the project `arm('sync')`, the control `Play movie`. Its step 1 also serves Q5.49 (a)'s "the sync pattern heard once through the controller" (*K*: *D*'s step 1 records only that the beeps are heard). The record, the user's words alone, quoted in the *Result*, with Chrome's version and the output device; what a hidden tab does to the context and the feeding worker goes to Phase 9 (Q5.42 (a)). *(Procedure, 2026-12-23, from *D*'s H2 with the names checked against `playback-hook.ts` and C11's report; the user runs it, about five minutes:* **(1)** In Windows, choose the output device and turn the speakers down. Start the dev server, `cd /c/git/easy-movie-maker && pnpm --filter @moviemaker/playground dev` (or use one already running; reload the page), and open the URL it prints (by default `http://localhost:5173/`) in Google Chrome. **(2)** DevTools (F12), *Console* (type `allow pasting` if Chrome asks); once per page load, paste and run: `const pg = globalThis.moviemakerPlayground; const { FIXTURE_MEDIA } = await import('/@fs/C:/git/easy-movie-maker/packages/media/src/fixtures/index.ts'); const loc = {}; const jobs = await pg.jobs.start({}); for (const n of ['audio-aac-stereo-20s', 'video-h264-aac', 'video-h264-aac-660hz']) { loc[n] = await pg.media.storeMedia(n + '.bin', FIXTURE_MEDIA.find((f) => f.name === n).base64); console.log(n, (await pg.jobs.outcome(jobs, (await pg.jobs.prepareAudio(jobs, loc[n])).job)).status); }`: it logs `done` three times (an error is a finding: stop and report it). **(3)** Run `await pg.playback.arm('sync', { locations: loc })` (it answers `duration` 20000000 and `flashes` 20), click *Play movie*, and watch and listen 3 s: is each white flash seen with its beep? **(4)** About 3 s in, switch to another tab (Ctrl+T) for about 10 s, then back: did the sound stop at once when the tab was left, and was it silent while away (VS1)? **(5)** Run `copy(JSON.stringify(await pg.playback.stats()))` and paste the clipboard into the report: `state.status` should be `paused` and `state.t` near the time the tab was left. **(6)** Click *Play movie*: do picture and sound start together from that time? **(7)** Repeat (3) to (6) (re-arming with (3)'s line first) minimising the window instead of switching tab, and once more covering the window with another window without minimising (a covered window is not hidden in Chrome: record what is heard). **(8)** Recorded: the user's words alone for (3), (4), (6), and (7), the pasted JSON, Chrome's version from `chrome://version`, and the output device. *D*'s step 4 says *Play*: the controller's button is *Play movie* (*Play* is the decode stepper, Q5.48 (a)).)* | — | VS1, VS2 by hand | — | C14, R; since Q5.73 (a), R re-check 2 |
+| H3 *(Done: **2026-12-24, good**, on the same words, "H\*" read as H3; no per-step answer, Chrome version, or output device was given; the *Result*)* | **The user, by hand: the crossfade heard** (*D*'s H3; stage 5.2's crossfade criterion; ED2, PL2), the same set-up, `arm('crossfade')` over `video-h264-aac` and C9's `video-h264-aac-660hz`, the edits through `edit('volume')` and `edit('transition')`. *(Procedure, 2026-12-23, from *D*'s H3 with the names and the project checked against `playback-hook.ts`, `playback-projects.ts`, and C11's report; the user runs it, about five minutes. The two videos have the same picture and differ in sound only: `video-h264-aac` 440 Hz and 880 Hz, `video-h264-aac-660hz` 660 Hz and 1 320 Hz (Q5.64 (a)); the project is the first video, then the second with `transition.blend.crossfade@1` of 1 s, so the crossfade runs from about 1 s to 2 s of a movie of about 3 s:* **(1)** and **(2)** as H2's, in the same page if it is still open (the set-up block runs once per page load). **(3)** Run `await pg.playback.close(); await pg.playback.arm('crossfade', { locations: loc })` (it answers `flashes` 0 and the movie's `duration`), then click *Play movie* (the movie starts at 0, 1 s before the transition): does the first video's sound (440/880 Hz) fade out while the second's (660/1 320 Hz) fades in, over about 1 s, with no click, gap, or jump in level? Each video's audio track ends about 0.1 s before its picture and may stop with a click (Phase 4 stage 4.4, step 7): judge the rest. **(4)** Play it twice more: run `pg.playback.seek(0)`, then click *Play movie*; listen as in (3). *D*'s "once from 3 s before" cannot apply: the movie is about 3 s long and its transition starts at 1 s. **(5)** The volume edit during play: run `pg.playback.seek(0); await pg.playback.play(); setTimeout(() => pg.playback.edit('volume'), 1200)`: is the change of level heard without a stop? The hook toggles the **first** video's volume between 1 and 0.5 (*D* says the second clip's; the crossfade project has no music clip, so the hook's `edit('volume')` takes the first video clip); run the line again to toggle it back. **(6)** The transition edit during play: run `pg.playback.seek(0); await pg.playback.play(); setTimeout(() => pg.playback.edit('transition'), 500)` twice: the first toggles the crossfade from 1 s to 0.5 s, the second back to 1 s (*D*'s "lengthen"); is a gap heard (up to one fill may be, ED2, PL2, a known limit)? **(7)** Run `await pg.playback.close()`. **(8)** Recorded: the user's words alone for (3) to (6), Chrome's version from `chrome://version`, and the output device; optionally `copy(JSON.stringify(await pg.playback.stats()))` pasted after a run.)* | — | ED2 heard | — | C14, R, C9; since Q5.73 (a), R re-check 2 |
 | — | **Not this stage**: the gesture check in Electron's renderer and Android's WebView (R's DR4 note). Under Q5.32 (a) the gesture is kept by AU1 and checked by T54 and T90; P writes it as a regression check into Phase 6 stage 6.4 and Phase 9 stage 9.5. Under Q5.48 (a) the user sees two play controls in the playground, *Play* (the decode stepper) and *Play movie* (the controller); no hand check is planned for the stepper, which `playback.spec.ts` keeps checking | — | — | — | — |
-| P *(Done in part: step P1, this document's *Result*, §2, §6, §7, and the status line, 2026-12-23; H2's and H3's records pending the user's words; the other documents P's other steps)* | **The Planner's closing record**: every exit criterion of stage 5.2 and *H* checked on disk against the commits; then the documents below, docs-only, no build | `docs/design/phase-5-playback-and-export.md` (stage 5.2's *Result* with H2's and H3's records, §2's row, §6's lines, §7's handoff for stage 5.3, the status line); `AGENTS.md` (*Current phase*; the paragraph of what exists as code: the playback controller; *Definition of done* step 3's count and step 4's `media` spec list with `playback-controller.spec.ts` and its counts, and the fixture count under Q5.57 (a); *2026-12-23, from C13 `21c3f8a`, unless C14 measures otherwise:* browser 311 listed, `media` 199, unit 10 067 in 130 files); `docs/design/roadmap.md` (stage 5.2's status); `docs/moviemaker-architecture.md` §6 (the controller beside the store, its state outside it, Q5.18 (b); **the listener contract**, Q5.75 (a): listeners of the controller and of the session store defer any controller command they call from a notification), §8.2 (one render in flight and the replaced pending request, as built), §10.3 (the clock given audio or not, Q5.46 (a)), §10.4 (the host made by the controller from the app's factories, Q5.31 (b)), §14.1 (the playback controller's place and its Node tests; **the listener contract** for the UI's subscribers, Q5.75 (a)), and §4 only if its `app-state` row names its folders; `docs/moviemaker-glossary.md` (*Playback controller*, a term the stage introduces, and any other the *Result* uses that is missing); `.github/instructions/tests.instructions.md` (*Media tests*: the new spec, its count, its module-level `executed` counter per worker process (C13), the hook `moviemakerPlayground.playback`, `preview-clock.spec.ts` over the controller, the seventeenth fixture under Q5.57 (a); *app-state tests*: the playback fakes and the internal seam); `docs/design/phase-6-desktop-shell.md` stage 6.4 and `docs/design/phase-9-android-app.md` stage 9.5 (the gesture regression check, Q5.32 (a); H2's record for Phase 9, Q5.42 (a)). *(2026-12-23, as C14 re-run 2 measured at `03f0c2c`: browser 313 listed, 311 passed, 2 skipped, `media` 201, unit 10 089 in 130 files; these supersede the C13 counts above; C14 re-run 3's, after remediation 4, supersede them in turn; *2026-12-23, at remediation 4 `816f684`, the Coder's:* unit 10 111 in 130 files, browser expected unchanged, 313 listed, `media` 201.)* *(2026-12-23, as C14 re-run 3 measured at `816f684`, the counts P writes: unit 10 111 in 130 files; browser 313 listed (90 + 22 + 201), headed 311 passed, 2 skipped, headless 309 passed with the :673 flake and its cascade (*K* K55); and the user's answer to Q5.74 for *I*'s :673 limit.)* *(2026-12-23, Q5.74 (a) and Q5.75 (a): P also records the user's confirmation of *I*'s known limits, the :673 load flake under Q5.74 (a) and **the listener contract with its known limits** (E1, E1b, E2, E2b, E3, E10, E11, E12; the notes N3, N5, N6, N7, N9, E5; *K* K56); writes the contract into architecture §6 and §14.1 (above); and adds to `docs/design/phase-6-desktop-shell.md` stage 6.3 the revisit of the contract's known limits when the UI's subscription hooks over `useSyncExternalStore` exist.)* The specification is not edited: if §1 or §9 lacks Q5.40's end or Q5.42's hidden pause, P drafts the change for the user | — | — (no build) | R, H2, H3 |
+| P *(Done: step P1, this document's *Result*, §2, §6, §7, and the status line, 2026-12-23; H2's, H3's, and CI's records and the closing, 2026-12-24; the other documents by P's other steps, what is left named in the *Result*'s last part)* | **The Planner's closing record**: every exit criterion of stage 5.2 and *H* checked on disk against the commits; then the documents below, docs-only, no build | `docs/design/phase-5-playback-and-export.md` (stage 5.2's *Result* with H2's and H3's records, §2's row, §6's lines, §7's handoff for stage 5.3, the status line); `AGENTS.md` (*Current phase*; the paragraph of what exists as code: the playback controller; *Definition of done* step 3's count and step 4's `media` spec list with `playback-controller.spec.ts` and its counts, and the fixture count under Q5.57 (a); *2026-12-23, from C13 `21c3f8a`, unless C14 measures otherwise:* browser 311 listed, `media` 199, unit 10 067 in 130 files); `docs/design/roadmap.md` (stage 5.2's status); `docs/moviemaker-architecture.md` §6 (the controller beside the store, its state outside it, Q5.18 (b); **the listener contract**, Q5.75 (a): listeners of the controller and of the session store defer any controller command they call from a notification), §8.2 (one render in flight and the replaced pending request, as built), §10.3 (the clock given audio or not, Q5.46 (a)), §10.4 (the host made by the controller from the app's factories, Q5.31 (b)), §14.1 (the playback controller's place and its Node tests; **the listener contract** for the UI's subscribers, Q5.75 (a)), and §4 only if its `app-state` row names its folders; `docs/moviemaker-glossary.md` (*Playback controller*, a term the stage introduces, and any other the *Result* uses that is missing); `.github/instructions/tests.instructions.md` (*Media tests*: the new spec, its count, its module-level `executed` counter per worker process (C13), the hook `moviemakerPlayground.playback`, `preview-clock.spec.ts` over the controller, the seventeenth fixture under Q5.57 (a); *app-state tests*: the playback fakes and the internal seam); `docs/design/phase-6-desktop-shell.md` stage 6.4 and `docs/design/phase-9-android-app.md` stage 9.5 (the gesture regression check, Q5.32 (a); H2's record for Phase 9, Q5.42 (a)). *(2026-12-23, as C14 re-run 2 measured at `03f0c2c`: browser 313 listed, 311 passed, 2 skipped, `media` 201, unit 10 089 in 130 files; these supersede the C13 counts above; C14 re-run 3's, after remediation 4, supersede them in turn; *2026-12-23, at remediation 4 `816f684`, the Coder's:* unit 10 111 in 130 files, browser expected unchanged, 313 listed, `media` 201.)* *(2026-12-23, as C14 re-run 3 measured at `816f684`, the counts P writes: unit 10 111 in 130 files; browser 313 listed (90 + 22 + 201), headed 311 passed, 2 skipped, headless 309 passed with the :673 flake and its cascade (*K* K55); and the user's answer to Q5.74 for *I*'s :673 limit.)* *(2026-12-23, Q5.74 (a) and Q5.75 (a): P also records the user's confirmation of *I*'s known limits, the :673 load flake under Q5.74 (a) and **the listener contract with its known limits** (E1, E1b, E2, E2b, E3, E10, E11, E12; the notes N3, N5, N6, N7, N9, E5; *K* K56); writes the contract into architecture §6 and §14.1 (above); and adds to `docs/design/phase-6-desktop-shell.md` stage 6.3 the revisit of the contract's known limits when the UI's subscription hooks over `useSyncExternalStore` exist.)* The specification is not edited: if §1 or §9 lacks Q5.40's end or Q5.42's hidden pause, P drafts the change for the user *(done 2026-12-24: it stated neither; added to specification §1 on the user's "I 'd go with your recommendation", restating the accepted answers only)* | — | — (no build) | R, H2, H3 |
 
 **C14 owns the stage's definition-of-done gate**; R re-runs it headless in a fresh clone; H2 and
 H3 are the user's; P runs no build. C1 to C7 are sequential (one package, and C6 and C7 share
@@ -4996,7 +4994,7 @@ here rather than as rows of the table):*
   R re-check 2 is under way. *(2026-12-23, later: R re-check 2 **closed with notes by the
   user's Q5.75 (a)** (its row; *K* K56): the session-store listener findings E1 to E12 are
   known limits under the listener contract (*I*); no remediation 5. Q5.74 answered (a).
-  Next: H2, H3, then P.)*
+  Next: H2, H3, then P; all done 2026-12-24.)*
 
 **Approved changes.** The Orchestrator's standing rules stop a run that edits
 `eslint.config.js`, `tools/`, a `package.json`, a tsconfig, `pnpm-lock.yaml`, a Playwright
@@ -6328,12 +6326,15 @@ rewrites `index.ts` from the modules on disk), so C9 changes the first only; `sy
 the playground's *Play* and *Pause* buttons are matched by `playback.spec.ts`'s
 `^(Play|Pause)$`, so the controller's buttons are named *Play movie* and *Pause movie* (*F*).
 
-#### Result (2026-12-23; Implemented)
+#### Result (2026-12-24; Complete)
 
-*(Implemented, not Complete: awaiting the user's hand checks H2 and H3 and the user's report of
-CI's green run of the pushed head `816f684`. Written by P, step P1, on 2026-12-23: documents
-only, no build. Each session's own record stays in its *F* row, *F*'s *Remediation*, and *K*
-K46 to K56; this part sums them up and replaces none of them.)*
+*(**Complete on 2026-12-24**, on the user's words, verbatim: "ok I run the H2 and H* tests. They
+are good. Ci is green." "H\*" is read as H3. CI's run has no id here; `origin/main` was
+`8d4f76a`, whose two commits after `816f684` (`14b8559`, `8d4f76a`, both the user's) change
+documents and agent files only, so the code CI ran is `816f684`'s. Written by P, step P1, on
+2026-12-23, and closed on 2026-12-24: documents only, no build. Each session's own record stays
+in its *F* row, *F*'s *Remediation*, and *K* K46 to K56; this part sums them up and replaces
+none of them.)*
 
 **Commits.** Seventeen, one local commit per session: C1 `47893da`, C2 `bfe8036`, C3
 `622ccdf`, C4 `24a59ef`, C5 `bd307fb`, C6 `a8ed06e`, C7 `98fcbd5`, C8 `bb3cc5a`, C9 `38938cb`,
@@ -6341,8 +6342,8 @@ C10 `696da35`, C11 `654f71e`, C12 `9b6ec09`, C13 `21c3f8a`, remediation 1 `c7cd6
 remediation 2 `24dc182`, remediation 3 `03f0c2c`, remediation 4 `816f684` (read with `git
 --no-pager log --oneline 23b7c91..HEAD`; `git rev-list --count 23b7c91..816f684` prints 17).
 The user had them pushed on 2026-12-23 with stage 5.1's closing record `23b7c91`: 18 commits,
-`6f2873a..816f684`; `origin/main` is `816f684`. The stage's records in this document since the
-plan's acceptance are uncommitted. `git --no-pager diff --stat 23b7c91..816f684`: 39 files,
+`6f2873a..816f684`. The stage's records in this document were committed after it, by the user,
+in `14b8559`. `git --no-pager diff --stat 23b7c91..816f684`: 39 files,
 +12 478/−1 325.
 
 **What landed in `packages/app-state`** (all in `src/playback/` but the store's two types):
@@ -6465,8 +6466,8 @@ K47's known gap (the pre-`playing` suspension named by no rule), and K51's heade
 `describe` titles of `packages/app-state/src/playback/*.test.ts` and the case titles of
 `apps/playground/tests/media/playback-controller.spec.ts`; no build run; the gate's counts are
 the gate of record's). Verdicts: **met**; **met in Node only**; **narrowed**, **moved**, or
-**read** as *H*'s proposals, accepted with the plan on 2026-12-22; **pending H2** or **pending
-H3**, the user's hand checks. Test names below are `describe` titles in the playback test files
+**read** as *H*'s proposals, accepted with the plan on 2026-12-22; **met by the user's words**,
+the hand checks H2 and H3 (2026-12-24). Test names below are `describe` titles in the playback test files
 or spec cases (T numbers from *D*).
 
 | Criterion (§3, stage 5.2) | Verdict | Evidence |
@@ -6475,12 +6476,12 @@ or spec cases (T numbers from *D*).
 | *Outcome:* recompiles on every revision, transient ones included | read (*H* item 6, Q5.38 (b)): the latest revision, at most once per frame; met | `plan-feed.test.ts` RV1 to RV4 |
 | *Outcome:* drives the engine and the mixer from the preview clock | met | `audio-preview.test.ts` "the clock follows the audio with a host (CL1)"; `controller.test.ts` CL2, CL3, CL5; T90 |
 | Rapid scrubbing renders only the latest time, no backlog | met | `controller.test.ts` "scrubbing: a burst (RQ1, RQ2, RQ3, SB2)"; `render-driver.test.ts` "latest wins while paused or scrubbing (RQ2, RQ3)"; Chrome T96 ("200 scrub steps under a 100 ms render delay post at most two renders, never two in flight") |
-| Editing while playing updates the picture and sound without stopping | met for the picture and the run; the sound **pending H3** | `controller.test.ts` "edits while playing (ED1, ED4)", ED2, ED3; Chrome T91; H3 step (5) |
+| Editing while playing updates the picture and sound without stopping | met; the sound by the user's words (H3, 2026-12-24) | `controller.test.ts` "edits while playing (ED1, ED4)", ED2, ED3; Chrome T91; H3 step (5) |
 | *(2026-12-09, Phase 3 G46)* frame requests in flight bounded | narrowed (*H* item 4): the bound met; its effect on Phase 3 G28 follows from it, watched by no test | `render-driver.test.ts` "the render driver (DR1, DR2; RQ1, RQ4, RQ6)", "one render in flight under a seeded walk"; T96 |
 | *(2026-12-10, MX7)* one plan object per revision to the mixer's side | met | `plan-feed.test.ts` "one plan object, once (RV3)"; T91 (one `plan` per edit) |
 | *(2026-12-16, PR4)* `setPlan` once per revision | read (*H* item 6); met | RV3 as above |
 | *(2026-12-16)* when a scrub seeks the audio | read (*H* item 9, Q5.36 (a)): at the scrub's end only; met | "scrubbing: steps are picture only (SB2)", "end (SB4)"; T92 (30 steps add no anchor, the end one `'start'` anchor) |
-| *(2026-12-16, PL2)* an edit's gap of up to one fill; a volume or a fade loses nothing | met as a known limit (*I* I8); heard **pending H3** | ED2's `describe`; T91; H3 step (5) |
+| *(2026-12-16, PL2)* an edit's gap of up to one fill; a volume or a fade loses nothing | met as a known limit (*I* I8); H3 good by the user's words (2026-12-24), whether a gap was heard not stated | ED2's `describe`; T91; H3 step (5) |
 | *(2026-12-18)* the clock is `createPreviewClock`, given audio or not | read (*H* item 5, Q5.46 (a)): `'audio'` once a context exists, `'system'` only without a host; met | CL1, CL4 in `audio-preview.test.ts`; `preview-clock.spec.ts`'s system-mode case over a controller without `audio` ports |
 | *(2026-12-18)* the controller replaces *Play in sync* (`sync-play.ts`, `sync-check.ts`) | narrowed (*H* item 7): the driver and `sync-check.ts` gone, `sync-play.ts` keeps the flash log and the render delay, the stepper renamed; met | P's search (H-10); `frame-stepper.ts`; T87, T88 |
 | *(2026-12-18, DR and LF)* one render in flight at the display instant, never a time not later than the last, late past 45 ms dropped | read (*H* item 12): "dropped" as counted late and not shown again; met | `render-driver.test.ts` (27 copied, assertions unchanged); `preview-clock.spec.ts` over the controller (17) |
@@ -6488,8 +6489,8 @@ or spec cases (T numbers from *D*).
 | *(2026-12-18, G16)* "not running after resume" retried, with a test | narrowed to Node (*H* item 3, Q5.33 (a)); met in Node only | `audio-preview.test.ts` "play answers unsupported, the preview retries (AU5)" and its two companions; no Chrome case (a slow resume cannot be provoked) |
 | *(2026-12-18, G14)* the "playing" signal is the clock running | met | "the clock: playing is the clock running (CL2)", "the reading of a state change (CL2)"; T90's `stateLog()` check |
 | *(2026-12-18, R's DR4 note)* the play after the click's awaits checked in Electron's renderer and Android's WebView | **moved** (*H* item 1, Q5.32 (a)) to [Phase 6](phase-6-desktop-shell.md) stage 6.4 and [Phase 9](phase-9-android-app.md) stage 9.5; the gesture kept here by AU1, met in Chrome | "the gesture (AU1)"; T90's click |
-| *(2026-12-18, placed)* a hidden tab checked by hand | narrowed (*H* item 2, Q5.42 (a)): Chrome on Windows only; the wiring met; the hand check **pending H2** | "visibility (VS1, VS2)"; T99 ("a hidden document pauses the movie and its host (the wiring only …)"); H2 |
-| *(2026-12-18, placed)* the crossfade between two videos heard | **pending H3** (the material added, *H* item 10: C9's fixture, C11's `crossfade` project; sound-only difference, Q5.64 (a)) | H3 |
+| *(2026-12-18, placed)* a hidden tab checked by hand | narrowed (*H* item 2, Q5.42 (a)): Chrome on Windows only; met: the wiring by tests, the hand check by the user's words (H2, 2026-12-24) | "visibility (VS1, VS2)"; T99 ("a hidden document pauses the movie and its host (the wiring only …)"); H2 |
+| *(2026-12-18, placed)* the crossfade between two videos heard | met by the user's words (H3, 2026-12-24; the material added, *H* item 10: C9's fixture, C11's `crossfade` project; sound-only difference, Q5.64 (a)) | H3 |
 | *(2026-12-16, moved from 5.1)* the host made from the app's worklet module, feeding worker, and 48 kHz context, resumed from a gesture | read (*H* item 8, Q5.31 (b)): the controller makes it from the app's factories; met | AU2, AU3 `describe`s; T89 (`playback-controller.test.ts`, 8); T90 (a 48 000 Hz context); `mix-preview.spec.ts` unchanged (11) |
 | *(same)* the host's issues shown once, `reopen` after the job | met | FE1 to FE3 `describe`s; "the feed path through the real session (FE2)"; T94 |
 | *(same)* a `failure` recovered with a new host; the context and the worker | met | HR1 to HR4 `describe`s; "dispose closes everything (DP1)"; T93, T95 |
@@ -6510,7 +6511,7 @@ or spec cases (T numbers from *D*).
 | H-15 the seventeenth fixture | met | C9's report (79 381 bytes; the 17 modules 590 241 bytes; no module regenerated); `media.spec.ts` 26, `jobs.spec.ts` 53 |
 | H-16 `playback-controller.spec.ts` passes | met, **19 tests** (Q5.71 (a)'s two cold-start cases; *K* K53 P1) | C14 re-run 3, headless and headed |
 | H-17 the gate | met, with the :673 flake re-run (Q5.74 (a)); R's fresh clone (of `24dc182`) passed headless | the gate of record above |
-| H-18 the hand checks | **pending H2, H3** | — |
+| H-18 the hand checks | met by the user's words (2026-12-24), without the per-step answers, the pasted `stats()`, Chrome's version, or the output device its procedures ask for | "ok I run the H2 and H* tests. They are good." |
 | H-19 the end's picture | met | "the end of the movie is drawn as its last frame (TR11)" |
 | H-20 a paused render lost with the context | met | "a picture lost with the context is asked again while stopped (RQ11)" |
 | H-21 a context suspended during a run pauses | met in Node only (K47: the Chrome case suspends before `playing`; a device run in Phase 9 stage 9.5) | "a context suspended during a run pauses (CL6)" |
@@ -6597,21 +6598,24 @@ Q5.75 on 2026-12-23, (a) each (§5). No question is open; the next free number i
 - For stage 5.3: the controller and the export share the compiler and `renderFrame`; nothing
   of the controller is export's. *J* lists what this stage left out.
 
-**H2 and H3: pending the user's words.** Neither has been run. The procedures are *F*'s H2
-and H3 rows; each record is the user's words alone, with Chrome's version and the output
-device, added here when given.
+**H2 and H3: both good (2026-12-24), from the user's words alone:** "ok I run the H2 and H*
+tests. They are good." "H\*" is read as H3. The user gave no answer per step, no `stats()`
+output, no Chrome version, and no output device, so none is recorded: what a hidden tab does to
+the context and the feeding worker (H2, for Phase 9 stage 9.5, Q5.42 (a)) and whether a gap was
+heard at the transition edit (H3, step (6)) stay unknown. The procedures are *F*'s H2 and H3
+rows.
 
-**Stale items for P's other steps** (P2 and P3, other Planner runs on 2026-12-23; not edited
-here): `AGENTS.md` (*Current phase*, the paragraph of what exists as code, *Definition of
-done* steps 3 and 4: unit 10 111 in 130 files, browser 313 listed, 90 + 22 + 201, the `media`
-spec list with `playback-controller.spec.ts`, 17 fixtures); `docs/design/roadmap.md` (stage
-5.2's status); `docs/moviemaker-architecture.md` §6 and §14.1 (the controller beside the
-store; the listener contract), §8.2, §10.3, §10.4 (*F*'s P row); `docs/moviemaker-glossary.md`
-(*Playback controller*); `.github/instructions/tests.instructions.md` (*Media tests*, *app-state
-tests*); `docs/design/phase-6-desktop-shell.md` stages 6.3 (the contract's revisit) and 6.4
-(the gesture check) and `docs/design/phase-9-android-app.md` stage 9.5 (the gesture check;
-H2's record once given). If specification §1 or §9 lacks Q5.40's end or Q5.42's hidden pause,
-P drafts the change for the user.
+**CI: green (2026-12-24), the user's report**, "Ci is green", no run id.
+
+**P's other documents** (checked 2026-12-24 by search, at `8d4f76a`). Done on 2026-12-23 by
+other Planner runs: the architecture (the listener contract in §14.1), the glossary (*Playback
+controller*), and the test instructions. Done on 2026-12-24 by a run beside this one:
+`AGENTS.md`, the roadmap, and specification §1, which stated neither Q5.40's end nor Q5.42's
+hidden pause and now restates the two accepted answers, on the user's "I 'd go with your
+recommendation". Added later on 2026-12-24: [Phase 6](phase-6-desktop-shell.md) stages 6.1, 6.3
+(the listener contract's revisit), and 6.4 (the gesture check in Electron's renderer), and
+[Phase 9](phase-9-android-app.md) stages 9.4 and 9.5 (the gesture check in the WebView, and the
+hidden behaviour that H2 left unrecorded). Nothing of P is left.
 
 ### 5.3 Export controller
 
@@ -7939,220 +7943,31 @@ architecture §6 and §14.1. Blocks: nothing; next H2, H3, then P.
 | 2026-12-23 | Stage 5.2's **C14 re-run 3 passed** at `816f684` (C1 to C13 and remediations 1 to 4), the gate of record for the stage's code, with one known load flake, recorded from the Coder's report (`C:/tmp/c52-gate4/report.md`; a Coder, alone, background scripts): `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint` exit 0; `pnpm format:check` clean; `pnpm test` 10 111 tests in 130 files passed (41.6 s); `pnpm test:golden` headless 313 listed, 309 passed, 2 skipped, 2 failed (`preview-clock.spec.ts` :673 shared, "the clock advanced 9940.5 ms in 10010.5 ms", a rate deviation of 0.00699 over the 0.002 tolerance, and :1171, its cascade), the file re-run alone 17 passed (2.8 min); headed `--workers=2` 2 skipped, 311 passed (5.8 min); `--list` 313 (90 + 22 + 201); all 19 `playback-controller.spec.ts` cases passed in both full runs. The failed and earlier runs kept as history. The :673 shape's third sighting since C12 (deviations 0.2 % to 0.7 %, never alone, always passing on a re-run) recorded in *I* as a known load flake, *K* **K55**; new question **Q5.74** (accept it with the re-run rule, recommended (a); a Coder's diagnosis; loosening, not recommended), **open**, blocking nothing before P; the next free number Q5.75. Recorded: *F* (the C14 re-run 2, C14 re-run 3, R re-check 2, and P rows, *Remediation*), *I*, *K* K55, §5's Q5.74 row and *Options*, the *Plan*'s head, the status line, §2, §7 (State, the questions, the gate, Do next, the starting prompt) and `C:/tmp/phase5-start-prompt.md`. Next: R re-check 2 (under way: a Reviewer, Node only, in a scratch clone), then H2, H3 (the user's hand checks), then P. |
 | 2026-12-23 | Stage 5.2's **R re-check 2** of `816f684` recorded from the Reviewer's findings log `C:/tmp/r52-D.md` and draft report `C:/tmp/r52-D-report.md` ("DRAFT (mutation running)", its verdict pending; the mutation batch produced no result), in the clone `C:/git/_rev52`; the reproductions `zz-e.test.ts` only in the clone (`packages/app-state/src/playback/`), no copy in `C:/tmp/r52/`: N1 to N12a fixed (8 of 8), R1 to R5 still fixed, the Coder's two equivalent mutants confirmed; new findings E1, E1b, E2, E2b, E3, E10, E11, E12, a **session-store** listener calling a controller command synchronously on a diagnostic the controller reports inside its work (E1 marked blocking in the draft; E1, E3, E10 pre-existing at `03f0c2c`); the random harness 160 000 steps, cfg7 store-listener chaos 29 failures in 56 firings, the rest clean but one harness artefact; *K* **K56**. New question **Q5.75**; the user answered **Q5.74 (a)** and **Q5.75 (a)** the same day ("a and a"): the :673 shape a known load flake, the assertion unchanged, a failing run re-run once alone and both runs reported; **the listener contract** (listeners of the controller and of the session store must not call controller commands synchronously from within a notification; they defer), ER6 and ER7 kept as hardening, E1 to E12 and the notes N3, N5, N6, N7, N9, E5 known limits of stage 5.2 revisited in Phase 6 stage 6.3; no further remediation; **R closed with notes by the user's Q5.75 (a)** (E1, marked blocking in the Reviewer's draft, accepted as a known limit by the user). Recorded: *B3*'s and *B4*'s notes, ER6's and ER7's notes, *I* (the :673 item answered; the contract and its known limits), *K* K55's note and K56, *F* (the R re-check 2 row; the H2 and H3 rows with numbered procedures for the user; P's file list with the listener contract in architecture §6 and §14.1 and Phase 6 stage 6.3; *Remediation*), §5's Q5.74 and Q5.75 rows and *Options*, the *Plan*'s head, the status line, §2, §7 (State, the questions, Do next, the starting prompt) and `C:/tmp/phase5-start-prompt.md`. No question open; the next free number Q5.76. Next: H2 and H3 (the user), then P. |
 | 2026-12-23 | The user had stage 5.2's 17 commits pushed with stage 5.1's closing record `23b7c91` (18 commits, `6f2873a..816f684`; `origin/main` `816f684`). **P, step P1** (the Planner, documents only, no build): stage 5.2's *Result* written after *K* (the commits and what landed, the root's names as built, the counts per commit, the gate of record C14 re-run 3 at `816f684`, the review closed with notes, every exit criterion of §3 and *H* H-1 to H-24 and the two added rows checked on disk at `816f684` with its verdict, the departures the user accepted, the known limits confirmed by Q5.70 (a) to Q5.75 (a), what Phase 6 and later rely on, the stale items for P's other steps); §3's criteria marked where the plan moved, narrowed, or read them (accepted 2026-12-22), the text unchanged; H-16 noted as 19 tests. **Stage 5.2 Implemented (2026-12-23), not Complete**: awaiting the user's hand checks H2 and H3 (pending the user's words) and the user's report of CI's green run of `816f684`. Recorded: the status line, §2, the *Plan*'s head, *F*'s P row, §7 (State, Do next, the starting prompt) and `C:/tmp/phase5-start-prompt.md`. Next: H2, H3, and CI's report; then stage 5.3's plan (questions from Q5.76). |
+| 2026-12-24 | **Stage 5.2 Complete.** The user, verbatim: "ok I run the H2 and H* tests. They are good. Ci is green. I committed the docs. About Q5.40 or Q5.42 I 'd go with your recommendation. Record what you have to record. Push the changes. Then I would like to start 5.3 plan on a new fresh chat." **H2 and H3 good** ("H\*" read as H3), with no per-step answer, `stats()` output, Chrome version, or output device given, and none recorded; **CI green**, no run id (`origin/main` `8d4f76a`: `14b8559` and `8d4f76a`, both the user's, documents and agent files only, after the code's `816f684`). Specification §1 gains Q5.40's end and Q5.42's hidden pause (another Planner run, the same day). Recorded: the status line, §2, the *Plan*'s head, *F*'s H2, H3, and P rows, the *Result* (its heading, the criteria that waited for H2 and H3, the hand checks, CI, P's other documents), and §7, rewritten for a new chat with its superseded texts deleted (their history is in this log, *F*, *K*, and the *Result*), with `C:/tmp/phase5-start-prompt.md`. Left: the Phase 6 (stages 6.3, 6.4) and Phase 9 (stage 9.5) documents (the *Result*'s last part; added later the same day). Documents only, no build. Next: stage 5.3's plan, in a new chat, questions from Q5.76. |
 
 ## 7. Handoff
 
-*(Rewritten 2026-12-18, when the Phase 4 document was archived: this section is now the live
-handoff, written so that a new chat with no memory can start from it. The Phase 2, 3, and 4
-handoffs, all archived, keep their history.)*
+*(The live handoff, rewritten 2026-12-24 when stage 5.2 closed, so that a new chat with no
+memory can start from it. It holds one State, one Do next, and one starting prompt; the history
+is in §6 and in each stage's *Result*.)*
 
-- **State (2026-12-23, after P's step P1).** Phases 0 to 4 Complete. **Stage 5.1 Complete**
-  (2026-12-22). **Stage 5.2 (playback controller) is Implemented (2026-12-23), not
-  Complete**: its code is C1 to C13 and remediations 1 to 4, `47893da` to `816f684`, pushed by
-  the user on 2026-12-23 (`origin/main` `816f684`; 18 commits `6f2873a..816f684`, with stage
-  5.1's record `23b7c91`); the gate of record is C14 re-run 3 at `816f684` (unit 10 111 in 130
-  files; browser 313 listed, 90 + 22 + 201, headed 311 passed, headless 309 passed with the
-  known :673 flake passing on its re-run, 2 skipped); the review is closed with notes by the
-  user's Q5.75 (a) (the listener contract). **It awaits** the user's hand checks **H2** (the
-  hidden tab) and **H3** (the crossfade heard), whose records are pending the user's words, and
-  the user's report of **CI's green run of `816f684`**; the user closes it then, as for stages
-  4.x and 5.1. Stage 5.2's *Result* (§3, after *K*) is the summary: what landed, the exit
-  criteria checked on disk, the known limits, and what Phase 6 and later rely on. P's other
-  steps (`AGENTS.md`, the roadmap, the architecture, the glossary, the test instructions, the
-  Phase 6 and Phase 9 documents) are other Planner runs of the same day. Stage 5.3 (export
-  controller) is Not started; its plan is next. No question is open; **the next free number is
-  Q5.76**. The documents since the plan's acceptance may be uncommitted: check `git --no-pager
-  log --oneline -5`, `git --no-pager status --short`, and `origin/main` first.
-- **State history** *(the State as it stood before P1, kept)* **(2026-12-23, rewritten after C14's failed gate at `21c3f8a`; updated when C14's
-  re-run passed at `24dc182`, when R's first pass was recorded, when remediation 3 was
-  recorded, and when C14 re-run 2 passed at `03f0c2c`, and when R's re-check was recorded
-  and Q5.73 answered, and when remediation 4 was recorded at `816f684`, and when C14 re-run 3
-  passed there, and when R re-check 2 was closed with notes and Q5.74 and Q5.75 answered).** Phases 0 to 4
-  Complete. **Stage 5.1 is Complete (2026-12-22)**, on the user's report that CI's run of the
-  pushed head `6f2873a` was green; its three carried items are decided (stage 5.1's *Result*,
-  "Decisions on the carried items": the specification §1 draft approved and applied; *K* item
-  17, the untested `recorded = undefined;`, and T10 known limits of 5.1). **Stage 5.2
-  (playback controller) is In progress**: its *Plan* (§3, parts *A* to *K*) is accepted, *B*
-  as written with *B8*'s two changes to 5.1's *B1*, Q5.27 to Q5.63 answered as recommended,
-  and *H*'s proposals, *I*'s known limits, and *J*'s items accepted with it. **Sessions C1 to
-  C7 are done** (local, not pushed; the `app-state` chain complete): C1 `47893da` (`DiagnosticKind` gains `'playback'`,
-  `OpenDocument` gains `opened`; 5 tests), C2 `bfe8036` (the render driver,
-  `playback/render-driver.ts`; 43 tests; RQ7's note is for the user), C3 `622ccdf` (the plan
-  feed, `playback/plan-feed.ts`; 24 tests; RV6 read literally, **confirmed by the user
-  2026-12-23**, RV6's
-  note), C4 `24a59ef` (the audio's start, `playback/audio-preview.ts`; 36 tests; the public
-  audio types defined there, *B1*'s note; a closed context without a rule, *K* K46, for C6),
-  C5 `bd307fb` (the audio's failures in the same file, replacing C4's provisional
-  handling; 45 tests, the file 81; three readings **to confirm at R**, *F*'s C5 row), and C6
-  `a8ed06e` (the controller, `playback/controller.ts`, and the root's new names; 85 tests and
-  T84's three cases, net +87; a run's `from` before its clock **to confirm at R**, TR1's note;
-  K46 answered by reading, a closed context ignored, still no rule, for the user, *K* K46's
-  note; RQ11, ER5's engine half, and DG3 left to C7), and C7 `98fcbd5` (the controller's
-  second half: the engine port, diagnostics, `dispose`, the seeded walk, the real-session
-  cases; 50 tests, the file 135; C6's M55 killed, M57 equivalent by reading). **C8**
-  `bb3cc5a` (the stepper renamed `frame-stepper.ts`, behaviour unchanged) and **C9**
-  `38938cb` (the seventeenth fixture `video-h264-aac-660hz`, 79 381 bytes; browser +2) are
-  done, local; **C9's fixture has the same picture as `video-h264-aac`, only its sound
-  differs: accepted by the user on 2026-12-23 (Q5.64 (a))**; H3 is a listening check. Each session's
-  own choices are on *F*'s row and in dated notes; none changes *B*'s code. **C10** `696da35`
-  (the playground's wiring: `playback-controller.ts` and its test, T89's 8 tests;
-  `startBrowserPlayback` in `app-session.ts`; `Play movie` / `Pause movie` and a `Movie: ...`
-  status line in `app.tsx`; `EngineView` attached to the controller) is done, local; both its
-  readings to confirm in a browser are closed: *Play in sync* detaching the controller (C12
-  removed *Play in sync*) and the re-attach after a canvas resize (checked inside C13's T97). **C11** `654f71e` (the hook `moviemakerPlayground.playback`, `playback-hook.ts`,
-  `playback-projects.ts` and its 13 tests; no browser run) is done, local; its four deviations
-  are on *F*'s C11 row, and one, **the volume edit without a `core` command, was accepted on
-  2026-12-23 for the test hook only (Q5.65 (a))**; the dated note in the hook's doc comment is
-  assigned to C13. **C12** `9b6ec09` is done, local: `preview-clock.spec.ts` over the hook (17
-  tests), *Play in sync* and `sync-check.ts` removed, `sync-play.ts` and its test down to the
-  flash log and the render delay (21 tests); the fallback case's setup changed as the user
-  chose (option (a), *K* K47); the three specs `preview-clock`, `mix-preview`, `playback`
-  passed headless (35). **Its departure 2 was accepted on 2026-12-23**: `expectIncreasing` and
-  `answeredPosts` read the posts since the click, the open document's two `t` = 0 draws
-  preceding it (*K* K48, Q5.66 (a)). **C13** (`playback-controller.spec.ts`) **stopped on
-  2026-12-23 before writing anything** (HEAD `9b6ec09`, no change on disk): T93 and T94 need
-  the store's `diagnostics` and T90 a state log, which nothing on the page exposes, and
-  `playback-hook.ts` was not in its row: **Q5.67, answered 2026-12-23 as recommended, (a)**
-  (*K* K49): C13 adds the test-only `diagnostics()` and `stateLog()` to the hook, with Q5.65
-  (a)'s comment, and asserts T90, T93, and T94 as planned. Its design for T96, T97, T98, and
-  C10's resize reading, without a hook change, is in D7's dated note. **C13 is done**,
-  `21c3f8a`, local, after `9b6ec09`: `playback-controller.spec.ts` (17 tests: T90 to T95 per
-  transport, T96 to T99 once, the final check; 17 passed, 55.3 s, on the final run) and the
-  hook's `diagnostics()`, `stateLog()`, `failFeeder()` dispatching an `ErrorEvent`, and the
-  `edit('volume')` comment; `controller.ts` untouched. T91 was reworked for Chrome's
-  jump-anchor pairs on Windows (*K* K50) and five spec and hook adjustments made (D7, as
-  built): **accepted by the user on 2026-12-23, Q5.68 (a)**. **C14, the gate, failed at
-  `21c3f8a` on 2026-12-23** (*F*'s C14 row, *K* K51): the unit and static steps passed;
-  `pnpm test:golden` headless 3 failed (`playback-controller.spec.ts` :521 shared, :681 port,
-  :1007 consequence), headed 2 failed (`preview-clock.spec.ts` :673 shared, :1171), a headed
-  re-run of that file :1034 (and :1171); no golden-frame case failed. Four shapes: :681 a spec
-  race, fixed in the spec (uncommitted, assertion unchanged); :521 port a hook re-read
-  artifact, **Q5.69 (a)**: `PlaybackState` carries the reading of its latest status change
-  (*B3*'s note, a change beyond *B* approved for this purpose only); :521 shared `mode`
-  `'system'` under heavy CPU starvation, **Q5.70 (a)**: a known load flake like G65 (*I*, to
-  confirm at P); headed :673 and :1034 not reproduced, under investigation. **Remediation 1
-  is done**, `c7cd6e2`, local, after `21c3f8a` (*F*, *Remediation*): `PlaybackState.lastReading`
-  (*B3*'s note), the hook's `stateLog()` over it, and T93's wait; `pnpm test` 10 071 in 130
-  files. Its runs showed `lastReading` innocent, the headed :673 and :1034 shapes not
-  reproduced in 4 runs (open for R and C14), and :521 shared to be the cold start of a fresh
-  page beyond the clock's 2 s hold limit at ordinary full-run load (*K* K52): **Q5.71 (a)**,
-  answered 2026-12-23, supersedes Q5.70 (a) for that shape: T90 warmed up first, its
-  assertion strict, and a new cold-start case per transport. **Remediation 2 is done**,
-  `24dc182`, local, after `c7cd6e2` (*F*, *Remediation*; the spec only, +52/−2): T90 warmed
-  up by an unasserted play, and the cold-start case first in each transport's `describe`;
-  313 listed, `media` 201, the spec 19; in its four validation runs T90 passed on both
-  transports, one cold shared start in four fell back by design (accepted by the case), and
-  headless H2 failed `preview-clock.spec.ts` :673 shared (clock rate 0.00215 over the 0.002
-  tolerance) with :1171, not seen in the other runs: a known load flake candidate in *I*, for
-  R and P to confirm. **C14's re-run passed at `24dc182` on 2026-12-23** (*F*'s C14 row; a
-  Coder, alone, `C:/tmp/c52-gate2/report.md`): typecheck, `tsc -b --force`, lint, and
-  `format:check` clean; `pnpm test` 10 071 in 130 files; `pnpm test:golden` headless and the
-  headed run each 311 passed, 2 skipped, of 313 listed; no failure, no known load flake, no
-  re-run. It was the stage's gate of record until C14 re-run 2 (`24dc182` = C1 to C13 and the two
-  remediations). **R's first pass is done** (2026-12-23, the Reviewer, a fresh clone of
-  `24dc182`; `C:/tmp/r52-A-report.md`, `C:/tmp/r52-B-report.md`, tests in `C:/tmp/r52/`;
-  *K* K53): the gate headless passed (the headed run not repeated); 60 000 fault-injection
-  steps; 110 mutants, 94 killed; **no blocking finding, five should-fix**: a re-entrant
-  listener makes `play()` throw or leaves an inconsistent state (R1 to R4); a seek during a
-  pending `host.play()` that answers `unsupported` leaves the run silent (O4); three missing
-  tests (D14, F4, P5); and S1, rule tags in source comments. The user answered **Q5.72 (a)**
-  the same day: **remediation 3** (a Coder, Node only) fixes them under the new rules ER6,
-  TR12, and TR13 (*C*, 92 rules), with T105 to T110 (*D*), normalises `-0`, and removes the
-  source comments' rule tags; then **C14 re-run 2** and **R's re-check**. The user also
-  confirmed RV6's literal reading. **Remediation 3 is done**, `03f0c2c`, local, after
-  `24dc182` (*F*, *Remediation*; *C*'s as-built notes on ER6, TR12, TR13): commands notify
-  at their end, in order; a superseded `host.play()` that answers `unsupported` is called
-  again on the next run; `-0` is `0`; 18 tests (T105 to T110, R's D14, F4, P5 pinned); S1
-  done; `pnpm test` 10 089 in 130 files; no browser run. **C14 re-run 2 passed** at
-  `03f0c2c` on 2026-12-23 (*F*'s row; a Coder, alone, `C:/tmp/c52-gate3/report.md`):
-  typecheck, `tsc -b --force`, lint, and `format:check` clean; `pnpm test` 10 089 in 130
-  files; `pnpm test:golden` headless (3.9 min) and the headed run (6.6 min) each 311
-  passed, 2 skipped, of 313 listed (`media` 201); no failure, no re-run; the known load
-  flakes (`golden.spec.ts`:7, `preview-clock.spec.ts`:673, T91's window) passed first try
-  in both runs, and every `playback-controller.spec.ts` case, its `stateLog()` checks
-  included, passed in both. It was the gate of record for the stage's code until C14 re-run 3 (`03f0c2c` =
-  C1 to C13 and the three remediations; the runs at `21c3f8a` and `24dc182` kept as
-  history). **R's re-check is done** (2026-12-23, the Reviewer, Node only, in the clone
-  `C:/git/_rev52` at `03f0c2c`; `C:/tmp/r52-C-report.md`, a draft whose mutation batch was
-  unfinished, `C:/tmp/r52-C.md`, and the reproductions `C:/tmp/r52/zz-d.test.ts`; *K* K54):
-  R1 to R5 and O4 fixed, D14 and F4 pinned; **five new findings**, all pre-existing: a
-  command a listener calls on a notification sent by the audio's background events (AU5's
-  retire, a host failure, the poll, a recovery) is undone or followed by a restart, or leaves
-  a host and a feeder open after `dispose` (N1, N1b/N2, N2b, N11), and the plan feed
-  notifies an emptied plan's state before its clamp (N12, N12a: `t` above `duration` 0). The
-  user answered **Q5.73 (a)** the same day: **remediation 4** (a Coder, Node only) brings
-  those notifications under ER6's deferral and epoch guards (new rule ER7) and clamps before
-  notifying (new rule RV7), *C* 94 rules, with T111 to T116 (*D*, 116 items); then **C14
-  re-run 3** (once) and **R re-check 2** on the new diff. It is the third round of fixes since
-  C14's failure: a further failure returns to the Planner and the user. **Remediation 4 is
-  done**, `816f684`, local, after `03f0c2c` (*F*, *Remediation*; *C*'s as-built notes on ER7
-  and RV7; *K* K54): the audio preview runs every step after an await, and the plan feed
-  every flush, inside the controller's `withinCommand`, so those notifications reach
-  listeners at the end of their work, in order; the feed settles a stopped playhead before
-  it sends a plan and the controller clamps a running one; `endScrub` restarts only when
-  `duration > 0`; 22 tests (T111 to T116 and the audio-preview cases); 37 mutants, 35
-  killed, 2 equivalent (`pause`, `setHidden`); `pnpm test` 10 111 in 130 files; no browser
-  run. **C14 re-run 3 passed** at `816f684` on 2026-12-23 (*F*'s row; a Coder, alone,
-  `C:/tmp/c52-gate4/report.md`; *K* K55): typecheck, `tsc -b --force`, lint, and
-  `format:check` clean; `pnpm test` 10 111 in 130 files; `pnpm test:golden` headless 309
-  passed, 2 skipped, 2 failed of 313 listed: `preview-clock.spec.ts` :673 shared (the clock
-  advanced 9940.5 ms in 10010.5 ms, 0.00699 over the 0.002 tolerance) and :1171, its
-  cascade, both passing when the file was re-run alone (17 passed); the headed run 311
-  passed, 2 skipped; all 19 `playback-controller.spec.ts` cases passed in both full runs.
-  **It is the gate of record for the stage's code** (`816f684` = C1 to C13 and the four
-  remediations; the failed and earlier runs kept as history). The :673 clock-rate shape has
-  now failed three times since C12 in about ten full runs (C14's headed run, remediation 2's
-  H2, this run), never alone, always passing on a re-run, the deviations varying from 0.2 %
-  to 0.7 % (not a fixed offset): recorded in *I* as a known load flake; **Q5.74** (open,
-  recommended (a)) asks the user how it is treated. **R re-check 2** is under way (a
-  Reviewer, Node only, in a scratch clone). **The user answered Q5.74 (a)** on 2026-12-23:
-  accepted as a known load flake, the assertion and its tolerance unchanged, a failing run
-  re-run once (the file alone) and both runs reported. **R re-check 2 is closed with notes
-  by the user's Q5.75 (a)** (2026-12-23; the Reviewer, Node only, in the clone
-  `C:/git/_rev52` at `816f684`; `C:/tmp/r52-D.md` and the draft `C:/tmp/r52-D-report.md`,
-  its verdict pending and its mutation batch without a result; the reproductions
-  `zz-e.test.ts` only in the clone, `packages/app-state/src/playback/`; *K* K56): N1 to
-  N12a fixed, R1 to R5 still fixed, the Coder's two equivalent mutants confirmed; new
-  findings from a **session-store** listener calling a controller command synchronously on
-  a diagnostic the controller reports inside its work (E1, E1b, E2, E2b, E3, E10, E11, E12;
-  **E1 was marked blocking in the Reviewer's draft, accepted as a known limit by the
-  user**); the random harness 160 000 steps, cfg7 store-listener chaos 29 failures in 56
-  firings. The user chose **(a), the listener contract**: listeners of the controller
-  (`subscribe`) and of the session store must not call controller commands synchronously
-  from within a notification; they defer (a microtask or the next frame); ER6 and ER7 stay
-  as hardening; E1 to E12 and the notes N3, N5, N6, N7, N9, E5 are known limits of stage
-  5.2 (*I*), revisited in Phase 6 stage 6.3; no further remediation. The trigger is latent:
-  no store listener in the playground calls a playback command.
-  When this was written, HEAD was `816f684` and `origin/main` `6f2873a`, with
-  stage 5.2's records since its acceptance uncommitted; the
-  Orchestrator may have committed or
-  pushed since: **check `git --no-pager log --oneline -5`, `git --no-pager status --short`,
-  and `origin/main` first.** `pnpm test` 10 111 tests in 130 files at `816f684` (remediation
-  4, the Coder's, and C14 re-run 3's); 10 089 at `03f0c2c` (remediation
-  3, the Coder's, and C14 re-run 2's); 10 071 at `c7cd6e2` and
-  `24dc182` (the Coder's, and C14's re-run at `24dc182`; 10 067 at `21c3f8a`); the browser gate 292 listed, 290 passed, 2
-  skipped at `875c5c0`; 311 listed in 16 files at `21c3f8a` (90 + 22 + 199); C14's runs at
-  `21c3f8a` failed (*K* K51); 313 listed at `24dc182` (90 + 22 + 201), where C14's re-run
-  passed 311 and skipped 2, headless and headed; 313 listed at `03f0c2c` (90 + 22 + 201),
-  where C14 re-run 2 passed 311 and skipped 2, headless and headed; 313 listed at `816f684`,
-  where C14 re-run 3 passed: headed 311 passed, 2 skipped; headless 309 passed, 2 skipped, 2
-  failed (the :673 flake and its cascade), the file alone then 17 passed.
-  **No question is open** in §5 (Q5.74 and Q5.75 answered (a) on 2026-12-23);
-  Q5.64 to Q5.75 answered 2026-12-23; **the next free number is Q5.76**. Phase 7 stage 7.1 passed on
-  Windows (2026-11-26), as stage 5.3 needs.
-- **Read first:** *(For stage 5.3's plan, 2026-12-23: [AGENTS.md](../../AGENTS.md); this
-  section; stage 5.3's text in §3; stage 5.2's *Result*; stages 5.1's and 5.2's *Plan* parts
-  *A* to *K* as the model; architecture §11 and §12; then as below.)*
-  [AGENTS.md](../../AGENTS.md); this section and stage 5.2's text and *Plan*
-  (§3, parts *A* to *K*), with stage 5.1's *Result* and *Plan* part *B* for what stage 5.2
-  builds on;
-  architecture §5.3 and §6 (project files, commands, history), §8 (the engine, §8.2's drawing
-  rule), §10 (prepared audio, the mixer, the preview clock, the preview host), §11 (export),
-  §12 (jobs and caches), §13 (platform adapters, Electron security, Android), and §14 (the UI
-  and the tests), as the stage needs them;
-  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md),
-  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md), and
-  [ADR-0010](../adrs/0010-project-file-versioning-and-validation.md).
+- **State (2026-12-24).** Phases 0 to 4 Complete. **Stage 5.1 Complete** (2026-12-22) and
+  **stage 5.2 Complete** (2026-12-24): the store, the document lifecycle, the session, and the
+  playback controller are in `packages/app-state`, and the playground runs on them. The gate of
+  record is C14 re-run 3 at `816f684`, the last commit that changes code: unit 10 111 tests in
+  130 files; browser 313 listed (90 + 22 + 201), 311 passed, 2 skipped (headless, two of the 311
+  only when `preview-clock.spec.ts` was re-run alone: the known :673 load flake and its
+  cascade). **Stage 5.3 (export controller) is Not started: no plan, no code.** No question is
+  open; **the next free number is Q5.76**. Phase 7 stage 7.1 passed on Windows (2026-11-26), as
+  stage 5.3 needs. When this was written, HEAD and `origin/main` were `8d4f76a` and this record
+  was uncommitted; its commit closes stage 5.2 and is to be pushed, at the user's word. Check
+  `git --no-pager log --oneline -5`, `git --no-pager status --short`, and `origin/main` first.
+- **Read first** (for stage 5.3's plan): [AGENTS.md](../../AGENTS.md); this section; stage
+  5.3's text in §3 with every exit criterion, the carried ones included; §5; architecture §11,
+  §8.2, §10, §12, and §13.1;
+  [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md) and
+  [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); then stage 5.2's *Result*,
+  and its *Plan*, parts *A* to *K*, as the model, read part by part as each is written.
 - **What Phases 1 to 4 give this phase** (public names as exported at `5abf084`; each package
   has one root entry point unless named):
   - `@moviemaker/core`: timing; the model types; `parseProjectFile`, `serializeProject`,
@@ -8198,16 +8013,12 @@ handoffs, all archived, keep their history.)*
     `createPreviewClock` (`{ audio: { context, host } }` for `'audio'`
     mode, nothing for `'system'`; holds until the anchor is heard, falls to the system clock
     after 2 s) and `mixFrameAt`. Exact signatures: Phase 4 stages 4.2 to 4.4 *Plan* *B*.
-  - The playground (`apps/playground/src/`), the working example to lift from:
-    `platform.ts`, `capability-profile.ts`, `engine.worker.ts` and `engine-view.tsx`,
-    `media-jobs.worker.ts`, `mix.worklet.ts` and `mix-feed.worker.ts`, `mix-preview-check.ts`,
-    `sync-play.ts` and `sync-check.ts` (the *Play in sync* driver stage 5.2 replaces), and
-    `play.ts` (the 33 333 µs stepper, Phase 3 Q3.21, also replaced by stage 5.2). The
-    playground does not declare `@moviemaker/app-state` today: declaring it is a manifest,
-    tsconfig, lockfile, and `eslint.config.js` change, so stage 5.1's plan asks for it.
-    *(2026-12-21: declared in C9, `d468345`, with no `eslint.config.js` change, the apps'
-    allowlist already admitting every workspace entry point; `app-session.ts` and
-    `recovery-panel.tsx` are now part of the example.)*
+  - The playground (`apps/playground/src/`), the working example: `platform.ts` (the adapters,
+    `exportSink` and `keepAwake` among them), `app-session.ts`, `playback-controller.ts`,
+    `engine.worker.ts` and `engine-view.tsx`, `media-jobs.worker.ts`, `mix.worklet.ts` and
+    `mix-feed.worker.ts`, `playback-hook.ts` and `playback-projects.ts` (the Chrome specs' hook
+    and projects), and `media-fixtures/generate.ts` and `bench-video.ts` (the only code that
+    muxes: Mediabunny's `Output` with `Mp4OutputFormat`).
 - **Decisions already made by the user** (do not re-ask; each is in the document named):
   - `app-state` imports `core`, `engine` (root and catalog), `audio`, `media`, and the
     `platform` root, never `@moviemaker/platform/browser` or `fonts` (Q5.5, Phase 0 Q0.11).
@@ -8215,38 +8026,49 @@ handoffs, all archived, keep their history.)*
     autosave refused (Phase 6 Q6.6; stage 5.1's criterion). New photo clip 5 s, new
     transition 1 s (Phase 6 Q6.7, `core` constants). Schema version 1 is frozen; a new key
     (such as a browser asset location) is version 2 with a migration (ADR-0010).
-  - Stage 5.1's carried criteria were placed by the user on 2026-12-09 and 2026-12-16 (§3):
-    the staged-file sweep at start-up (Phase 3 G1) and G49 to G51; the capability profile's
-    exposure and the frame source's start-up order (G40, G41); the job worker's start and end,
-    one location and rotation per fingerprint, only computed fingerprints, a restart on
-    `error`, disposing the cache (G55, G56, G58, G62); the prepared-audio reader and feed
-    connected without `audio` importing `media`; Phase 4 Q4.14 (a)'s unlocked read revisited
-    with G51; the preview host created as the playground does.
-  - Stage 5.2's carried criteria (§3): bounded frame requests in flight (Phase 3 G46); one
-    plan object per revision to the mixer and `setPlan` (Phase 4 MX7, PR4); the clock and the
-    driver's rules (Phase 4 Q4.26 (a), DR, LF: one render in flight, never a time not later
-    than the last posted, late past 45 ms); a play retried when the context is not running
-    after a resume (Phase 4 G16); the clock running as the playing signal (G14); the play
-    after the click's awaits checked in Electron and the WebView (R's DR4 note); placed
-    2026-12-18: a hidden tab checked by hand, and the crossfade between two videos heard by
-    hand. Resume is a seek in the playground (Q4.33 (a)); the app's own behaviour is decided
-    by stage 5.2's accepted *Plan* (Q5.41 (a)).
-  - Questions: Q5.1 to Q5.75 are all answered (§5; Q5.27 to Q5.63, stage 5.2's, as
-    recommended on 2026-12-22; Q5.64 to Q5.75 on 2026-12-23, (a) each: C9's
-    sound-only difference accepted for H3; the hook's `edit('volume')` accepted for the test
-    hook only, its doc-comment note assigned to C13; C12's run-posts reading accepted, *K*
-    K48; C13 adds test-only `diagnostics()` and `stateLog()` to `playback-hook.ts`, *K* K49;
-    T91's reworked anchor check and C13's spec and hook adjustments, *K* K50; `PlaybackState`
-    carrying the reading of its latest status change for T90's CL2 check, and T90's shared
-    `mode` `'system'` under heavy load a known load flake, *K* K51; T90 warmed up first and a
-    cold-start case per transport, superseding Q5.70 (a) for that shape, *K* K52; R's
-    should-fix findings fixed by remediation 3 under ER6, TR12, and TR13, and RV6's literal
-    reading confirmed, *K* K53; notifications outside a command brought under ER6's guards by
-    remediation 4, ER7 and RV7, *K* K54; the :673 clock-rate shape a known load flake with
-    the re-run rule, *K* K55; the listener contract, R re-check 2's session-store findings
-    known limits revisited in Phase 6 stage 6.3, R closed with notes, *K* K56).
-    Q5.62 (b) stands with the user's decision of 2026-12-22 on C12's conflict (*K* K47, option
-    (a)). No question is open; **the next free number is Q5.76.**
+  - Questions Q5.1 to Q5.75 are all answered (§5). No question is open; **the next free number
+    is Q5.76.**
+- **What stage 5.3 needs from stages 5.1 and 5.2** (read in the code at `816f684`; read it
+  again, not only this):
+  - **The session and the store** (`startAppSession`, stage 5.1): `session.store` (`getState`,
+    `subscribe`, `reportDiagnostic`); `selectRevision`, which answers the transient revision
+    during a gesture; `OpenDocument.opened`, a number that changes with each New, Open, or
+    restore, so a running export can tell that its document was replaced; `session.media`
+    (`probe`, `thumbnail`, `prepareAudio(fingerprint)`, `location(fingerprint)`);
+    `session.close()`, before which anything built on the session is disposed. `DiagnosticKind`
+    is `'document' | 'platform' | 'job' | 'feed' | 'engine' | 'playback'`: an export kind would
+    be a change to an accepted interface, so a question.
+  - **The jobs that exist:** `probe`, `thumbnail`, and `prepared-audio` only. Of the jobs
+    architecture §11 runs before encoding, audio preparation is the one there is.
+  - **The plan:** `createCompiler` compiles in mode `'preview'` or `'export'` (`CompileMode`);
+    `app-state` uses only `'preview'` so far, in the controller's own compiler, which is not
+    exported. One plan object serves the whole export.
+  - **The renderer: a gap.** `renderFrame` is not exported from `@moviemaker/engine`, whose root
+    gives `startEngineWorker` and types only. The worker draws to its canvas and answers
+    `frame-ready`; `capture` answers pixels, behind an option made for tests; no message gives a
+    `VideoFrame` or feeds an encoder. The export therefore needs a change to `engine`'s
+    interface, with one `renderFrame` for both (ADR-0002): part *B*'s first question.
+  - **The muxer: a gap.** No package muxes. Lint allows `mediabunny` in `media` and in the
+    playground's source, not in `app-state`, so where encoding and muxing live is a question.
+  - **The mixer and the feed** (`audio`): `createMixFeed(source).fill(plan, start, frames,
+    { signal })` answers `{ aborted, issues }` and replaces what was held; then
+    `createAudioMixer().mix(plan, start, frames, into, feed)` over the same range answers the
+    count of missing source frames. A fill covers at most 480 000 frames (10 s) by default, a
+    fill after `close()` rejects, and a sound not prepared is silence with an issue, not a
+    failure. The export makes its own feed and its own `createPreparedAudioSource({ access,
+    appPaths })`, and closes both.
+  - **The adapters** (`platform`): `ExportSink.open({ suggestedName, mimeType })` and
+    `KeepAwake.acquire()` are UI-thread interfaces. The writer takes one
+    `write(position, data)` at a time, else `busy`, and `abort()` may lose to a `close()` that
+    has begun replacing the name (Phase 3 Q3.15), which matters for a late cancel.
+  - **The playback controller** (stage 5.2's *Result*, "What stage 5.2 gives Phase 6 and
+    later"): `getState()`, `subscribe`, `pause()`, `attachEngine` (one port). Nothing of it is
+    export's. What playback does while an export runs was left to this plan to ask (stage 5.2's
+    *J*; Q5.58 (a) settled only the order of the two stages). The preview and the job worker
+    already use up to three video decoders before the export adds its own.
+  - **The listener contract** (Q5.75 (a)): a listener of the playback controller or of the
+    session store defers any playback command it calls from a notification. An export controller
+    that listens to either keeps it; the plan asks for the export controller's own contract.
 - **Traps learned in Phases 3 and 4:**
   - Playwright launches Chrome with `--mute-audio`: nothing a spec plays is audible, and
     `outputLatency` reads 0 for about the first 0.5 s. Anything that must be heard is a hand
@@ -8290,203 +8112,118 @@ handoffs, all archived, keep their history.)*
     (`git status`, `git log`, the step's files, `C:/tmp`) before the next step.
   - The Reviewer's attack on the recovery write ordering found a real defect after a green
     gate (remediation 1). Keep R's fault-injection step (orderings, crashes, a `close()`
-    mid-write) for stage 5.2's and 5.3's state-machine code.
+    mid-write) for stage 5.3's state-machine code.
   - The user pushes on request only; each push is an explicit step the Coder is asked for.
+- **Lessons of the stage 5.2 run (2026-12-22 to 2026-12-24):**
+  - The plan was written by about 13 small Planner runs, one part each; that worked. Planner
+    and Coder runs still often end with no report: a Scout check of the tree, then a finisher
+    working from the notes in `C:/tmp`.
+  - A long browser run in the foreground kills a session: run it as a background script with a
+    `.done` marker. A docs run beside a Coder that uses a browser must run no command at all
+    (one shared terminal).
+  - Chrome specs, to design for from the start: a fresh page's cold start can exceed the preview
+    clock's 2 s hold limit; the clock reads running before the controller's status changes;
+    module-level counters are per worker process, so one failure cascades into the "every case
+    ran" check; Chrome posts jump anchors at random moments; the sync pattern's clock rate
+    flakes under load.
+  - The test hook must expose what the plan's Chrome cases assert: list its methods in the plan
+    (C13 stopped for two missing ones, Q5.67).
+  - Decide the notification and re-entrancy model and the listener contract in the plan,
+    **before** any state-machine code: three review rounds found one layer of it each
+    (Q5.72, Q5.73, Q5.75).
+  - Keep R's fault-injection and mutation step.
 - **The gate** (AGENTS.md *Definition of done*; from the repository root after `pnpm
-  install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` (9 278 tests in
-  115 files at `561aafa`; 9 402 in 117 at stage 5.1's C1, `59d83a9`; 9 470 in 118 at C2, `fb0c29b`; 9 606 in 120 at C3, `e461520`; 9 644 in 121 at C4, `ce7e86a`; 9 741 in 123 at C5, `52940b0`; 9 745 in 124 at C9, `d468345`; 9 766 in 124 at C10, `a649f56`; 9 783 in 124 at stage 5.1's remediation 1, `d1bc95e`; 9 788 in 124 at stage 5.2's C1, `47893da`; 9 831 in 125 at C2, `bfe8036`; 9 855 in 126 at C3, `622ccdf`; 9 891 in 127 at C4, `24a59ef`; 9 936 in 127 at C5, `bd307fb`; 10 023 in 128 at C6, `a8ed06e`; 10 073 in 128 at C7, `98fcbd5`; 10 073 in 128 at C8, `bb3cc5a`, and at C9, `38938cb`; 10 081 in 129 at C10, `696da35`; 10 094 in 130 at C11, `654f71e`; 10 067 in 130 at C12, `9b6ec09`, and at C13, `21c3f8a`; 10 071 in 130 at remediation 1, `c7cd6e2`, and at remediation 2, `24dc182`, where C14's re-run passed them all; 10 089 in 130 at remediation 3, `03f0c2c`, the Coder's, where C14 re-run 2 passed them all; 10 111 in 130 at remediation 4, `816f684`, the Coder's, where C14 re-run 3 passed them all), and, when a browser implementation, `media`, the renderer, the
-  mixer, or export changes, `pnpm test:golden` (Playwright's Chromium and Google Chrome both
-  needed; 292 tests listed, 90 + 22 + 180, 290 passed and 2 skipped phone cases, at stage
-  5.1's C11, `875c5c0`, headless 4.2 min and headed 5.1 min; 294 listed after stage 5.2's C9,
-  `38938cb`, 90 + 22 + 182, by C9's case counts, not yet run whole; 311 listed in 16 files
-  after C13, `21c3f8a`, 90 + 22 + 199, the `media` project 199, run whole by C14 and failed,
-  *K* K51; 313 listed in 16 files at remediation 2, `24dc182`, 90 + 22 + 201, the spec 19, its
-  validation runs 311 passed headless (H1, H3) and headed (HD), H2 2 failed (*I*'s :673
-  candidate), and C14's re-run there 311 passed, 2 skipped, headless (4.0 min) and headed
-  (5.6 min), `media` 201 (`playback-controller.spec.ts` 19), the gate of record until
-  re-run 2; and C14 re-run 2 at remediation 3, `03f0c2c`, 313 listed in 16 files, 90 + 22 +
-  201, 311 passed, 2 skipped, headless (3.9 min) and headed (6.6 min), the gate of record
-  until C14 re-run 3 at remediation 4, `816f684`, 313 listed, 90 + 22 + 201, headed 311
-  passed, 2 skipped (5.8 min), headless 309 passed, 2 skipped, 2 failed (4.6 min:
-  `preview-clock.spec.ts` :673 shared and its :1171 cascade, both passing when the file was
-  re-run alone, 17 passed, 2.8 min), the gate of record for the stage's code (*K* K55,
-  Q5.74);
-  289 listed, 90 + 22 + 177, at
-  Phase 4's `561aafa`) plus a headed run (`pnpm --filter @moviemaker/playground exec playwright
-  test --headed --workers=2 --project chromium --project platform --project media`). Export
+  install`): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, and, when a
+  browser implementation, `media`, the renderer, the mixer, or export changes, `pnpm
+  test:golden` (Playwright's Chromium and Google Chrome both needed) plus a headed run (`pnpm
+  --filter @moviemaker/playground exec playwright test --headed --workers=2 --project chromium
+  --project platform --project media`). The counts to compare with are the State's, at
+  `816f684`; 2 phone cases are skipped on every ordinary run. Known load flakes, re-run (the
+  file alone) with both runs reported and nothing loosened: Phase 3 G65 (Chrome's aborted first
+  navigation), `preview-clock.spec.ts` :673 (Q5.74 (a)), T91's edit window (*K* K50). Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next (2026-12-23, after P's step P1; no question open):**
-  (1) **The user's open items for stage 5.2**: **H2** and **H3**, one after the other, on
-  Windows in Google Chrome on the dev server (`cd /c/git/easy-movie-maker && pnpm --filter
-  @moviemaker/playground dev`, by default `http://localhost:5173/`), each by the numbered
-  procedure in its *F* row; the record is the user's words alone, with Chrome's version and the
-  output device, which the Planner adds to stage 5.2's *Result* (and H2's to Phase 9 stage 9.5,
-  Q5.42 (a)); no agent runs a browser beside them. And **CI's run of `816f684`**: the user
-  reports it. A failed hand check or a red CI run stops for the user and the Planner. Once all
-  three hold, the Planner marks stage 5.2 **Complete** (the status line, §2, the *Result*'s
-  heading, §6, §7, `AGENTS.md`, the roadmap).
-  (2) **Stage 5.3's plan** (the export controller), which needs nothing of (1) to be written:
-  a Planner run, or several, writing a file-level plan in the style of stages 5.1's and 5.2's
-  (*A* summary, *B* public interface, *C* rules with tags, *D* tests mapped to rules, *E* lint
-  and registration, *F* sessions, *G* shared files, *H* exit criteria added, *I* edge cases and
-  known limits, *J* not in this stage, *K* not checked and conflicts), **in small parts, each
-  written early** (§7's lessons), from stage 5.3's text in §3 (its outcome and carried criteria:
-  one export at a time, `KeepAwake` against a granted lock, every writer closed or aborted (G50),
-  the export worker's `fill` then `mix` per chunk and what a fill's issue does to an export),
-  architecture §11, stage 5.2's *Result*, and the code at `816f684`; **questions from Q5.76**,
-  each with options and a recommendation, for the user. No session starts before the user
-  accepts the plan.
-  (3) **No push** without the user's explicit instruction.
-  (4) Phase 7 continues alongside (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4
-  on other phones, 7.1 on macOS and Linux; 7.9 and 7.11 with their Phase 8 tracks. Stage 5.3
-  needs Phase 7 stage 7.1 passed on Windows, which it has.
-- **Do next as it stood before P1** *(kept)* **(2026-12-23, R re-check 2 closed with notes by the user's Q5.75 (a); Q5.74 (a);
-  no question open):**
-  (1) **H2 and H3**, the user's hand checks, one after the other, on Windows in Google
-  Chrome on the dev server (`cd /c/git/easy-movie-maker && pnpm --filter
-  @moviemaker/playground dev`, by default `http://localhost:5173/`), each by the numbered
-  procedure in its *F* row (the set-up block, `pg.playback.arm('sync', …)` for H2,
-  `pg.playback.arm('crossfade', …)` for H3); the record is the user's words alone, with
-  Chrome's version and the output device; then the Planner records them. No agent runs a
-  browser beside them.
-  (2) Then **P** (*F*, *Order*; P's file list includes the documents C13 and the
-  remediations made stale: AGENTS.md's counts as C14's re-run 3 measured them at `816f684`
-  (browser 313 listed, 90 + 22 + 201, `media` 201, headed 311 passed and 2 skipped, headless
-  309 passed with the :673 flake and its cascade, *K* K55; unit 10 111 in 130 files) and step 4's spec list with
-  `playback-controller.spec.ts`; the test instructions' *Media tests*, the spec's
-  module-level `executed` counter per worker process; H-16 worded as 19 tests (*K* K53, P1);
-  **the listener contract** written into architecture §6 and §14.1 (Q5.75 (a)) and its
-  revisit added to Phase 6 stage 6.3; and the user's confirmation of *I*'s
-  known limits: T91's window flake (K50), G65, the `preview-clock.spec.ts` :673
-  clock-rate flake under Q5.74 (a) (*K* K55), Q5.70 (a)'s limit superseded
-  for :521 shared by Q5.71 (a), K53's O6 and P6, and the listener contract's known limits
-  (E1, E1b, E2, E2b, E3, E10, E11, E12; N3, N5, N6, N7, N9, E5; *K* K56)). R re-check 2
-  did not report on C5's three readings, C6's `from` reading (TR1's note), K46, K47's known
-  gap, the pre-`playing` suspension, or K51's headed :1034 shape: P lists them as not
-  confirmed by R. No question is open; the next free number is Q5.76.
-  One session per run, one after another, never
-  two Coder runs at once; each session runs its own checks only and commits locally (*F*,
-  *Commit-pending protocol*). (3) **No push** without the user's explicit instruction.
-  (4) Phase 7 continues alongside (its handoff): the 7.5 offset on Android, 7.10, 7.2 and 7.4
-  on other phones, 7.1 on macOS and Linux; 7.9 and 7.11 with their Phase 8 tracks.
-- **What stage 5.3 needs from stage 5.2** *(2026-12-23)*: stage 5.2's *Result*, above all
-  "What stage 5.2 gives Phase 6 and later": one compiler and `renderFrame` shared with preview
-  (ADR-0002), the controller's interface and the listener contract (an export controller beside
-  it follows the same: listeners defer commands), and the playground's wiring and test hook as
-  the example for an export check. Nothing of the playback controller is export's.
-- **What stage 5.2 needs from stage 5.1** (as built at `d1bc95e`; read the code, not only
-  this):
-  - The store's state shape: `AppState`, `OpenDocument`, `AppStateStore` (`getState`,
-    `subscribe` with the new and previous state, one notification per change, ST6), and the
-    selectors (`selectRevision` answers the transient revision during a gesture, so stage
-    5.2 recompiles on `updateGesture`; revisions kept by identity, ST11). **No playhead or
-    playing state in the store** (Q5.18 (b), ST10): the controller holds them outside it.
-  - `startAppSession(options)`'s API (*B3*; `packages/app-state/src/session/session.ts`):
-    `session.store`, `session.documents`, `session.media` (`MediaJobs`), `reportFeedIssues`,
-    `addReopenTarget` (the controller registers its preview host there, FI4), and `close()`.
-    A session starts with no document open (*K* item 18).
-  - The preview host's creation, its resume, and its recovery from a `failure` are stage
-    5.2's (Q5.16 (b); the criterion moved, §3 stage 5.2); stage 5.1 wires only the
-    playground's *Play audio* host as a reopen target (`mix-preview-check.ts`), not the *Play
-    in sync* one.
-  - Still to replace in the playground: `sync-play.ts` and `sync-check.ts` (the *Play in
-    sync* driver) and `play.ts` (the 33 333 µs stepper, Phase 3 Q3.21), with the
-    controller's rules; stage 5.2's carried criteria are under *Decisions already made* above
-    and in §3 stage 5.2. *(2026-12-22: all three replaced: `play.ts` renamed
-    `frame-stepper.ts` by C8, `bb3cc5a`; the driver and `sync-check.ts` removed by C12,
-    `9b6ec09`, `sync-play.ts` keeping the flash log and the render delay.)*
-  - Open from 5.1 that touches 5.2: *K* items 13 (a no-audio video's audio item) and 14
-    (Chrome's timers in a hidden tab, with 5.2's hidden-tab hand check); the playground's
-    recovery panel names (*K*, *Conflicts*; the Designer's).
-- **Starting prompt** for the Orchestrator in a new chat (*the only one; rewritten 2026-12-23
-  by P's step P1 for the user's open items on stage 5.2 (H2, H3, CI) and stage 5.3's plan, and
-  `C:/tmp/phase5-start-prompt.md` overwritten with the same text*):
+- **Do next:** the Planner writes **stage 5.3's file-level plan** in this document (parts *A*
+  to *K*, as stage 5.2's), questions first, numbered from Q5.76, one part per run, each written
+  as it goes; then **stop for the user**. No session starts before the user accepts the plan.
+  Nothing of stage 5.2 is outstanding beside it: its Phase 6 (stages 6.1, 6.3, 6.4) and Phase 9
+  (stages 9.4, 9.5) entries were added on 2026-12-24. Phase 7 continues alongside, as its
+  handoff says.
+- **Starting prompt** for the Orchestrator in a new chat (*the only one; rewritten 2026-12-24
+  when stage 5.2 closed; `C:/tmp/phase5-start-prompt.md` holds the same text*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
 cd /c/git/easy-movie-maker; always git --no-pager). This chat has no memory of earlier ones;
 the documents are the record.
 
-1. Read, in this order: AGENTS.md (all of it, above all Current phase, Conventions, What to
-   ask before doing, Definition of done, and Environment); then
-   docs/design/phase-5-playback-and-export.md section 7 (Handoff: State, Do next, the
-   lessons of the stage 5.1 run, the traps, the gate, what stage 5.3 needs from stage 5.2,
-   what Phases 1 to 4 give Phase 5, the decisions already made); in section 3, stage 5.3's
-   text (outcome and every exit criterion, carried ones included) and stage 5.2's Result
-   (after its Plan's part K); stages 5.1's and 5.2's Plans, parts A to K (A summary, B
-   public interface, C rules, D tests, E lint and registration, F sessions, G shared files,
-   H exit criteria added, I edge cases and known limits, J not in this stage, K not checked
-   and conflicts), as the model of a file-level plan; and section 5 (the questions; Q5.1 to
-   Q5.75 all answered). Then docs/moviemaker-architecture.md sections 11, 12, 8, and 10,
-   and others as the plan needs them.
+1. Read, in this order:
+   - AGENTS.md, all of it.
+   - docs/design/phase-5-playback-and-export.md: section 7 (the live handoff: State, what
+     stage 5.3 needs from stages 5.1 and 5.2, the traps, the lessons, the gate, Do next); in
+     section 3, stage 5.3's text with every exit criterion, the carried ones included; and
+     section 5 (the questions, Q5.1 to Q5.75 all answered).
+   - docs/moviemaker-architecture.md sections 11, 8.2, 10, 12, and 13.1.
+   - docs/adrs/0002-edit-plan-shared-by-preview-and-export.md and
+     docs/adrs/0008-shared-audio-mixer-with-prepared-pcm.md.
+   - Stage 5.2's Plan (section 3, parts A to K) as the model of a file-level plan: read it by
+     part, when that part is being written, never all at once.
 
-2. State (2026-12-23): Phases 0 to 4 are Complete. Phase 5 is in progress. Stage 5.1
-   (store and document lifecycle) is Complete (CI green on the pushed head 6f2873a).
-   Stage 5.2 (playback controller) is Implemented, not Complete: its code, sessions C1 to
-   C13 and remediations 1 to 4 (47893da to 816f684), was pushed on 2026-12-23
-   (origin/main 816f684); its gate of record is C14 re-run 3 at 816f684 (pnpm test
-   10 111 tests in 130 files; pnpm test:golden 313 listed, 90 + 22 + 201, headed 311
-   passed and 2 skipped, headless 309 passed and 2 skipped with the known
-   preview-clock.spec.ts :673 clock-rate load flake and its cascade, both passing on a
-   re-run of the file alone, my Q5.74 (a)); its review is closed with notes by my
-   Q5.75 (a), the listener contract: listeners of the playback controller and of the
-   session store defer any controller command they call from a notification, and the
-   Reviewer's findings E1 to E12 are known limits, revisited in Phase 6 stage 6.3. The
-   Planner's closing record wrote stage 5.2's Result on 2026-12-23 (what landed, the
-   exit criteria checked on disk, the departures I accepted, the known limits, what
-   Phase 6 and later rely on). Stage 5.2 waits for three things of mine: my hand check
-   H2 (the hidden tab), my hand check H3 (the crossfade heard), and my report of CI's
-   green run of the pushed head 816f684. Stage 5.3 (export controller) is Not started.
-   No question is open; the next free number is Q5.76.
-   When this was written, HEAD and origin/main were 816f684, with the Planner's records
-   since stage 5.2's acceptance uncommitted; they may have been committed since.
-   Check git log, git status, and origin/main first, and tell me what you find; assume
-   nothing.
+2. State (2026-12-24). Phases 0 to 4 are Complete. In Phase 5, stages 5.1 (store and document
+   lifecycle) and 5.2 (playback controller) are Complete. Stage 5.3 (export controller) is Not
+   started: no plan, no code. No question is open; the next free number is Q5.76. The last
+   commit that changes code is 816f684; its gate: pnpm test 10 111 tests in 130 files;
+   pnpm test:golden 313 listed, 311 passed, 2 skipped (headless, two of them only on a re-run
+   of preview-clock.spec.ts alone). After it come 14b8559 and 8d4f76a, documents and agent
+   files only (my change of the agents' model is in 8d4f76a), then the commit that closes
+   stage 5.2, which should be pushed. Assume nothing: check git log, git status, and
+   origin/main first, and tell me what you find.
 
-3. First task, after checking git: my open items on stage 5.2. (a) My hand checks H2
-   (the hidden tab) and H3 (the crossfade heard), on Windows in Google Chrome on the dev
-   server, by the numbered procedures in part F's H2 and H3 rows of stage 5.2's Plan:
-   give me each procedure; the Planner records my words alone, with Chrome's version and
-   the output device. (b) CI's run of the pushed head 816f684: I report it. When H2, H3,
-   and CI hold, the Planner marks stage 5.2 Complete; a failed hand check or a red CI run
-   stops for me and the Planner. Then, or meanwhile (it needs nothing of my items), stage
-   5.3's plan (the export controller): a Planner run, or several, writing a file-level
-   plan in the style of stages 5.1's and 5.2's (parts A to K), in small parts, each
-   written early to the document, with notes in C:/tmp, from stage 5.3's text,
-   architecture section 11, stage 5.2's Result, and the code at 816f684; its questions
-   numbered from Q5.76, each with options and a recommendation, for me. No session
-   starts before I accept the plan. One run at a time; report to me after each run with
-   what it wrote.
+3. First task: ask the Planner for stage 5.3's plan, written in the phase 5 document.
+   - Parts A to K, one Planner run per part, each written as it goes, with notes in C:/tmp:
+     A summary, B public interface, C rules, D tests mapped to rules, E lint and registration,
+     F sessions, G shared files, H exit criteria added, I edge cases and known limits, J not
+     in this stage, K not checked and conflicts.
+   - Questions first, numbered from Q5.76. The Planner decides none of them: every item of
+     AGENTS.md's "What to ask before doing" and every behaviour choice is a question to me,
+     with options and a recommendation.
+   - Among them, at least:
+     - one export at a time: what a second start answers;
+     - how KeepAwake is checked against a granted lock (a headed or on-device run);
+     - how every writer is closed or aborted on every path, cancel and failure included;
+     - what a non-zero missing-frame count or a fill's issue does to an export;
+     - what playback does during an export;
+     - what an edit, a closed document, or a hidden page does to a running export;
+     - the export controller's notification model and listener contract, settled before any
+       state-machine code;
+     - how the export reaches renderFrame, which @moviemaker/engine does not export, and
+       where encoding and muxing live (lint allows mediabunny in media, not in app-state);
+     - how flat memory is measured, and how long the exports tested in a browser are.
+   - The plan lists every method the test hook needs for its Chrome cases, and keeps the
+     Reviewer's fault-injection and mutation step.
+   - Then STOP and report to me: a summary, the questions, and which question blocks which
+     session. No session starts before I accept the plan.
 
 4. Standing rules for the whole run:
-   - Never push. I push on request only, by an explicit instruction; each push is then
-     the Coder's explicit step. Each session commits locally, as the accepted plan says.
-   - Stop and report to me before going on if anything changes beyond the accepted plan's
-     public interface (part B); if anyone edits eslint.config.js, tools/, a package.json,
-     a tsconfig, pnpm-lock.yaml, a Playwright configuration, CI (.github/workflows), or a
-     vite.config.ts beyond what the accepted plan approves; if any assertion is loosened
-     or any threshold or tolerance changed; or if I report a red CI run.
-   - A failure under machine load is re-run, and both runs are reported; nothing is
-     loosened to make it pass.
-   - Long agent runs sometimes end without a report, their work on disk. Then have the
-     Scout check the state (git status, git log, the step's files, the notes in C:/tmp)
-     and run a finisher for what is missing; never assume nothing happened.
-   - Small steps, each committed locally by its session; one session per run; notes in
-     C:/tmp as they go. Run sessions one after another: only docs-only Planner work may
-     run beside a Coder that runs no browser. Each session runs its own checks only (a
-     spec alone as a smoke run at most); the gate runs once per change, in the plan's gate
-     session (stage 5.2's last: C14 re-run 3, passed at 816f684 with the known :673
-     flake; no further gate run planned for stage 5.2's code).
-   - Use the Scout for facts about the repository. You, the Orchestrator, never edit code
-     or documents; each document goes to its owner.
-   - Run long gates (the full gate, pnpm test:golden) as background scripts that write
-     their output to files in C:/tmp and a .done marker; read those files, waiting at most
-     sleep 45 between reads.
+   - Never push without my explicit instruction; each push is then the Coder's explicit step.
+   - Commit only when I say so or the accepted plan does. No code before I accept the plan.
+   - Stop and ask me on: any interface change beyond the accepted plan; any edit to
+     eslint.config.js, tools/, a package.json, a tsconfig, pnpm-lock.yaml, a Playwright
+     configuration, CI, or a vite.config.ts that the accepted plan does not approve; any
+     loosened assertion or changed threshold or tolerance; a red CI run.
+   - A failure under load is re-run, the file alone, and both runs are reported. Known load
+     flakes: Chrome's aborted first navigation (Phase 3 G65), preview-clock.spec.ts :673 (the
+     clock rate) with its cascade, and the edit window of playback-controller.spec.ts's T91.
+   - Small steps: one session at a time, one local commit each once the plan is accepted.
+     A docs-only run beside a Coder that uses a browser runs no command.
+   - Runs often end without a report. Then the Scout checks git status, git log, the step's
+     files, and the notes in C:/tmp, and a finisher does what is missing.
+   - Use the Scout for facts about the repository. You edit nothing yourself; each document
+     goes to its owner.
+   - Long gates run as background scripts that write to C:/tmp with a .done marker; wait
+     sleep 45 at most between reads.
    - Report a gate only with the commands that ran and what they printed.
+   - At most two remediation rounds on one change; then ask me.
 
-5. Alongside Phase 5, Phase 7 continues as its handoff says: the 7.5 A/V offset on Android
-   (an external recording or a native audio probe), 7.10, 7.2 and 7.4 on other phones when
-   available, and 7.1 on macOS and Linux when a machine or CI runner exists; 7.9 and 7.11
-   wait for their Phase 8 tracks. None of them blocks stage 5.3's plan; stage 5.3 needs 7.1
-   passed on Windows, which it has.
+5. Phase 7 continues alongside, as its own handoff says (docs/design/phase-7-platform-prototypes.md).
+   Nothing in it blocks stage 5.3, which needs stage 7.1 passed on Windows, as it has.
 ```

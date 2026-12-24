@@ -83,6 +83,11 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
     file starts the engine without `allowFrameCapture` and `allowContextLossSimulation`, the
     playground's development switches, and a test fails if either is passed. If an earlier stage
     (such as 9.1) writes the worker file first, the test moves to that stage.
+  - *Added 2026-12-24 ([Phase 5](phase-5-playback-and-export.md) stage 5.2, *I* and *J*):* the
+    app makes one playback controller per session (I34). This stage's plan says whether anything
+    in its UI can call `play()` while the app is hidden (I4), and what the user sees of a refused
+    `play()`, a silent run, the `playback` and `engine` diagnostics, and the plan's own
+    diagnostics (Q5.45 (a)).
 
 ### 9.5 Lifecycle and device testing
 
@@ -182,6 +187,22 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   since the WebView has only it and Phase 4 did not hear it on Windows (a known limit there;
   Phase 4 stage 4.3's step 6).
   *(Added 2026-12-23, [Phase 5](phase-5-playback-and-export.md) stage 5.2 K50:)* check on the devices whether the processor's jump-anchor pairs (about one per 8 s in Chrome on Windows, Phase 5 stage 5.2 K50) also occur there and whether they are audible.
+  *(Added 2026-12-24, [Phase 5](phase-5-playback-and-export.md) stage 5.2, Complete:)* on the
+  matrix devices, each result naming its device run: **the play gesture** in the WebView (Q5.32
+  (a), moved here by stage 5.2's *H* item 1): the first tap on play creates and resumes the
+  `AudioContext` inside the tap (AU1) and sound is heard (a first start that falls to
+  `'system'` is the G12 finding above); **the
+  app in the background** during playback (Q5.42 (a), I30): whether `visibilitychange` reaches
+  the controller so that it pauses, that it does not resume by itself on return, and what the
+  context and the feeding worker do meanwhile (the hidden pause was checked by hand in Chrome
+  on Windows only, and what the context and the worker did there was not recorded); **a context
+  suspended or `interrupted` during a run**, such as by a call or another app taking the audio
+  focus: the controller pauses and the next tap on play resumes the sound (CL6, Q5.62 (b); so
+  far checked in Node only); the picture leading the sound by the output latency for about the
+  first 0.5 s of a new context (I27); and whether an output device change or a slow priming
+  leaves the run on the `'system'` clock (I26, I28). A `KeepAwake` hold during preview (I32,
+  Q5.28 (b)) and media keys or lock-screen controls (stage 5.2 *J*) are added here only if the
+  user wants them.
 
 ## 4. Decisions already taken
 
@@ -220,6 +241,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-16 | Phase 4 stage 4.3 Complete: stage 9.5's G1 note records G1 closed on CI's green run of `779f143`; the device runs can reopen it. |
 | 2026-12-18 | Phase 4 stage 4.4 Implemented: stage 9.5 gains the preview clock's device runs (the sync pattern's offset by camera, the user's waiver covering only the Windows development machine; the WebView's latency inside `contextTime`; the click to the clock running, Phase 4 G12; an output device change). Wired and Bluetooth headphones and the port transport heard by hand are proposed here for the user, not decided. |
 | 2026-12-18 | Phase 4's placements decided by the user, as proposed: wired and Bluetooth headphones checked and the port transport heard by hand in stage 9.5 (its note reworded from "proposed" to decided); the user's camera waiver covers the Windows development machine (Chrome and Electron) only, so the devices are still measured by camera. |
+| 2026-12-24 | Phase 5 stage 5.2 Complete; what it moved or left here is added: stage 9.4 (one controller, `play()` while hidden, what the user sees of refusals and diagnostics) and stage 9.5 (the play gesture in the WebView, Q5.32 (a); the app in the background, Q5.42 (a); a context suspended during a run, Q5.62 (b); the first 0.5 s of a context; a fall to the `'system'` clock). |
 
 ## 7. Handoff
 

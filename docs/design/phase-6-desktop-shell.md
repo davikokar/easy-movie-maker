@@ -56,6 +56,12 @@ not in the skeleton.
     module is bundled, so it satisfies the strict CSP (unbundled, `core`'s root would load its
     project-file module and Zod in the worklet; Phase 4 stage 4.3 *N*). The app creates the
     host as Phase 5 stage 5.1 says.
+  - *Added 2026-12-24 ([Phase 5](phase-5-playback-and-export.md) stage 5.2, *I* and *J*):* the
+    app runs one window (Q5.22 (a): two would share one recovery copy, and I34); this stage
+    says what Electron's background throttling does to the preview host's feed poll in a hidden
+    window (I31, harmless in Chrome), and what the user sees when the engine cannot start
+    (`webgl2-unavailable`), since playback then plays the sound with no picture and does not
+    pause (I18).
 
 ### 6.2 Desktop adapters
 
@@ -115,6 +121,30 @@ not in the skeleton.
     `background` ones; this stage's plan, whose **Media library** and **Storyboard cards**
     submit many thumbnails, says which priorities they use and whether aging is needed, a change
     to `media` being a question for the user.
+  - *Added 2026-12-24 ([Phase 5](phase-5-playback-and-export.md) stage 5.2, Q5.75 (a), *K*
+    K56):* the UI's subscription hooks (over `useSyncExternalStore`) keep the listener contract:
+    a listener of the playback controller or of the session store never calls a controller
+    command synchronously from a notification; it defers (a microtask or the next frame). Once
+    the hooks exist, the contract and its known limits (E1, E1b, E2, E2b, E3, E10, E11, E12,
+    and the notes N3, N5, N6, N7, N9, and E5) are revisited, and the result is recorded here: the
+    contract kept as it is, or a change to `app-state` put to the user.
+  - *Added 2026-12-24 (Phase 5 stage 5.2, *I* and *J*):* the app makes one playback controller
+    per session (I34), and this stage's plan says whether anything in its UI can call `play()`
+    while the window is hidden (I4: it stays `starting`, its sound possibly playing). The
+    **Preview** hides or empties its
+    canvas when no document is open, as the engine keeps the last picture after Close (Q5.53
+    (a)). The plan also says what the user sees of a refused `play()`, a silent run, the
+    `playback` and `engine` diagnostics, and the plan's own diagnostics such as missing media
+    (Q5.45 (a)), including a time that always fails to render while the sound plays on (I18) and
+    an `engine:context-lost` still listed after `engine:context-restored` (I19).
+  - *Added 2026-12-24 ([Phase 5](phase-5-playback-and-export.md) stage 5.1, *K* item 17, a known
+    limit accepted by the user on 2026-12-22):* a recovery copy of a newer schema, restored
+    read-only (Q5.25 (b)), is replaced with no prompt by New and an edit 5 s later, although
+    losing the copy is meant to be the user's choice (Q5.23 (c)). This is revisited with the
+    **Restore dialog**, and the result is recorded here: the limit kept, or a change put to the
+    user.
+  - *Noted 2026-12-24 (Phase 5 stage 5.2 I32):* preview holds no `KeepAwake`, so the screen may
+    sleep during a long one; holding it is done only if the user wants it (Q5.28 (b)).
 
 ### 6.4 Export smoke tests and skeleton acceptance
 
@@ -143,6 +173,18 @@ not in the skeleton.
     checks, in Electron, an output device change with **wired and Bluetooth headphones** and
     **a minimised window** during playback (whether sound and picture continue and come back
     together), none of which Phase 4's U2 reported.
+  - *Added 2026-12-24 ([Phase 5](phase-5-playback-and-export.md) stage 5.2, Q5.32 (a), moved
+    here by its *H* item 1):* the play gesture is checked in Electron's renderer: the first click
+    on play after start-up creates and resumes the `AudioContext` inside the click (AU1) and
+    sound is heard; a first start past the clock's 2 s hold limit may fall to `'system'` by
+    design (Q5.71 (a)) and is recorded. Stage 5.2 checked the gesture in Chrome only.
+  - *Added 2026-12-24 (Phase 5 stage 5.2 I26 and I28):* the sync pattern runs again in
+    Electron, watched and heard, not filmed (the waiver above). The run records whether an output
+    device change or a slow priming leaves playback on the `'system'` clock.
+  - *Noted 2026-12-24 (Phase 5 Q5.42 (a), specification §1):* playback now pauses when the app
+    is hidden and does not resume by itself, so the minimised-window check above expects a pause,
+    and sound and picture together at the next play. The hidden pause was checked by hand in
+    Chrome on Windows only.
 
 ## 4. Decisions already taken
 
@@ -194,6 +236,8 @@ not in the skeleton.
 | 2026-12-16 | Stage 6.1 notes, from Phase 4 stage 4.3 (Implemented), the isolation headers the renderer's protocol handler sends so the preview host uses its shared transport, and the bundled worklet module under the CSP. |
 | 2026-12-18 | Stage 6.4 notes, from Phase 4 stage 4.4 (Implemented, not Complete), what "play in sync" showed in Chrome on the development machine (the camera measurement waived by the user) and what the Electron acceptance run records; whether the waiver covers Electron, and the headphone and minimised-window checks, are proposed for the user, not decided. |
 | 2026-12-18 | Phase 4's placements decided by the user, as proposed: the camera-measurement waiver also covers Electron on the Windows development machine, and stage 6.4's acceptance run checks wired and Bluetooth headphones and a minimised window during playback (stage 6.4's note reworded from "proposed" to decided). |
+| 2026-12-24 | Phase 5 stage 5.2 Complete; what it moved or left here is added: stage 6.1 (one window, background throttling, `webgl2-unavailable`), stage 6.3 (the listener contract's revisit, Q5.75 (a); one controller, the canvas after Close, what the user sees of refusals and diagnostics), and stage 6.4 (the play gesture, Q5.32 (a), and the sync pattern in Electron; a minimised window now expected to pause, Q5.42 (a)). |
+| 2026-12-24 | Stage 6.3 gains an exit criterion from Phase 5 stage 5.1's *K* item 17, a known limit accepted by the user on 2026-12-22: a newer-schema recovery copy restored read-only and then replaced with no prompt is revisited with the **Restore dialog**. |
 
 ## 7. Handoff
 

@@ -25,6 +25,9 @@ This document describes the intended product capabilities for desktop and Androi
 - **Unsaved changes.** New Project, Open Project, closing the project, and restoring a
   recovery copy ask before discarding unsaved changes; while a recovery offer is waiting,
   New Project and Open Project ask before discarding it.
+- **Preview playback.** Playback stops at the end of the movie, without looping, and Play
+  then starts again from the beginning. Playback pauses when MovieMaker is hidden (a hidden
+  tab or window, or the app sent to the background) and does not resume by itself.
 - **Export Movie** produces a playable video file from the current edit and output settings.
 - **Aspect Ratio** sets the proportions of the output canvas. The choices are Widescreen (16:9), Standard (4:3), and Custom.
 - **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with bars in the project background color and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.
