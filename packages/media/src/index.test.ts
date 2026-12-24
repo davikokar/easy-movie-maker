@@ -9,7 +9,7 @@ describe('media entry point', () => {
     expect(name).toBe('@moviemaker/media');
   });
 
-  it('exports the probe, the frame source and its tuning, the capability checks, the job client and worker, and the prepared-audio reader, besides its package name: the rest is types only', () => {
+  it('exports the probe, the frame source and its tuning, the capability checks, the job client and worker, the prepared-audio reader, and the movie writer, besides its package name: the rest is types only', () => {
     expect(Object.keys(media).sort()).toEqual([
       'CAPABILITY_CHECKS',
       'DEFAULT_MAX_DECODERS',
@@ -19,6 +19,7 @@ describe('media entry point', () => {
       'checkVideoDecode',
       'createMediaFrameSource',
       'createMediaJobClient',
+      'createMovieWriter',
       'createPreparedAudioSource',
       'probeAsset',
       'probeMediaCapabilities',

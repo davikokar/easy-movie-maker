@@ -48,3 +48,12 @@ export type {
   MediaPreparedAudioSource,
   PreparedAudioSourceOptions,
 } from './prepared-audio/source';
+export { createMovieWriter } from './movie-writer';
+export type {
+  MovieBlockSink,
+  MovieWriter,
+  MovieWriterFailure,
+  MovieWriterFailureCode,
+  MovieWriterResult,
+  MovieWriterSettings,
+} from './movie-writer';
