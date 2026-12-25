@@ -38,8 +38,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 (2026-11-30): timing, the project model and schema, project files, commands, history, and the
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
-(2026-12-22, 2026-12-24). **Stage 5.3's plan (the export controller) is accepted, reviewed, and
-repaired (2026-12-24); no code yet. Next: session C1** (the live handoff and the
+(2026-12-22, 2026-12-24). **Stage 5.3 (the export controller) is In progress: its sessions C1 to
+C8 are done (2026-12-24, local, not pushed). Next: session C9, not blocked** (the live handoff and the
 Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
 §7); the remaining Phase 7 items continue alongside.
 
@@ -283,9 +283,13 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   or of the session store defers any controller command it calls from a notification;
   revisited in Phase 6 stage 6.3) and the load flakes of Q5.70 (a) and Q5.74 (a) (step 4).
   Stage 5.3 (export controller) is **In progress**: the user accepted its plan on 2026-12-24 and
-  answered Q5.76 to Q5.128 as recommended; the plan was reviewed and repaired the same day. Q5.129
-  is open and holds up session C9 (the next free number Q5.130); no
-  code yet. Next: session C1. Stage 5.4 follows.
+  answered Q5.76 to Q5.128 as recommended; the plan was reviewed and repaired the same day. The
+  user answered Q5.129 on 2026-12-25, (a): the consent to export with problems covers all that the
+  second check finds, the plan unchanged. No question is open (the next free number Q5.130).
+  Sessions C1 to C8 are done, local,
+  not pushed (C1 and C4 without a commit; C2 `7e01d51`, C3 `327e53a`, C5 `ede4477`, C6 `055e7d3`,
+  C7 `021e204`, C8 `67fcd02`; `pnpm test` 10 352 tests in 137 files; the browser gate is C24's).
+  Next: session C9. Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -359,7 +363,12 @@ tested in Node; §6, §8.2, §10.3, §10.4, §14.1), which the playground create
 has started (`startBrowserPlayback` in `app-session.ts`, `playback-controller.ts`), attaches
 to its engine view, drives with its *Play movie* button, and exposes to the Chrome specs
 through its test hook (`playback-hook.ts`, `moviemakerPlayground.playback`, with the sync
-pattern's flash log in `sync-play.ts`), exist as code.
+pattern's flash log in `sync-play.ts`), and the export's first pieces (architecture §11):
+`engine`'s `createFrameRenderer` (one `VideoFrame` per time asked, through the same
+`renderFrame`), `media`'s `createMovieWriter` (H.264 and AAC into MP4 through Mediabunny, as
+positioned blocks of bytes), and, internal to `app-state`'s `export/` folder and not exported from
+its root, the settings, progress, preparation, worker messages, encode loop, and export worker,
+with no controller and no app using them yet, exist as code.
 Do not read the rest
 as a description of code that exists.
 
