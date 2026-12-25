@@ -18,8 +18,11 @@ import type { CodecApis, CodecCheck, CodecSupport, MovieWriterSettings } from '@
 import type {
   ExportedFile,
   ExportSink,
+  ExportWriter,
   KeepAwake,
+  KeepAwakeHold,
   PlatformFailure,
+  PlatformResult,
   ProjectEntry,
 } from '@moviemaker/platform';
 
@@ -220,12 +223,30 @@ interface ActiveRun {
   readonly assets: Project['assets'];
   readonly movie: MovieWriterSettings;
   readonly acceptProblems: boolean;
+  /** What the sink is asked to suggest (CM6). */
+  readonly fileName: string;
   readonly startAnswer: Deferred<ExportOutcome>;
   cancelAnswer: Deferred<ExportCancelAnswer> | undefined;
   /** Set once, by the first way out (EN1). */
   decided: boolean;
+  /** What `decided` decided; the state becomes it when the clean-up is over. */
+  ending: ExportEnding | undefined;
+  /** The ending was reported. */
+  finished: boolean;
   assetCheck: AssetCheck | undefined;
+  /** The sink was asked and has not answered (EF3). */
+  opening: boolean;
+  /** The open file; undefined once aborted. */
+  writer: ExportWriter | undefined;
+  /** `abort()` was called and is waited for (EF9). */
+  aborting: boolean;
+  /** The keep-awake lock: asked, granted, refused, or given up (KH). */
+  lock: 'none' | 'asking' | 'granted' | 'refused' | 'released';
+  hold: KeepAwakeHold | undefined;
 }
+
+/** EF9: how long an `abort()` is waited for. Provisional. */
+const ABORT_LIMIT_MS = 10_000;
 
 /** A run whose ending was reported and whose promises wait for the next round (NM5 (4)). */
 interface EndedRun {
@@ -445,27 +466,27 @@ export function createExportControllerWith<P>(
   }
 
   function report(run: ActiveRun, outcome: ExportOutcome, answer: ExportCancelAnswer): void {
+    run.finished = true;
     active = undefined;
     ended.push({ run, outcome, answer });
     scheduleRound();
   }
 
-  // EN1: the one way out. The first ending decided stays.
+  // A diagnostic is told in the next round, in the order it arose (NM5 (2)).
+  function diagnose(diagnostic: Diagnostic): void {
+    if (finished) return;
+    pendingDiagnostics.push(diagnostic);
+    scheduleRound();
+  }
+
+  // EN1: the one way out. The first ending decided stays; the state becomes it when the clean-up is over.
   function decide(run: ActiveRun, ending: ExportEnding): void {
     if (run.decided) return;
     run.decided = true;
+    run.ending = ending;
     run.assetCheck?.cancel();
     run.assetCheck = undefined;
-    state = { ...ending, run: run.info };
-    if (ending.status === 'failed') {
-      pendingDiagnostics.push({
-        key: 'export:failed',
-        kind: 'export',
-        code: ending.failure.code,
-        message: `${run.info.project.name}: ${ending.failure.message}`,
-      });
-    }
-    report(run, ending, ending);
+    proceedCleanup(run);
   }
 
   function decideProblems(run: ActiveRun, problems: readonly ExportProblem[]): void {
@@ -483,6 +504,87 @@ export function createExportControllerWith<P>(
       decide(run, { status: 'cancelled' });
     }
     return run.cancelAnswer.promise;
+  }
+
+  // The clean-up, in the order of EN2 as far as it exists: the file, then the lock, then the ending.
+  // Called again by every answer it waits for.
+  function proceedCleanup(run: ActiveRun): void {
+    if (run.finished || run.opening || run.aborting) return;
+    if (run.writer !== undefined) {
+      abortFile(run, run.writer);
+      return;
+    }
+    releaseLock(run);
+    finishRun(run);
+  }
+
+  // EF9: `abort()` is waited for 10 s; a late answer changes nothing.
+  function abortFile(run: ActiveRun, writer: ExportWriter): void {
+    run.aborting = true;
+    let over = false;
+    const give = (left: boolean): void => {
+      if (over) return;
+      over = true;
+      timers.clearTimeout(handle);
+      input(() => {
+        run.aborting = false;
+        run.writer = undefined;
+        if (left) {
+          diagnose({
+            key: 'export:file-left',
+            kind: 'export',
+            code: 'file-left',
+            message: `${run.info.project.name}: the file was not aborted in time and may be left behind`,
+          });
+        }
+        proceedCleanup(run);
+      });
+    };
+    const handle = timers.setTimeout(() => {
+      give(true);
+    }, ABORT_LIMIT_MS);
+    let pending: Promise<void>;
+    try {
+      pending = writer.abort();
+    } catch (error) {
+      pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    void pending.then(
+      () => {
+        give(false);
+      },
+      () => {
+        give(true);
+      },
+    );
+  }
+
+  // KH3: an answer still open is not waited for; it is released when it comes.
+  function releaseLock(run: ActiveRun): void {
+    const { hold } = run;
+    run.lock = 'released';
+    run.hold = undefined;
+    if (hold === undefined) return;
+    try {
+      hold.release();
+    } catch (error) {
+      raise(error);
+    }
+  }
+
+  function finishRun(run: ActiveRun): void {
+    const { ending } = run;
+    if (ending === undefined) return;
+    if (ending.status === 'failed') {
+      diagnose({
+        key: 'export:failed',
+        kind: 'export',
+        code: ending.failure.code,
+        message: `${run.info.project.name}: ${ending.failure.message}`,
+      });
+    }
+    state = { ...ending, run: run.info };
+    report(run, ending, ending);
   }
 
   function askEncoders(run: ActiveRun, attempt: 1 | 2): void {
@@ -553,18 +655,121 @@ export function createExportControllerWith<P>(
           decideProblems(run, problems);
           return;
         }
-        stubEnd(run);
+        startOpening(run);
       });
     });
   }
 
-  // Stub until C10 to C11: a run that passes its check goes no further.
+  // EF1: the file is asked for once, after the check and before the lock, the jobs, and the worker.
+  function startOpening(run: ActiveRun): void {
+    run.opening = true;
+    state = { status: 'opening', run: run.info };
+    scheduleRound();
+    let pending: Promise<PlatformResult<ExportWriter>>;
+    try {
+      pending = options.exportSink.open({ suggestedName: run.fileName, mimeType: 'video/mp4' });
+    } catch (error) {
+      pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    // EN6: a sink that breaks its contract has failed to open.
+    void pending
+      .catch((error: unknown): PlatformResult<ExportWriter> => ({
+        ok: false,
+        failure: { code: 'io-error', message: `The sink threw: ${reasonOf(error)}` },
+      }))
+      .then((result) => {
+        input(() => {
+          onOpened(run, result);
+        });
+      });
+  }
+
+  function onOpened(run: ActiveRun, result: PlatformResult<ExportWriter>): void {
+    run.opening = false;
+    if (result.ok) run.writer = result.value;
+    // EF3: a cancel got here first; a writer that arrives is aborted, a failure changes nothing.
+    if (run.decided) {
+      proceedCleanup(run);
+      return;
+    }
+    if (result.ok) {
+      askLock(run);
+      return;
+    }
+    const { failure } = result;
+    if (failure.code === 'cancelled') {
+      decide(run, { status: 'cancelled' });
+      return;
+    }
+    decide(run, {
+      status: 'failed',
+      failure: {
+        code: failure.code === 'no-space' ? 'no-space' : 'file-failed',
+        message: `The file could not be opened (${failure.code}): ${failure.message}`,
+        platform: failure,
+      },
+    });
+  }
+
+  // KH1: asked once, right after the file is open, without waiting for the answer.
+  function askLock(run: ActiveRun): void {
+    run.lock = 'asking';
+    let pending: Promise<PlatformResult<KeepAwakeHold>>;
+    try {
+      pending = options.keepAwake.acquire();
+    } catch (error) {
+      pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    // EN6: a lock that breaks its contract is a lock that was refused.
+    void pending
+      .catch((error: unknown): PlatformResult<KeepAwakeHold> => ({
+        ok: false,
+        failure: { code: 'io-error', message: `The lock threw: ${reasonOf(error)}` },
+      }))
+      .then((result) => {
+        input(() => {
+          onLock(run, result);
+        });
+      });
+  }
+
+  function onLock(run: ActiveRun, result: PlatformResult<KeepAwakeHold>): void {
+    // KH3: the run is over with this step; a lock that comes now is released at once and changes nothing.
+    if (run.lock !== 'asking') {
+      if (!result.ok) return;
+      try {
+        result.value.release();
+      } catch (error) {
+        raise(error);
+      }
+      return;
+    }
+    if (result.ok) {
+      run.lock = 'granted';
+      run.hold = result.value;
+    } else {
+      run.lock = 'refused';
+      // KH2: the run goes on without it.
+      if (!run.decided) {
+        diagnose({
+          key: 'export:not-awake',
+          kind: 'export',
+          code: result.failure.code,
+          message: `${run.info.project.name}: ${result.failure.message}`,
+        });
+      }
+    }
+    if (!run.decided) stubEnd(run);
+  }
+
+  // Stub until C11: a run that has its file and has heard about its lock goes no further.
+  // The real run does not wait for the lock (KH1).
   function stubEnd(run: ActiveRun): void {
     decide(run, {
       status: 'failed',
       failure: {
         code: 'worker-failed',
-        message: 'STUB (stage 5.3, C9): the export does not go past its check yet',
+        message: 'STUB (stage 5.3, C10): the export does not go past its file and lock yet',
       },
     });
   }
@@ -624,10 +829,21 @@ export function createExportControllerWith<P>(
               : {}),
           },
           acceptProblems: startOptions.acceptProblems === true,
+          fileName:
+            startOptions.name !== undefined && startOptions.name.trim() !== ''
+              ? startOptions.name
+              : info.project.name,
           startAnswer: deferred(),
           cancelAnswer: undefined,
           decided: false,
+          ending: undefined,
+          finished: false,
           assetCheck: undefined,
+          opening: false,
+          writer: undefined,
+          aborting: false,
+          lock: 'none',
+          hold: undefined,
         };
         active = run;
         state = { status: 'checking', run: info };

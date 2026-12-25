@@ -12,7 +12,15 @@ import type {
   VisualClip,
 } from '@moviemaker/core';
 import type { CodecApis, MovieWriterSettings, ProbedAsset } from '@moviemaker/media';
-import type { ExportSink, KeepAwake } from '@moviemaker/platform';
+import type {
+  ExportedFile,
+  ExportRequest,
+  ExportSink,
+  ExportWriter,
+  KeepAwake,
+  KeepAwakeHold,
+  PlatformResult,
+} from '@moviemaker/platform';
 import { describe, expect, it } from 'vitest';
 
 import type { MediaJob, MediaJobAnswer, MediaJobOptions, MediaJobs } from '../session/media-jobs';
@@ -41,14 +49,17 @@ async function flush(): Promise<void> {
 interface Deferred<T> {
   readonly promise: Promise<T>;
   resolve(value: T): void;
+  reject(error: unknown): void;
 }
 
 function deferred<T>(): Deferred<T> {
   let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((done) => {
+  let reject: (error: unknown) => void = () => undefined;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 // ---- The projects ----
@@ -211,6 +222,50 @@ interface FakeEncoderCall {
   answer(answer: EncoderAnswer): void;
 }
 
+interface FakeSinkCall {
+  readonly request: ExportRequest;
+  answer(result: PlatformResult<ExportWriter>): void;
+  reject(error: unknown): void;
+}
+
+interface FakeLockCall {
+  released: number;
+  answer(result: PlatformResult<KeepAwakeHold>): void;
+  grant(): void;
+  reject(error: unknown): void;
+}
+
+/** `abort`: how a writer's abort answers; `silent` never does. */
+interface FakeWriter extends ExportWriter {
+  readonly abortCalls: number[];
+  readonly writes: number[];
+  abortAnswer: Deferred<undefined>;
+}
+
+const FILE: ExportedFile = { location: 'movies/Movie.mp4', displayName: 'Movie.mp4' };
+
+function fakeWriter(abort: 'ok' | 'silent', log: string[]): FakeWriter {
+  const abortAnswer = deferred<undefined>();
+  const abortCalls: number[] = [];
+  const writes: number[] = [];
+  return {
+    abortCalls,
+    writes,
+    abortAnswer,
+    write(position) {
+      writes.push(position);
+      return Promise.resolve({ ok: true, value: undefined });
+    },
+    close: () => Promise.resolve({ ok: true, value: FILE }),
+    abort() {
+      abortCalls.push(abortCalls.length);
+      log.push('writer.abort');
+      if (abort === 'ok') abortAnswer.resolve(undefined);
+      return abortAnswer.promise;
+    },
+  };
+}
+
 interface WorldOptions {
   readonly project?: Project | undefined;
   readonly open?: boolean;
@@ -229,7 +284,11 @@ function createWorld(options: WorldOptions = {}) {
   const probes: FakeProbe[] = [];
   const encoderCalls: FakeEncoderCall[] = [];
   const resolveCalls: Array<{ readonly id: AssetId; readonly mode: CompileMode }> = [];
-  const switches = { resolveFails: false };
+  const switches = {
+    resolveFails: false,
+    openThrows: 'no' as 'no' | 'throw',
+    acquireThrows: false,
+  };
   // What a port does when it is called: a test makes it call a command from inside.
   const hooks: { onResolve?: () => void; onEncoders?: () => void; onProbe?: () => void } = {};
   const timers = fakeTimers();
@@ -287,16 +346,54 @@ function createWorld(options: WorldOptions = {}) {
     },
   };
 
+  // The sink and the lock answer when a test says so; a writer's abort answers as its test says.
+  const sinkCalls: FakeSinkCall[] = [];
+  const writers: FakeWriter[] = [];
   const exportSink: ExportSink = {
-    open() {
-      log.push('sink.open');
-      return Promise.reject(new Error('C9 opens no file'));
+    open(request) {
+      log.push(`sink.open ${request.suggestedName} ${request.mimeType}`);
+      if (switches.openThrows === 'throw') throw new Error('sink broke');
+      const answer = deferred<PlatformResult<ExportWriter>>();
+      sinkCalls.push({
+        request,
+        answer(result) {
+          answer.resolve(result);
+        },
+        reject(error) {
+          answer.reject(error);
+        },
+      });
+      return answer.promise;
     },
   };
+  const lockCalls: FakeLockCall[] = [];
   const keepAwake: KeepAwake = {
     acquire() {
       log.push('keepAwake.acquire');
-      return Promise.reject(new Error('C9 asks for no lock'));
+      if (switches.acquireThrows) throw new Error('lock broke');
+      const answer = deferred<PlatformResult<KeepAwakeHold>>();
+      const call: FakeLockCall = {
+        released: 0,
+        answer(result) {
+          answer.resolve(result);
+        },
+        grant() {
+          answer.resolve({
+            ok: true,
+            value: {
+              release() {
+                call.released += 1;
+                log.push('hold.release');
+              },
+            },
+          });
+        },
+        reject(error) {
+          answer.reject(error);
+        },
+      };
+      lockCalls.push(call);
+      return answer.promise;
     },
   };
   const soundSource: PreparedAudioSource = {
@@ -378,12 +475,23 @@ function createWorld(options: WorldOptions = {}) {
     switches,
     hooks,
     states,
-    /** The part of EN3 that exists in C9: no port of a later step was called, no probe is left open, no timer is pending. */
+    sinkCalls,
+    lockCalls,
+    writers,
+    /** Answers the last `open` with a new writer, whose abort answers as `abort` says. */
+    openFile(abort: 'ok' | 'silent' = 'ok'): FakeWriter {
+      const writer = fakeWriter(abort, log);
+      writers.push(writer);
+      sinkCalls[sinkCalls.length - 1]?.answer({ ok: true, value: writer });
+      return writer;
+    },
+    /** The part of EN3 that exists in C10: no port of a later step was called, no probe is left open, every writer
+     *  was aborted, no lock was released twice, no timer is pending. */
     expectNothingLeft(): void {
-      expect(
-        log.filter((entry) => /^(sink|keepAwake|soundSource|startExportWorker)/.test(entry)),
-      ).toEqual([]);
+      expect(log.filter((entry) => /^(soundSource|startExportWorker)/.test(entry))).toEqual([]);
       expect(probes.filter((probe) => !probe.cancelled && !probe.answered)).toEqual([]);
+      expect(writers.filter((writer) => writer.abortCalls.length === 0)).toEqual([]);
+      expect(lockCalls.filter((call) => call.released > 1)).toEqual([]);
       expect(timers.pending()).toBe(0);
     },
   };
@@ -392,6 +500,17 @@ function createWorld(options: WorldOptions = {}) {
 // The settings, changed in one place.
 function settingsWith(change: Partial<ExportSettings>): ExportSettings {
   return { ...SETTINGS, ...change };
+}
+
+// Cancels, and answers the file the sink was asked for (EF3): the cancel waits for that answer.
+async function cancelAndSettle(
+  world: ReturnType<typeof createWorld>,
+  run: Promise<ExportOutcome>,
+): Promise<void> {
+  const cancelled = world.controller.cancel();
+  if (world.sinkCalls.length > world.writers.length) world.openFile();
+  await cancelled;
+  await run;
 }
 
 describe('SZ1: impossible settings throw', () => {
@@ -950,8 +1069,7 @@ describe('CH2: the encoders are asked about this movie', () => {
     expect(AudioEncoder.configs).toEqual([
       { codec: 'mp4a.40.2', sampleRate: 48_000, numberOfChannels: 2, bitrate: 128_000 },
     ]);
-    await world.controller.cancel();
-    await run;
+    await cancelAndSettle(world, run);
   });
 
   it('asks about the size of a project that is not 16:9', async () => {
@@ -965,8 +1083,7 @@ describe('CH2: the encoders are asked about this movie', () => {
     const run = world.controller.start(SETTINGS);
     await flush();
     expect(VideoEncoder.configs).toMatchObject([{ width: 1080, height: 1920 }]);
-    await world.controller.cancel();
-    await run;
+    await cancelAndSettle(world, run);
   });
 
   it('does not ask about the sound encoder for a movie without sound', async () => {
@@ -977,8 +1094,7 @@ describe('CH2: the encoders are asked about this movie', () => {
     await flush();
     expect(VideoEncoder.configs).toHaveLength(1);
     expect(AudioEncoder.configs).toEqual([]);
-    await world.controller.cancel();
-    await run;
+    await cancelAndSettle(world, run);
   });
 
   it.each([
@@ -1134,8 +1250,7 @@ describe('CH5, CH7: what a probe says, and consent', () => {
     world.probes[0]?.settle(probed(PHOTO.fingerprint));
     await flush();
     expect(world.controller.getState().status).not.toBe('idle');
-    await world.controller.cancel();
-    await run;
+    await cancelAndSettle(world, run);
   });
 });
 
@@ -1282,5 +1397,488 @@ describe('NM3: an encoder answer that comes late', () => {
     await flush();
     expect(world.diagnostics).toEqual([]);
     expect(world.controller.getState().status).toBe('cancelled');
+  });
+});
+
+describe('CM6: the sink is given the name', () => {
+  it.each([
+    ['a given name', 'Trip.mmproj', 'Holiday', 'Holiday', 'Trip'],
+    ['a blank name', 'Trip.mmproj', '   ', 'Trip', 'Trip'],
+    ['no name and Trip.mmproj', 'Trip.mmproj', undefined, 'Trip', 'Trip'],
+    ['no name and a.b.mmproj', 'a.b.mmproj', undefined, 'a.b', 'a.b'],
+    ['no name and no file', undefined, undefined, 'Movie', 'Movie'],
+    ['an empty name and no file', undefined, '', 'Movie', 'Movie'],
+  ])('%s', async (_label, fileName, given, suggested, projectName) => {
+    const world = createWorld(fileName === undefined ? {} : { file: { name: fileName } });
+    const run = world.controller.start(SETTINGS, given === undefined ? {} : { name: given });
+    await flush();
+    expect(world.sinkCalls).toHaveLength(1);
+    expect(world.sinkCalls[0]?.request).toEqual({
+      suggestedName: suggested,
+      mimeType: 'video/mp4',
+    });
+    // `run.project.name` is the default, whatever options.name says.
+    expect(world.controller.getState()).toMatchObject({
+      status: 'opening',
+      run: { project: { name: projectName } },
+    });
+    await cancelAndSettle(world, run);
+    world.expectNothingLeft();
+  });
+});
+describe('CH7: consent opens the file', () => {
+  it('asks for no file when a list is refused, and leaves the state at idle', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.probes[0]?.settle({ status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>);
+    expect(await run).toMatchObject({ status: 'refused', reason: 'problems' });
+    expect(world.controller.getState()).toEqual({ status: 'idle' });
+    expect(world.sinkCalls).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it('goes on to the file with acceptProblems, though the same list is found', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    world.probes[0]?.settle({ status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>);
+    await flush();
+    expect(world.controller.getState().status).toBe('opening');
+    expect(world.sinkCalls).toHaveLength(1);
+    await cancelAndSettle(world, run);
+    world.expectNothingLeft();
+  });
+});
+
+describe('EF2: a file that does not open', () => {
+  it.each([
+    ['cancelled', { status: 'cancelled' }],
+    ['no-space', { status: 'failed', failure: { code: 'no-space' } }],
+    ['permission-denied', { status: 'failed', failure: { code: 'file-failed' } }],
+    ['io-error', { status: 'failed', failure: { code: 'file-failed' } }],
+  ] as const)('%s ends the run as %j', async (code, expected) => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const failure = { code, message: 'the sink says so' };
+    world.sinkCalls[0]?.answer({ ok: false, failure });
+    const outcome = await run;
+    expect(outcome).toMatchObject(expected);
+    expect(world.controller.getState()).toMatchObject(expected);
+    if (code === 'cancelled') {
+      expect(world.diagnostics).toEqual([]);
+    } else {
+      expect(outcome).toMatchObject({ failure: { platform: failure } });
+      expect(world.diagnostics.map((diagnostic) => diagnostic.key)).toEqual(['export:failed']);
+    }
+    // No file, so no lock was asked for, and nothing was aborted.
+    expect(world.lockCalls).toEqual([]);
+    expect(world.log.some((entry) => entry.startsWith('keepAwake'))).toBe(false);
+    world.expectNothingLeft();
+  });
+});
+
+describe('EF3: cancelled while the file is being asked for', () => {
+  async function cancelWhileOpening(): Promise<{
+    readonly world: ReturnType<typeof createWorld>;
+    readonly run: Promise<ExportOutcome>;
+    readonly cancelled: { settled: boolean; answer: unknown };
+  }> {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const cancelled = { settled: false, answer: undefined as unknown };
+    void world.controller.cancel().then((answer) => {
+      cancelled.settled = true;
+      cancelled.answer = answer;
+    });
+    // An hour: only an open dialog has no limit.
+    world.timers.advance(3_600_000);
+    await flush();
+    expect(world.controller.getState()).toMatchObject({ status: 'cancelling' });
+    expect(cancelled.settled).toBe(false);
+    expect(world.timers.pending()).toBe(0);
+    return { world, run, cancelled };
+  }
+
+  it('waits for the answer, aborts the writer that arrives, and writes nothing', async () => {
+    const { world, run, cancelled } = await cancelWhileOpening();
+    const writer = world.openFile();
+    expect(await run).toEqual({ status: 'cancelled' });
+    await flush();
+    expect(cancelled).toEqual({ settled: true, answer: { status: 'cancelled' } });
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(writer.writes).toEqual([]);
+    expect(world.controller.getState()).toMatchObject({ status: 'cancelled' });
+    expect(world.lockCalls).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it('changes nothing when a failure arrives', async () => {
+    const { world, run } = await cancelWhileOpening();
+    world.sinkCalls[0]?.answer({ ok: false, failure: { code: 'no-space', message: 'full' } });
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it('changes nothing when the sink throws', async () => {
+    const { world, run } = await cancelWhileOpening();
+    world.sinkCalls[0]?.reject(new Error('sink broke'));
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics).toEqual([]);
+    world.expectNothingLeft();
+  });
+});
+describe('EF9: an abort that does not answer', () => {
+  async function cancelWithSilentAbort() {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile('silent');
+    await flush();
+    const cancelled = world.controller.cancel();
+    // CM9: the abort is called before cancel returns.
+    expect(writer.abortCalls).toHaveLength(1);
+    return { world, run, writer, cancelled };
+  }
+
+  it('ends after 10 s with export:file-left, the ending already decided', async () => {
+    const { world, run, cancelled } = await cancelWithSilentAbort();
+    world.timers.advance(9_999);
+    await flush();
+    expect(world.controller.getState().status).toBe('cancelling');
+    world.timers.advance(1);
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(await cancelled).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({ key: 'export:file-left', kind: 'export', code: 'file-left' }),
+    ]);
+    expect(world.timers.pending()).toBe(0);
+    expect(world.log.at(-1)).toBe('diagnostic export:file-left');
+  });
+
+  it('changes nothing when the abort answers late', async () => {
+    const { world, run, writer } = await cancelWithSilentAbort();
+    world.timers.advance(10_000);
+    await run;
+    const before = world.controller.getState();
+    writer.abortAnswer.resolve(undefined);
+    await flush();
+    expect(world.controller.getState()).toBe(before);
+    expect(world.diagnostics).toHaveLength(1);
+    expect(world.timers.pending()).toBe(0);
+  });
+
+  it('reports nothing when the abort answers in time, and stops the timer', async () => {
+    const { world, run, writer } = await cancelWithSilentAbort();
+    world.timers.advance(5_000);
+    writer.abortAnswer.resolve(undefined);
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics).toEqual([]);
+    expect(world.timers.pending()).toBe(0);
+  });
+});
+
+describe('KH1, KH3: the lock', () => {
+  it('is asked once, right after the file is open, and not before', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    expect(world.lockCalls).toEqual([]);
+    world.openFile();
+    await flush();
+    expect(world.lockCalls).toHaveLength(1);
+    expect(world.log.filter((entry) => entry === 'keepAwake.acquire')).toHaveLength(1);
+    expect(world.log.indexOf('keepAwake.acquire')).toBe(
+      world.log.findIndex((entry) => entry.startsWith('sink.open')) + 1,
+    );
+    await cancelAndSettle(world, run);
+  });
+
+  it('is released once, after the file was aborted', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile();
+    await flush();
+    // The stub of C10 waits for the lock's answer; a granted lock is held until the ending.
+    const cancelled = world.controller.cancel();
+    expect(writer.abortCalls).toHaveLength(1);
+    world.lockCalls[0]?.grant();
+    expect(await run).toEqual({ status: 'cancelled' });
+    await cancelled;
+    expect(world.lockCalls[0]?.released).toBe(1);
+    expect(world.log.indexOf('hold.release')).toBeGreaterThan(world.log.indexOf('writer.abort'));
+    world.expectNothingLeft();
+  });
+
+  it('releases a lock that is granted after the ending, and changes no state', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    await world.controller.cancel();
+    await run;
+    const before = world.controller.getState();
+    world.lockCalls[0]?.grant();
+    await flush();
+    expect(world.lockCalls[0]?.released).toBe(1);
+    expect(world.controller.getState()).toBe(before);
+    world.expectNothingLeft();
+  });
+});
+
+describe('KH4: a run that opens no file asks for no lock', () => {
+  it.each([
+    [
+      'a list that was refused',
+      async (world: ReturnType<typeof createWorld>) => {
+        const run = world.controller.start(SETTINGS);
+        await flush();
+        world.probes[0]?.settle({ status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>);
+        await run;
+      },
+      { probing: true },
+    ],
+    [
+      'no encoder',
+      async (world: ReturnType<typeof createWorld>) => {
+        const run = world.controller.start(SETTINGS);
+        await flush();
+        world.encoderCalls[0]?.answer({ video: 'unsupported', audio: undefined, maxDecoders: 2 });
+        await run;
+      },
+      { encoders: 'held' },
+    ],
+    [
+      'a dismissed dialog',
+      async (world: ReturnType<typeof createWorld>) => {
+        const run = world.controller.start(SETTINGS);
+        await flush();
+        world.sinkCalls[0]?.answer({ ok: false, failure: { code: 'cancelled', message: 'x' } });
+        await run;
+      },
+      {},
+    ],
+    [
+      'a cancel while opening',
+      async (world: ReturnType<typeof createWorld>) => {
+        const run = world.controller.start(SETTINGS);
+        await flush();
+        await cancelAndSettle(world, run);
+      },
+      {},
+    ],
+  ] as const)('%s', async (_label, scenario, worldOptions) => {
+    const world = createWorld(worldOptions);
+    await scenario(world);
+    expect(world.lockCalls).toEqual([]);
+    expect(world.log.some((entry) => entry.startsWith('keepAwake'))).toBe(false);
+    world.expectNothingLeft();
+  });
+});
+
+describe('DX4: the two other diagnostics', () => {
+  it('reports export:not-awake with the lock failure code when the lock is refused', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    world.lockCalls[0]?.answer({
+      ok: false,
+      failure: { code: 'permission-denied', message: 'the browser says no' },
+    });
+    await flush();
+    expect(world.diagnostics.find((diagnostic) => diagnostic.key === 'export:not-awake')).toEqual(
+      expect.objectContaining({ kind: 'export', code: 'permission-denied' }),
+    );
+    // A refused lock releases nothing.
+    expect(world.lockCalls[0]?.released).toBe(0);
+    await world.controller.cancel();
+    await run;
+    world.expectNothingLeft();
+  });
+
+  it('reports export:file-left with the code file-left', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile('silent');
+    await flush();
+    void world.controller.cancel();
+    world.timers.advance(10_000);
+    await run;
+    expect(world.diagnostics.map((diagnostic) => [diagnostic.key, diagnostic.code])).toEqual([
+      ['export:file-left', 'file-left'],
+    ]);
+  });
+});
+
+describe('EN6: a sink or a lock that breaks its contract', () => {
+  it('a sink that throws or rejects has failed to open: file-failed, no lock', async () => {
+    const thrown = createWorld();
+    thrown.switches.openThrows = 'throw';
+    expect(await thrown.controller.start(SETTINGS)).toMatchObject({
+      status: 'failed',
+      failure: { code: 'file-failed' },
+    });
+    expect(thrown.lockCalls).toEqual([]);
+
+    const rejected = createWorld();
+    const run = rejected.controller.start(SETTINGS);
+    await flush();
+    rejected.sinkCalls[0]?.reject(new Error('sink broke'));
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'file-failed' } });
+    expect(rejected.lockCalls).toEqual([]);
+    thrown.expectNothingLeft();
+    rejected.expectNothingLeft();
+  });
+
+  it.each(['throws', 'rejects'] as const)(
+    'a lock that %s is a lock that was refused',
+    async (how) => {
+      const world = createWorld();
+      if (how === 'throws') world.switches.acquireThrows = true;
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.openFile();
+      await flush();
+      if (how === 'rejects') world.lockCalls[0]?.reject(new Error('lock broke'));
+      await flush();
+      expect(world.diagnostics.find((diagnostic) => diagnostic.key === 'export:not-awake')).toEqual(
+        expect.objectContaining({ code: 'io-error' }),
+      );
+      await world.controller.cancel();
+      await run;
+      world.expectNothingLeft();
+    },
+  );
+});
+
+describe('KH3, NM3: a lock that is granted during the next run', () => {
+  it('is released at once and leaves the next run alone', async () => {
+    const world = createWorld();
+    const first = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    await world.controller.cancel();
+    await first;
+    const second = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    expect(world.lockCalls).toHaveLength(2);
+    const before = world.controller.getState();
+    world.lockCalls[0]?.grant();
+    await flush();
+    expect(world.lockCalls[0]?.released).toBe(1);
+    expect(world.lockCalls[1]?.released).toBe(0);
+    expect(world.controller.getState()).toBe(before);
+    expect(world.diagnostics).toEqual([]);
+    world.lockCalls[1]?.grant();
+    await flush();
+    await world.controller.cancel();
+    await second;
+    world.expectNothingLeft();
+  });
+});
+
+describe('EF1: the file is asked for after the check', () => {
+  it('waits for the probes, and is asked once', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    expect(world.sinkCalls).toEqual([]);
+    world.probes[0]?.settle({ status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>);
+    await flush();
+    expect(world.log.filter((entry) => entry.startsWith('sink.open'))).toHaveLength(1);
+    expect(world.log.indexOf('encoders')).toBeLessThan(
+      world.log.findIndex((entry) => entry.startsWith('sink.open')),
+    );
+    await cancelAndSettle(world, run);
+    world.expectNothingLeft();
+  });
+});
+
+describe('KH3: a held lock is released after the file was aborted', () => {
+  it('and not while the abort is still open', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile('silent');
+    await flush();
+    world.lockCalls[0]?.grant();
+    await flush();
+    void world.controller.cancel();
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(world.lockCalls[0]?.released).toBe(0);
+    writer.abortAnswer.resolve(undefined);
+    await run;
+    expect(world.lockCalls[0]?.released).toBe(1);
+    world.expectNothingLeft();
+  });
+});
+
+describe('EN6: an abort and a release that break their contract', () => {
+  it('an abort that rejects is an abort that did not answer, without the wait', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile('silent');
+    await flush();
+    const cancelled = world.controller.cancel();
+    writer.abortAnswer.reject(new Error('abort broke'));
+    expect(await run).toEqual({ status: 'cancelled' });
+    await cancelled;
+    expect(world.diagnostics.map((diagnostic) => diagnostic.key)).toEqual(['export:file-left']);
+    expect(world.timers.pending()).toBe(0);
+  });
+
+  it('an abort that throws is the same', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.sinkCalls[0]?.answer({
+      ok: true,
+      value: {
+        write: () => Promise.resolve({ ok: true, value: undefined }),
+        close: () => Promise.resolve({ ok: true, value: FILE }),
+        abort: () => {
+          throw new Error('abort broke');
+        },
+      },
+    });
+    await flush();
+    void world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics.map((diagnostic) => diagnostic.key)).toEqual(['export:file-left']);
+    expect(world.timers.pending()).toBe(0);
+  });
+
+  it('a release that throws does not stop the clean-up; its error comes in a later task', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile();
+    await flush();
+    world.lockCalls[0]?.answer({
+      ok: true,
+      value: {
+        release() {
+          throw new Error('release broke');
+        },
+      },
+    });
+    await flush();
+    // The stub of C10 ends the run when the lock answers; the release still happened once, after the abort.
+    expect(await run).toMatchObject({ status: 'failed' });
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(() => world.timers.advance(0)).toThrow('release broke');
+    expect(world.timers.pending()).toBe(0);
   });
 });
