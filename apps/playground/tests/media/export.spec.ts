@@ -15,10 +15,18 @@ interface ExportState {
   frames?: { done: number; total: number };
 }
 
+interface Failure {
+  code: string;
+  message: string;
+  track?: 'video' | 'audio';
+  assetId?: string;
+  fingerprints?: string[];
+}
+
 type Outcome =
   | { status: 'done'; file: { location: string; displayName: string } }
   | { status: 'cancelled' }
-  | { status: 'failed'; failure: { code: string; message: string } }
+  | { status: 'failed'; failure: Failure }
   | { status: 'refused'; reason: string };
 
 interface Armed {
@@ -114,10 +122,15 @@ interface ExportPage {
 }
 
 // One page per describe: console warnings and errors and uncaught errors are collected for the group's afterEach.
-async function openExportPage(browser: Browser, problems: string[]): Promise<ExportPage> {
+async function openExportPage(
+  browser: Browser,
+  problems: string[],
+  allowed?: RegExp,
+): Promise<ExportPage> {
   const page = await openPlayground(browser, (opened) => {
     opened.on('console', (message) => {
       if (message.location().url.endsWith('/favicon.ico')) return;
+      if (allowed?.test(message.text())) return;
       if (message.type() === 'error' || message.type() === 'warning') {
         problems.push(`console ${message.type()}: ${message.text()}`);
       }
@@ -175,12 +188,12 @@ async function exportOnce(
 }
 
 // Cleanup after each case, so no file or fault reaches the next (D8); `keep` leaves it to the group's afterAll.
-function useExportPage(keep = false): ExportPage {
+function useExportPage(keep = false, allowed?: RegExp): ExportPage {
   const group = {} as ExportPage;
   group.problems = [];
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(TEST_MS);
-    Object.assign(group, await openExportPage(browser, group.problems));
+    Object.assign(group, await openExportPage(browser, group.problems, allowed));
   });
   test.afterEach(async () => {
     expect(group.problems, 'what went wrong on the page').toEqual([]);
@@ -800,5 +813,278 @@ test.describe('export in Chrome: a page that reloads', () => {
     }
     expect(files.staged, 'staged files').toEqual([]);
     expect(files.finished, 'finished files').toEqual([]);
+  });
+});
+
+// Each fault ends with no file left; T140 to T142 then make a good export on the same page (EN7).
+async function goodExportAfter(group: ExportPage): Promise<void> {
+  await exportOnce(group, 'silent');
+  expect((await hook<Files>(group.page, 'files')).finished).toHaveLength(1);
+}
+
+async function failedOutcome(page: Page): Promise<Failure> {
+  const outcome = await hook<Outcome>(page, 'outcome');
+  expect(outcome.status).toBe('failed');
+  return (outcome as Extract<Outcome, { status: 'failed' }>).failure;
+}
+
+test.describe('export in Chrome: faults', () => {
+  const group = useExportPage();
+
+  async function armSilent(arm: object = {}): Promise<void> {
+    await hook(group.page, 'arm', 'silent', { locations: group.locations, ...arm });
+  }
+
+  test('T140: the first write answers no-space', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'failWrite', 1, 'no-space');
+    await hook(group.page, 'start', 'small');
+    expect((await failedOutcome(group.page)).code).toBe('no-space');
+    await expectNoFile(group.page);
+    await goodExportAfter(group);
+  });
+
+  test('T140: close answers io-error', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'failClose', 'io-error');
+    await hook(group.page, 'start', 'small');
+    expect((await failedOutcome(group.page)).code).toBe('file-failed');
+    await expectNoFile(group.page);
+    await goodExportAfter(group);
+  });
+
+  test('T141: the worker is killed in the middle: worker-failed', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    await hook(group.page, 'killWorker');
+    expect((await failedOutcome(group.page)).code).toBe('worker-failed');
+    await expectNoFile(group.page);
+    await hook(group.page, 'removeFiles');
+    await goodExportAfter(group);
+  });
+
+  test('T142: a worker that hangs, with clocks four times faster: stalled', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await goodExportAfter(group);
+    await hook(group.page, 'removeFiles');
+    await armSilent({ timeScale: 4 });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    const began = Date.now();
+    await hook(group.page, 'start', 'small');
+    expect((await failedOutcome(group.page)).code).toBe('stalled');
+    const took = Date.now() - began;
+    test.info().annotations.push({ type: 'stalled after', description: `${took} ms` });
+    expect(took).toBeGreaterThanOrEqual(10_000);
+    await expectNoFile(group.page);
+    await hook(group.page, 'removeFiles');
+    await goodExportAfter(group);
+  });
+
+  for (const how of ['none', 'throw'] as const) {
+    test(`T143: the second photo's source ${how === 'none' ? 'has no picture' : 'throws'}`, async () => {
+      test.setTimeout(TEST_MS);
+      await needEncoders(group.page, 'P');
+      const armed = await hook<Armed>(group.page, 'arm', 'silent', { locations: group.locations });
+      // The worker asks the frame source once for each photo: request 2 is the second photo's.
+      await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how } });
+      await hook(group.page, 'start', 'small');
+      const failure = await failedOutcome(group.page);
+      expect(failure.code).toBe('picture-missing');
+      expect(failure.assetId).toBe(armed.assetIds[1]);
+      await expectNoFile(group.page);
+    });
+  }
+});
+
+test.describe('export in Chrome: faults in the sound', () => {
+  const group = useExportPage();
+
+  test('T144: a sound that the mix lacks: sound-missing', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'S');
+    const armed = await hook<Armed>(group.page, 'arm', 'full', { locations: group.locations });
+    await hook(group.page, 'useFaultyWorker', { sound: { read: 1, how: 'not-prepared' } });
+    await hook(group.page, 'start', 'small');
+    const failure = await failedOutcome(group.page);
+    expect(failure.code).toBe('sound-missing');
+    expect(failure.fingerprints?.length).toBeGreaterThan(0);
+    for (const fingerprint of failure.fingerprints ?? []) {
+      expect(armed.fingerprints).toContain(fingerprint);
+    }
+    await expectNoFile(group.page);
+  });
+});
+
+const exportDiagnostics = async (page: Page) =>
+  (await hook<{ kind: string; code: string; fingerprint?: string }[]>(page, 'diagnostics')).filter(
+    (entry) => entry.kind === 'export',
+  );
+
+// The session keeps its diagnostics from one `arm` to the next, so a case that counts them has a page of its own.
+test.describe('export in Chrome: a sound that cannot be prepared', () => {
+  const group = useExportPage();
+
+  test('T145: sound-not-prepared without consent', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'S');
+    const tone = await fingerprintOf(fixtureBytes('audio-aac-stereo-20s'));
+    const armed = await hook<Armed>(group.page, 'arm', 'full', { locations: group.locations });
+    expect(armed.fingerprints).toContain(tone);
+    await hook(group.page, 'failJob', tone);
+    await hook(group.page, 'start', 'small');
+    const failure = await failedOutcome(group.page);
+    expect(failure.code).toBe('sound-not-prepared');
+    expect(failure.fingerprints).toContain(tone);
+    await expectNoFile(group.page);
+  });
+});
+
+test.describe('export in Chrome: a sound that cannot be prepared, accepted', () => {
+  const group = useExportPage();
+
+  test('T145: with consent, a file whose music is silent, and one diagnostic', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'S');
+    const tone = await fingerprintOf(fixtureBytes('audio-aac-stereo-20s'));
+    await hook(group.page, 'arm', 'full', { locations: group.locations });
+    await hook(group.page, 'failJob', tone);
+    await hook(group.page, 'start', 'small', { acceptProblems: true });
+    const outcome = await hook<Outcome>(group.page, 'outcome');
+    expect(outcome).toMatchObject({ status: 'done' });
+    // The music plays from 0.5 s and the video's sound from 1 s.
+    const report = await hook<Report>(
+      group.page,
+      'read',
+      (outcome as Extract<Outcome, { status: 'done' }>).file.location,
+      { ranges: [{ from: 550_000, to: 950_000 }] },
+    );
+    expect(report.audio).not.toBeNull();
+    expect(report.levels[0], 'the music where it should be').toBeLessThan(0.001);
+    // The worker's gap for the sound takes the place of the entry made when its preparation failed (DX3, same key).
+    expect(await exportDiagnostics(group.page)).toEqual([
+      expect.objectContaining({ code: 'sound-missing', fingerprint: tone }),
+    ]);
+  });
+});
+
+// CH5 to CH7, DX3: without consent the list is given and nothing is made; with it a file is made and the gap is reported.
+const CHECK_CASES = [
+  {
+    problem: 'no-location',
+    title: 'a photo with no location',
+    listed: { code: 'missing-asset' },
+    diagnostic: 'missing-asset',
+  },
+  {
+    problem: 'deleted',
+    title: 'a photo that was deleted',
+    listed: { code: 'unreadable-asset', reason: 'failed' },
+    diagnostic: 'picture-missing',
+  },
+  {
+    problem: 'changed',
+    title: 'a photo replaced by another file of its size',
+    listed: { code: 'unreadable-asset', reason: 'changed' },
+    diagnostic: 'unreadable-asset',
+  },
+  {
+    problem: 'unknown-preset',
+    title: 'an unknown transition',
+    listed: { code: 'unknown-preset' },
+    diagnostic: 'unknown-preset',
+  },
+] as const;
+
+for (const { problem, title, listed, diagnostic } of CHECK_CASES) {
+  test.describe(`export in Chrome: what the check finds: ${title}`, () => {
+    // The preview shows the opened project, and its worker warns about the file that is not there (review B6).
+    const group = useExportPage(
+      false,
+      problem === 'deleted' ? /media frame source .*source-missing/ : undefined,
+    );
+
+    test(`T146: ${title}`, async () => {
+      test.setTimeout(TEST_MS);
+      await needEncoders(group.page, 'P');
+      const armed = await hook<Armed>(group.page, 'arm', 'silent', {
+        locations: group.locations,
+        problem,
+      });
+      await hook(group.page, 'start', 'small');
+      const refused = await hook<Outcome & { problems?: object[] }>(group.page, 'outcome');
+      expect(refused).toMatchObject({ status: 'refused', reason: 'problems' });
+      expect(refused.problems).toEqual([
+        expect.objectContaining({
+          ...listed,
+          ...(problem === 'unknown-preset' ? {} : { assetId: armed.assetIds[0] }),
+        }),
+      ]);
+      await expectNoFile(group.page);
+      await hook(group.page, 'start', 'small', { acceptProblems: true });
+      expect(await hook<Outcome>(group.page, 'outcome')).toMatchObject({ status: 'done' });
+      expect((await hook<Files>(group.page, 'files')).finished).toHaveLength(1);
+      expect((await exportDiagnostics(group.page)).map((entry) => entry.code)).toEqual([
+        diagnostic,
+      ]);
+    });
+  });
+}
+
+test.describe('export in Chrome: the encoders and the abort', () => {
+  const group = useExportPage();
+
+  test('T147: a sound codec that Chrome refuses: unsupported, and no file opened', async () => {
+    test.setTimeout(TEST_MS);
+    const support = await hook<{ h264: Support; aac: Support }>(group.page, 'encoders', 'small');
+    // mp4a.40.42 is accepted by Chrome 159; mp4a.40.99 is refused (2026-12-24, C1).
+    const refused =
+      support.aac === 'supported'
+        ? {
+            container: 'mp4',
+            box: { width: 320, height: 180 },
+            frameRate: { num: 30, den: 1 },
+            video: { codec: 'h264', codecString: 'avc1.640028', bitrate: 8_000_000 },
+            audio: { codec: 'aac', codecString: 'mp4a.40.99', bitrate: 192_000 },
+          }
+        : 'small';
+    await hook(group.page, 'arm', 'full', { locations: group.locations });
+    await hook(group.page, 'start', refused);
+    const failure = await failedOutcome(group.page);
+    expect(failure.code).toBe('unsupported');
+    expect(failure.track).toBe(support.h264 !== 'supported' ? 'video' : 'audio');
+    expect(await filesCalled(group.page)).not.toContain('open');
+    await expectNoFile(group.page);
+  });
+
+  test('T148: an abort that never answers, with clocks four times faster', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await exportOnce(group, 'silent');
+    await hook(group.page, 'removeFiles');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations, timeScale: 4 });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'holdAbort');
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    const cancelling = hook<CancelAnswer>(group.page, 'cancel');
+    expect(await hook<string>(group.page, 'held')).toBe('abort');
+    expect(await cancelling).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    expect((await exportDiagnostics(group.page)).map((entry) => entry.code)).toContain('file-left');
+    expect((await hook<Files>(group.page, 'files')).staged).toHaveLength(1);
+    await hook(group.page, 'letGo', 'abort');
+    await expect
+      .poll(async () => (await hook<Files>(group.page, 'files')).staged, { timeout: 10_000 })
+      .toEqual([]);
+    expect((await hook<Files>(group.page, 'files')).finished).toEqual([]);
   });
 });
