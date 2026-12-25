@@ -29,11 +29,24 @@ import type {
 import type { AppSession, SessionTimers } from '../session/session';
 import { selectGestureActive } from '../store/selectors';
 import type { Diagnostic } from '../store/state';
-import type { ExportWorker } from './export-protocol';
-import { exportSize } from './export-settings';
+import { readWorkerMessage } from './export-protocol';
+import type { ExportStartMessage, ExportWorker, ExportWorkerMessage } from './export-protocol';
+import { exportFrameCount, exportSize, exportSoundFrames } from './export-settings';
 import type { ExportSettings } from './export-settings';
-import { listProblems, startAssetCheck } from './preparation';
-import type { AssetCheck } from './preparation';
+import {
+  listProblems,
+  soundsToPrepare,
+  startAssetCheck,
+  startSoundPreparation,
+} from './preparation';
+import type {
+  AssetCheck,
+  SoundPreparation,
+  SoundPreparationOutcome,
+  SoundProgress,
+} from './preparation';
+import { createFrameProgress, createProgressThrottle } from './progress';
+import type { FrameProgress, ProgressThrottle } from './progress';
 
 /** The part of the session the controller uses. */
 export type ExportSession<P> = Pick<AppSession<P>, 'store' | 'media'>;
@@ -217,6 +230,27 @@ interface Subscription {
   active: boolean;
 }
 
+/** One export worker, from its making to its end; the page's view of it (WP6 to WP10). */
+interface WorkerSide {
+  readonly worker: ExportWorker;
+  readonly frames: FrameProgress;
+  readonly throttle: ProgressThrottle<undefined>;
+  readonly frameCount: number;
+  readonly soundFrames: number;
+  /** Its last message, or an error, was met: nothing more is read from it (WP9). */
+  over: boolean;
+  terminated: boolean;
+  stopSent: boolean;
+  frameDone: number;
+  soundDone: number;
+  finishing: boolean;
+  /** The block the file is writing; the worker sends no other meanwhile. */
+  openBlock: number | undefined;
+  lastBlock: number;
+  /** The end of the furthest block the file has taken (WP7). */
+  furthest: number;
+}
+
 interface ActiveRun {
   readonly info: ExportRun;
   readonly plan: EditPlan;
@@ -234,6 +268,17 @@ interface ActiveRun {
   /** The ending was reported. */
   finished: boolean;
   assetCheck: AssetCheck | undefined;
+  /** What the check found unreadable and the user accepted (CH8). */
+  unreadable: readonly Extract<ExportProblem, { code: 'unreadable-asset' }>[];
+  /** From the last encoder answer, for the worker's frame source. */
+  maxDecoders: number;
+  preparation: SoundPreparation | undefined;
+  soundThrottle: ProgressThrottle<SoundProgress> | undefined;
+  /** Sounds that are accepted as silent (PS3) or as failed (PS5). */
+  acceptedSounds: readonly Fingerprint[];
+  worker: WorkerSide | undefined;
+  /** `close()` was called and has not answered (EF6). */
+  closing: boolean;
   /** The sink was asked and has not answered (EF3). */
   opening: boolean;
   /** The open file; undefined once aborted. */
@@ -486,6 +531,9 @@ export function createExportControllerWith<P>(
     run.ending = ending;
     run.assetCheck?.cancel();
     run.assetCheck = undefined;
+    run.preparation?.cancel();
+    run.soundThrottle?.stop();
+    run.worker?.throttle.stop();
     proceedCleanup(run);
   }
 
@@ -506,15 +554,17 @@ export function createExportControllerWith<P>(
     return run.cancelAnswer.promise;
   }
 
-  // The clean-up, in the order of EN2 as far as it exists: the file, then the lock, then the ending.
-  // Called again by every answer it waits for.
+  // The clean-up, in the order of EN2 as far as it exists: the worker, the file, then the lock and the sounds,
+  // then the ending. Called again by every answer it waits for.
   function proceedCleanup(run: ActiveRun): void {
-    if (run.finished || run.opening || run.aborting) return;
+    if (run.finished || run.opening || run.aborting || run.closing) return;
+    if (!stopWorker(run)) return;
     if (run.writer !== undefined) {
       abortFile(run, run.writer);
       return;
     }
     releaseLock(run);
+    run.preparation?.close();
     finishRun(run);
   }
 
@@ -609,6 +659,7 @@ export function createExportControllerWith<P>(
 
   function onEncoders(run: ActiveRun, attempt: 1 | 2, answer: EncoderAnswer): void {
     if (active !== run || run.decided) return;
+    run.maxDecoders = answer.maxDecoders;
     const track = unsupportedTrack(answer);
     if (track !== undefined) {
       decide(run, {
@@ -650,6 +701,7 @@ export function createExportControllerWith<P>(
       input(() => {
         if (active !== run || run.decided || outcome.status !== 'checked') return;
         run.assetCheck = undefined;
+        run.unreadable = outcome.unreadable;
         const problems = listProblems(run.plan, outcome.unreadable);
         if (problems.length > 0 && !run.acceptProblems) {
           decideProblems(run, problems);
@@ -694,6 +746,7 @@ export function createExportControllerWith<P>(
     }
     if (result.ok) {
       askLock(run);
+      startPreparing(run);
       return;
     }
     const { failure } = result;
@@ -759,19 +812,410 @@ export function createExportControllerWith<P>(
         });
       }
     }
-    if (!run.decided) stubEnd(run);
+    if (!run.decided) showAwake(run);
   }
 
-  // Stub until C11: a run that has its file and has heard about its lock goes no further.
-  // The real run does not wait for the lock (KH1).
-  function stubEnd(run: ActiveRun): void {
-    decide(run, {
+  // KH1: `awake` turns true in the state when the lock is granted; the progress states carry it on.
+  function showAwake(run: ActiveRun): void {
+    const current = state;
+    if (run.lock !== 'granted' || active !== run) return;
+    if (
+      (current.status === 'preparing' ||
+        current.status === 'encoding' ||
+        current.status === 'finishing') &&
+      current.run === run.info
+    ) {
+      state = { ...current, awake: true };
+      scheduleRound();
+    }
+  }
+
+  // PS1 to PS7: the sounds are prepared one at a time, each kept open until the clean-up.
+  function startPreparing(run: ActiveRun): void {
+    const unreadable = new Set(run.unreadable.map((asset) => asset.fingerprint));
+    const total = soundsToPrepare(run.plan, unreadable).length;
+    if (total === 0) {
+      startEncoding(run);
+      return;
+    }
+    state = {
+      status: 'preparing',
+      run: run.info,
+      sounds: { done: 0, total, fraction: 0 },
+      awake: run.lock === 'granted',
+    };
+    scheduleRound();
+    run.soundThrottle = createProgressThrottle<SoundProgress>(timers, (progress) => {
+      input(() => {
+        showSounds(run, progress);
+      });
+    });
+    const throttle = run.soundThrottle;
+    const preparation = startSoundPreparation({
+      jobs: media,
+      soundSource: options.soundSource,
+      plan: run.plan,
+      unreadable,
+      acceptProblems: run.acceptProblems,
+      onProgress: (progress) => {
+        throttle.offer(progress);
+      },
+      raise,
+    });
+    run.preparation = preparation;
+    void preparation.outcome.then((outcome) => {
+      input(() => {
+        onPrepared(run, outcome);
+      });
+    });
+  }
+
+  function showSounds(run: ActiveRun, sounds: SoundProgress): void {
+    if (active !== run || run.decided || state.status !== 'preparing') return;
+    state = { ...state, sounds };
+    scheduleRound();
+  }
+
+  function onPrepared(run: ActiveRun, outcome: SoundPreparationOutcome): void {
+    if (active !== run || run.decided || outcome.status === 'cancelled') return;
+    if (outcome.status === 'failed') {
+      decide(run, {
+        status: 'failed',
+        failure: {
+          code: 'sound-not-prepared',
+          message: `A sound could not be prepared: ${outcome.message}`,
+          fingerprints: outcome.fingerprints,
+        },
+      });
+      return;
+    }
+    run.soundThrottle?.stop();
+    run.acceptedSounds = [...outcome.silent, ...outcome.failed.map((sound) => sound.fingerprint)];
+    startEncoding(run);
+  }
+
+  // WP6: the worker is made, listened to, and sent `start` in one go.
+  function startEncoding(run: ActiveRun): void {
+    const rate = run.movie.video.frameRate;
+    const frameCount = exportFrameCount(run.plan.duration, rate);
+    const soundFrames = run.movie.audio === undefined ? 0 : exportSoundFrames(run.plan.duration);
+    const frames = createFrameProgress(timers, frameCount);
+    state = { status: 'encoding', run: run.info, ...frames.read(), awake: run.lock === 'granted' };
+    scheduleRound();
+    const throttle = createProgressThrottle<undefined>(timers, () => {
+      input(() => {
+        showFrames(run);
+      });
+    });
+    throttle.restart();
+
+    let worker: ExportWorker;
+    try {
+      worker = options.startExportWorker();
+    } catch (error) {
+      decide(run, workerFailure(`The export worker could not be made: ${reasonOf(error)}`));
+      return;
+    }
+    const side: WorkerSide = {
+      worker,
+      frames,
+      throttle,
+      frameCount,
+      soundFrames,
+      over: false,
+      terminated: false,
+      stopSent: false,
+      frameDone: 0,
+      soundDone: 0,
+      finishing: false,
+      openBlock: undefined,
+      lastBlock: 0,
+      furthest: 0,
+    };
+    run.worker = side;
+    const startMessage: ExportStartMessage = {
+      type: 'start',
+      plan: run.plan,
+      movie: run.movie,
+      frameCount,
+      soundFrames,
+      maxDecoders: run.maxDecoders,
+      accepted: {
+        assetIds: run.unreadable.map((asset) => asset.assetId),
+        fingerprints: [
+          ...new Set([...run.unreadable.map((asset) => asset.fingerprint), ...run.acceptedSounds]),
+        ],
+      },
+    };
+    try {
+      worker.addEventListener('message', (event) => {
+        input(() => {
+          onWorkerMessage(run, side, event.data);
+        });
+      });
+      for (const kind of ['error', 'messageerror'] as const) {
+        worker.addEventListener(kind, () => {
+          input(() => {
+            onWorkerBroke(
+              run,
+              side,
+              `The export worker raised ${kind === 'error' ? 'an error' : 'a message that cannot be read'}`,
+            );
+          });
+        });
+      }
+      worker.postMessage(startMessage);
+    } catch (error) {
+      onWorkerBroke(run, side, `The export worker could not be started: ${reasonOf(error)}`);
+    }
+  }
+
+  function workerFailure(message: string): ExportEnding {
+    return { status: 'failed', failure: { code: 'worker-failed', message } };
+  }
+
+  function showFrames(run: ActiveRun): void {
+    const side = run.worker;
+    if (side === undefined || active !== run || run.decided || state.status !== 'encoding') return;
+    state = {
+      status: 'encoding',
+      run: run.info,
+      ...side.frames.read(),
+      awake: run.lock === 'granted',
+    };
+    scheduleRound();
+  }
+
+  // WP10: each worker is terminated once, before the file is closed or aborted.
+  function endWorker(side: WorkerSide): void {
+    side.over = true;
+    if (side.terminated) return;
+    side.terminated = true;
+    try {
+      side.worker.terminate();
+    } catch (error) {
+      raise(error);
+    }
+  }
+
+  // EN2 (1), (2): the worker is sent `stop` and its last message waited for. True: nothing is left to wait for.
+  function stopWorker(run: ActiveRun): boolean {
+    const side = run.worker;
+    if (side === undefined || side.terminated) return true;
+    if (side.over) {
+      endWorker(side);
+      return true;
+    }
+    if (!side.stopSent) {
+      side.stopSent = true;
+      try {
+        side.worker.postMessage({ type: 'stop' });
+      } catch {
+        endWorker(side);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // WP8: a worker that breaks is terminated at once and the export fails.
+  function onWorkerBroke(run: ActiveRun, side: WorkerSide, message: string): void {
+    if (run.worker !== side || side.over || active !== run) return;
+    endWorker(side);
+    if (run.decided) proceedCleanup(run);
+    else decide(run, workerFailure(message));
+  }
+
+  // WP7: a message the page does not expect ends the export; the worker is stopped.
+  function outOfPlace(run: ActiveRun, what: string): void {
+    decide(run, workerFailure(`The export worker sent a message out of place: ${what}`));
+  }
+
+  function onWorkerMessage(run: ActiveRun, side: WorkerSide, data: unknown): void {
+    if (run.worker !== side || side.over || active !== run) return;
+    const message = readWorkerMessage(data);
+    const last =
+      message?.type === 'finished' || message?.type === 'failed' || message?.type === 'stopped';
+    // WP9: while the page waits for a stop, only the last message counts.
+    if (run.decided) {
+      if (last) {
+        endWorker(side);
+        proceedCleanup(run);
+      }
+      return;
+    }
+    if (message === undefined) {
+      outOfPlace(run, 'it is not of the protocol');
+      return;
+    }
+    handleMessage(run, side, message);
+  }
+
+  function handleMessage(run: ActiveRun, side: WorkerSide, message: ExportWorkerMessage): void {
+    switch (message.type) {
+      case 'sound':
+        if (message.done < side.soundDone || message.done > side.soundFrames) {
+          outOfPlace(run, `sound count ${message.done}`);
+          return;
+        }
+        side.soundDone = message.done;
+        return;
+      case 'frame':
+        if (message.done < side.frameDone || message.done > side.frameCount) {
+          outOfPlace(run, `frame count ${message.done}`);
+          return;
+        }
+        side.frameDone = message.done;
+        if (side.frames.note(message.done)) side.throttle.offer(undefined);
+        return;
+      case 'gap':
+        return;
+      case 'finishing':
+        if (side.finishing || side.frameDone !== side.frameCount) {
+          outOfPlace(run, 'finishing');
+          return;
+        }
+        side.finishing = true;
+        side.throttle.stop();
+        state = { status: 'finishing', run: run.info, awake: run.lock === 'granted' };
+        scheduleRound();
+        return;
+      case 'block':
+        if (side.openBlock !== undefined || message.id !== side.lastBlock + 1) {
+          outOfPlace(run, `block ${message.id}`);
+          return;
+        }
+        writeBlock(run, side, message);
+        return;
+      case 'finished':
+        if (!side.finishing || side.openBlock !== undefined || message.bytes !== side.furthest) {
+          endWorker(side);
+          outOfPlace(run, `finished with ${message.bytes} bytes`);
+          return;
+        }
+        endWorker(side);
+        closeFile(run);
+        return;
+      case 'failed':
+        endWorker(side);
+        decide(run, { status: 'failed', failure: message.failure });
+        return;
+      case 'stopped':
+        endWorker(side);
+        outOfPlace(run, 'stopped');
+    }
+  }
+
+  function post(run: ActiveRun, side: WorkerSide, message: unknown): void {
+    try {
+      side.worker.postMessage(message);
+    } catch (error) {
+      onWorkerBroke(run, side, `The export worker could not be sent a message: ${reasonOf(error)}`);
+    }
+  }
+
+  function fileFailure(what: string, failure: PlatformFailure): ExportEnding {
+    return {
       status: 'failed',
       failure: {
-        code: 'worker-failed',
-        message: 'STUB (stage 5.3, C10): the export does not go past its file and lock yet',
+        code: failure.code === 'no-space' ? 'no-space' : 'file-failed',
+        message: `${what} (${failure.code}): ${failure.message}`,
+        platform: failure,
       },
-    });
+    };
+  }
+
+  // EF4: one write at a time, all of a block's bytes at its position; `written` after the answer.
+  function writeBlock(
+    run: ActiveRun,
+    side: WorkerSide,
+    block: Extract<ExportWorkerMessage, { type: 'block' }>,
+  ): void {
+    side.openBlock = block.id;
+    side.lastBlock = block.id;
+    const bytes = new Uint8Array(block.bytes);
+    let pending: Promise<PlatformResult<undefined>>;
+    try {
+      pending =
+        run.writer === undefined
+          ? Promise.reject(new Error('there is no open file'))
+          : run.writer.write(block.position, bytes);
+    } catch (error) {
+      pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    // EN6: a writer that breaks its contract has failed to write.
+    void pending
+      .catch((error: unknown): PlatformResult<undefined> => ({
+        ok: false,
+        failure: { code: 'io-error', message: `The writer threw: ${reasonOf(error)}` },
+      }))
+      .then((result) => {
+        input(() => {
+          onWritten(run, side, block.id, block.position + bytes.byteLength, result);
+        });
+      });
+  }
+
+  function onWritten(
+    run: ActiveRun,
+    side: WorkerSide,
+    id: number,
+    end: number,
+    result: PlatformResult<undefined>,
+  ): void {
+    if (side.openBlock === id) side.openBlock = undefined;
+    // EF4: after the ending was decided, a write's answer is ignored.
+    if (active !== run || run.decided) return;
+    if (result.ok) {
+      side.furthest = Math.max(side.furthest, end);
+      post(run, side, { type: 'written', id, ok: true });
+      return;
+    }
+    // EF5: the worker is told, and the file is aborted by the clean-up.
+    post(run, side, { type: 'written', id, ok: false });
+    decide(run, fileFailure('A block could not be written', result.failure));
+  }
+
+  // EF6: `close()` once, after `finished`, with every write answered ok and the worker ended.
+  function closeFile(run: ActiveRun): void {
+    const { writer } = run;
+    if (writer === undefined) {
+      decide(run, workerFailure('The file was gone when the movie was finished'));
+      return;
+    }
+    run.closing = true;
+    let pending: Promise<PlatformResult<ExportedFile>>;
+    try {
+      pending = writer.close();
+    } catch (error) {
+      pending = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+    void pending
+      .catch((error: unknown): PlatformResult<ExportedFile> => ({
+        ok: false,
+        failure: { code: 'io-error', message: `The writer threw: ${reasonOf(error)}` },
+      }))
+      .then((result) => {
+        input(() => {
+          onClosed(run, result);
+        });
+      });
+  }
+
+  function onClosed(run: ActiveRun, result: PlatformResult<ExportedFile>): void {
+    run.closing = false;
+    if (result.ok) {
+      // Only its ok makes `done`; a cancel that came first loses to the whole file (EF7).
+      run.writer = undefined;
+      if (!run.decided) decide(run, { status: 'done', file: result.value });
+      else if (run.ending?.status === 'cancelled') {
+        run.ending = { status: 'done', file: result.value };
+        proceedCleanup(run);
+      } else proceedCleanup(run);
+      return;
+    }
+    if (run.decided) proceedCleanup(run);
+    else decide(run, fileFailure('The file could not be finished', result.failure));
   }
 
   function start(
@@ -839,6 +1283,13 @@ export function createExportControllerWith<P>(
           ending: undefined,
           finished: false,
           assetCheck: undefined,
+          unreadable: [],
+          maxDecoders: DEFAULT_MAX_DECODERS,
+          preparation: undefined,
+          soundThrottle: undefined,
+          acceptedSounds: [],
+          worker: undefined,
+          closing: false,
           opening: false,
           writer: undefined,
           aborting: false,

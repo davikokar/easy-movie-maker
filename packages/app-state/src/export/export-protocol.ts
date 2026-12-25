@@ -2,7 +2,7 @@ import type { MixFeedIssueCode } from '@moviemaker/audio';
 import type { AssetId, EditPlan, Fingerprint } from '@moviemaker/core';
 import type { MovieWriterSettings } from '@moviemaker/media';
 
-import type { ExportFailure } from './controller';
+import type { ExportFailure, ExportFailureCode } from './controller';
 
 /** The page's handle on the export worker; a `Worker` fits. */
 export interface ExportWorker {
@@ -125,6 +125,85 @@ export function readHostMessage(data: unknown): ExportHostMessage | undefined {
         : undefined;
     case 'stop':
       return { type: 'stop' };
+    default:
+      return undefined;
+  }
+}
+
+const FAILURE_CODES: Readonly<Record<ExportFailureCode, true>> = {
+  unsupported: true,
+  'no-space': true,
+  'file-failed': true,
+  'sound-not-prepared': true,
+  'sound-missing': true,
+  'picture-missing': true,
+  'preset-failed': true,
+  'renderer-unavailable': true,
+  'render-failed': true,
+  'context-lost': true,
+  'encode-failed': true,
+  'worker-failed': true,
+  stalled: true,
+};
+
+function isFailure(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { code, message, track, assetId, fingerprints, presetId, platform } = value;
+  if (typeof code !== 'string' || !Object.hasOwn(FAILURE_CODES, code)) return false;
+  return (
+    typeof message === 'string' &&
+    (track === undefined || track === 'video' || track === 'audio') &&
+    (assetId === undefined || typeof assetId === 'string') &&
+    (fingerprints === undefined || isStringList(fingerprints)) &&
+    (presetId === undefined || typeof presetId === 'string') &&
+    (platform === undefined ||
+      (isRecord(platform) &&
+        typeof platform['code'] === 'string' &&
+        typeof platform['message'] === 'string'))
+  );
+}
+
+function isGap(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  if (value['kind'] === 'picture') {
+    return (
+      typeof value['assetId'] === 'string' &&
+      (value['reason'] === 'none' ||
+        value['reason'] === 'error' ||
+        value['reason'] === 'invalid-frame')
+    );
+  }
+  return (
+    value['kind'] === 'sound' &&
+    typeof value['fingerprint'] === 'string' &&
+    typeof value['code'] === 'string' &&
+    typeof value['message'] === 'string'
+  );
+}
+
+/** WP7: the message from the worker as the page may use it, or `undefined` for anything of the wrong form. */
+export function readWorkerMessage(data: unknown): ExportWorkerMessage | undefined {
+  if (!isRecord(data)) return undefined;
+  switch (data['type']) {
+    case 'sound':
+    case 'frame':
+      return isCount(data['done']) ? { type: data['type'], done: data['done'] } : undefined;
+    case 'gap':
+      return isGap(data['gap']) ? (data as unknown as ExportWorkerMessage) : undefined;
+    case 'finishing':
+      return { type: 'finishing' };
+    case 'block':
+      return isPositiveInteger(data['id']) &&
+        isCount(data['position']) &&
+        data['bytes'] instanceof ArrayBuffer
+        ? { type: 'block', id: data['id'], position: data['position'], bytes: data['bytes'] }
+        : undefined;
+    case 'finished':
+      return isCount(data['bytes']) ? { type: 'finished', bytes: data['bytes'] } : undefined;
+    case 'failed':
+      return isFailure(data['failure']) ? (data as unknown as ExportWorkerMessage) : undefined;
+    case 'stopped':
+      return { type: 'stopped' };
     default:
       return undefined;
   }
