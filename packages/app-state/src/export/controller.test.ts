@@ -4771,3 +4771,324 @@ describe('NM2: a port sees the new state', () => {
     await cancelAndSettle(world, run);
   });
 });
+
+describe('NM5, DX2: the order of a round', () => {
+  it('tells the diagnostics, then the listeners in order, then the promises of start, cancel, and dispose', async () => {
+    const world = createWorld();
+    const { run, worker } = await toEncoding(world);
+    const mark = world.log.length;
+    for (const name of ['first', 'second']) {
+      world.controller.subscribe((state) => {
+        if (state.status === 'failed') world.log.push(`told ${name}`);
+      });
+    }
+    worker.emitError();
+    const cancelled = world.controller.cancel().then(() => world.log.push('settled cancel'));
+    const disposed = world.controller.dispose().then(() => world.log.push('settled dispose'));
+    void run.then(() => world.log.push('settled start'));
+    await Promise.all([cancelled, disposed, run]);
+    expect(
+      world.log.slice(mark).filter((entry) => /^(diagnostic|told|settled)/.test(entry)),
+    ).toEqual([
+      'diagnostic export:failed',
+      'told first',
+      'told second',
+      'settled start',
+      'settled cancel',
+      'settled dispose',
+    ]);
+    world.expectNothingLeft();
+  });
+
+  it('reports the diagnostic before any listener is called', async () => {
+    const world = createWorld();
+    const { run, worker } = await toEncoding(world);
+    world.controller.subscribe((state) => world.log.push(`listener ${state.status}`));
+    worker.emitError();
+    await run;
+    const order = world.log.filter(
+      (entry) => entry === 'diagnostic export:failed' || entry === 'listener failed',
+    );
+    expect(order).toEqual(['diagnostic export:failed', 'listener failed']);
+  });
+});
+
+const RUNNING_STATES: readonly string[] = [
+  'checking',
+  'opening',
+  'preparing',
+  'encoding',
+  'finishing',
+  'cancelling',
+];
+
+function reachNamed(name: string): readonly [WorldOptions, (world: World) => Promise<Reached>] {
+  const row = REACH.find(([status]) => status === name);
+  if (row === undefined) throw new Error(`no way to reach ${name}`);
+  return [row[1], row[2]];
+}
+
+// The ten states a listener is told, each with the way to a round that tells it.
+const TOLD: ReadonlyArray<
+  readonly [ExportState['status'], WorldOptions, (world: World) => Promise<Reached>]
+> = [
+  [
+    'idle',
+    { probing: true },
+    async (world) => {
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.probes[0]?.settle({ status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>);
+      await flush();
+      return { run };
+    },
+  ],
+  ['checking', ...reachNamed('checking')],
+  ['opening', ...reachNamed('opening')],
+  ['preparing', ...reachNamed('preparing')],
+  ['encoding', ...reachNamed('encoding')],
+  ['finishing', ...reachNamed('finishing')],
+  [
+    'cancelling',
+    {},
+    async (world) => {
+      world.switches.stopMode = 'silent';
+      const { run } = await toEncoding(world);
+      void world.controller.cancel();
+      await flush();
+      return { run };
+    },
+  ],
+  [
+    'done',
+    {},
+    async (world) => {
+      const { run, worker } = await toEncoding(world);
+      await finishMovie(worker);
+      return { run };
+    },
+  ],
+  [
+    'cancelled',
+    {},
+    async (world) => {
+      const { run } = await toEncoding(world);
+      await world.controller.cancel();
+      await flush();
+      return { run };
+    },
+  ],
+  [
+    'failed',
+    {},
+    async (world) => {
+      const { run, worker } = await toEncoding(world);
+      worker.emitError();
+      await flush();
+      return { run };
+    },
+  ],
+];
+
+// Lets whatever is left of a run end: the file is answered, the stop that never answers is given up.
+async function endWhatIsLeft(world: World): Promise<void> {
+  for (let turn = 0; turn < 3; turn += 1) {
+    await flush();
+    answerOpening(world);
+    world.timers.advance(2_000);
+  }
+  await flush();
+}
+
+describe('NM8: a command from the first of two listeners', () => {
+  const rows = TOLD.flatMap(([status, options, reach]) =>
+    (['start', 'cancel', 'dispose'] as const).map(
+      (command) => [status, command, options, reach] as const,
+    ),
+  );
+
+  it.each(rows)('told %s: %s', async (status, command, options, reach) => {
+    const world = createWorld(options);
+    const seen: string[] = [];
+    let answer: Promise<unknown> | undefined;
+    world.controller.subscribe((state) => {
+      seen.push(`first ${state.status}`);
+      if (state.status !== status || answer !== undefined) return;
+      answer =
+        command === 'start'
+          ? world.controller.start(SETTINGS)
+          : command === 'cancel'
+            ? world.controller.cancel()
+            : world.controller.dispose();
+    });
+    world.controller.subscribe((state) => seen.push(`second ${state.status}`));
+    const { run } = await reach(world);
+    await flush();
+    expect(answer).toBeDefined();
+    // The second listener still gets the state that was noted.
+    expect(seen.filter((entry) => entry.endsWith(` ${status}`))).toEqual([
+      `first ${status}`,
+      `second ${status}`,
+    ]);
+    const running = RUNNING_STATES.includes(status);
+    if (command === 'start') {
+      if (running) {
+        expect(await answer).toEqual({ status: 'refused', reason: 'busy' });
+        await endWhatIsLeft(world);
+        await world.controller.cancel();
+      } else {
+        // An ending or idle takes a new export (NM13).
+        expect(RUNNING_STATES).toContain(world.controller.getState().status);
+        await cancelAndSettle(world, answer as Promise<ExportOutcome>);
+      }
+    } else if (command === 'cancel') {
+      await endWhatIsLeft(world);
+      const outcome = (await answer) as { readonly status: string };
+      if (!running) expect(outcome).toEqual({ status: 'not-running' });
+      else expect(['cancelled', 'done']).toContain(outcome.status);
+    } else {
+      await endWhatIsLeft(world);
+      await answer;
+      const told = seen.length;
+      await flush();
+      expect(seen).toHaveLength(told);
+      expect(await world.controller.start(SETTINGS)).toEqual({
+        status: 'refused',
+        reason: 'disposed',
+      });
+    }
+    await run;
+    await flush();
+    world.expectNothingLeft();
+  });
+
+  it('lets the first listener subscribe another, which hears the next round only', async () => {
+    const world = createWorld({ encoders: 'held' });
+    const seen: string[] = [];
+    let added = false;
+    world.controller.subscribe((state) => {
+      seen.push(`first ${state.status}`);
+      if (added) return;
+      added = true;
+      world.controller.subscribe((next) => seen.push(`added ${next.status}`));
+    });
+    world.controller.subscribe((state) => seen.push(`second ${state.status}`));
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    await world.controller.cancel();
+    await run;
+    expect(seen).toEqual([
+      'first checking',
+      'second checking',
+      'first cancelled',
+      'second cancelled',
+      'added cancelled',
+    ]);
+  });
+
+  it('lets the first listener remove the second, which then hears nothing', async () => {
+    const world = createWorld({ encoders: 'held' });
+    const seen: string[] = [];
+    const second: { remove?: () => void } = {};
+    world.controller.subscribe((state) => {
+      seen.push(`first ${state.status}`);
+      second.remove?.();
+    });
+    second.remove = world.controller.subscribe((state) => seen.push(`second ${state.status}`));
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    await world.controller.cancel();
+    await run;
+    expect(seen.filter((entry) => entry.startsWith('second'))).toEqual([]);
+    expect(seen.filter((entry) => entry.startsWith('first'))).toEqual([
+      'first checking',
+      'first cancelled',
+    ]);
+  });
+});
+
+describe('NM9: a command from a listener of the store', () => {
+  const CASES: ReadonlyArray<readonly [string, boolean, (world: World) => Promise<Reached>]> = [
+    [
+      'export:failed',
+      false,
+      async (world) => {
+        const { run, worker } = await toEncoding(world);
+        worker.emitError();
+        await flush();
+        return { run };
+      },
+    ],
+    [
+      'export:not-awake',
+      true,
+      async (world) => {
+        const { run } = await toEncoding(world);
+        world.lockCalls[0]?.answer({
+          ok: false,
+          failure: { code: 'permission-denied', message: 'no' },
+        });
+        await flush();
+        return { run };
+      },
+    ],
+  ];
+  const rows = CASES.flatMap(([key, running, reach]) =>
+    (['start', 'cancel', 'dispose'] as const).map(
+      (command) => [key, command, running, reach] as const,
+    ),
+  );
+
+  it.each(rows)('at %s: %s', async (key, command, running, reach) => {
+    const world = createWorld();
+    let answer: Promise<unknown> | undefined;
+    world.store.subscribe(() => {
+      if (answer !== undefined) return;
+      if (!world.store.getState().diagnostics.some((entry) => entry.key === key)) return;
+      answer =
+        command === 'start'
+          ? world.controller.start(SETTINGS)
+          : command === 'cancel'
+            ? world.controller.cancel()
+            : world.controller.dispose();
+    });
+    const { run } = await reach(world);
+    expect(answer).toBeDefined();
+    if (command === 'start') {
+      if (running) {
+        expect(await answer).toEqual({ status: 'refused', reason: 'busy' });
+        await world.controller.cancel();
+      } else {
+        await cancelAndSettle(world, answer as Promise<ExportOutcome>);
+      }
+    } else if (command === 'cancel') {
+      await endWhatIsLeft(world);
+      expect(await answer).toEqual(running ? { status: 'cancelled' } : { status: 'not-running' });
+    } else {
+      await endWhatIsLeft(world);
+      await answer;
+      expect(await world.controller.start(SETTINGS)).toEqual({
+        status: 'refused',
+        reason: 'disposed',
+      });
+    }
+    await run;
+    await flush();
+    world.expectNothingLeft();
+  });
+
+  it('allows a cancel from a store listener called by an edit of the app', async () => {
+    const world = createWorld();
+    const { run } = await toEncoding(world);
+    let answer: Promise<unknown> | undefined;
+    world.store.subscribe(() => {
+      answer ??= world.controller.cancel();
+    });
+    world.store.setDocument({ project: PHOTOS, file: undefined, clean: true });
+    expect(answer).toBeDefined();
+    await endWhatIsLeft(world);
+    expect(await answer).toEqual({ status: 'cancelled' });
+    expect(await run).toEqual({ status: 'cancelled' });
+    world.expectNothingLeft();
+  });
+});
