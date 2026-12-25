@@ -12,7 +12,15 @@ import type {
   VideoAsset,
   VisualClip,
 } from '@moviemaker/core';
-import type { CodecApis, MovieWriterSettings, ProbedAsset } from '@moviemaker/media';
+import type { FrameRendererResult } from '@moviemaker/engine';
+import type {
+  CodecApis,
+  MovieBlockSink,
+  MovieWriter,
+  MovieWriterResult,
+  MovieWriterSettings,
+  ProbedAsset,
+} from '@moviemaker/media';
 import type {
   ExportedFile,
   ExportRequest,
@@ -23,6 +31,7 @@ import type {
   PlatformFailure,
   PlatformResult,
 } from '@moviemaker/platform';
+import { createFakePlatform } from '@moviemaker/platform/testing';
 import { describe, expect, it } from 'vitest';
 
 import type { MediaJob, MediaJobAnswer, MediaJobOptions, MediaJobs } from '../session/media-jobs';
@@ -30,10 +39,12 @@ import type { SessionTimers } from '../session/session';
 import type { Diagnostic } from '../store/state';
 import { createAppStateStore } from '../store/store';
 import { createExportControllerWith } from './controller';
-import type { EncoderAnswer, ExportOutcome, ExportState } from './controller';
+import type { EncoderAnswer, ExportFailureCode, ExportOutcome, ExportState } from './controller';
 import type { ExportStartMessage, ExportWorker } from './export-protocol';
 import { EXPORT_SETTINGS_1080P } from './export-settings';
 import type { ExportSettings } from './export-settings';
+import { startExportWorkerWith } from './export-worker';
+import type { ExportWorkerPort } from './export-worker';
 
 const S = 1_000_000;
 const SETTINGS = EXPORT_SETTINGS_1080P;
@@ -399,6 +410,8 @@ interface WorldOptions {
   readonly codecs?: CodecApis;
   /** The assets the session is taken to have probed already; default: all of them. */
   readonly probing?: boolean;
+  /** Makes the worker in place of the fake one (T114's joined ports). */
+  readonly startWorker?: () => ExportWorker;
 }
 
 function createWorld(options: WorldOptions = {}) {
@@ -656,6 +669,7 @@ function createWorld(options: WorldOptions = {}) {
         log.push('startExportWorker');
         hooks.onStartWorker?.();
         if (switches.workerThrows) throw new Error('worker factory broke');
+        if (options.startWorker !== undefined) return options.startWorker();
         const worker = fakeWorker(log, () => switches.postThrows, hooks);
         worker.stopMode = switches.stopMode;
         if (switches.terminateThrows) {
@@ -5596,4 +5610,860 @@ describe('EF4, NM3: a write that is answered while the ending is still being mad
       world.expectNothingLeft();
     },
   );
+});
+
+// ---- C15: the random walk (NM14, T81) ----
+
+// mulberry32: the same seed, the same walk.
+function walkRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+type WalkStatus = ExportState['status'];
+
+const WALK_ENDINGS: readonly WalkStatus[] = ['done', 'cancelled', 'failed'];
+const WALK_STATUSES: readonly WalkStatus[] = [
+  'idle',
+  'checking',
+  'opening',
+  'preparing',
+  'encoding',
+  'finishing',
+  'cancelling',
+  ...WALK_ENDINGS,
+];
+const WALK_CODES: readonly ExportFailureCode[] = [
+  'unsupported',
+  'no-space',
+  'file-failed',
+  'sound-not-prepared',
+  'sound-missing',
+  'picture-missing',
+  'preset-failed',
+  'renderer-unavailable',
+  'render-failed',
+  'context-lost',
+  'encode-failed',
+  'worker-failed',
+  'stalled',
+];
+
+// CM7's table: the steps a run takes, and no others.
+const WALK_STEPS: Readonly<Record<WalkStatus, readonly WalkStatus[]>> = {
+  idle: ['checking'],
+  checking: ['idle', 'opening', 'failed', 'cancelling'],
+  opening: ['preparing', 'encoding', 'cancelled', 'failed', 'cancelling'],
+  preparing: ['encoding', 'failed', 'cancelling'],
+  encoding: ['finishing', 'failed', 'cancelling'],
+  finishing: ['done', 'failed', 'cancelling'],
+  cancelling: ['cancelled'],
+  done: ['checking'],
+  cancelled: ['checking'],
+  failed: ['checking'],
+};
+
+// Several steps may happen between two looks, so the later state must be reachable from the earlier.
+function walkReachable(from: WalkStatus, to: WalkStatus): boolean {
+  const seen = new Set<WalkStatus>([from]);
+  const queue: WalkStatus[] = [from];
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    if (next === to) return true;
+    for (const step of WALK_STEPS[next]) {
+      if (!seen.has(step)) {
+        seen.add(step);
+        queue.push(step);
+      }
+    }
+  }
+  return false;
+}
+
+function runNumberOf(state: ExportState): number | undefined {
+  return 'run' in state ? state.run.number : undefined;
+}
+
+// CM7 between two looks at the state; `highest` is the highest run number seen before.
+function expectWalkStep(from: ExportState, to: ExportState, highest: number): void {
+  if (from === to) return;
+  const label = `${from.status} to ${to.status}`;
+  const fromRun = runNumberOf(from);
+  const toRun = runNumberOf(to);
+  if (to.status === 'idle') {
+    expect(['checking', 'idle'], label).toContain(from.status);
+    return;
+  }
+  if (fromRun === toRun) {
+    expect(walkReachable(from.status, to.status), label).toBe(true);
+    return;
+  }
+  // A new run, which only an idle controller or an ending lets in.
+  expect(['idle', ...WALK_ENDINGS], label).toContain(from.status);
+  expect(toRun ?? 0, label).toBeGreaterThan(highest);
+  expect(walkReachable('checking', to.status), label).toBe(true);
+}
+
+interface WalkCoverage {
+  readonly statuses: Set<WalkStatus>;
+  readonly codes: Set<ExportFailureCode>;
+  readonly refusals: Set<string>;
+}
+
+interface WalkCall {
+  readonly kind: 'start' | 'cancel' | 'dispose';
+  settled: number;
+  value: unknown;
+}
+
+// What a walk keeps about the ports it has answered.
+interface WalkPorts {
+  readonly world: World;
+  readonly project: Project;
+  readonly random: () => number;
+  readonly answered: Set<object>;
+  readonly granted: Set<FakeLockCall>;
+  readonly soundSettled: Set<FakeSoundOpen>;
+  readonly scripts: Map<FakeWorker, number>;
+  /** A calm walk breaks nothing of its own, so that runs reach `done`. */
+  readonly calm: boolean;
+  /** The failures sent so far, so that the codes take turns. */
+  failures: number;
+}
+
+function walkPick<T>(random: () => number, list: readonly T[]): T {
+  return list[Math.floor(random() * list.length)] as T;
+}
+
+const WALK_DISMISSED: PlatformFailure = { code: 'cancelled', message: 'dismissed' };
+
+// Every answer a port is waiting for, each as a move; `good` leaves out the bad ones and the silent ones.
+function walkAnswers(ports: WalkPorts, good: boolean): Array<() => void> {
+  const { world, random, answered, granted, soundSettled } = ports;
+  const pick = <T>(list: readonly T[]): T => walkPick(random, list);
+  const moves: Array<() => void> = [];
+  const once = (key: object, move: () => void): void => {
+    if (answered.has(key)) return;
+    moves.push(() => {
+      answered.add(key);
+      move();
+    });
+  };
+  for (const call of world.encoderCalls) {
+    once(call, () => {
+      const audio = call.movie.audio === undefined ? undefined : 'supported';
+      call.answer(
+        good || random() < 0.6
+          ? { video: 'supported', audio, maxDecoders: 2 }
+          : { video: pick(['unknown', 'unsupported'] as const), audio, maxDecoders: 2 },
+      );
+    });
+  }
+  for (const probe of world.probes) {
+    once(probe, () => {
+      const asset = Object.values(ports.project.assets).find(
+        (candidate) => candidate.locations.windows === probe.location,
+      );
+      const fingerprint = asset?.fingerprint ?? fp('z');
+      probe.settle(
+        good || random() < 0.7 ? probed(fingerprint) : pick([GONE_PROBE, probed(fp('z'))]),
+      );
+    });
+  }
+  for (const call of world.sinkCalls) {
+    once(call, () => {
+      const roll = good ? 0 : random();
+      if (roll >= 0.7) {
+        call.answer({ ok: false, failure: roll < 0.85 ? WALK_DISMISSED : NO_SPACE });
+        return;
+      }
+      const writer = fakeWriter(good || random() < 0.8 ? 'ok' : 'silent', world.log);
+      writer.writeMode = good ? 'ok' : pick(['ok', 'held', 'held', NO_SPACE] as const);
+      writer.closeMode = good ? 'ok' : pick(['ok', 'ok', 'held', NO_SPACE] as const);
+      world.writers.push(writer);
+      call.answer({ ok: true, value: writer });
+    });
+  }
+  for (const call of world.lockCalls) {
+    once(call, () => {
+      if (good || random() < 0.8) {
+        granted.add(call);
+        call.grant();
+      } else if (random() < 0.5) {
+        call.answer({ ok: false, failure: NO_SPACE });
+      } else {
+        call.reject(new Error('lock broke'));
+      }
+    });
+  }
+  for (const prepare of world.prepares) {
+    once(prepare, () => prepare.settle(good || random() < 0.8 ? PREPARED : GONE_PREPARE));
+  }
+  for (const entry of world.soundOpens) {
+    if (soundSettled.has(entry) || entry.failed) continue;
+    once(entry, () => {
+      if (good || random() < 0.8) {
+        soundSettled.add(entry);
+        entry.settle();
+      } else {
+        entry.fail();
+      }
+    });
+  }
+  for (const writer of world.writers) {
+    for (const answer of writer.writeAnswers) {
+      once(answer, () =>
+        answer.resolve(
+          good || random() < 0.8
+            ? { ok: true, value: undefined }
+            : { ok: false, failure: NO_SPACE },
+        ),
+      );
+    }
+    if (writer.closeCalls > 0 && writer.closeMode === 'held') {
+      once(writer.closeAnswer, () =>
+        writer.closeAnswer.resolve(
+          good || random() < 0.8 ? { ok: true, value: FILE } : { ok: false, failure: NO_SPACE },
+        ),
+      );
+    }
+    if (writer.abortCalls.length > 0) {
+      once(writer.abortAnswer, () => writer.abortAnswer.resolve(undefined));
+    }
+  }
+  return moves;
+}
+
+// The next message of a good run from one worker, or a bad one.
+function walkWorkerMove(ports: WalkPorts, good: boolean): void {
+  const { world, random, scripts } = ports;
+  const pick = <T>(list: readonly T[]): T => walkPick(random, list);
+  const alive = world.workers[world.workers.length - 1];
+  const worker = alive === undefined || random() < 0.2 ? pick(world.workers) : alive;
+  if (worker === undefined) return;
+  const start = worker.sent[0] as ExportStartMessage | undefined;
+  const running = ['encoding', 'finishing'].includes(world.controller.getState().status);
+  if (
+    good &&
+    start !== undefined &&
+    !ports.calm &&
+    running &&
+    worker.terminated === 0 &&
+    random() < 0.6
+  ) {
+    ports.failures += 1;
+    const code = WALK_CODES[ports.failures % WALK_CODES.length] as ExportFailureCode;
+    worker.emit({ type: 'failed', failure: { code, message: 'walk' } });
+    return;
+  }
+  if (good && start !== undefined) {
+    const next = scripts.get(worker) ?? 0;
+    scripts.set(worker, next + 1);
+    const script: unknown[] = [];
+    if (start.soundFrames > 0) script.push({ type: 'sound', done: start.soundFrames });
+    script.push(
+      { type: 'frame', done: Math.floor(start.frameCount / 2) },
+      { type: 'frame', done: start.frameCount },
+      { type: 'finishing' },
+      { type: 'block', id: 1, position: 0, bytes: new ArrayBuffer(8) },
+      { type: 'finished', bytes: 8 },
+    );
+    if (next < script.length) worker.emit(script[next]);
+    return;
+  }
+  const roll = random();
+  if (roll < 0.35) {
+    const code = pick(WALK_CODES);
+    worker.emit({ type: 'failed', failure: { code, message: 'walk' } });
+  } else if (roll < 0.5) {
+    worker.emit({ type: 'stopped' });
+  } else if (roll < 0.6) {
+    worker.emit({ type: 'nonsense' });
+  } else if (roll < 0.7) {
+    worker.emit({ type: 'gap', gap: { kind: 'picture', assetId: 'asset-1', reason: 'none' } });
+  } else if (roll < 0.8) {
+    worker.emit({ type: 'block', id: 9, position: 0, bytes: new ArrayBuffer(4) });
+  } else if (roll < 0.9) {
+    worker.emit({ type: 'frame', done: 1_000_000 });
+  } else if (roll < 0.95) {
+    worker.emitError();
+  } else {
+    worker.emitMessageError();
+  }
+}
+
+const WALK_SEEDS = 40;
+const WALK_INPUTS = 300;
+
+// One seed: random inputs from outside, from listeners, and from inside ports, NM14's list checked after each.
+async function runWalk(seed: number, coverage: WalkCoverage): Promise<void> {
+  const random = walkRandom(seed);
+  const pick = <T>(list: readonly T[]): T => walkPick(random, list);
+  const chance = (probability: number): boolean => random() < probability;
+  const calm = seed % 4 === 3;
+  const project = [PHOTOS, WITH_SOUND, MISSING, WITH_SOUND][seed % 4] as Project;
+  const world = createWorld({
+    project,
+    encoders: seed % 3 === 0 ? 'held' : 'ready',
+    probing: seed % 5 === 1,
+  });
+  world.switches.stopMode = seed % 7 === 0 ? 'silent' : 'answers';
+  world.switches.soundMode = seed % 2 === 0 ? 'held' : 'open';
+  const ports: WalkPorts = {
+    world,
+    project,
+    random,
+    answered: new Set(),
+    granted: new Set(),
+    soundSettled: new Set(),
+    scripts: new Map(),
+    calm,
+    failures: seed,
+  };
+  const { controller, log, timers } = world;
+  const calls: WalkCall[] = [];
+  const endings = new Map<number, WalkStatus>();
+  const classified = new Set<FakeSoundOpen>();
+  const unsubscribes: Array<() => void> = [];
+  let previous = controller.getState();
+  let highest = 0;
+  let told = 0;
+  let afterDispose: { readonly log: number; readonly told: number } | undefined;
+  let lastCancel: { readonly run: number; readonly promise: Promise<unknown> } | undefined;
+
+  function track<T>(kind: WalkCall['kind'], promise: Promise<T>): Promise<T> {
+    const call: WalkCall = { kind, settled: 0, value: undefined };
+    calls.push(call);
+    void promise.then((value) => {
+      call.settled += 1;
+      call.value = value;
+    });
+    return promise;
+  }
+
+  // CM7, run numbers, one ending per run, and at most one write open.
+  function observe(): void {
+    const state = controller.getState();
+    coverage.statuses.add(state.status);
+    if (state.status === 'failed') coverage.codes.add(state.failure.code);
+    expectWalkStep(previous, state, highest);
+    const number = runNumberOf(state);
+    if (number !== undefined) {
+      highest = Math.max(highest, number);
+      if (WALK_ENDINGS.includes(state.status)) {
+        const known = endings.get(number);
+        expect(known === undefined || known === state.status, `run ${number} ended twice`).toBe(
+          true,
+        );
+        endings.set(number, state.status);
+      }
+    }
+    previous = state;
+    const open = world.writers
+      .filter((writer) => writer.abortCalls.length === 0 && writer.closeCalls === 0)
+      .flatMap((writer) => writer.writeAnswers)
+      .filter((answer) => !ports.answered.has(answer));
+    expect(open.length, 'writes open').toBeLessThanOrEqual(1);
+  }
+
+  function startRun(): void {
+    track('start', controller.start(SETTINGS, { acceptProblems: chance(0.5) }));
+    observe();
+  }
+
+  function cancelRun(): void {
+    const before = controller.getState();
+    const promise = track('cancel', controller.cancel());
+    const after = controller.getState();
+    if (after.status === 'cancelling') {
+      if (before.status === 'cancelling' && lastCancel?.run === after.run.number) {
+        expect(promise, 'a second cancel gets the same promise').toBe(lastCancel.promise);
+      }
+      lastCancel = { run: after.run.number, promise };
+    }
+    observe();
+  }
+
+  function disposeRun(): void {
+    void track('dispose', controller.dispose()).then(() => {
+      afterDispose ??= { log: log.length, told };
+    });
+    observe();
+  }
+
+  function listener(): void {
+    told += 1;
+    observe();
+    if (chance(calm ? 0.05 : 0.2)) command();
+  }
+
+  function command(): void {
+    const roll = random();
+    if (roll < 0.01) disposeRun();
+    else if (roll < 0.55) startRun();
+    else if (roll < 0.7) {
+      if (!calm) cancelRun();
+    } else if (roll < 0.85) unsubscribes.push(controller.subscribe(listener));
+    else unsubscribes.splice(Math.floor(random() * unsubscribes.length), 1)[0]?.();
+  }
+
+  function flipSwitch(): void {
+    const switches = world.switches;
+    const roll = random();
+    const on = chance(0.4);
+    if (roll < 0.15) switches.openThrows = on ? 'throw' : 'no';
+    else if (roll < 0.3) switches.acquireThrows = on;
+    else if (roll < 0.45) switches.workerThrows = on;
+    else if (roll < 0.6) switches.postThrows = on;
+    else if (roll < 0.7) switches.terminateThrows = on;
+    else if (roll < 0.8) {
+      switches.soundMode = on ? pick(['throws', 'rejects', 'held'] as const) : 'open';
+    } else if (roll < 0.9) switches.probeMode = on ? pick(['throws', 'rejects'] as const) : 'ok';
+    else switches.prepareMode = on ? pick(['throws', 'rejects'] as const) : 'ok';
+  }
+
+  // A sound opened while the port answers at once is settled; the others wait for the walk.
+  function classify(): void {
+    for (const entry of world.soundOpens) {
+      if (classified.has(entry)) continue;
+      classified.add(entry);
+      if (world.switches.soundMode === 'open') ports.soundSettled.add(entry);
+    }
+  }
+
+  // A later task: the errors the controller raises for a port that broke are the only ones allowed.
+  function advance(ms: number): void {
+    for (let again = true; again;) {
+      again = false;
+      try {
+        timers.advance(ms);
+      } catch (error) {
+        expect(String(error), 'an error raised in a later task').toMatch(/broke$/);
+        again = true;
+      }
+    }
+  }
+
+  // After a full flush: EN3 at an ending, and NM12 after `dispose` has settled.
+  async function settle(): Promise<void> {
+    await flush();
+    advance(0);
+    classify();
+    observe();
+    if (WALK_ENDINGS.includes(controller.getState().status)) {
+      world.expectNothingLeft();
+      expect(
+        world.soundOpens.filter(
+          (entry) => ports.soundSettled.has(entry) && !entry.failed && entry.closes !== 1,
+        ),
+        'a sound left open',
+      ).toEqual([]);
+      expect(
+        [...ports.granted].filter((lock) => lock.released !== 1),
+        'a lock not released once',
+      ).toEqual([]);
+    }
+    if (afterDispose !== undefined) {
+      const later = log
+        .slice(afterDispose.log)
+        .filter((line) => !/^(hold\.release|sound\.close )/.test(line));
+      expect(later, 'a port called after dispose').toEqual([]);
+      expect(told, 'a listener called after dispose').toBe(afterDispose.told);
+      expect(timers.pending(), 'a timer after dispose').toBe(0);
+    }
+  }
+
+  const hook = (): void => {
+    observe();
+    if (chance(calm ? 0 : 0.04)) command();
+  };
+  world.hooks.onResolve = hook;
+  world.hooks.onEncoders = hook;
+  world.hooks.onProbe = hook;
+  world.hooks.onSinkOpen = hook;
+  world.hooks.onPrepare = hook;
+  world.hooks.onStartWorker = hook;
+  world.hooks.onPost = hook;
+  unsubscribes.push(controller.subscribe(listener), controller.subscribe(listener));
+  world.store.subscribe(listener);
+
+  for (let input = 0; input < WALK_INPUTS; input += 1) {
+    // A calm walk leaves out its cancels, its disposals, its bad messages, and its faults.
+    const drawn = random();
+    const quiet = (drawn >= 0.1 && drawn < 0.1315) || (drawn >= 0.68 && drawn < 0.73);
+    const roll = calm && (quiet || (drawn >= 0.81 && drawn < 0.85)) ? 0.5 : drawn;
+    if (roll < 0.1) startRun();
+    else if (roll < 0.13) {
+      if (chance(0.4)) cancelRun();
+    } else if (roll < 0.1315) disposeRun();
+    else if (roll < 0.43) pick([...walkAnswers(ports, false), () => undefined])();
+    else if (roll < 0.68) walkWorkerMove(ports, true);
+    else if (roll < 0.73) walkWorkerMove(ports, false);
+    else if (roll < 0.81)
+      advance(pick(calm ? [1_000, 5_000] : [1_000, 1_000, 5_000, 12_000, 125_000]));
+    else if (roll < 0.85) flipSwitch();
+    else if (roll < 0.88) world.prepares[world.prepares.length - 1]?.progress(random());
+    else if (roll < 0.91) unsubscribes.push(controller.subscribe(listener));
+    else if (roll < 0.94) command();
+    else startRun();
+    if (seed % 2 === 1 && input === 270) disposeRun();
+    observe();
+    await settle();
+  }
+
+  // The end: a good answer to everything, until `dispose` has settled, and then the late ones.
+  disposeRun();
+  for (let round = 0; round < 200 && afterDispose === undefined; round += 1) {
+    for (const move of walkAnswers(ports, true)) move();
+    advance(12_000);
+    await settle();
+  }
+  expect(afterDispose, 'dispose settled').not.toBeUndefined();
+  for (let round = 0; round < 2; round += 1) {
+    for (const move of walkAnswers(ports, true)) move();
+    await settle();
+  }
+  world.expectNothingLeft();
+  expect(
+    calls.filter((call) => call.settled !== 1),
+    'every promise settled once',
+  ).toEqual([]);
+  const outcomes = calls
+    .filter((call) => call.kind === 'start')
+    .map((call) => call.value as ExportOutcome);
+  for (const outcome of outcomes) {
+    if (outcome.status === 'refused') coverage.refusals.add(outcome.reason);
+  }
+  const accepted = outcomes.filter(
+    (outcome) =>
+      (outcome.status !== 'refused' && WALK_ENDINGS.includes(outcome.status)) ||
+      (outcome.status === 'refused' && outcome.reason === 'problems'),
+  );
+  expect(accepted.length, 'one answer for each accepted start').toBe(highest);
+}
+
+describe('NM14: random runs', () => {
+  it('T81: 40 seeds of 300 inputs, each input followed by the checks of NM14', async () => {
+    const coverage: WalkCoverage = {
+      statuses: new Set(),
+      codes: new Set(),
+      refusals: new Set(),
+    };
+    for (let seed = 1; seed <= WALK_SEEDS; seed += 1) {
+      try {
+        await runWalk(seed, coverage);
+      } catch (error) {
+        if (error instanceof Error) error.message = `seed ${seed}: ${error.message}`;
+        throw error;
+      }
+    }
+    expect([...coverage.statuses].sort()).toEqual([...WALK_STATUSES].sort());
+    expect([...coverage.codes].sort()).toEqual([...WALK_CODES].sort());
+    expect([...coverage.refusals].sort()).toEqual(['busy', 'disposed', 'problems']);
+  }, 60_000);
+});
+
+// ---------------------------------------------------------------------------------------------
+// T114: the real worker side and the real controller, over two joined ports
+// ---------------------------------------------------------------------------------------------
+
+interface JoinedWorker {
+  readonly worker: ExportWorker;
+  readonly count: {
+    terminated: number;
+    blocks: number;
+    rendererDisposed: number;
+    framesMade: number;
+    framesClosed: number;
+    writerCancels: number;
+  };
+  /** The byte length each block had at the sender after the post: 0 when really transferred. */
+  readonly bytesLeftAtSender: number[];
+}
+
+// Each side's message is cloned, and the bytes of a block are transferred; delivery takes a microtask.
+function joinedWorker(): JoinedWorker {
+  const pageListeners: Record<'message' | 'error' | 'messageerror', WorkerListener[]> = {
+    message: [],
+    error: [],
+    messageerror: [],
+  };
+  let workerListener: ((event: { data: unknown }) => void) | undefined;
+  const count = {
+    terminated: 0,
+    blocks: 0,
+    rendererDisposed: 0,
+    framesMade: 0,
+    framesClosed: 0,
+    writerCancels: 0,
+  };
+  const bytesLeftAtSender: number[] = [];
+
+  const toPage = (data: unknown): void => {
+    void Promise.resolve().then(() => {
+      if (count.terminated > 0) return;
+      for (const listener of pageListeners.message) listener({ data });
+    });
+  };
+  const port: ExportWorkerPort = {
+    postMessage(message, options) {
+      const sent = message as { type?: unknown; bytes?: ArrayBuffer };
+      toPage(structuredClone(message, options));
+      if (sent.type === 'block' && sent.bytes !== undefined) {
+        count.blocks += 1;
+        bytesLeftAtSender.push(sent.bytes.byteLength);
+      }
+    },
+    addEventListener(_type, listener) {
+      workerListener = listener;
+    },
+  };
+  const worker: ExportWorker = {
+    postMessage(message, options) {
+      const data = structuredClone(message, options);
+      void Promise.resolve().then(() => {
+        if (count.terminated === 0) workerListener?.({ data });
+      });
+    },
+    addEventListener(type, listener) {
+      pageListeners[type].push(listener);
+    },
+    terminate() {
+      count.terminated += 1;
+    },
+  };
+
+  function createRenderer(): FrameRendererResult {
+    return {
+      ok: true,
+      renderer: {
+        setPlan() {},
+        render() {
+          count.framesMade += 1;
+          const frame = {
+            close() {
+              count.framesClosed += 1;
+            },
+          };
+          return Promise.resolve({
+            status: 'drawn',
+            frame: frame as unknown as VideoFrame,
+            problems: [],
+          });
+        },
+        dispose() {
+          count.rendererDisposed += 1;
+        },
+      },
+    };
+  }
+
+  // Frame n is 4 bytes of n + 1 at position 4 * (n + 1); `finish` puts the 4 bytes of 0xaa in front.
+  function createWriter(_settings: MovieWriterSettings, sink: MovieBlockSink): MovieWriter {
+    let added = 0;
+    const ok: MovieWriterResult<undefined> = { ok: true, value: undefined };
+    return {
+      async addFrame(frame) {
+        added += 1;
+        try {
+          await sink(4 * added, new Uint8Array(4).fill(added));
+        } catch (error) {
+          return {
+            ok: false,
+            failure: { code: 'write-failed', message: error instanceof Error ? error.message : '' },
+          };
+        } finally {
+          frame.close();
+        }
+        return ok;
+      },
+      addAudio: () => Promise.resolve(ok),
+      async finish() {
+        try {
+          await sink(0, new Uint8Array(4).fill(0xaa));
+        } catch (error) {
+          return {
+            ok: false,
+            failure: { code: 'write-failed', message: error instanceof Error ? error.message : '' },
+          };
+        }
+        return { ok: true, value: { bytes: 4 * (added + 1) } };
+      },
+      cancel() {
+        count.writerCancels += 1;
+        return Promise.resolve();
+      },
+    };
+  }
+
+  const platform = createFakePlatform();
+  startExportWorkerWith(
+    port,
+    {
+      access: platform.mediaAccess,
+      appPaths: platform.appPaths,
+      frameSource: { frame: () => Promise.resolve(undefined) },
+    },
+    { createRenderer, createWriter },
+  );
+  return { worker, count, bytesLeftAtSender };
+}
+
+// Takes what the file was given, as the file's bytes.
+function recordBytes(writer: FakeWriter): Map<number, number> {
+  const image = new Map<number, number>();
+  const write = writer.write.bind(writer);
+  writer.write = (position, data) => {
+    data.forEach((value, offset) => image.set(position + offset, value));
+    return write(position, data);
+  };
+  return image;
+}
+
+async function untilSettled(done: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 400 && !done(); turn += 1) await flush();
+}
+
+describe('WP1 to WP10, EF4: the worker side and the controller, joined', () => {
+  function joinedWorld() {
+    const joined = joinedWorker();
+    const world = createWorld({ startWorker: () => joined.worker });
+    return { joined, world };
+  }
+
+  it('a good run: every byte of the file is in place, and every part ended once', async () => {
+    const { joined, world } = joinedWorld();
+    let outcome: ExportOutcome | undefined;
+    const run = world.controller.start(SETTINGS).then((result) => (outcome = result));
+    await flush();
+    const writer = world.openFile();
+    const image = recordBytes(writer);
+    await untilSettled(() => outcome !== undefined);
+    await run;
+    expect(outcome).toEqual({ status: 'done', file: FILE });
+    const frames = joined.count.framesMade;
+    expect(frames).toBeGreaterThan(1);
+    expect(joined.count.blocks).toBe(frames + 1);
+    expect(image.size).toBe(4 * (frames + 1));
+    for (let position = 0; position < 4 * (frames + 1); position += 1) {
+      const expected = position < 4 ? 0xaa : Math.floor(position / 4);
+      expect(image.get(position)).toBe(expected);
+    }
+    expect(joined.bytesLeftAtSender.every((left) => left === 0)).toBe(true);
+    expect(joined.count).toMatchObject({
+      terminated: 1,
+      rendererDisposed: 1,
+      framesClosed: frames,
+      writerCancels: 0,
+    });
+    expect(writer.closeCalls).toBe(1);
+    expect(writer.abortCalls).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it('a cancel in the middle: the worker is stopped, the file aborted, no frame is left open', async () => {
+    const { joined, world } = joinedWorld();
+    let outcome: ExportOutcome | undefined;
+    const run = world.controller.start(SETTINGS).then((result) => (outcome = result));
+    await flush();
+    const writer = world.openFile();
+    writer.writeMode = 'held';
+    await untilSettled(() => writer.writes.length > 0);
+    expect(writer.writes).toEqual([4]);
+    expect(outcome).toBeUndefined();
+    const cancelled = world.controller.cancel();
+    await untilSettled(() => outcome !== undefined);
+    expect(await cancelled).toEqual({ status: 'cancelled' });
+    await run;
+    expect(outcome).toEqual({ status: 'cancelled' });
+    expect(joined.count).toMatchObject({
+      terminated: 1,
+      rendererDisposed: 1,
+      writerCancels: 1,
+    });
+    expect(joined.count.framesClosed).toBe(joined.count.framesMade);
+    expect(writer.writes).toEqual([4]);
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(writer.closeCalls).toBe(0);
+    world.expectNothingLeft();
+  });
+
+  it('a full disk: the run fails no-space, the file is aborted, and nothing is written after', async () => {
+    const { joined, world } = joinedWorld();
+    let outcome: ExportOutcome | undefined;
+    const run = world.controller.start(SETTINGS).then((result) => (outcome = result));
+    await flush();
+    const writer = world.openFile();
+    writer.writeMode = { code: 'no-space', message: 'the disk is full' };
+    await untilSettled(() => outcome !== undefined);
+    await run;
+    expect(outcome).toMatchObject({
+      status: 'failed',
+      failure: { code: 'no-space', platform: { code: 'no-space' } },
+    });
+    expect(writer.writes).toEqual([4]);
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(writer.closeCalls).toBe(0);
+    expect(joined.count).toMatchObject({ terminated: 1, rendererDisposed: 1 });
+    expect(joined.count.framesClosed).toBe(joined.count.framesMade);
+    world.expectNothingLeft();
+  });
+});
+
+describe('XG1: no global of the page is read', () => {
+  it('a good run and a cancelled one read no window, document, Worker, navigator, or performance', async () => {
+    const names = ['window', 'document', 'Worker', 'navigator', 'performance'];
+    const reads: string[] = [];
+    const saved = new Map<string, PropertyDescriptor | undefined>();
+    for (const name of names) {
+      const descriptor = Object.getOwnPropertyDescriptor(globalThis, name);
+      saved.set(name, descriptor);
+      const value: unknown =
+        descriptor === undefined
+          ? undefined
+          : descriptor.get === undefined
+            ? descriptor.value
+            : descriptor.get.call(globalThis);
+      Object.defineProperty(globalThis, name, {
+        configurable: true,
+        get() {
+          reads.push(name);
+          return value;
+        },
+      });
+    }
+
+    const outcomes: ExportOutcome[] = [];
+    try {
+      const good = createWorld({ startWorker: () => joinedWorker().worker });
+      const goodRun = good.controller.start(SETTINGS).then((result) => outcomes.push(result));
+      await flush();
+      good.openFile();
+      await untilSettled(() => outcomes.length === 1);
+      await goodRun;
+      good.expectNothingLeft();
+
+      const cut = createWorld({ startWorker: () => joinedWorker().worker });
+      const cutRun = cut.controller.start(SETTINGS).then((result) => outcomes.push(result));
+      await flush();
+      cut.openFile().writeMode = 'held';
+      await flush();
+      await cut.controller.cancel();
+      await cutRun;
+      cut.expectNothingLeft();
+    } finally {
+      for (const [name, descriptor] of saved) {
+        if (descriptor === undefined) Reflect.deleteProperty(globalThis, name);
+        else Object.defineProperty(globalThis, name, descriptor);
+      }
+    }
+
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(['done', 'cancelled']);
+    expect(reads).toEqual([]);
+  });
 });

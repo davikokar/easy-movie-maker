@@ -1,7 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as root from './index';
-import { DIAGNOSTIC_LIMIT, NOTICE_LIMIT, PACKAGE_NAME } from './index';
+import {
+  createExportController,
+  DIAGNOSTIC_LIMIT,
+  EXPORT_SETTINGS_1080P,
+  NOTICE_LIMIT,
+  PACKAGE_NAME,
+  startExportWorker,
+} from './index';
 import type { PreviewClockReading } from '@moviemaker/audio';
 import type { AssetPlatform, Fingerprint, ReadOnlyReason } from '@moviemaker/core';
 import type { JobKind, JobPort } from '@moviemaker/media';
@@ -22,6 +29,23 @@ import type {
   DocumentResult,
   EditAnswer,
   EditRefusal,
+  ExportCancelAnswer,
+  ExportController,
+  ExportControllerOptions,
+  ExportEnding,
+  ExportFailure,
+  ExportFailureCode,
+  ExportOutcome,
+  ExportProblem,
+  ExportRefusal,
+  ExportRun,
+  ExportSession,
+  ExportSettings,
+  ExportStartOptions,
+  ExportState,
+  ExportWorker,
+  ExportWorkerOptions,
+  ExportWorkerPort,
   JobWorker,
   MediaJob,
   MediaJobAnswer,
@@ -56,15 +80,17 @@ describe('app-state entry point', () => {
     expect(name).toBe('@moviemaker/app-state');
   });
 
-  it('exports exactly the values of the store interface, the session factory, the playback controller and its constants, and the package name', () => {
+  it('exports exactly the values of the store interface, the session factory, the playback and export controllers with their constants, the export worker, and the package name', () => {
     expect(Object.keys(root).sort()).toEqual([
       'DIAGNOSTIC_LIMIT',
+      'EXPORT_SETTINGS_1080P',
       'NOTICE_LIMIT',
       'PACKAGE_NAME',
       'PLAYBACK_FEED_POLL_MS',
       'PLAYBACK_LATE_AFTER_US',
       'PLAYBACK_MAX_HOST_RECOVERIES',
       'PLAYBACK_MAX_PLAY_RETRIES',
+      'createExportController',
       'createPlaybackController',
       'selectCanRedo',
       'selectCanUndo',
@@ -73,6 +99,7 @@ describe('app-state entry point', () => {
       'selectRevision',
       'selectUndoName',
       'startAppSession',
+      'startExportWorker',
     ]);
   });
 
@@ -244,6 +271,63 @@ describe('app-state entry point', () => {
       'createPlanFeed',
       'createAudioPreview',
       'playbackStartTime',
+    ]) {
+      expect(name in root).toBe(false);
+    }
+  });
+
+  it('T116: exports the export settings constant, the two functions, and the 17 types', () => {
+    expect(EXPORT_SETTINGS_1080P.box).toEqual({ width: 1920, height: 1080 });
+    expect(typeof createExportController).toBe('function');
+    expect(typeof startExportWorker).toBe('function');
+    expectTypeOf<ExportSettings>().toEqualTypeOf<typeof EXPORT_SETTINGS_1080P>();
+    expectTypeOf<keyof ExportController>().toEqualTypeOf<
+      'getState' | 'subscribe' | 'start' | 'cancel' | 'dispose'
+    >();
+    expectTypeOf<keyof ExportControllerOptions<number>>().toEqualTypeOf<
+      | 'session'
+      | 'resolveAsset'
+      | 'exportSink'
+      | 'keepAwake'
+      | 'soundSource'
+      | 'startExportWorker'
+      | 'timers'
+    >();
+    expectTypeOf<ExportSession<number>['store']>().toEqualTypeOf<AppStateStore<number>>();
+    expectTypeOf<keyof ExportStartOptions>().toEqualTypeOf<'name' | 'acceptProblems'>();
+    expectTypeOf<ExportState['status']>().toEqualTypeOf<
+      | 'idle'
+      | 'checking'
+      | 'opening'
+      | 'preparing'
+      | 'encoding'
+      | 'finishing'
+      | 'cancelling'
+      | 'done'
+      | 'cancelled'
+      | 'failed'
+    >();
+    expectTypeOf<ExportEnding['status']>().toEqualTypeOf<'done' | 'cancelled' | 'failed'>();
+    expectTypeOf<ExportRun['number']>().toEqualTypeOf<number>();
+    expectTypeOf<ExportFailure['code']>().toEqualTypeOf<ExportFailureCode>();
+    expectTypeOf<ExportProblem['code']>().toExtend<string>();
+    expectTypeOf<ExportCancelAnswer>().toExtend<{ readonly status: string }>();
+    expectTypeOf<ExportOutcome>().toExtend<{ readonly status: string }>();
+    expectTypeOf<ExportRefusal>().toExtend<string>();
+    expectTypeOf<ExportWorker>().toHaveProperty('terminate');
+    expectTypeOf<keyof ExportWorkerOptions>().toExtend<
+      'access' | 'appPaths' | 'frameSource' | 'soundSource'
+    >();
+    expectTypeOf<ExportWorkerPort>().toHaveProperty('postMessage');
+  });
+
+  it('T116: exports neither the controller’s seams nor the encode loop nor the size and frame count functions', () => {
+    for (const name of [
+      'createExportControllerWith',
+      'startExportWorkerWith',
+      'encodeMovie',
+      'exportSize',
+      'exportFrameCount',
     ]) {
       expect(name in root).toBe(false);
     }

@@ -66,3 +66,24 @@ export type {
 } from './playback/audio-preview';
 export { PLAYBACK_LATE_AFTER_US } from './playback/render-driver';
 export type { PlaybackCounters } from './playback/render-driver';
+export { createExportController } from './export/controller';
+export type {
+  ExportCancelAnswer,
+  ExportController,
+  ExportControllerOptions,
+  ExportEnding,
+  ExportFailure,
+  ExportFailureCode,
+  ExportOutcome,
+  ExportProblem,
+  ExportRefusal,
+  ExportRun,
+  ExportSession,
+  ExportStartOptions,
+  ExportState,
+} from './export/controller';
+export type { ExportWorker } from './export/export-protocol';
+export { EXPORT_SETTINGS_1080P } from './export/export-settings';
+export type { ExportSettings } from './export/export-settings';
+export { startExportWorker } from './export/export-worker';
+export type { ExportWorkerOptions, ExportWorkerPort } from './export/export-worker';
