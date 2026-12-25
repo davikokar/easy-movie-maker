@@ -317,7 +317,11 @@ interface FakeWorker extends ExportWorker {
 
 type WorkerListener = (event: { data?: unknown }) => void;
 
-function fakeWorker(log: string[], postThrows: () => boolean): FakeWorker {
+function fakeWorker(
+  log: string[],
+  postThrows: () => boolean,
+  hooks: { onPost?: (type: string) => void },
+): FakeWorker {
   const listeners: Record<'message' | 'error' | 'messageerror', WorkerListener[]> = {
     message: [],
     error: [],
@@ -331,6 +335,7 @@ function fakeWorker(log: string[], postThrows: () => boolean): FakeWorker {
     postMessage(message) {
       const type = (message as { readonly type?: unknown } | null)?.type;
       log.push(`worker.post ${String(type)}`);
+      hooks.onPost?.(String(type));
       if (postThrows()) throw new Error('post broke');
       worker.sent.push(message);
       if (type === 'start') {
@@ -418,7 +423,15 @@ function createWorld(options: WorldOptions = {}) {
   const workers: FakeWorker[] = [];
   const storeSubscriptions = { count: 0 };
   // What a port does when it is called: a test makes it call a command from inside.
-  const hooks: { onResolve?: () => void; onEncoders?: () => void; onProbe?: () => void } = {};
+  const hooks: {
+    onResolve?: () => void;
+    onEncoders?: () => void;
+    onProbe?: () => void;
+    onSinkOpen?: () => void;
+    onPrepare?: () => void;
+    onStartWorker?: () => void;
+    onPost?: (type: string) => void;
+  } = {};
   const timers = fakeTimers();
   const store = createAppStateStore<Profile>();
   const project = options.project ?? PHOTOS;
@@ -476,6 +489,7 @@ function createWorld(options: WorldOptions = {}) {
     },
     prepareAudio(fingerprint, jobOptions) {
       log.push(`prepare ${fingerprint.slice(-1)}`);
+      hooks.onPrepare?.();
       if (switches.prepareMode === 'throws') throw new Error('job broke');
       const answer = deferred<MediaJobAnswer<'prepared-audio'>>();
       if (switches.prepareMode === 'rejects') answer.reject(new Error('job broke'));
@@ -503,6 +517,7 @@ function createWorld(options: WorldOptions = {}) {
   const exportSink: ExportSink = {
     open(request) {
       log.push(`sink.open ${request.suggestedName} ${request.mimeType}`);
+      hooks.onSinkOpen?.();
       if (switches.openThrows === 'throw') throw new Error('sink broke');
       const answer = deferred<PlatformResult<ExportWriter>>();
       sinkCalls.push({
@@ -629,8 +644,9 @@ function createWorld(options: WorldOptions = {}) {
       soundSource,
       startExportWorker() {
         log.push('startExportWorker');
+        hooks.onStartWorker?.();
         if (switches.workerThrows) throw new Error('worker factory broke');
-        const worker = fakeWorker(log, () => switches.postThrows);
+        const worker = fakeWorker(log, () => switches.postThrows, hooks);
         worker.stopMode = switches.stopMode;
         if (switches.terminateThrows) {
           worker.terminate = () => {
@@ -3950,6 +3966,10 @@ function heal(world: World): void {
   world.hooks.onResolve = undefined;
   world.hooks.onEncoders = undefined;
   world.hooks.onProbe = undefined;
+  world.hooks.onSinkOpen = undefined;
+  world.hooks.onPrepare = undefined;
+  world.hooks.onStartWorker = undefined;
+  world.hooks.onPost = undefined;
 }
 
 // EN7: a new export on the same controller, over healthy ports, ends as done.
@@ -4566,5 +4586,188 @@ describe('EN1: two causes together, the first decides', () => {
     await flush();
     world.expectNothingLeft();
     if (first !== 'dispose' && second !== 'dispose') await nextExportEndsAsDone(world);
+  });
+});
+
+// ---- C14: orders and listeners (T69, T70, T73, T75, T76) ----
+
+type Command = 'start' | 'cancel' | 'dispose';
+type PortHook = 'onResolve' | 'onSinkOpen' | 'onPrepare' | 'onStartWorker' | 'onPost';
+
+interface PortCase {
+  readonly name: string;
+  readonly hook: PortHook;
+  readonly world: WorldOptions;
+  /** Runs to the point where the port is called; the hook fires on the way. */
+  readonly reach: (world: World) => Promise<{ readonly run: Promise<ExportOutcome> }>;
+}
+
+const PORT_CASES: readonly PortCase[] = [
+  {
+    name: 'resolveAsset',
+    hook: 'onResolve',
+    world: {},
+    reach: (world) => Promise.resolve({ run: world.controller.start(SETTINGS) }),
+  },
+  {
+    name: 'sink.open',
+    hook: 'onSinkOpen',
+    world: {},
+    reach: async (world) => {
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      return { run };
+    },
+  },
+  {
+    name: 'prepareAudio',
+    hook: 'onPrepare',
+    world: { project: WITH_SOUND },
+    reach: async (world) => {
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.openFile();
+      await flush();
+      return { run };
+    },
+  },
+  {
+    name: 'startExportWorker',
+    hook: 'onStartWorker',
+    world: {},
+    reach: async (world) => {
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.openFile();
+      await flush();
+      return { run };
+    },
+  },
+  {
+    name: 'postMessage',
+    hook: 'onPost',
+    world: {},
+    reach: async (world) => {
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.openFile();
+      await flush();
+      return { run };
+    },
+  },
+];
+
+interface Inside {
+  before?: ExportState;
+  after?: ExportState;
+  answer?: Promise<unknown>;
+}
+
+// Arms the port's hook: once, it calls `command` and records the state around the call.
+function callFromPort(world: World, hook: PortHook, command: Command, inside: Inside): void {
+  world.hooks[hook] = (type?: string) => {
+    if (hook === 'onPost' && type !== 'start') return;
+    world.hooks[hook] = undefined;
+    inside.before = world.controller.getState();
+    inside.answer =
+      command === 'start'
+        ? world.controller.start(SETTINGS)
+        : command === 'cancel'
+          ? world.controller.cancel()
+          : world.controller.dispose();
+    inside.after = world.controller.getState();
+  };
+}
+
+describe('NM1: a command from inside a port waits its turn', () => {
+  const rows = PORT_CASES.flatMap((port) =>
+    (['start', 'cancel', 'dispose'] as const).map((command) => [port.name, command, port] as const),
+  );
+
+  it.each(rows)('from inside %s: %s', async (_name, command, port) => {
+    const world = createWorld(port.world);
+    const inside: Inside = {};
+    callFromPort(world, port.hook, command, inside);
+    const { run } = await port.reach(world);
+    expect(inside.answer).toBeDefined();
+    // The state read right after the call is the one before it: the command has not been handled yet.
+    expect(inside.after).toEqual(inside.before);
+    if (command === 'start') {
+      expect(await inside.answer).toEqual({ status: 'refused', reason: 'busy' });
+      await cancelAndSettle(world, run);
+    } else {
+      await flush();
+      answerOpening(world);
+      await flush();
+      expect(await run).toEqual({ status: 'cancelled' });
+      if (command === 'cancel') expect(await inside.answer).toEqual({ status: 'cancelled' });
+      else await inside.answer;
+      expect(world.controller.getState().status).toBe('cancelled');
+      if (command === 'dispose') {
+        expect(await world.controller.start(SETTINGS)).toEqual({
+          status: 'refused',
+          reason: 'disposed',
+        });
+      }
+    }
+    await flush();
+    world.expectNothingLeft();
+  });
+
+  it('waits a worker message from inside the postMessage of start until that input ends', async () => {
+    const world = createWorld();
+    let before: ExportState | undefined;
+    let after: ExportState | undefined;
+    world.hooks.onPost = (type) => {
+      if (type !== 'start') return;
+      world.hooks.onPost = undefined;
+      before = world.controller.getState();
+      workerOf(world).emit({ type: 'frame', done: 7 });
+      after = world.controller.getState();
+    };
+    const { run } = await toEncoding(world);
+    expect(after).toEqual(before);
+    world.timers.advance(1000);
+    await flush();
+    expect(world.controller.getState()).toMatchObject({
+      status: 'encoding',
+      frames: { done: 7 },
+    });
+    await cancelAndSettle(world, run);
+    world.expectNothingLeft();
+  });
+});
+
+describe('NM2: a port sees the new state', () => {
+  const rows: ReadonlyArray<readonly [string, PortCase, ExportState['status']]> = [
+    ['sink.open', PORT_CASES[1] as PortCase, 'opening'],
+    ['prepareAudio', PORT_CASES[2] as PortCase, 'preparing'],
+    ['startExportWorker', PORT_CASES[3] as PortCase, 'encoding'],
+    ['postMessage', PORT_CASES[4] as PortCase, 'encoding'],
+  ];
+
+  it.each(rows)('%s reads %s from getState()', async (_name, port, status) => {
+    const world = createWorld(port.world);
+    let seen: ExportState | undefined;
+    world.hooks[port.hook] = (type?: string) => {
+      if (port.hook === 'onPost' && type !== 'start') return;
+      world.hooks[port.hook] = undefined;
+      seen = world.controller.getState();
+    };
+    const { run } = await port.reach(world);
+    expect(seen?.status).toBe(status);
+    await cancelAndSettle(world, run);
+  });
+
+  it('resolveAsset reads the state of the compile, before the run begins', async () => {
+    const world = createWorld();
+    let seen: ExportState | undefined;
+    world.hooks.onResolve = () => {
+      world.hooks.onResolve = undefined;
+      seen = world.controller.getState();
+    };
+    const run = world.controller.start(SETTINGS);
+    expect(seen).toEqual({ status: 'idle' });
+    await cancelAndSettle(world, run);
   });
 });
