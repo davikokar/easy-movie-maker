@@ -662,6 +662,43 @@ export function createExportControllerWith<P>(
     }
   }
 
+  // DX3: a gap the user accepted is reported under its own key; a later report of the same key replaces it.
+  function reportGap(
+    run: ActiveRun,
+    key: string,
+    code: string,
+    message: string,
+    fingerprint?: Fingerprint,
+  ): void {
+    diagnose({
+      key: `export:gap:${key}`,
+      kind: 'export',
+      code,
+      message: `${run.info.project.name}: ${message}`,
+      ...(fingerprint === undefined ? {} : { fingerprint }),
+    });
+  }
+
+  // DX3: an unreadable asset that merely failed its probe is reported only if the worker really lacks it.
+  function reportProblem(run: ActiveRun, problem: ExportProblem): void {
+    switch (problem.code) {
+      case 'missing-asset':
+        reportGap(run, problem.assetId, problem.code, `asset ${problem.assetId} is missing`);
+        return;
+      case 'unknown-preset':
+        reportGap(run, problem.presetId, problem.code, `preset ${problem.presetId} is unknown`);
+        return;
+      case 'beyond-source':
+        reportGap(run, problem.clipId, problem.code, `clip ${problem.clipId} is beyond its source`);
+        return;
+      case 'unreadable-asset':
+        if (problem.reason === 'changed') {
+          reportGap(run, problem.assetId, problem.code, problem.message, problem.fingerprint);
+        }
+        return;
+    }
+  }
+
   function finishRun(run: ActiveRun): void {
     const { ending } = run;
     if (ending === undefined) return;
@@ -747,6 +784,7 @@ export function createExportControllerWith<P>(
           decideProblems(run, problems);
           return;
         }
+        for (const problem of problems) reportProblem(run, problem);
         startOpening(run);
       });
     });
@@ -931,6 +969,9 @@ export function createExportControllerWith<P>(
     }
     run.soundThrottle?.stop();
     run.acceptedSounds = [...outcome.silent, ...outcome.failed.map((sound) => sound.fingerprint)];
+    for (const sound of outcome.failed) {
+      reportGap(run, sound.fingerprint, 'sound-not-prepared', sound.message, sound.fingerprint);
+    }
     startEncoding(run);
   }
 
@@ -1166,6 +1207,17 @@ export function createExportControllerWith<P>(
         if (side.frames.note(message.done)) side.throttle.offer(undefined);
         return;
       case 'gap':
+        if (message.gap.kind === 'picture') {
+          reportGap(
+            run,
+            message.gap.assetId,
+            'picture-missing',
+            `a picture could not be drawn (${message.gap.reason})`,
+          );
+        } else {
+          const { fingerprint, code, message: reason } = message.gap;
+          reportGap(run, fingerprint, 'sound-missing', `${code}: ${reason}`, fingerprint);
+        }
         return;
       case 'finishing':
         if (side.finishing || side.frameDone !== side.frameCount) {

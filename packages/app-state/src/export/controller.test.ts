@@ -244,8 +244,8 @@ interface FakeWriter extends ExportWriter {
   readonly writes: number[];
   readonly writtenBytes: number[];
   closeCalls: number;
-  writeMode: 'ok' | 'held' | PlatformFailure | 'throws';
-  closeMode: 'ok' | 'held' | PlatformFailure | 'throws';
+  writeMode: 'ok' | 'held' | PlatformFailure | 'throws' | 'rejects';
+  closeMode: 'ok' | 'held' | PlatformFailure | 'throws' | 'rejects';
   readonly writeAnswers: Array<Deferred<PlatformResult<undefined>>>;
   readonly closeAnswer: Deferred<PlatformResult<ExportedFile>>;
   abortAnswer: Deferred<undefined>;
@@ -273,6 +273,7 @@ function fakeWriter(abort: 'ok' | 'silent', log: string[]): FakeWriter {
       writer.writtenBytes.push(data.byteLength);
       log.push(`writer.write ${position}`);
       if (writer.writeMode === 'throws') throw new Error('write broke');
+      if (writer.writeMode === 'rejects') return Promise.reject(new Error('write broke'));
       if (writer.writeMode === 'ok') return Promise.resolve({ ok: true, value: undefined });
       if (writer.writeMode !== 'held') {
         return Promise.resolve({ ok: false, failure: writer.writeMode });
@@ -285,6 +286,7 @@ function fakeWriter(abort: 'ok' | 'silent', log: string[]): FakeWriter {
       writer.closeCalls += 1;
       log.push('writer.close');
       if (writer.closeMode === 'throws') throw new Error('close broke');
+      if (writer.closeMode === 'rejects') return Promise.reject(new Error('close broke'));
       if (writer.closeMode === 'ok') return Promise.resolve({ ok: true, value: FILE });
       if (writer.closeMode !== 'held') {
         return Promise.resolve({ ok: false, failure: writer.closeMode });
@@ -405,7 +407,11 @@ function createWorld(options: WorldOptions = {}) {
     workerThrows: false,
     postThrows: false,
     stopMode: 'answers' as 'answers' | 'silent',
-    soundMode: 'open' as 'open' | 'held',
+    soundMode: 'open' as 'open' | 'held' | 'throws' | 'rejects',
+    soundCloseThrows: undefined as string | undefined,
+    probeMode: 'ok' as 'ok' | 'throws' | 'rejects',
+    prepareMode: 'ok' as 'ok' | 'throws' | 'rejects',
+    terminateThrows: false,
   };
   const prepares: FakePrepare[] = [];
   const soundOpens: FakeSoundOpen[] = [];
@@ -440,6 +446,7 @@ function createWorld(options: WorldOptions = {}) {
     probe(location, jobOptions) {
       log.push(`probe ${location}`);
       hooks.onProbe?.();
+      if (switches.probeMode === 'throws') throw new Error('probe broke');
       const answer = deferred<MediaJobAnswer<'probe'>>();
       const entry: FakeProbe = {
         location,
@@ -452,6 +459,10 @@ function createWorld(options: WorldOptions = {}) {
         },
       };
       probes.push(entry);
+      if (switches.probeMode === 'rejects') {
+        entry.answered = true;
+        answer.reject(new Error('probe broke'));
+      }
       return {
         outcome: answer.promise,
         cancel() {
@@ -465,7 +476,9 @@ function createWorld(options: WorldOptions = {}) {
     },
     prepareAudio(fingerprint, jobOptions) {
       log.push(`prepare ${fingerprint.slice(-1)}`);
+      if (switches.prepareMode === 'throws') throw new Error('job broke');
       const answer = deferred<MediaJobAnswer<'prepared-audio'>>();
+      if (switches.prepareMode === 'rejects') answer.reject(new Error('job broke'));
       const entry: FakePrepare = {
         fingerprint,
         priority: jobOptions?.priority,
@@ -537,6 +550,8 @@ function createWorld(options: WorldOptions = {}) {
   const soundSource: PreparedAudioSource = {
     open(fingerprint): Promise<PreparedAudioResult<PreparedAudio>> {
       log.push(`soundSource.open ${fingerprint.slice(-1)}`);
+      if (switches.soundMode === 'throws') throw new Error('sound open broke');
+      if (switches.soundMode === 'rejects') return Promise.reject(new Error('sound open broke'));
       const answer = deferred<PreparedAudioResult<PreparedAudio>>();
       const entry: FakeSoundOpen = {
         fingerprint,
@@ -552,6 +567,9 @@ function createWorld(options: WorldOptions = {}) {
               close() {
                 entry.closes += 1;
                 log.push(`sound.close ${fingerprint.slice(-1)}`);
+                if (switches.soundCloseThrows === fingerprint.slice(-1)) {
+                  throw new Error('sound close broke');
+                }
               },
             },
           });
@@ -614,6 +632,12 @@ function createWorld(options: WorldOptions = {}) {
         if (switches.workerThrows) throw new Error('worker factory broke');
         const worker = fakeWorker(log, () => switches.postThrows);
         worker.stopMode = switches.stopMode;
+        if (switches.terminateThrows) {
+          worker.terminate = () => {
+            worker.terminated += 1;
+            throw new Error('terminate broke');
+          };
+        }
         workers.push(worker);
         return worker;
       },
@@ -3483,5 +3507,423 @@ describe('EN2, EN4, EN5: the clean-up', () => {
     expect(await cancelled).toEqual({ status: 'cancelled' });
     await run;
     expect(world.diagnostics.map((diagnostic) => diagnostic.key)).toEqual(['export:file-left']);
+  });
+});
+
+// ---- C13: every ending ----
+
+const FAILED_JOB = {
+  status: 'failed',
+  code: 'invalid-input',
+  message: 'bad',
+} as MediaJobAnswer<'prepared-audio'>;
+const GONE_PROBE = { status: 'failed', message: 'gone' } as MediaJobAnswer<'probe'>;
+
+function gapKeys(world: World): string[] {
+  return world.diagnostics
+    .map((diagnostic) => diagnostic.key)
+    .filter((key) => key.startsWith('export:gap:'));
+}
+
+describe('DX1, DX2: a failure is reported once, with the ending', () => {
+  const failedKeys = (world: World): string[] =>
+    world.store
+      .getState()
+      .diagnostics.map((diagnostic) => diagnostic.key)
+      .filter((key) => key === 'export:failed');
+
+  it('done reports no failure', async () => {
+    const world = createWorld();
+    const { run, worker } = await toEncoding(world);
+    await finishMovie(worker);
+    expect(await run).toMatchObject({ status: 'done' });
+    expect(failedKeys(world)).toEqual([]);
+  });
+
+  it('cancelled reports no failure', async () => {
+    const world = createWorld();
+    const { run } = await toEncoding(world);
+    await world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(failedKeys(world)).toEqual([]);
+  });
+
+  it('refused reports no failure', async () => {
+    const world = createWorld({ project: EMPTY });
+    expect(await world.controller.start(SETTINGS)).toEqual({ status: 'refused', reason: 'empty' });
+    await flush();
+    expect(failedKeys(world)).toEqual([]);
+  });
+
+  it('reports a failure once, kind export, with its code, the project name first, before the listeners', async () => {
+    const world = createWorld({ file: { name: 'Trip.mmproj' } });
+    const seen: string[][] = [];
+    world.controller.subscribe((state) => {
+      if (state.status === 'failed') seen.push(failedKeys(world));
+    });
+    const { run, worker } = await toEncoding(world);
+    worker.emit({ type: 'failed', failure: { code: 'encode-failed', message: 'it broke' } });
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'encode-failed' } });
+    await flush();
+    expect(world.diagnostics).toEqual([
+      {
+        key: 'export:failed',
+        kind: 'export',
+        code: 'encode-failed',
+        message: 'Trip: it broke',
+      },
+    ]);
+    expect(seen).toEqual([['export:failed']]);
+  });
+
+  it('leaves an earlier failure after a later success, and a later failure replaces it', async () => {
+    const world = createWorld();
+    const first = await toEncoding(world);
+    first.worker.emit({ type: 'failed', failure: { code: 'encode-failed', message: 'one' } });
+    await first.run;
+    await flush();
+    const second = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    const worker = world.workers[1];
+    if (worker === undefined) throw new Error('no second worker');
+    await finishMovie(worker);
+    expect(await second).toMatchObject({ status: 'done' });
+    expect(failedKeys(world)).toEqual(['export:failed']);
+    const third = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    world.workers[2]?.emit({ type: 'failed', failure: { code: 'render-failed', message: 'two' } });
+    await third;
+    await flush();
+    expect(world.store.getState().diagnostics).toEqual([
+      expect.objectContaining({ key: 'export:failed', code: 'render-failed' }),
+    ]);
+  });
+});
+
+describe('DX3: a gap that was accepted is reported once', () => {
+  const noSoundProject = WITH_SOUND;
+
+  it('reports a plan problem when it is accepted, not before', async () => {
+    const world = createWorld({ project: MISSING, file: { name: 'Trip.mmproj' } });
+    expect(await world.controller.start(SETTINGS)).toMatchObject({ reason: 'problems' });
+    await flush();
+    expect(gapKeys(world)).toEqual([]);
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    expect(world.diagnostics).toEqual([
+      {
+        key: 'export:gap:photo-gone',
+        kind: 'export',
+        code: 'missing-asset',
+        message: 'Trip: asset photo-gone is missing',
+      },
+    ]);
+    await cancelAndSettle(world, run);
+  });
+
+  it('reports a sound that fails with consent, by its fingerprint', async () => {
+    const world = createWorld({ project: noSoundProject });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    world.openFile();
+    await flush();
+    world.prepares[0]?.settle(FAILED_JOB);
+    await flush();
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({
+        key: `export:gap:${fp('v')}`,
+        kind: 'export',
+        code: 'sound-not-prepared',
+        fingerprint: fp('v'),
+      }),
+    ]);
+    await cancelAndSettle(world, run);
+  });
+
+  it('reports a replaced file when it is accepted, with no gap from the worker', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    world.probes[0]?.settle(probed(fp('z')));
+    await flush();
+    world.openFile();
+    await flush();
+    expect(workerOf(world).sent.map((message) => (message as { type: string }).type)).toEqual([
+      'start',
+    ]);
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({ key: 'export:gap:photo-1', code: 'unreadable-asset' }),
+    ]);
+    await cancelAndSettle(world, run);
+  });
+
+  it('reports a file that failed its probe only when the worker lacks its picture', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    world.probes[0]?.settle(GONE_PROBE);
+    await flush();
+    world.openFile();
+    await flush();
+    expect(gapKeys(world)).toEqual([]);
+    workerOf(world).emit({
+      type: 'gap',
+      gap: { kind: 'picture', assetId: asAssetId('photo-1'), reason: 'none' },
+    });
+    await flush();
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({ key: 'export:gap:photo-1', code: 'picture-missing' }),
+    ]);
+    await cancelAndSettle(world, run);
+  });
+
+  it('reports a sound the mix lacked, by its fingerprint', async () => {
+    const world = createWorld({ project: noSoundProject });
+    const { run, worker } = await toEncoding(world);
+    worker.emit({
+      type: 'gap',
+      gap: { kind: 'sound', fingerprint: fp('v'), code: 'io-error', message: 'unreadable' },
+    });
+    await flush();
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({
+        key: `export:gap:${fp('v')}`,
+        code: 'sound-missing',
+        fingerprint: fp('v'),
+      }),
+    ]);
+    await cancelAndSettle(world, run);
+  });
+
+  it('leaves one entry for the same gap in two exports', async () => {
+    const world = createWorld({ project: MISSING });
+    for (let turn = 0; turn < 2; turn += 1) {
+      const run = world.controller.start(SETTINGS, { acceptProblems: true });
+      await flush();
+      await cancelAndSettle(world, run);
+      await flush();
+    }
+    expect(gapKeys(world)).toEqual(['export:gap:photo-gone', 'export:gap:photo-gone']);
+    expect(
+      world.store.getState().diagnostics.filter((entry) => entry.key.startsWith('export:gap:')),
+    ).toHaveLength(1);
+  });
+
+  it('reports nothing for a file that simply has no sound (PS3)', async () => {
+    const world = createWorld({ project: noSoundProject });
+    const run = world.controller.start(SETTINGS, { acceptProblems: true });
+    await flush();
+    world.openFile();
+    await flush();
+    world.prepares[0]?.settle({
+      status: 'done',
+      output: { audio: 'none' },
+    } as MediaJobAnswer<'prepared-audio'>);
+    await flush();
+    expect(workerOf(world).sent).toHaveLength(1);
+    expect(gapKeys(world)).toEqual([]);
+    await cancelAndSettle(world, run);
+  });
+});
+
+// ---- EN6: a port that breaks its contract ----
+
+describe('EN6: a port that breaks its contract is treated as its failure', () => {
+  const HOW = ['throws', 'rejects'] as const;
+
+  async function toBlock(world: World, mode: 'write' | 'close', how: 'throws' | 'rejects') {
+    const { run, writer, worker } = await toEncoding(world);
+    if (mode === 'write') writer.writeMode = how;
+    else writer.closeMode = how;
+    return { run, worker };
+  }
+
+  it.each(HOW)('open that %s: file-failed, and no lock was asked for', async (how) => {
+    const world = createWorld();
+    if (how === 'throws') world.switches.openThrows = 'throw';
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    if (how === 'rejects') world.sinkCalls[0]?.reject(new Error('sink broke'));
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'file-failed' } });
+    expect(world.lockCalls).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it.each(HOW)('write that %s: file-failed, the file aborted', async (how) => {
+    const world = createWorld();
+    const { run, worker } = await toBlock(world, 'write', how);
+    worker.emit({ type: 'frame', done: 240 });
+    worker.emit({ type: 'finishing' });
+    worker.emit({ type: 'block', id: 1, position: 0, bytes: new ArrayBuffer(4) });
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'file-failed' } });
+    expect(world.writers[0]?.abortCalls).toHaveLength(1);
+    world.expectNothingLeft();
+  });
+
+  it.each(HOW)('close that %s: file-failed, the file aborted', async (how) => {
+    const world = createWorld();
+    const { run, worker } = await toBlock(world, 'close', how);
+    await finishMovie(worker);
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'file-failed' } });
+    expect(world.writers[0]?.abortCalls).toHaveLength(1);
+    world.expectNothingLeft();
+  });
+
+  it.each(HOW)('abort that %s: the end is reported at once, with the file left', async (how) => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    if (how === 'throws') {
+      world.sinkCalls[0]?.answer({
+        ok: true,
+        value: {
+          write: () => Promise.resolve({ ok: true, value: undefined }),
+          close: () => Promise.resolve({ ok: true, value: FILE }),
+          abort: () => {
+            throw new Error('abort broke');
+          },
+        },
+      });
+    } else {
+      world.openFile('silent').abortAnswer.reject(new Error('abort broke'));
+    }
+    await flush();
+    const cancelled = world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(await cancelled).toEqual({ status: 'cancelled' });
+    expect(world.diagnostics.map((diagnostic) => diagnostic.key)).toEqual(['export:file-left']);
+    expect(world.timers.pending()).toBe(0);
+  });
+
+  it.each(HOW)('acquire that %s: a lock that was refused, and the export goes on', async (how) => {
+    const world = createWorld();
+    if (how === 'throws') world.switches.acquireThrows = true;
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    if (how === 'rejects') world.lockCalls[0]?.reject(new Error('lock broke'));
+    await flush();
+    expect(world.controller.getState().status).toBe('encoding');
+    expect(world.diagnostics).toEqual([
+      expect.objectContaining({ key: 'export:not-awake', code: 'io-error' }),
+    ]);
+    await world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    world.expectNothingLeft();
+  });
+
+  it.each(HOW)('a probe that %s has failed: the asset is listed as unreadable', async (how) => {
+    const world = createWorld({ probing: true });
+    world.switches.probeMode = how;
+    expect(await world.controller.start(SETTINGS)).toMatchObject({
+      status: 'refused',
+      reason: 'problems',
+      problems: [{ code: 'unreadable-asset', reason: 'failed', assetId: 'photo-1' }],
+    });
+    expect(world.controller.getState()).toEqual({ status: 'idle' });
+    world.expectNothingLeft();
+  });
+
+  it.each(HOW)('a job that %s has failed: sound-not-prepared, nothing left open', async (how) => {
+    const world = createWorld({ project: WITH_SOUND });
+    world.switches.prepareMode = how;
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    expect(await run).toMatchObject({
+      status: 'failed',
+      failure: { code: 'sound-not-prepared', fingerprints: [fp('v')] },
+    });
+    expect(world.writers[0]?.abortCalls).toHaveLength(1);
+    expect(world.soundOpens).toEqual([]);
+    world.expectNothingLeft();
+  });
+
+  it('a release that throws does not stop the clean-up, and its error comes in a later task', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const writer = world.openFile();
+    await flush();
+    world.lockCalls[0]?.answer({
+      ok: true,
+      value: {
+        release() {
+          throw new Error('release broke');
+        },
+      },
+    });
+    await flush();
+    void world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(() => world.timers.advance(0)).toThrow('release broke');
+    world.expectNothingLeft();
+  });
+
+  it('a terminate that throws does not stop the clean-up, and its error comes in a later task', async () => {
+    const world = createWorld();
+    world.switches.terminateThrows = true;
+    const { run, writer } = await toEncoding(world);
+    void world.controller.cancel();
+    expect(await run).toEqual({ status: 'cancelled' });
+    expect(writer.abortCalls).toHaveLength(1);
+    expect(() => world.timers.advance(0)).toThrow('terminate broke');
+    world.expectNothingLeft();
+  });
+});
+
+describe('EN6, PS7: a sound that breaks its contract', () => {
+  const VIDEO_B: VideoAsset = {
+    ...VIDEO,
+    id: asAssetId('video-2'),
+    fingerprint: fp('w'),
+    fileName: 'video-2.mp4',
+    locations: { windows: 'C:\\media\\video-2.mp4' },
+  };
+  const TWO: Project = projectOf(
+    [PHOTO, VIDEO, VIDEO_B],
+    [photoClip('clip-1', PHOTO), videoClip('clip-2', VIDEO), videoClip('clip-3', VIDEO_B)],
+  );
+
+  it.each(['throws', 'rejects'] as const)(
+    'an opening that %s counts as a failed job',
+    async (how) => {
+      const world = createWorld({ project: WITH_SOUND });
+      world.switches.soundMode = how;
+      const run = world.controller.start(SETTINGS);
+      await flush();
+      world.openFile();
+      await flush();
+      world.prepares[0]?.settle(PREPARED);
+      expect(await run).toMatchObject({
+        status: 'failed',
+        failure: { code: 'sound-not-prepared', fingerprints: [fp('v')] },
+      });
+      world.expectNothingLeft();
+    },
+  );
+
+  it('a sound whose close throws leaves the others closed and the error for a later task', async () => {
+    const world = createWorld({ project: TWO });
+    world.switches.soundCloseThrows = 'v';
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    for (let turn = 0; turn < 2; turn += 1) {
+      world.prepares[turn]?.settle(PREPARED);
+      await flush();
+    }
+    await finishMovie(workerOf(world));
+    expect(await run).toMatchObject({ status: 'done' });
+    expect(world.soundOpens.map((entry) => entry.closes)).toEqual([1, 1]);
+    expect(() => world.timers.advance(0)).toThrow('sound close broke');
+    world.expectNothingLeft();
   });
 });
