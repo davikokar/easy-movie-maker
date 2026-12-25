@@ -528,3 +528,277 @@ test.describe('export in Chrome: finished files', () => {
     });
   });
 });
+
+type CancelAnswer = { status: 'cancelled' | 'done' | 'failed' | 'not-running' };
+
+// Every file is under 3 MiB, so the fingerprint hashes all of it (as jobs.spec.ts does).
+async function fingerprintOf(bytes: Uint8Array): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)));
+  return `fp1-${bytes.length}-${Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// A cancel that has to wait for a held call: started, seen to be under way, then every hold let go.
+async function cancelAndLetGo(page: Page): Promise<CancelAnswer> {
+  const answer = hook<CancelAnswer>(page, 'cancel');
+  await hook(page, 'reached', { status: 'cancelling' });
+  await hook(page, 'letGo');
+  return answer;
+}
+
+// After a cancel: no finished file and no staged one, read at once. Chrome's own `.crswap` is only noted.
+async function expectNoFile(page: Page): Promise<void> {
+  const files = await hook<Files>(page, 'files');
+  for (const other of files.other) {
+    test
+      .info()
+      .annotations.push({ type: 'other file', description: `${other.name}: ${other.bytes} bytes` });
+  }
+  expect(files.finished, 'finished files').toEqual([]);
+  expect(files.staged, 'staged files').toEqual([]);
+}
+
+const jobsOf = (page: Page) =>
+  hook<{ kind: string; of: string; outcome: string | null }[]>(page, 'jobLog');
+const filesCalled = async (page: Page) =>
+  (await hook<FileCall[]>(page, 'fileLog')).map((entry) => entry.call);
+
+test.describe('export in Chrome: cancels', () => {
+  const group = useExportPage();
+
+  test('T132: a cancel while open is held', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'holdOpen');
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('open');
+    expect(await cancelAndLetGo(group.page)).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await expectNoFile(group.page);
+  });
+
+  test('T132a: a cancel while checking, the first photo probe held', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    const photo = await fingerprintOf(fixtureBytes('photo-orientation-1'));
+    await hook(group.page, 'holdJob', photo);
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('job');
+    expect((await hook<ExportState>(group.page, 'state')).status).toBe('checking');
+    expect(await cancelAndLetGo(group.page)).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    expect(await jobsOf(group.page)).toContainEqual({
+      kind: 'probe',
+      of: photo,
+      outcome: 'cancelled',
+    });
+    expect(await filesCalled(group.page)).not.toContain('open');
+    await expectNoFile(group.page);
+  });
+
+  test('T133: a cancel while a sound is being prepared', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'S');
+    const armed = await hook<Armed>(group.page, 'arm', 'full', { locations: group.locations });
+    await hook(group.page, 'holdJob', armed.fingerprints[0]);
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('job');
+    expect((await hook<ExportState>(group.page, 'state')).status).toBe('preparing');
+    expect(await cancelAndLetGo(group.page)).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    expect(await jobsOf(group.page)).toContainEqual({
+      kind: 'prepared-audio',
+      of: armed.fingerprints[0],
+      outcome: 'cancelled',
+    });
+    await expectNoFile(group.page);
+  });
+
+  test('T134: the second photo never comes: the worker is ended after 2 s', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    // The worker asks once for each photo: the second request is the second photo's, wanted from picture 8 on.
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    // Once the count stops, the worker is stuck on that request.
+    let done = -1;
+    for (let tries = 0; tries < 40; tries += 1) {
+      await group.page.waitForTimeout(500);
+      const now = (await hook<ExportState>(group.page, 'state')).frames?.done ?? 0;
+      if (now > 0 && now === done) break;
+      done = now;
+    }
+    expect((await hook<ExportState>(group.page, 'state')).status).toBe('encoding');
+    const began = Date.now();
+    expect(await hook<CancelAnswer>(group.page, 'cancel')).toMatchObject({ status: 'cancelled' });
+    const took = Date.now() - began;
+    test.info().annotations.push({ type: 'cancel took', description: `${took} ms` });
+    expect(took).toBeGreaterThanOrEqual(1_500);
+    expect(took).toBeLessThan(20_000);
+    expect(await hook<{ what: string }[]>(group.page, 'workerLog')).toContainEqual(
+      expect.objectContaining({ what: 'terminated' }),
+    );
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await expectNoFile(group.page);
+  });
+
+  // The writes the library has made when `finishing` begins: the header and the first block of pictures come before it,
+  // so the first write after it is the next one. Counted on an export of its own, so no number is guessed.
+  async function writesBeforeFinishing(): Promise<number> {
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toMatchObject({ status: 'done' });
+    const log = await hook<FileCall[]>(group.page, 'fileLog');
+    const states = await hook<{ state: ExportState; at: number }[]>(group.page, 'stateLog');
+    const finishing = states.find((entry) => entry.state.status === 'finishing')?.at ?? 0;
+    await hook(group.page, 'removeFiles');
+    return log.filter((entry) => entry.call === 'write' && entry.at < finishing).length;
+  }
+
+  test('T135: a cancel in finishing, the first write of finishing held', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    const before = await writesBeforeFinishing();
+    expect(before, 'writes made before finishing').toBeGreaterThan(0);
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'holdWrite', before + 1);
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('write');
+    expect((await hook<ExportState>(group.page, 'state')).status).toBe('finishing');
+    // `finished` has not come: the library is still writing, and the writer has not been closed.
+    expect(await filesCalled(group.page)).not.toContain('close');
+    expect(await cancelAndLetGo(group.page)).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await expectNoFile(group.page);
+  });
+
+  test('T136: a cancel while close is held', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'holdClose');
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('close');
+    expect(await cancelAndLetGo(group.page)).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await expectNoFile(group.page);
+  });
+
+  test('T137: close and abort held, close let go first: the file is kept', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'holdClose');
+    await hook(group.page, 'holdAbort');
+    await hook(group.page, 'start', 'small');
+    expect(await hook<string>(group.page, 'held')).toBe('close');
+    const cancelling = hook<CancelAnswer>(group.page, 'cancel');
+    expect(await hook<string>(group.page, 'held')).toBe('abort');
+    await hook(group.page, 'letGo', 'close');
+    expect(await cancelling).toMatchObject({ status: 'done' });
+    const outcome = await hook<Outcome>(group.page, 'outcome');
+    expect(outcome).toMatchObject({ status: 'done' });
+    const kept = (await hook<Files>(group.page, 'files')).finished;
+    expect(kept).toHaveLength(1);
+    await hook(group.page, 'letGo', 'abort');
+    await group.page.waitForFunction(() => {
+      const owner = (
+        globalThis as unknown as {
+          moviemakerPlayground: {
+            export: { fileLog(): { call: string; settled: number | null }[] };
+          };
+        }
+      ).moviemakerPlayground.export;
+      return owner.fileLog().some((entry) => entry.call === 'abort' && entry.settled !== null);
+    });
+    const after = await hook<Files>(group.page, 'files');
+    expect(after.finished).toEqual(kept);
+    expect(after.staged).toEqual([]);
+  });
+
+  test('T138: dispose in the middle of the pictures, then start is refused', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    await hook(group.page, 'dispose');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({
+      status: 'refused',
+      reason: 'disposed',
+    });
+    await expectNoFile(group.page);
+  });
+});
+
+test.describe('export in Chrome: the page ends', () => {
+  const group = useExportPage();
+
+  test('T138a: the real parts closed in the middle of the pictures', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    await hook(group.page, 'endPage');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({
+      status: 'refused',
+      reason: 'disposed',
+    });
+    await expectNoFile(group.page);
+  });
+});
+
+test.describe('export in Chrome: a page that reloads', () => {
+  const group = useExportPage();
+
+  async function reload(): Promise<void> {
+    try {
+      await group.page.reload();
+    } catch {
+      await group.page.reload();
+    }
+    await group.page.waitForFunction(() => {
+      const hooks = (globalThis as { moviemakerPlayground?: Record<string, unknown> })
+        .moviemakerPlayground;
+      return hooks?.media !== undefined && hooks.export !== undefined;
+    });
+  }
+
+  test('T139: a reload in the middle of the pictures leaves no staged file', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    expect((await hook<Files>(group.page, 'files')).staged.length).toBeGreaterThan(0);
+    // The old page's lock may be freed a little late: start-up leaves a staged file whose lock is held, so reload again.
+    const until = Date.now() + 60_000;
+    let files: Files;
+    let reloads = 0;
+    do {
+      await reload();
+      reloads += 1;
+      files = await hook<Files>(group.page, 'files');
+    } while (files.staged.length > 0 && Date.now() < until);
+    test.info().annotations.push({ type: 'reloads', description: String(reloads) });
+    for (const other of files.other) {
+      test.info().annotations.push({
+        type: 'other file',
+        description: `${other.name}: ${other.bytes} bytes`,
+      });
+    }
+    expect(files.staged, 'staged files').toEqual([]);
+    expect(files.finished, 'finished files').toEqual([]);
+  });
+});
