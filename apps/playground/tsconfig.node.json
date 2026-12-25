@@ -10,6 +10,7 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.fixtures.config.ts",
-    "playwright.benchmark.config.ts"
+    "playwright.benchmark.config.ts",
+    "playwright.export-memory.config.ts"
   ]
 }

@@ -2080,3 +2080,70 @@ describe('Phase 3 stage 3.1: the platform test-only entry point', () => {
     it.each(outsideSpecFolders)('rejects: $name', expectRejected);
   });
 });
+
+describe('Phase 5 stage 5.3 (Q5.117, LR9): the export memory run has its own configuration and spec group', () => {
+  const forms = (specifier: string) => [
+    ['static import', `import x from '${specifier}'; export { x };`],
+    ['side-effect import', `import '${specifier}';`],
+    ['import type', `import type { X } from '${specifier}'; export type Y = X;`],
+    ['dynamic import()', `export const load = () => import('${specifier}');`],
+    ['require()', `const x = require('${specifier}'); export { x };`],
+  ];
+  const configFile = 'apps/playground/playwright.export-memory.config.ts';
+  const groupFiles = [
+    'apps/playground/tests/export-memory/x.ts',
+    'apps/playground/tests/export-memory/nested/x.ts',
+  ];
+  const importing = (file: string, specifier: string): Case => ({
+    name: `${file} imports '${specifier}'`,
+    file,
+    code: `import '${specifier}';`,
+  });
+
+  const configAccepted = [importing(configFile, '@playwright/test')];
+  const mediabunnyRefused = [configFile, 'apps/playground/tests/export-memory/x.spec.ts'].flatMap(
+    (file) => inFile(file, importForms('mediabunny')),
+  );
+  const configRefused = ['react', 'react-dom/client', 'node:fs', 'node:path', 'node:zlib'].map(
+    (specifier) => importing(configFile, specifier),
+  );
+
+  const groupAccepted = ['@playwright/test', 'node:fs', 'node:path', 'node:child_process'].flatMap(
+    (specifier) => [
+      ...forms(specifier).map(([form, code]): Case => ({
+        name: `export-memory spec group: ${form} of '${specifier}'`,
+        file: groupFiles[0]!,
+        code: code!,
+      })),
+      ...groupFiles.map((file) => importing(file, specifier)),
+    ],
+  );
+  const groupRefused = [
+    'node:os',
+    'node:zlib',
+    'node:fs/promises',
+    'child_process',
+    'node:Child_process',
+    'vitest',
+    'react',
+    'vite',
+  ].map((specifier) => importing(groupFiles[0]!, specifier));
+  const childProcessOutside = [
+    'apps/playground/tests/export-memoryx/x.spec.ts',
+    'apps/playground/tests/export-memory.spec.ts',
+    'apps/playground/tests/platform/x.spec.ts',
+    'apps/playground/src/x.ts',
+    'apps/playground/src/x.test.ts',
+    configFile,
+    'apps/playground/playwright.config.ts',
+    'packages/media/src/x.ts',
+    'packages/app-state/src/x.ts',
+  ].map((file) => importing(file, 'node:child_process'));
+
+  it.each(configAccepted)('accepts: $name', expectAccepted);
+  it.each(groupAccepted)('accepts: $name', expectAccepted);
+  it.each(mediabunnyRefused)('rejects: $name', expectRejected);
+  it.each(configRefused)('rejects: $name', expectRejected);
+  it.each(groupRefused)('rejects: $name', expectRejected);
+  it.each(childProcessOutside)('rejects: $name', expectRejected);
+});

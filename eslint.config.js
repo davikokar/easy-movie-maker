@@ -94,12 +94,14 @@ const apps = {
       golden: ['@playwright/test', 'node:fs', 'node:path', 'node:zlib'],
       platform: ['@playwright/test'],
       media: ['@playwright/test', 'node:fs', 'node:path'],
+      'export-memory': ['@playwright/test', 'node:fs', 'node:path', 'node:child_process'],
     },
     configs: {
       'vite.config': ['vite'],
       'playwright.config': ['@playwright/test'],
       'playwright.fixtures.config': ['@playwright/test'],
       'playwright.benchmark.config': ['@playwright/test'],
+      'playwright.export-memory.config': ['@playwright/test'],
     },
   },
 };

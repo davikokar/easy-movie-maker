@@ -1,0 +1,311 @@
+import { execFile, spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { expect, test } from '@playwright/test';
+import type { Browser, BrowserType, Page } from '@playwright/test';
+
+import { closePage, gotoWithRetry } from '../media/playground';
+
+// T151, the first exit criterion: memory stays flat during a long export. Run only through `pnpm measure:export`.
+
+const MB = 1024 * 1024;
+const MINUTE_MS = 60_000;
+const SAMPLE_MS = 5_000;
+// C23's 2-minute try encoded at about 40 frames a second, so 10 minutes (18 000 frames) take about 7.5 minutes, over the 5 required.
+const DEFAULT_MINUTES = 10;
+const FRAMES_PER_MINUTE = 1_800;
+const PASS_LIMIT = 100 * MB;
+const SHORTEST_ENCODING_MS = 5 * MINUTE_MS;
+const TEST_MS = 2 * 60 * MINUTE_MS;
+const MUSIC = 'audio-aac-stereo-20s';
+const FIXTURE_FOLDER = resolve(import.meta.dirname, '../../../../packages/media/src/fixtures');
+const TABLE_FILE = resolve(import.meta.dirname, '../../test-results/export-memory.md');
+
+// Reads the browser process of this profile folder and every process under it; the folder comes in the environment.
+const PROCESS_SCRIPT = `
+$p = $env:MOVIEMAKER_PROFILE
+$all = @(Get-CimInstance Win32_Process)
+$ids = @{}
+$roots = 0
+foreach ($x in $all) {
+  if ($x.CommandLine -and $x.CommandLine.Contains($p) -and -not $x.CommandLine.Contains('--type=')) {
+    $ids[[int]$x.ProcessId] = $true
+    $roots += 1
+  }
+}
+do {
+  $grew = $false
+  foreach ($x in $all) {
+    if (-not $ids.ContainsKey([int]$x.ProcessId) -and $ids.ContainsKey([int]$x.ParentProcessId)) {
+      $ids[[int]$x.ProcessId] = $true
+      $grew = $true
+    }
+  }
+} while ($grew)
+$sum = [int64]0
+foreach ($x in $all) { if ($ids.ContainsKey([int]$x.ProcessId)) { $sum += [int64]$x.PrivatePageCount } }
+Write-Output ('{0} {1} {2}' -f $roots, $ids.Count, $sum)
+`;
+
+interface Reading {
+  roots: number;
+  processes: number;
+  bytes: number;
+}
+
+interface Sample {
+  at: number;
+  status: string;
+  frames: number;
+  bytes: number;
+  processes: number;
+}
+
+interface State {
+  status: string;
+  frames?: { done: number; total: number };
+}
+
+type Outcome =
+  { status: 'done'; file: { location: string; displayName: string } } | { status: string };
+
+function minutesToMeasure(): number {
+  const text = process.env['MOVIEMAKER_EXPORT_MINUTES'];
+  if (text === undefined || text === '') return DEFAULT_MINUTES;
+  const minutes = Number(text);
+  if (!Number.isInteger(minutes) || minutes < 1) {
+    throw new Error(`MOVIEMAKER_EXPORT_MINUTES must be a whole number of minutes, not '${text}'`);
+  }
+  return minutes;
+}
+
+function readProcesses(profile: string): Promise<Reading> {
+  return new Promise((done, fail) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', PROCESS_SCRIPT],
+      { env: { ...process.env, MOVIEMAKER_PROFILE: profile }, timeout: 30_000 },
+      (error, stdout) => {
+        if (error) return fail(error);
+        const [roots, processes, bytes] = stdout.trim().split(/\s+/).map(Number);
+        if (roots === undefined || processes === undefined || bytes === undefined) {
+          return fail(new Error(`unreadable process list: '${stdout}'`));
+        }
+        done({ roots, processes, bytes });
+      },
+    );
+  });
+}
+
+function fixtureBytes(name: string): Buffer {
+  const text = readFileSync(resolve(FIXTURE_FOLDER, `${name}.fixture.ts`), 'utf8');
+  const start = text.indexOf("'", text.indexOf('base64:')) + 1;
+  return Buffer.from(text.slice(start, text.indexOf("'", start)), 'base64');
+}
+
+async function hook<Result>(page: Page, method: string, ...args: unknown[]): Promise<Result> {
+  return (await page.evaluate(
+    async ([name, params]) => {
+      const owner = (globalThis as { moviemakerPlayground?: { export?: Record<string, unknown> } })
+        .moviemakerPlayground?.export;
+      const fn = owner?.[name];
+      if (typeof fn !== 'function') throw new Error(`the export hook has no ${name}`);
+      return await (fn as (...values: unknown[]) => unknown).apply(owner, params);
+    },
+    [method, args] as const,
+  )) as Result;
+}
+
+const CHROME_PATHS = [
+  process.env['PROGRAMFILES'],
+  process.env['PROGRAMFILES(X86)'],
+  process.env['LOCALAPPDATA'],
+].map((root) => resolve(root ?? '.', 'Google/Chrome/Application/chrome.exe'));
+
+function chromePath(): string {
+  const found = CHROME_PATHS.find((path) => existsSync(path));
+  if (found === undefined) throw new Error('Google Chrome is not installed');
+  return found;
+}
+
+// Playwright's persistent context never gets a tab when a managed Chrome shows its profile picker for a fresh profile
+// folder, so Chrome is started here, as a real browser on that folder, and Playwright connects to it.
+function startChrome(profile: string): ChildProcess {
+  return spawn(
+    chromePath(),
+    [
+      `--user-data-dir=${profile}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--remote-debugging-port=0',
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
+}
+
+async function connectToChrome(chromium: BrowserType, profile: string): Promise<Browser> {
+  const portFile = resolve(profile, 'DevToolsActivePort');
+  const deadline = Date.now() + 30_000;
+  while (!existsSync(portFile)) {
+    if (Date.now() > deadline) throw new Error('Chrome did not write DevToolsActivePort');
+    await new Promise((tick) => setTimeout(tick, 250));
+  }
+  const port = readFileSync(portFile, 'utf8').split('\n')[0];
+  return await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+}
+
+// Ends only the process tree this spec started.
+function killTree(chrome: ChildProcess): Promise<void> {
+  return new Promise((done) => {
+    if (chrome.pid === undefined) return done();
+    execFile('taskkill', ['/pid', String(chrome.pid), '/T', '/F'], () => done());
+  });
+}
+
+const mean = (values: number[]): number =>
+  values.length === 0 ? Number.NaN : values.reduce((sum, value) => sum + value, 0) / values.length;
+const swing = (values: number[]): number =>
+  values.length === 0 ? Number.NaN : Math.max(...values) - Math.min(...values);
+const megabytes = (bytes: number): string => (bytes / MB).toFixed(1);
+const minutesOf = (ms: number): string => (ms / MINUTE_MS).toFixed(2);
+
+function table(minutes: number, samples: Sample[], lines: string[]): string {
+  const rows = samples.map(
+    (s) =>
+      `| ${((s.at - (samples[0]?.at ?? 0)) / 1000).toFixed(0)} | ${s.status} | ${s.frames} | ${s.processes} | ${megabytes(s.bytes)} |`,
+  );
+  return [
+    '# Export memory run (T151)',
+    '',
+    `Minutes of movie: ${minutes}`,
+    ...lines.map((line) => `- ${line}`),
+    '',
+    '| s | status | frames | processes | private MB |',
+    '|---|---|---|---|---|',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+test('T151: memory stays flat while a long movie is exported', async ({
+  playwright,
+  baseURL,
+}, testInfo) => {
+  test.skip(
+    process.platform !== 'win32',
+    'the process list is read with PowerShell, so Windows only',
+  );
+  test.setTimeout(TEST_MS);
+
+  const minutes = minutesToMeasure();
+  const profile = testInfo.outputPath('profile');
+  const samples: Sample[] = [];
+  const lines: string[] = [];
+  let page: Page | undefined;
+  let chrome: ChildProcess | undefined;
+  let browser: Browser | undefined;
+  try {
+    chrome = startChrome(profile);
+    browser = await connectToChrome(playwright.chromium, profile);
+    const context = browser.contexts()[0];
+    if (context === undefined) throw new Error('Chrome has no default browser context');
+    page = await context.newPage();
+    await gotoWithRetry(page, `${baseURL}/`);
+    await page.waitForFunction(() => {
+      const hooks = (globalThis as { moviemakerPlayground?: Record<string, unknown> })
+        .moviemakerPlayground;
+      return hooks?.media !== undefined && hooks.export !== undefined;
+    });
+    const music = await page.evaluate(
+      ([file, base64]) =>
+        (
+          globalThis as unknown as {
+            moviemakerPlayground: {
+              media: { storeMedia(name: string, base64: string): Promise<string> };
+            };
+          }
+        ).moviemakerPlayground.media.storeMedia(file!, base64!),
+      [`${MUSIC}.bin`, fixtureBytes(MUSIC).toString('base64')] as const,
+    );
+    await hook(page, 'arm', 'long', { locations: { [MUSIC]: music }, minutes });
+
+    const first = await readProcesses(profile);
+    lines.push(
+      `first reading: ${first.roots} browser process, ${first.processes} processes in all`,
+    );
+    expect(first.roots, 'one browser process of this profile folder').toBe(1);
+    expect(first.processes, 'the browser and its children read as one tree').toBeGreaterThanOrEqual(
+      3,
+    );
+
+    await hook(page, 'start', '1080p');
+    let ended = false;
+    const waiting = hook<Outcome>(page, 'outcome').finally(() => {
+      ended = true;
+    });
+    while (!ended) {
+      const started = Date.now();
+      const state = await hook<State>(page, 'state');
+      const reading = await readProcesses(profile);
+      samples.push({
+        at: started,
+        status: state.status,
+        frames: state.frames?.done ?? 0,
+        bytes: reading.bytes,
+        processes: reading.processes,
+      });
+      await Promise.race([
+        waiting,
+        new Promise((tick) => setTimeout(tick, Math.max(0, SAMPLE_MS - (Date.now() - started)))),
+      ]);
+    }
+    const outcome = await waiting;
+
+    const encoding = samples.filter((s) => s.status === 'encoding');
+    const begin = encoding[0]?.at ?? 0;
+    const end = encoding.at(-1)?.at ?? 0;
+    const encodingMs = end - begin;
+    const second = encoding.filter(
+      (s) => s.at >= begin + MINUTE_MS && s.at < begin + 2 * MINUTE_MS,
+    );
+    const last = encoding.filter((s) => s.at > end - MINUTE_MS);
+    const growth = mean(last.map((s) => s.bytes)) - mean(second.map((s) => s.bytes));
+    lines.push(
+      `outcome: ${outcome.status}`,
+      `encoding: ${minutesOf(encodingMs)} minutes, ${encoding.length} samples`,
+      `highest: ${megabytes(Math.max(...samples.map((s) => s.bytes)))} MB`,
+      `second minute: mean ${megabytes(mean(second.map((s) => s.bytes)))} MB, swing ${megabytes(swing(second.map((s) => s.bytes)))} MB`,
+      `last minute: mean ${megabytes(mean(last.map((s) => s.bytes)))} MB, swing ${megabytes(swing(last.map((s) => s.bytes)))} MB`,
+      `growth, last minute over second: ${megabytes(growth)} MB (limit ${megabytes(PASS_LIMIT)} MB)`,
+    );
+
+    if (outcome.status === 'done' && 'file' in outcome) {
+      const report = await hook<{ bytes: number; video: { packets: number } | null }>(
+        page,
+        'read',
+        outcome.file.location,
+      );
+      const files = await hook<{ finished: unknown[] }>(page, 'files');
+      lines.push(
+        `file: ${megabytes(report.bytes)} MB, ${report.video?.packets ?? 0} video packets, ${files.finished.length} finished file`,
+      );
+      expect(report.video?.packets, 'video packets').toBe(minutes * FRAMES_PER_MINUTE);
+      expect(files.finished.length, 'finished files').toBe(1);
+    }
+    expect(outcome.status, 'the export ended').toBe('done');
+    expect(encodingMs, 'too short to judge: repeat with more minutes').toBeGreaterThanOrEqual(
+      SHORTEST_ENCODING_MS,
+    );
+    expect(growth, 'bytes of growth, last minute over second').toBeLessThanOrEqual(PASS_LIMIT);
+  } finally {
+    writeFileSync(TABLE_FILE, table(minutes, samples, lines));
+    await closePage(page);
+    await browser?.close().catch(() => undefined);
+    if (chrome) await killTree(chrome);
+    // Chrome may hold the folder for a moment after it ends.
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  }
+});
