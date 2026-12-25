@@ -126,8 +126,10 @@ async function openExportPage(
   browser: Browser,
   problems: string[],
   allowed?: RegExp,
+  prepare?: (page: Page) => Promise<void>,
 ): Promise<ExportPage> {
-  const page = await openPlayground(browser, (opened) => {
+  const page = await openPlayground(browser, async (opened) => {
+    await prepare?.(opened);
     opened.on('console', (message) => {
       if (message.location().url.endsWith('/favicon.ico')) return;
       if (allowed?.test(message.text())) return;
@@ -188,12 +190,16 @@ async function exportOnce(
 }
 
 // Cleanup after each case, so no file or fault reaches the next (D8); `keep` leaves it to the group's afterAll.
-function useExportPage(keep = false, allowed?: RegExp): ExportPage {
+function useExportPage(
+  keep = false,
+  allowed?: RegExp,
+  prepare?: (page: Page) => Promise<void>,
+): ExportPage {
   const group = {} as ExportPage;
   group.problems = [];
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(TEST_MS);
-    Object.assign(group, await openExportPage(browser, group.problems, allowed));
+    Object.assign(group, await openExportPage(browser, group.problems, allowed, prepare));
   });
   test.afterEach(async () => {
     expect(group.problems, 'what went wrong on the page').toEqual([]);
@@ -1086,5 +1092,187 @@ test.describe('export in Chrome: the encoders and the abort', () => {
       .poll(async () => (await hook<Files>(group.page, 'files')).staged, { timeout: 10_000 })
       .toEqual([]);
     expect((await hook<Files>(group.page, 'files')).finished).toEqual([]);
+  });
+});
+
+type ListenerCall = { command: string; answer: unknown };
+
+test.describe('export in Chrome: commands from listeners', () => {
+  const group = useExportPage();
+
+  const armSilent = () => hook(group.page, 'arm', 'silent', { locations: group.locations });
+  const listenerCalls = () => hook<ListenerCall[]>(group.page, 'listenerCalls');
+
+  test('T149: start from a listener at done runs a second export of its own', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'callFromListener', { status: 'done' }, 'start');
+    await hook(group.page, 'start', 'small');
+    const first = await hook<Outcome>(group.page, 'outcome');
+    expect(first).toMatchObject({ status: 'done' });
+    const calls = await listenerCalls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ command: 'start', answer: { status: 'done' } });
+    const second = calls[0]!.answer as Extract<Outcome, { status: 'done' }>;
+    expect(second.file.location).not.toBe(
+      (first as Extract<Outcome, { status: 'done' }>).file.location,
+    );
+    expect((await hook<Files>(group.page, 'files')).finished).toHaveLength(2);
+  });
+
+  test('T149: cancel from a listener in the middle of the pictures', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'callFromListener', { status: 'encoding', frames: 1 }, 'cancel');
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    const calls = await listenerCalls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ command: 'cancel', answer: { status: 'cancelled' } });
+    await expectNoFile(group.page);
+  });
+
+  test('T149: dispose from the store listener at a failure, then start is refused', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await armSilent();
+    await hook(group.page, 'failWrite', 1, 'no-space');
+    await hook(group.page, 'callFromListener', { status: 'failed' }, 'dispose', 'store');
+    await hook(group.page, 'start', 'small');
+    expect((await failedOutcome(group.page)).code).toBe('no-space');
+    const calls = await listenerCalls();
+    expect(calls.map((call) => call.command)).toEqual(['dispose']);
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({
+      status: 'refused',
+      reason: 'disposed',
+    });
+    await expectNoFile(group.page);
+  });
+});
+
+interface LockRecord {
+  what: 'request' | 'granted' | 'refused' | 'release';
+  at: number;
+}
+
+// Runs before the page loads: notes each request to the screen wake lock, its answer, and each release.
+function recordWakeLock(): void {
+  const record: LockRecord[] = [];
+  (globalThis as { wakeLockRecord?: LockRecord[] }).wakeLockRecord = record;
+  const note = (what: LockRecord['what']): void => {
+    record.push({ what, at: performance.now() });
+  };
+  const request = WakeLock.prototype.request;
+  WakeLock.prototype.request = async function (this: WakeLock, type?: WakeLockType) {
+    note('request');
+    try {
+      const sentinel = await request.call(this, type);
+      note('granted');
+      return sentinel;
+    } catch (error) {
+      note('refused');
+      throw error;
+    }
+  };
+  const release = WakeLockSentinel.prototype.release;
+  WakeLockSentinel.prototype.release = function (this: WakeLockSentinel) {
+    note('release');
+    return release.call(this);
+  };
+}
+
+test.describe('export in Chrome: the screen wake lock', () => {
+  const group = useExportPage(false, undefined, async (page) => {
+    await page.addInitScript(recordWakeLock);
+  });
+
+  const lockRecord = () =>
+    group.page.evaluate(() => [
+      ...((globalThis as { wakeLockRecord?: LockRecord[] }).wakeLockRecord ?? []),
+    ]);
+  const count = (record: readonly LockRecord[], what: LockRecord['what']) =>
+    record.filter((entry) => entry.what === what).length;
+
+  // KH1 to KH3: after an ending, every lock that was granted has been released, and no sooner than the file's
+  // first close or abort was answered; in `encoding` one was held.
+  async function expectReleasedAfterFile(): Promise<void> {
+    await expect
+      .poll(async () => {
+        const record = await lockRecord();
+        return count(record, 'release') >= count(record, 'granted');
+      })
+      .toBe(true);
+    const record = await lockRecord();
+    expect(count(record, 'granted')).toBeGreaterThan(0);
+    const calls = await hook<{ call: string; at: number; settled: number | null }[]>(
+      group.page,
+      'fileLog',
+    );
+    const closing = calls.filter((entry) => entry.call === 'close' || entry.call === 'abort')[0];
+    expect(closing?.settled, 'the first close or abort of the file, answered').not.toBeNull();
+    const last = record.filter((entry) => entry.what === 'release').at(-1)!;
+    expect(last.at).toBeGreaterThanOrEqual(closing!.settled!);
+    const states = await hook<{ state: { status: string }; at: number }[]>(group.page, 'stateLog');
+    const began = states.find((entry) => entry.state.status === 'encoding')?.at;
+    const ended = states.find(
+      (entry) => entry.at > (began ?? Infinity) && entry.state.status !== 'encoding',
+    )?.at;
+    const granted = record.find((entry) => entry.what === 'granted')!;
+    expect(began, 'the export reached encoding').toBeDefined();
+    expect(granted.at).toBeLessThan(ended ?? Infinity);
+    expect(last.at).toBeGreaterThan(began!);
+  }
+
+  test('T150: a lock is held in encoding and let go after a finished, a cancelled, and a failed export', async ({
+    headless,
+  }) => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    const arm = () => hook(group.page, 'arm', 'silent', { locations: group.locations });
+
+    await arm();
+    await hook(group.page, 'start', 'small');
+    expect(await hook<Outcome>(group.page, 'outcome')).toMatchObject({ status: 'done' });
+    const first = await lockRecord();
+    const mode = count(first, 'granted') > 0 ? 'granted' : 'refused';
+    test.info().annotations.push({ type: 'wake lock', description: mode });
+    console.log(`wake lock: ${mode}`);
+    if (!headless) {
+      expect(mode, 'headed Chrome must grant the lock (Q5.114)').toBe('granted');
+    }
+    const refused = async (): Promise<void> => {
+      expect(count(await lockRecord(), 'granted')).toBe(0);
+      expect((await exportDiagnostics(group.page)).length).toBeGreaterThan(0);
+    };
+    if (mode === 'granted') await expectReleasedAfterFile();
+    else await refused();
+    await hook(group.page, 'removeFiles');
+
+    await arm();
+    const before = (await lockRecord()).length;
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    if (mode === 'granted') {
+      await expect.poll(async () => count((await lockRecord()).slice(before), 'granted')).toBe(1);
+      expect(count((await lockRecord()).slice(before), 'release'), 'held in encoding').toBe(0);
+    }
+    expect(await hook<CancelAnswer>(group.page, 'cancel')).toMatchObject({ status: 'cancelled' });
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
+    if (mode === 'granted') await expectReleasedAfterFile();
+    else await refused();
+    await expectNoFile(group.page);
+
+    await arm();
+    await hook(group.page, 'failClose', 'io-error');
+    await hook(group.page, 'start', 'small');
+    expect((await failedOutcome(group.page)).code).toBe('file-failed');
+    if (mode === 'granted') await expectReleasedAfterFile();
+    else await refused();
+    await expectNoFile(group.page);
   });
 });
