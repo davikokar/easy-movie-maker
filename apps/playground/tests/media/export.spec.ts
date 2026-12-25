@@ -161,9 +161,29 @@ async function openExportPage(
   return { page, locations, problems };
 }
 
+// A check that timed out answers 'unknown', which is no 'no': the first WebCodecs call of a fresh Chrome can take
+// longer than the probe's 5 s under load. The controller asks twice for the same reason (CH3), so this asks up to 3 times.
+const ENCODER_ASKS = 3;
+
 // Q5.119 (a): a missing encoder skips the case on Linux only; on any other system it fails.
 async function needEncoders(page: Page, mark: Mark, settings: unknown = 'small'): Promise<void> {
-  const support = await hook<{ h264: Support; aac: Support }>(page, 'encoders', settings);
+  let support = await hook<{ h264: Support; aac: Support }>(page, 'encoders', settings);
+  const answered = (found: { h264: Support; aac: Support }): boolean =>
+    found.h264 !== 'unknown' && (mark !== 'S' || found.aac !== 'unknown');
+  let asks = 1;
+  while (!answered(support) && asks < ENCODER_ASKS) {
+    asks += 1;
+    support = await hook<{ h264: Support; aac: Support }>(page, 'encoders', settings);
+  }
+  if (asks > 1) {
+    test.info().annotations.push({ type: 'encoder-asks', description: `${asks} asks` });
+  }
+  if (!answered(support)) {
+    expect(support, `the encoders never answered in ${ENCODER_ASKS} asks`).toEqual({
+      h264: 'supported',
+      aac: 'supported',
+    });
+  }
   const missing =
     support.h264 !== 'supported'
       ? 'no H.264 encoder'
