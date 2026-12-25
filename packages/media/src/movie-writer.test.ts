@@ -856,6 +856,19 @@ describe('movie writer: finish', () => {
     expect(finished).toEqual({ ok: true, value: { bytes: 200 } });
   });
 
+  it('reports the furthest end although the sink transfers every block it is given', async () => {
+    const { writer, lib, sink, nextFrame } = setup();
+    sink.detach = true;
+    lib.chunksFor = (index) => [chunk(100 * index, 100)];
+    lib.finalChunks = () => [chunk(28, 8), chunk(200, 7)];
+    await writer.addFrame(asFrame(nextFrame()));
+    await writer.addFrame(asFrame(nextFrame()));
+
+    const finished = await writer.finish();
+
+    expect(finished).toEqual({ ok: true, value: { bytes: 207 } });
+  });
+
   it('answers encode-failed when only sound was added', async () => {
     const { writer, lib } = setup();
     await writer.addAudio(0, samples());

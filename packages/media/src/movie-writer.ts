@@ -308,13 +308,15 @@ export function createMovieWriterWith(
           // A copy: the library may hand over two parts of one buffer.
           const block = chunk.data.slice(offset, offset + BLOCK_BYTES);
           const position = chunk.position + offset;
+          // Read before the sink, which may transfer the block and leave its length 0.
+          const end = position + block.byteLength;
           try {
             await write(position, block);
           } catch (error) {
             fail('write-failed', describe(error));
             return;
           }
-          furthestEnd = Math.max(furthestEnd, position + block.byteLength);
+          furthestEnd = Math.max(furthestEnd, end);
         }
       },
     },
