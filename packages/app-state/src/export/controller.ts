@@ -241,6 +241,8 @@ interface WorkerSide {
   over: boolean;
   terminated: boolean;
   stopSent: boolean;
+  /** EN2 (2): the 2 s the worker has to answer `stop`. */
+  stopTimer: unknown;
   frameDone: number;
   soundDone: number;
   finishing: boolean;
@@ -285,6 +287,15 @@ interface ActiveRun {
   writer: ExportWriter | undefined;
   /** `abort()` was called and is waited for (EF9). */
   aborting: boolean;
+  /** `abort()` was called at all; one call per file. */
+  abortCalled: boolean;
+  /** The 10 s that `abort()` and a `close()` still open are waited for together (EF7, EF9). */
+  fileTimer: unknown;
+  fileTimedOut: boolean;
+  abortFailed: boolean;
+  /** WD: the open wait, the last sign of life, and the frame count it had. */
+  watch: Watch | undefined;
+  lastSign: string;
   /** The keep-awake lock: asked, granted, refused, or given up (KH). */
   lock: 'none' | 'asking' | 'granted' | 'refused' | 'released';
   hold: KeepAwakeHold | undefined;
@@ -292,6 +303,17 @@ interface ActiveRun {
 
 /** EF9: how long an `abort()` is waited for. Provisional. */
 const ABORT_LIMIT_MS = 10_000;
+/** EN2 (2): how long the worker has to send its last message after `stop`. Provisional. */
+const WORKER_STOP_LIMIT_MS = 2_000;
+/** WD4: the two waits of the watchdog; a firing later than the whole 60 s is a sleep. Provisional. */
+const WATCH_WAIT_MS = 30_000;
+const WATCH_SLEEP_MS = 60_000;
+
+interface Watch {
+  readonly handle: unknown;
+  readonly due: number;
+  readonly second: boolean;
+}
 
 /** A run whose ending was reported and whose promises wait for the next round (NM5 (4)). */
 interface EndedRun {
@@ -529,6 +551,7 @@ export function createExportControllerWith<P>(
     if (run.decided) return;
     run.decided = true;
     run.ending = ending;
+    stopWatch(run);
     run.assetCheck?.cancel();
     run.assetCheck = undefined;
     run.preparation?.cancel();
@@ -557,42 +580,38 @@ export function createExportControllerWith<P>(
   // The clean-up, in the order of EN2 as far as it exists: the worker, the file, then the lock and the sounds,
   // then the ending. Called again by every answer it waits for.
   function proceedCleanup(run: ActiveRun): void {
-    if (run.finished || run.opening || run.aborting || run.closing) return;
+    if (run.finished || run.opening) return;
     if (!stopWorker(run)) return;
-    if (run.writer !== undefined) {
-      abortFile(run, run.writer);
-      return;
-    }
+    // EF7: a `close()` still open is waited for beside the `abort()`, which is called at once.
+    if (run.writer !== undefined && !run.abortCalled) abortFile(run, run.writer);
+    if (run.aborting || run.closing) return;
+    run.writer = undefined;
     releaseLock(run);
     run.preparation?.close();
     finishRun(run);
   }
 
-  // EF9: `abort()` is waited for 10 s; a late answer changes nothing.
+  // EF9, EF7: `abort()` and a `close()` still open are waited for 10 s together; a late answer changes nothing.
   function abortFile(run: ActiveRun, writer: ExportWriter): void {
+    run.abortCalled = true;
     run.aborting = true;
-    let over = false;
-    const give = (left: boolean): void => {
-      if (over) return;
-      over = true;
-      timers.clearTimeout(handle);
+    run.fileTimer = timers.setTimeout(() => {
       input(() => {
+        if (!run.aborting && !run.closing) return;
+        run.fileTimedOut = true;
         run.aborting = false;
-        run.writer = undefined;
-        if (left) {
-          diagnose({
-            key: 'export:file-left',
-            kind: 'export',
-            code: 'file-left',
-            message: `${run.info.project.name}: the file was not aborted in time and may be left behind`,
-          });
-        }
-        proceedCleanup(run);
+        run.closing = false;
+        fileWaitOver(run);
+      });
+    }, ABORT_LIMIT_MS);
+    const answered = (failed: boolean): void => {
+      input(() => {
+        if (!run.aborting) return;
+        run.aborting = false;
+        run.abortFailed = failed;
+        fileWaitOver(run);
       });
     };
-    const handle = timers.setTimeout(() => {
-      give(true);
-    }, ABORT_LIMIT_MS);
     let pending: Promise<void>;
     try {
       pending = writer.abort();
@@ -601,12 +620,33 @@ export function createExportControllerWith<P>(
     }
     void pending.then(
       () => {
-        give(false);
+        answered(false);
       },
       () => {
-        give(true);
+        answered(true);
       },
     );
+  }
+
+  // Called after each answer the file's wait is given: the wait ends when none is open.
+  function fileWaitOver(run: ActiveRun): void {
+    if (run.aborting || run.closing) {
+      proceedCleanup(run);
+      return;
+    }
+    timers.clearTimeout(run.fileTimer);
+    run.fileTimer = undefined;
+    run.writer = undefined;
+    // A file the close made whole is not left behind, whatever the abort said (EF7).
+    if (run.fileTimedOut || (run.abortFailed && run.ending?.status !== 'done')) {
+      diagnose({
+        key: 'export:file-left',
+        kind: 'export',
+        code: 'file-left',
+        message: `${run.info.project.name}: the file was not aborted in time and may be left behind`,
+      });
+    }
+    proceedCleanup(run);
   }
 
   // KH3: an answer still open is not waited for; it is released when it comes.
@@ -902,6 +942,7 @@ export function createExportControllerWith<P>(
     const frames = createFrameProgress(timers, frameCount);
     state = { status: 'encoding', run: run.info, ...frames.read(), awake: run.lock === 'granted' };
     scheduleRound();
+    armWatch(run, false);
     const throttle = createProgressThrottle<undefined>(timers, () => {
       input(() => {
         showFrames(run);
@@ -925,6 +966,7 @@ export function createExportControllerWith<P>(
       over: false,
       terminated: false,
       stopSent: false,
+      stopTimer: undefined,
       frameDone: 0,
       soundDone: 0,
       finishing: false,
@@ -970,6 +1012,50 @@ export function createExportControllerWith<P>(
     }
   }
 
+  // WD: two waits of 30 s, both started again by every sign of life (WD2, WD4).
+  function armWatch(run: ActiveRun, second: boolean): void {
+    if (run.watch !== undefined) timers.clearTimeout(run.watch.handle);
+    const due = timers.now() + WATCH_WAIT_MS;
+    const handle = timers.setTimeout(() => {
+      input(() => {
+        onWatch(run, handle);
+      });
+    }, WATCH_WAIT_MS);
+    run.watch = { handle, due, second };
+  }
+
+  function stopWatch(run: ActiveRun): void {
+    if (run.watch !== undefined) timers.clearTimeout(run.watch.handle);
+    run.watch = undefined;
+  }
+
+  function sign(run: ActiveRun, what: string): void {
+    run.lastSign = what;
+    if (run.watch !== undefined) armWatch(run, false);
+  }
+
+  function onWatch(run: ActiveRun, handle: unknown): void {
+    const watch = run.watch;
+    if (watch === undefined || watch.handle !== handle || run.decided || run.finished) return;
+    // WD4: a firing far later than it was due is a sleep; both waits begin again.
+    if (timers.now() - watch.due > WATCH_SLEEP_MS) {
+      armWatch(run, false);
+      return;
+    }
+    if (!watch.second) {
+      armWatch(run, true);
+      return;
+    }
+    const frames = run.worker?.frameDone ?? 0;
+    decide(run, {
+      status: 'failed',
+      failure: {
+        code: 'stalled',
+        message: `The export stalled: no sign of life for 60 s in the ${state.status} state (last sign: ${run.lastSign}, frames: ${frames})`,
+      },
+    });
+  }
+
   function workerFailure(message: string): ExportEnding {
     return { status: 'failed', failure: { code: 'worker-failed', message } };
   }
@@ -989,6 +1075,8 @@ export function createExportControllerWith<P>(
   // WP10: each worker is terminated once, before the file is closed or aborted.
   function endWorker(side: WorkerSide): void {
     side.over = true;
+    timers.clearTimeout(side.stopTimer);
+    side.stopTimer = undefined;
     if (side.terminated) return;
     side.terminated = true;
     try {
@@ -1014,6 +1102,13 @@ export function createExportControllerWith<P>(
         endWorker(side);
         return true;
       }
+      side.stopTimer = timers.setTimeout(() => {
+        input(() => {
+          if (side.terminated) return;
+          endWorker(side);
+          proceedCleanup(run);
+        });
+      }, WORKER_STOP_LIMIT_MS);
     }
     return false;
   }
@@ -1059,6 +1154,7 @@ export function createExportControllerWith<P>(
           return;
         }
         side.soundDone = message.done;
+        sign(run, 'sound');
         return;
       case 'frame':
         if (message.done < side.frameDone || message.done > side.frameCount) {
@@ -1066,6 +1162,7 @@ export function createExportControllerWith<P>(
           return;
         }
         side.frameDone = message.done;
+        sign(run, 'frame');
         if (side.frames.note(message.done)) side.throttle.offer(undefined);
         return;
       case 'gap':
@@ -1076,6 +1173,7 @@ export function createExportControllerWith<P>(
           return;
         }
         side.finishing = true;
+        sign(run, 'finishing');
         side.throttle.stop();
         state = { status: 'finishing', run: run.info, awake: run.lock === 'granted' };
         scheduleRound();
@@ -1085,6 +1183,7 @@ export function createExportControllerWith<P>(
           outOfPlace(run, `block ${message.id}`);
           return;
         }
+        sign(run, 'block');
         writeBlock(run, side, message);
         return;
       case 'finished':
@@ -1094,6 +1193,7 @@ export function createExportControllerWith<P>(
           return;
         }
         endWorker(side);
+        sign(run, 'finished');
         closeFile(run);
         return;
       case 'failed':
@@ -1168,6 +1268,7 @@ export function createExportControllerWith<P>(
     if (active !== run || run.decided) return;
     if (result.ok) {
       side.furthest = Math.max(side.furthest, end);
+      sign(run, 'written');
       post(run, side, { type: 'written', id, ok: true });
       return;
     }
@@ -1203,18 +1304,26 @@ export function createExportControllerWith<P>(
   }
 
   function onClosed(run: ActiveRun, result: PlatformResult<ExportedFile>): void {
+    // A answer that came after the wait was given up changes nothing (EF9).
+    if (!run.closing) return;
     run.closing = false;
     if (result.ok) {
-      // Only its ok makes `done`; a cancel that came first loses to the whole file (EF7).
+      // Only its ok makes `done`; a cancel or the watchdog that came first loses to the whole file (EF7, WD5).
       run.writer = undefined;
       if (!run.decided) decide(run, { status: 'done', file: result.value });
-      else if (run.ending?.status === 'cancelled') {
-        run.ending = { status: 'done', file: result.value };
-        proceedCleanup(run);
-      } else proceedCleanup(run);
+      else {
+        const { ending } = run;
+        if (
+          ending?.status === 'cancelled' ||
+          (ending?.status === 'failed' && ending.failure.code === 'stalled')
+        ) {
+          run.ending = { status: 'done', file: result.value };
+        }
+        fileWaitOver(run);
+      }
       return;
     }
-    if (run.decided) proceedCleanup(run);
+    if (run.decided) fileWaitOver(run);
     else decide(run, fileFailure('The file could not be finished', result.failure));
   }
 
@@ -1293,6 +1402,12 @@ export function createExportControllerWith<P>(
           opening: false,
           writer: undefined,
           aborting: false,
+          abortCalled: false,
+          fileTimer: undefined,
+          fileTimedOut: false,
+          abortFailed: false,
+          watch: undefined,
+          lastSign: 'none',
           lock: 'none',
           hold: undefined,
         };
