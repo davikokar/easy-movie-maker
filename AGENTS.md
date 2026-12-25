@@ -39,7 +39,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
 (2026-12-22, 2026-12-24). **Stage 5.3 (the export controller) is In progress: its sessions C1 to
-C8 are done (2026-12-24, local, not pushed). Next: session C9, not blocked** (the live handoff and the
+C24 are done and the gate passed (2026-12-25, local, not pushed). Next: session C25, the memory
+run** (Phase 5 Q5.130 answered 2026-12-25; the live handoff and the
 Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
 §7); the remaining Phase 7 items continue alongside.
 
@@ -285,11 +286,13 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   Stage 5.3 (export controller) is **In progress**: the user accepted its plan on 2026-12-24 and
   answered Q5.76 to Q5.128 as recommended; the plan was reviewed and repaired the same day. The
   user answered Q5.129 on 2026-12-25, (a): the consent to export with problems covers all that the
-  second check finds, the plan unchanged. No question is open (the next free number Q5.130).
-  Sessions C1 to C8 are done, local,
-  not pushed (C1 and C4 without a commit; C2 `7e01d51`, C3 `327e53a`, C5 `ede4477`, C6 `055e7d3`,
-  C7 `021e204`, C8 `67fcd02`; `pnpm test` 10 352 tests in 137 files; the browser gate is C24's).
-  Next: session C9. Stage 5.4 follows.
+  second check finds, the plan unchanged. Sessions C1 to C24 are done, local, not pushed (`7e01d51`
+  to `59e2fb2`; the commits are in Phase 5 stage 5.3, *F*): the export controller is complete, the
+  playground exports with it, and the gate passed at `59e2fb2` after one remediation
+  (*Definition of done* steps 3 and 4). The user answered Q5.130 on 2026-12-25, (a):
+  the memory run keeps its pass rule and its 100 MB, and the noise stop applies to the means of the
+  minutes, not to single values. No question is open (the next free number is Q5.131). Next:
+  session C25, the memory run. Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
@@ -366,9 +369,13 @@ through its test hook (`playback-hook.ts`, `moviemakerPlayground.playback`, with
 pattern's flash log in `sync-play.ts`), and the export's first pieces (architecture §11):
 `engine`'s `createFrameRenderer` (one `VideoFrame` per time asked, through the same
 `renderFrame`), `media`'s `createMovieWriter` (H.264 and AAC into MP4 through Mediabunny, as
-positioned blocks of bytes), and, internal to `app-state`'s `export/` folder and not exported from
-its root, the settings, progress, preparation, worker messages, encode loop, and export worker,
-with no controller and no app using them yet, exist as code.
+positioned blocks of bytes), and `app-state`'s export controller (`createExportController`) and
+export worker (`startExportWorker`), exported from its root with `EXPORT_SETTINGS_1080P` and their
+types, over the settings, progress, preparation, worker messages, and encode loop internal to its
+`export/` folder, tested in Node, with which the playground exports a movie (`startBrowserExport`
+in `app-session.ts`, `export-controller.ts`, its worker `export.worker.ts`, the buttons *Export
+movie*, *Cancel export*, and *Save exported file*, and the test hook `export-hook.ts` with
+`export-faults.worker.ts`), exist as code.
 Do not read the rest
 as a description of code that exists.
 
@@ -505,9 +512,10 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 111 tests in
-   130 files at Phase 5 stage 5.2's `816f684` (the Coder's C14 re-run 3, the gate of record,
-   2026-12-23); earlier: 9 783 in 124 at stage 5.1's `d1bc95e`, 9 278 in 115 at Phase 4 stage
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 885 tests in
+   140 files at Phase 5 stage 5.3's `59e2fb2` (C24's second run, the gate of record,
+   2026-12-25); earlier: 10 111 in 130 at stage 5.2's `816f684`, 9 783 in 124 at stage 5.1's
+   `d1bc95e`, 9 278 in 115 at Phase 4 stage
    4.4's `561aafa`. Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
@@ -521,9 +529,11 @@ Run each command from the repository root, after `pnpm install`.
    `apps/playground/tests/platform/` (Phase 3 Q3.11); on Google Chrome, `media`, the specs
    `media.spec.ts`, `decode.spec.ts`, `playback.spec.ts`, `capabilities.spec.ts`,
    `jobs.spec.ts`, `prepared-audio.spec.ts`, `mix-preview.spec.ts`,
-   `preview-clock.spec.ts`, and `playback-controller.spec.ts` in `apps/playground/tests/media/`
+   `preview-clock.spec.ts`, `playback-controller.spec.ts`, and `export.spec.ts` in
+   `apps/playground/tests/media/`
    (Phase 3 Q3.18, stages 3.3 to 3.5; Phase 4 stages 4.1, 4.3, and 4.4; Phase 5 stage 5.2,
-   which also moved `preview-clock.spec.ts` onto the playback controller's test hook), so
+   which also moved `preview-clock.spec.ts` onto the playback controller's test hook, and stage
+   5.3), so
    every machine that runs the gate needs Chrome
    (*Environment*). Since Phase 4 stage
    4.3 (Q4.21 (a)) the playground is cross-origin isolated: its `vite.config.ts` sends COOP
@@ -532,32 +542,35 @@ Run each command from the repository root, after `pnpm install`.
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
    `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
    are heard only by hand, on the dev server (test instructions, *Media tests*).
-   313 tests listed at Phase 5 stage 5.2's `816f684` (the Coder's C14 re-run 3, the gate of
-   record, 2026-12-23; `playwright test --list`): 90 + 22 + 201, the 90 being 3 + 19 + 45 +
+   354 tests listed at Phase 5 stage 5.3's `59e2fb2` (C24's second run, the gate of
+   record, 2026-12-25; `playwright test --list`): 90 + 22 + 242, the 90 being 3 + 19 + 45 +
    6 + 10 + 7 for `engine-worker.spec.ts`, `golden.spec.ts`, `golden-harness.spec.ts`,
-   `presets.spec.ts`, `sources.spec.ts`, and `transitions.spec.ts`, and the 201 being
-   26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 for `media.spec.ts`, `decode.spec.ts`,
+   `presets.spec.ts`, `sources.spec.ts`, and `transitions.spec.ts`, and the 242 being
+   26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 + 41 for `media.spec.ts`, `decode.spec.ts`,
    `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`, `prepared-audio.spec.ts`,
-   `mix-preview.spec.ts`, `preview-clock.spec.ts`, and `playback-controller.spec.ts`;
-   headless 309 passed and headed 311 passed (earlier: 292 at stage 5.1's `875c5c0`, 289 at
+   `mix-preview.spec.ts`, `preview-clock.spec.ts`, `playback-controller.spec.ts`, and
+   `export.spec.ts`; headless 350 passed, with T91's flake (below) and its cascade failing and
+   passing on the re-run, and headed 352 passed (earlier: 313 at stage 5.2's `816f684`, 292 at
+   stage 5.1's `875c5c0`, 289 at
    Phase 4 stage 4.4's `561aafa`). 2 are skipped on every ordinary run: the phone cases of
    `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). Known load flakes, accepted with their assertions unchanged:
    Google Chrome's aborted first navigation (Phase 3 G65), `preview-clock.spec.ts`:673 (the
-   sync pattern's clock rate, Phase 5 Q5.74 (a); it failed in the headless run of the gate of
-   record and passed on its re-run), the edit window of `playback-controller.spec.ts`'s T91,
+   sync pattern's clock rate, Phase 5 Q5.74 (a); it failed in the headless run of stage 5.2's
+   gate and passed on its re-run), the edit window of `playback-controller.spec.ts`'s T91,
    and the cold start of a fresh page beyond the preview clock's hold limit, which has its own
    case per transport (Phase 5 Q5.71 (a)). A run that fails on one of them is re-run, the file
    alone, and both runs are reported (Phase 5 Q5.70 (a)); never loosen an assertion. A headed run
    (`pnpm --filter @moviemaker/playground exec playwright test --headed --workers=2 --project
    chromium --project platform --project media`, *Environment*) also runs the keep-awake cases
    that need a granted wake lock, which headless Chromium refuses (Phase 3 G12), and decodes on
-   the hardware GPU. Two runs are not part of the gate, each with its own configuration: the
+   the hardware GPU. Three runs are not part of the gate, each with its own configuration: the
    fixture generator, only through `pnpm fixtures:media`
-   (`apps/playground/playwright.fixtures.config.ts`), and the decode benchmark, only through
+   (`apps/playground/playwright.fixtures.config.ts`), the decode benchmark, only through
    `pnpm benchmark:media` (`apps/playground/playwright.benchmark.config.ts`; test instructions,
-   *Media tests*).
+   *Media tests*), and the export's memory run, only through `pnpm measure:export`
+   (`apps/playground/playwright.export-memory.config.ts`; *Environment*).
    Six golden spec
    files: `golden.spec.ts` compares 76 cases with the reference PNGs in
    `apps/playground/tests/golden/references/` within the tolerance (test instructions, *Golden
@@ -627,7 +640,12 @@ agents' *Who runs the gate* sections.
   minutes, through `apps/playground/playwright.benchmark.config.ts` alone (project
   `media-benchmark`, Google Chrome, headed, one worker; the `media` project ignores its spec), and
   writes `apps/playground/test-results/decode-benchmark.md` and `.json`; it is not part of the
-  gate (Phase 3 stage 3.3, BM). Reference images come only from headless
+  gate (Phase 3 stage 3.3, BM). `pnpm measure:export` exports a long 1080p movie in headed Google
+  Chrome and reads the memory of all its processes, through
+  `apps/playground/playwright.export-memory.config.ts` alone; Windows only, 10 minutes of movie
+  unless `MOVIEMAKER_EXPORT_MINUTES` says otherwise, and not part of the gate. It writes
+  `apps/playground/test-results/export-memory.md`, which the next Playwright run deletes (Phase 5
+  stage 5.3, *D9*; Q5.130 (a)). Reference images come only from headless
   SwiftShader, made on Windows; CI's Linux SwiftShader has compared them on every run since the
   push of 2026-12-07, all green (Phase 2 G31, closed 2026-12-08 on the user's report), and a
   failure there stops for the user rather than widening the tolerance.
