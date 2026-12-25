@@ -15,6 +15,7 @@ import type { CapabilityProfile } from './capability-profile';
 import { installClockProbeHook } from './clock-probe';
 import { EngineView } from './engine-view';
 import type { PlaygroundExport } from './export-controller';
+import { installExportHook } from './export-hook';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
@@ -121,6 +122,7 @@ export function App() {
   useEffect(() => installMixPreviewHook(), []);
   useEffect(() => installClockProbeHook(mixPreviewSession), []);
   useEffect(() => installPlaybackHook(AUDIO_PARTS), []);
+  useEffect(() => installExportHook(AUDIO_PARTS), []);
 
   useEffect(() => {
     askMediaCapabilities().then(
