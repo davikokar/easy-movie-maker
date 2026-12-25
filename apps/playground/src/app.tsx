@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { PlaybackState } from '@moviemaker/app-state';
+import { EXPORT_SETTINGS_1080P } from '@moviemaker/app-state';
+import type { ExportOutcome, ExportState, PlaybackState } from '@moviemaker/app-state';
 import type { WorkerMessage } from '@moviemaker/engine';
 
-import { capabilityProfileSource, startBrowserPlayback, startBrowserSession } from './app-session';
+import {
+  capabilityProfileSource,
+  startBrowserExport,
+  startBrowserPlayback,
+  startBrowserSession,
+} from './app-session';
 import type { PlaygroundSession } from './app-session';
 import { rendererFromMessage, summarizeCapabilityProfile } from './capability-profile';
 import type { CapabilityProfile } from './capability-profile';
 import { installClockProbeHook } from './clock-probe';
 import { EngineView } from './engine-view';
+import type { PlaygroundExport } from './export-controller';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
@@ -43,6 +50,42 @@ const describeMovie = (state: PlaybackState): string =>
     state.sound.on ? state.sound.mode : `off (${state.sound.silence})`
   }`;
 
+const describeExport = (state: ExportState, answer: ExportOutcome | undefined): string => {
+  if (state.status === 'encoding')
+    return `encoding, ${state.frames.done} of ${state.frames.total} frames`;
+  if (state.status === 'preparing')
+    return `preparing, sound ${state.sounds.done} of ${state.sounds.total}`;
+  if (state.status === 'failed') return `failed (${state.failure.code})`;
+  if (state.status === 'done') return `done, ${state.file.displayName}`;
+  if (state.status === 'idle' && answer?.status === 'refused') return `refused (${answer.reason})`;
+  return state.status;
+};
+
+// The exported file lives under `exports/` in the origin's private file system; the link hands the browser that file itself.
+function SaveExportedFile({ name }: { name: string }) {
+  const [url, setUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    let made: string | undefined;
+    void (async () => {
+      const root = await navigator.storage.getDirectory();
+      const folder = await root.getDirectoryHandle('exports');
+      const file = await (await folder.getFileHandle(name)).getFile();
+      made = URL.createObjectURL(file);
+      if (live) setUrl(made);
+    })().catch((error: unknown) => console.error('exported file', error));
+    return () => {
+      live = false;
+      if (made !== undefined) URL.revokeObjectURL(made);
+    };
+  }, [name]);
+  return url === undefined ? null : (
+    <a href={url} download={name}>
+      Save exported file
+    </a>
+  );
+}
+
 export function App() {
   const [fixture, setFixture] = useState<FixtureName | typeof MEDIA_PLAN_NAME>(() =>
     fixtureFromSearch(location.search),
@@ -61,10 +104,17 @@ export function App() {
   // The controller draws once a document is open; a fixture chosen detaches it.
   const [movieView, setMovieView] = useState(false);
   const [movie, setMovie] = useState<PlaybackState | undefined>(undefined);
+  const [exporter, setExporter] = useState<PlaygroundExport | undefined>(undefined);
+  const [exportState, setExportState] = useState<ExportState>({ status: 'idle' });
+  const [exportAnswer, setExportAnswer] = useState<ExportOutcome | undefined>(undefined);
   // The hook's `arm` replaces the controller; the page follows the one it made.
   const hooked = useSyncExternalStore(subscribeHookedController, hookedController);
   const controller = hooked ?? playback?.controller;
   const movieBusy = movie?.status === 'starting' || movie?.status === 'playing';
+  // The export pauses whichever controller the page shows when it starts.
+  const shown = useRef(controller);
+  shown.current = controller;
+  const exportBusy = !['idle', 'done', 'cancelled', 'failed'].includes(exportState.status);
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
 
@@ -112,6 +162,23 @@ export function App() {
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    let live = true;
+    startBrowserExport(() => shown.current?.pause()).then(
+      (started) => live && setExporter(started),
+      (error: unknown) => console.error('export controller', error),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (exporter === undefined) return;
+    setExportState(exporter.controller.getState());
+    return exporter.controller.subscribe((state) => setExportState(state));
+  }, [exporter]);
 
   useEffect(() => {
     if (controller === undefined) return;
@@ -277,6 +344,23 @@ export function App() {
           onClick={toggleMovie}
         >
           {movieBusy ? 'Pause movie' : 'Play movie'}
+        </button>{' '}
+        <button
+          type="button"
+          disabled={exporter === undefined || !documentOpen || exportBusy}
+          onClick={() => {
+            setExportAnswer(undefined);
+            void exporter?.start(EXPORT_SETTINGS_1080P).then(setExportAnswer);
+          }}
+        >
+          Export movie
+        </button>{' '}
+        <button
+          type="button"
+          disabled={exporter === undefined || !exportBusy}
+          onClick={() => void exporter?.controller.cancel()}
+        >
+          Cancel export
         </button>
       </p>
       <EngineView
@@ -291,6 +375,10 @@ export function App() {
       />
       <p role="status">Last frame: t {lastFrameT ?? 'none'}</p>
       <p>Movie: {movie === undefined ? 'none' : describeMovie(movie)}</p>
+      <p>
+        Export: {describeExport(exportState, exportAnswer)}{' '}
+        {exportState.status === 'done' && <SaveExportedFile name={exportState.file.displayName} />}
+      </p>
       <p>Renderer: {renderer ?? 'none'}</p>
       <p>Capabilities: {profile === undefined ? 'none' : summarizeCapabilityProfile(profile)}</p>
       {session !== undefined && <RecoveryPanel session={session} />}

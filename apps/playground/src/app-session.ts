@@ -6,6 +6,10 @@ import { browserSupport, sweepStagedFiles } from '@moviemaker/platform/browser';
 
 import { createCapabilityProfileSource } from './capability-profile';
 import type { CapabilityProfile } from './capability-profile';
+import { createPreparedAudioSource } from '@moviemaker/media';
+
+import { createPlaygroundExport } from './export-controller';
+import type { PlaygroundExport } from './export-controller';
 import { RUNNING_ASSET_PLATFORM } from './media-plan';
 import { createBrowserPlatform } from './platform';
 import { createPlaygroundPlayback } from './playback-controller';
@@ -63,6 +67,41 @@ export function startBrowserPlayback(audio: PlaybackAudioParts): Promise<Playgro
     createPlaygroundPlayback({ session, assetPlatform: ASSET_PLATFORM, audio, page: document }),
   );
   return startedPlayback;
+}
+
+let startedExport: Promise<PlaygroundExport> | undefined;
+
+/** The page's one export controller, made on the first call, whose argument counts. */
+export function startBrowserExport(pausePlayback: () => void): Promise<PlaygroundExport> {
+  startedExport ??= startBrowserSession().then((session) => {
+    const platform = createBrowserPlatform();
+    return createPlaygroundExport({
+      session,
+      assetPlatform: ASSET_PLATFORM,
+      parts: {
+        exportSink: platform.exportSink,
+        keepAwake: platform.keepAwake,
+        soundSource: createPreparedAudioSource({
+          access: platform.mediaAccess,
+          appPaths: platform.appPaths,
+        }),
+        startExportWorker: () =>
+          new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' }),
+        timers: {
+          now: () => Date.now(),
+          setTimeout: (callback, ms) => setTimeout(callback, ms),
+          clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+        },
+      },
+      pausePlayback,
+      // The playback controller's close also closes the session; without one, the session alone.
+      closePlayback: async () => {
+        const playback = await startedPlayback;
+        await (playback === undefined ? session.close() : playback.close());
+      },
+    });
+  });
+  return startedExport;
 }
 
 /** What the Chrome specs call on the page. */
