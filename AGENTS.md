@@ -39,8 +39,8 @@ Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Ph
 edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
 on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
 (2026-12-22, 2026-12-24). **Stage 5.3 (the export controller) is In progress: its sessions C1 to
-C24 are done and the gate passed (2026-12-25, local, not pushed). Next: session C25, the memory
-run** (Phase 5 Q5.130 answered 2026-12-25; the live handoff and the
+C24 are done and the gate passed (2026-12-25, local, not pushed); C25, the memory run, failed the
+same day, and the stage is stopped until the user answers Phase 5 Q5.131** (the live handoff and the
 Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
 §7); the remaining Phase 7 items continue alongside.
 
@@ -291,8 +291,10 @@ awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)
   playground exports with it, and the gate passed at `59e2fb2` after one remediation
   (*Definition of done* steps 3 and 4). The user answered Q5.130 on 2026-12-25, (a):
   the memory run keeps its pass rule and its 100 MB, and the noise stop applies to the means of the
-  minutes, not to single values. No question is open (the next free number is Q5.131). Next:
-  session C25, the memory run. Stage 5.4 follows.
+  minutes, not to single values. **Session C25, the memory run, failed on 2026-12-25:** 203.1 MB of
+  growth, limit 100, cause unknown, so the exit criterion on memory is not met. The stage is
+  stopped: Q5.131 (how to go on; the next free number is Q5.132) is open, and the review, the hand
+  checks, and the closing are not started. Stage 5.4 follows.
 - **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
   the remaining items.
 
