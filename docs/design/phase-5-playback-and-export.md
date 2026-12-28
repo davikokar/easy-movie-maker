@@ -6676,7 +6676,9 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
   root since C15. Since C16 the playground exports a movie; its 41 cases in Chrome are in `export.spec.ts`, and the memory
   run is `pnpm measure:export`. *F* has each session's result, *D13* the first speeds, K47 what C1 to C8 corrected
   in this plan, K48 where C9 to C15 depart from it, and K49 where C16 to C24 do.
-- **Next:** the diagnosis of C25's failed run (Q5.131 (a), §5), not started. R, H1, H2, and P are not started.
+- **Next:** the diagnosis of C25's failed run (Q5.131 (a), §5): session C26 in *F*, planned and **approved by the user on
+  2026-12-28** ("I approve C26"), not run. CI's run of the pushed `beb3e08` is green (the user's report, 2026-12-28). R, H1,
+  H2, and P are not started.
 
 The parts stand as they were written, under the recommended answers, which are now the answers. What they say of other
 answers is kept as the record of the choice.
@@ -9245,7 +9247,7 @@ conventions (R).
 
 Written under the recommended answers, as *B* to *E* are. A session is one Coder run. Long runs often ended without a
 report in stages 5.1 and 5.2, so these are smaller: 23 sessions of work, C1 to C23, then the gate (C24), the memory run
-(C25), the review (R), your two hand checks (H1, H2), and the closing of the documents (P). The plan is accepted and every
+(C25), its diagnosis (C26, added 2026-12-28), the review (R), your two hand checks (H1, H2), and the closing of the documents (P). The plan is accepted and every
 question answered (2026-12-24), so **no question holds up a session**. Q5.129, which the plan's review added and C9 needs
 first, was answered on 2026-12-25, (a), and so was Q5.130, which C23 raised and C25 needs. The two tables at the end show which answer
 each session builds on. The independent review of the plan, which had to come before C1, is done, and its findings are
@@ -9321,7 +9323,7 @@ flowchart LR
   C1[C1 Chrome probe] --> C2[C2 frame renderer] --> C3[C3 movie writer] --> C4[C4 first speeds]
   C4 --> C5[C5 settings, progress] --> C6[C6 preparation] --> C7[C7 encode loop] --> C8[C8 worker]
   C8 --> C9[C9 to C15 controller] --> C16[C16 to C18 playground, hook] --> C19[C19 to C22 Chrome tests]
-  C19 --> C23[C23 memory test built] --> C24[C24 gate] --> C25[C25 memory run] --> R[R review] --> H[H1, H2 user] --> P[P documents]
+  C19 --> C23[C23 memory test built] --> C24[C24 gate] --> C25[C25 memory run] --> C26[C26 diagnosis] --> R[R review] --> H[H1, H2 user] --> P[P documents]
 ```
 
 The arrows are the order of the runs. The real needs are fewer: C5 and C6 need nothing of C1 to C4; C7 needs C2's and
@@ -9612,6 +9614,55 @@ in a package, stops the session (stage 5.2's C13 met the first).
     The means are not noisy: 6 to 53 MB from one minute to the next, 74 MB to the partial one. They rise by about 185 MB
     from minute 2 to minute 6, then stay about flat through minute 8. **The cause is unknown:** a slow leak, or a plateau not
     yet reached. The run records only the sum of all processes, so it does not say which one grows.
+- **C26 The diagnosis of C25's failure** (Q5.131 (a)). *(Planned 2026-12-28; approved by the user the same day, "I approve C26": the two 30-minute runs, the sorting numbers (not a pass rule), and no new full gate for its commit. Not run yet.)* *Commit:*
+  `Phase 5 stage 5.3 C26: memory per process`. A diagnosis, not a remediation round: it decides neither pass nor fail.
+  - *Files:* `apps/playground/tests/export-memory/export-memory.spec.ts` only. It **reports more**; T151's pass rule, the
+    100 MB, the 5 minutes, the 2-hour limit, the default of 10 minutes, and every assertion stay as they are. No
+    configuration, no new import, no dependency: the imports it has are enough.
+  - *The movie:* `MOVIEMAKER_EXPORT_MINUTES=30`, **two runs**, the same commit. At C25's speed (35 frames a second)
+    54 000 frames encode in about 25.5 minutes; the file is about 1.3 GB. *Checked in the code:* the variable takes any whole
+    number from 1; the 'long' movie repeats its video and 24 photos to any length; the test's limit is 2 hours and the
+    Playwright configurations set no shorter one; the file stays under 4 GiB (I2). 503 GB of the disk are free, and the spec
+    deletes the profile with the movie.
+  - *Why 30 minutes:* the pictures repeat after 56 s of movie, so no new picture comes after the first minute of encoding.
+    C25's rise, about 46 MB a minute from minute 2 to 6, would add some 700 MB between minutes 6 to 10 and 21 to 25 if it
+    went on; a plateau adds about nothing. Two runs, because one can mislead.
+  - *Recorded, in the same `export-memory.md`:* Chrome's version (`browser.version()`); C25's table, unchanged; for every
+    reading, the private memory of each process; and the mean of each minute of encoding, for each process and for the sum.
+    The PowerShell script already reads `Win32_Process` every 5 s; it now also prints a line per process: its number, its
+    `PrivatePageCount`, and its kind, from `--type=` and `--utility-sub-type=` in its command line (none: the browser
+    process). *Tried 2026-12-28 on a running Chrome: all of these can be read.* The command line itself is not written down.
+    The file is also written once a minute during the run, so a run that breaks off keeps its readings.
+  - *How it is read,* for each process and the sum, from the means of minutes 6 to 10, 11 to 15, 16 to 20, and 21 to the end.
+    These numbers only sort the result; they are no pass rule.
+
+    | In both runs | Conclusion |
+    |---|---|
+    | The same kind of process rises at every step, 100 MB or more in all, and its last step is at least half its first | **A leak,** in that process |
+    | For the sum and every process, the last three means lie within 50 MB | **A plateau.** A leak under about 5 MB a minute could still hide |
+    | Anything else, or the runs disagree | **Still unknown** |
+
+    The process says where to look first, not what the cause is. Expected, not checked: the page's renderer holds the page, the
+    export worker, and the sound; the graphics process the pictures and, if the hardware is used, the video encoder and
+    decoder; the browser process and the storage service the writing of the file. T151's own verdict on a 30-minute run is
+    noted, but C25 stays the run of record.
+  - *Four runs of an agent,* since the export outlasts one; notes in `C:/tmp/c53-c26-notes.md`, the rest in `C:/tmp/c53-c26/`:
+    1. *Coder.* First of all copies C25's `apps/playground/test-results/export-memory.md` to `C:/tmp/c53-c25/` (create it;
+       the next Playwright run deletes the original). Edits the spec; the checks before a commit; a 2-minute try in the
+       background, which must end as "too short to judge" with the new tables filled; its table to `try.md`; the commit.
+    2. *Coder.* Checks that port 4173 is free, starts a background script that outlives the agent's run (`pnpm
+       measure:export`, then the table copied to `run-1.md`, then `run-1.done` with the exit code), sees the first readings
+       in the table, and **ends without waiting.**
+    3. *Coder,* once `run-1.done` exists: checks `run-1.md`, then starts run 2 in the same way, and ends.
+    4. *Coder,* once `run-2.done` exists: works out the means above, and reports both runs and the conclusion.
+
+    Each long run takes about 27 minutes. Meanwhile nothing else uses port 4173 or loads the computer; leave the test's
+    window uncovered and the computer awake. Exit 1 is no fault if the export is `done` and only the growth is over 100 MB.
+  - *Stops and asks if* another file, a configuration edit, or a changed assertion is needed; the try's new tables are empty
+    or their sum differs from the old number; or an export does not end as `done`. No run is repeated without your word.
+  - *After it,* the Recorder writes the results into this document only (not `AGENTS.md`, not the roadmap). **Then you
+    decide:** a fix, or (b) or (c) of Q5.131 with evidence. The gate (C24) is not run again for C26: its browser runs do not
+    include this spec, and its Node half passes before the commit.
 - **R The review,** by the Reviewer, in a fresh clone of the gate's commit. *D11* in full; fault injection and mutation are
   not optional, since in stages 5.1 and 5.2 they found defects after a green gate. Four runs, each with its own findings
   file `C:/tmp/r53-*.md`:
@@ -9646,7 +9697,7 @@ the second round, the work stops and the user decides. C1 to C23's own fixes bef
 its Linux Chrome has an H.264 encoder (D8), and after P. The stage is Complete only once you report CI green on the pushed
 head.
 
-**Documents between sessions.** After C1, C4, C8, C15, C18, and C25 the Recorder records what was built and measured in
+**Documents between sessions.** After C1, C4, C8, C15, C18, C25, and C26 the Recorder records what was built and measured in
 this document, in a run of its own (the Planner did so up to C25); those are the points where numbers change later sessions. Session progress is not
 recorded in `AGENTS.md`.
 
@@ -9778,6 +9829,7 @@ needed; the last column names earlier answers it also builds on.
 | C23 memory test built | Q5.117, Q5.122 | — |
 | C24 | none new | all |
 | C25 | Q5.130 *(answered 2026-12-25, (a))* | all |
+| C26 | Q5.131 *(answered 2026-12-28, (a))* | all |
 | R | Q5.131 *(answered 2026-12-28, (a))* | all |
 | H1, H2 | none new | Q5.107, Q5.121 |
 | P | Q5.92 (P2) | Q5.87, Q5.101 (P4); Q5.126, Q5.128 (P2) |
@@ -9855,14 +9907,14 @@ One Planner run at a time on any of them, whichever phase it is for.
 
 | Resource | Used by | Rule |
 |---|---|---|
-| port 4173 (`--strictPort`) | every Playwright run: smoke runs of C16 and C19 to C22, C23, C24, C25, R1, R4 | one at a time, R's clone included; free before and after |
+| port 4173 (`--strictPort`) | every Playwright run: smoke runs of C16 and C19 to C22, C23, C24, C25, C26, R1, R4 | one at a time, R's clone included; free before and after |
 | port 4180 | the throwaway pages of C1, C2, C4 | stopped before the session ends |
 | port 5173 (dev server) | C18, then you for H1 and H2 | no session runs meanwhile: a saved file reloads your page. If the port is taken, Vite uses the next one, which has its own, empty storage |
 | the terminal | every run | output can land in another run's terminal, and an interrupt can stop its command; so a documents run beside a browser run uses none (*F*) |
 | the working tree and branch | every session; also Phase 7 and the Planner | commit by file name, never `git add -A`; leave files that are not yours, and report them |
 | `node_modules/`, `dist/` | all | no session installs anything. `tsc -b --force` and `vite build` rewrite `dist/`, so never during a test run. R installs in its own clone |
-| `apps/playground/test-results/` | every Playwright run empties it | copy what is needed first: the headless results before the headed run (C24), the memory table (C25, R4) |
-| graphics card, processor, memory | headed runs, and every run that measures: C1, C4, C19, C22, C23, C24, C25, R4 | nothing else heavy at the same time: no Android build, no Electron probe, no second agent testing. You can use the laptop lightly, but leave the test's window uncovered: the wake lock needs it visible |
+| `apps/playground/test-results/` | every Playwright run empties it | copy what is needed first: the headless results before the headed run (C24), the memory table (C25, C26, R4) |
+| graphics card, processor, memory | headed runs, and every run that measures: C1, C4, C19, C22, C23, C24, C25, C26, R4 | nothing else heavy at the same time: no Android build, no Electron probe, no second agent testing. You can use the laptop lightly, but leave the test's window uncovered: the wake lock needs it visible |
 | Google Chrome | the same runs | its version is recorded in each; if it changes between C1 and C25, the reports say so |
 | Windows' sleep setting | H2 | you set it back before anything else runs |
 | `C:/tmp/` | `c53-cn-notes.md` and `c53-cn/` per session; `c53-c1/` is also read by C2 and C4; `c53-gate/` C24; `r53-*.md` R; `p53-*` the plan's own notes | nobody writes under another's name; `c53-c1/` stays until C4 is done |
@@ -12740,8 +12792,10 @@ hour-long export could use far more memory.
 | 2026-12-25 | Stage 5.3's **sessions C16 to C23 done and the gate, C24, passed** at `59e2fb2`; all local, not pushed. The playground exports: C16 `283df01`, C17 `228e047`, C18 `68c1eb6`; its first real export found a defect in `media`'s movie writer, fixed in `7901e18`. The 41 cases in Chrome: C19 `7e19b30`, C20 `32e03a8`, C21 `ec6a224`, C22 `159c9cb`. The memory run, with the five approved configuration edits: C23 `c0bce81`. **The gate failed first** at `c0bce81` (T122 read a timed-out encoder check as a missing encoder); remediation 1 `59e2fb2`, the spec only; **then it passed:** unit 10 885 in 140 files, 354 listed, headless 350 passed and 2 skipped, with T91's known flake and its cascade passing when run again alone, headed 352 passed and 2 skipped (`C:/tmp/c53-gate2/`). Departures in K49; no interface, rule, threshold, or criterion changed. **C23's stop condition fired: Q5.130 added** *(answered 2026-12-25, below)*. Next: its answer, then session C25. |
 | 2026-12-25 | **The user answered Q5.130 as recommended, (a)** ("5.130 a, commit the docs"): the memory run keeps its pass rule, the mean of the last minute of encoding at most 100 MB above the mean of the second, and the noise stop applies to those means, not to the single values, which swung by 421.9 MB in C23's try. No code, threshold, or criterion changes; the memory spec reports the swing of single values and does not fail on it. Marked in the *Plan*'s status, *D9*, *F* (C23, C25, and its tables), K45, K49, and §5; the status line, §2, §7 with its starting prompt, `C:/tmp/phase5-start-prompt.md`, `AGENTS.md`, and the roadmap updated. No question is open; the next free number is Q5.131. Next: the documents' local commit, then session C25. |
 | 2026-12-25 | Stage 5.3's **session C25, the memory run, failed**: `pnpm measure:export` once, headed Google Chrome, 10 minutes of movie, the code of `59e2fb2`, exit 1. The mean of the last minute of encoding was 203.1 MB above that of the second (1 591.2 to 1 794.3 MB), limit 100; the export itself ended `done`, with one file of 436.2 MB. The cause is unknown: a slow leak or a plateau not yet reached. **The exit criterion "Memory stays flat" is not met.** No code, rule, or limit changed. Q5.131 added, open; the next free number is Q5.132. **The stage is stopped** until the user answers it; R, H1, H2, and P are not started. |
-| 2026-12-28 | Stage 5.3's commits found **pushed**: `origin/main` = `beb3e08`, 30 commits after `fbb4f7a`, C25's record included. CI's run of it is not reported yet. `C:/tmp`, with the notes, logs, and prompt copy that earlier entries name, no longer exists on this machine. §7 updated. Q5.131 is still open. |
+| 2026-12-28 | Stage 5.3's commits found **pushed**: `origin/main` = `beb3e08`, 30 commits after `fbb4f7a`, C25's record included. CI's run of it is not reported yet (reported green later the same day, below). `C:/tmp`, with the notes, logs, and prompt copy that earlier entries name, no longer exists on this machine. §7 updated. Q5.131 is still open. |
 | 2026-12-28 | **The user answered Q5.131 as recommended, (a)** ("record my answer to Q5.131: option a"): C25's failed memory run is diagnosed first, with the memory of each process and a longer movie; the pass rule and the 100 MB are unchanged. No question is open; the next free number is Q5.132. Next: the diagnosis. |
+| 2026-12-28 | Session **C26, the diagnosis of C25's failure, planned** in §3, *F*: the memory spec reports each process and Chrome's version, two runs of a 30-minute movie. Not run; it awaited the user's review (approved later the same day, below). |
+| 2026-12-28 | **The user approved session C26** as written ("I approve C26"): the two 30-minute runs, the sorting numbers (not a pass rule), and no new full gate for its commit; and asked that the plan edit be committed locally. **CI's run of the pushed `beb3e08` is green** (the user's report, "beb3e08 is green"). No counts and no skip reasons were reported, and the GitHub CLI is not installed on this machine, so the log was not read: **whether CI's Chrome has an H.264 encoder is still not known** (export cases skip when the encoder check says no, so a green run does not show it). CI's workflow is a single `ubuntu-latest` job running `pnpm test` and `pnpm test:golden`. C26 is not run. §3 (*Plan* status, C26) and §7 updated. |
 
 ## 7. Handoff
 
@@ -12767,15 +12821,17 @@ is in §6 and in each stage's *Result*.)*
   `export-hook.ts` with `export-faults.worker.ts`. `export.spec.ts` has 41 cases in Google Chrome. The memory run is
   `pnpm measure:export`, outside the gate. **Its run of record, C25, failed on 2026-12-25:** 203.1 MB of growth, limit 100; the
   cause is unknown (*F*, C25). The criterion "Memory stays flat" is not met; the failure is diagnosed before anything else (Q5.131 (a)).
-  The plan is under *5.3* in §3, parts *A* to *K*; its sessions, with the results so far, are in *F*, C1 to C25, then R, H1, H2, and P.
+  The plan is under *5.3* in §3, parts *A* to *K*; its sessions, with the results so far, are in *F*, C1 to C26, then R, H1, H2, and P.
   **Q5.76 to Q5.131 are answered as recommended (§5).** Q5.131 (a), 2026-12-28: diagnose the failed run first, the pass rule
-  unchanged; **the diagnosis is not started.** Q5.130 (a), 2026-12-25: single values of the
+  unchanged; **the diagnosis is session C26 (*F*), planned and approved by the user on 2026-12-28, not run.** Q5.130 (a), 2026-12-25: single values of the
   memory run swung by 421.9 MB within a minute in C23's try; the pass rule and its 100 MB stay, and the noise stop applies to
   the means of the minutes, not to single values. **R, H1, H2, and P are not started.** The next free number is Q5.132.
   *K*, K46, lists the plan review's findings and where each was repaired; the notes and logs in `C:/tmp` that this document
   names no longer exist on this machine. Phase 7 stage 7.1 passed on Windows (2026-11-26), as
-  stage 5.3 needs. On 2026-12-28 HEAD and `origin/main` were both `beb3e08`, C25's record included; **CI's run of it is not
-  reported yet.** Check
+  stage 5.3 needs. On 2026-12-28 HEAD and `origin/main` were both `beb3e08`, C25's record included; **CI's run of it is green**
+  (the user's report; no counts or skip reasons, the log not read, the GitHub CLI not being installed here), and **whether CI's
+  Chrome has an H.264 encoder is still not known** (export cases skip when the encoder check says no). CI is one `ubuntu-latest`
+  job running `pnpm test` and `pnpm test:golden`. Check
   `git --no-pager log --oneline -5`, `git --no-pager status --short`, and `origin/main` first.
 - **Read first** (for stage 5.3's sessions): [AGENTS.md](../../AGENTS.md); this section; stage
   5.3's text in §3 and its *Plan*: the status, *A*, and *F*, then for each session its row in *F* and the
@@ -12971,10 +13027,10 @@ is in §6 and in each stage's *Result*.)*
   gate was C24's and passed at `59e2fb2`; it runs again, whole and once, only after a remediation. Outside the gate there is
   `pnpm measure:export`, the memory run of C25. Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next:** (1) **the diagnosis of C25's failed memory run** (Q5.131 (a)): the Planner adds it to *F* as a session of its
-  own, then it runs: the memory of each process, and a longer movie to see whether the growth stops. The memory spec only
-  reports more; its pass rule and the 100 MB stay. The user decides what follows from the result; (2) the user reports CI's
-  run of `beb3e08`, which also shows whether its Chrome has an H.264 encoder (D8); (3) once the memory question is settled, R,
+- **Do next:** (1) **the diagnosis of C25's failed memory run** (Q5.131 (a)), **session C26** in *F*:
+  the user has approved it (2026-12-28), so the Coder runs it next: the memory of each process, and two runs of a 30-minute movie to see whether the growth
+  stops. The memory spec only reports more; its pass rule and the 100 MB stay. The user decides what follows from the result; (2) CI's
+  run of `beb3e08` is green (reported); whether its Chrome has an H.264 encoder (D8) is still unknown, and nothing waits on it; (3) once the memory question is settled, R,
   H1 and H2, and P, in *F*'s order. Nothing is
   pushed without the user's instruction.
   **The plan is written, accepted, reviewed, and repaired: apart from that session, do not write or review it again.**
@@ -13016,21 +13072,23 @@ the documents are the record.
    R, H1, H2, and P are not started.
    Q5.76 to Q5.131 are answered. Q5.131, on 2026-12-28: (a), diagnose the failed run first
    (memory per process, a longer movie), the pass rule and the 100 MB unchanged. The diagnosis
-   is not started. The next free number is Q5.132.
+   is session C26 of part F: planned, approved by me on 2026-12-28, not run. The next free number is Q5.132.
+   CI's run of the pushed beb3e08 is green (my report; no counts, the log not read); whether CI's
+   Chrome has an H.264 encoder is still not known.
    Work may have gone on since. Assume nothing: have the Scout check git log (commits named
    "Phase 5 stage 5.3 Cn: ..."), git status, origin/main, and section 6's last lines, and tell me
    what you find. The older notes in C:/tmp that the documents name no longer exist.
 
 3. First task: go on at the first step that is not finished, in this order:
-   - The diagnosis of C25's failed memory run (Q5.131 (a)). The Planner first adds it to part F as
-     a session of its own: which files, how long a movie, and what is recorded for each process.
-     The memory spec only reports more; no pass rule or limit changes. Show me that session before
-     it runs. Then the Coder runs it, the Recorder records its results in the phase 5 document (not
+   - The diagnosis of C25's failed memory run (Q5.131 (a)): session C26 of part F. The memory spec
+     only reports more; no pass rule or limit changes. I approved it on 2026-12-28, so it needs no
+     further showing. Then the Coder runs it, in the four runs it names, the Recorder records
+     its results in the phase 5 document (not
      in AGENTS.md or the roadmap), and you ask me what follows: a fix, or (b) or (c) of Q5.131 with
      evidence.
-   - Ask me for the result of CI's run of beb3e08, unless section 6 already records it: it also
-     shows whether CI's Chrome has an H.264 encoder. The rest of the plan is reviewed; do not
-     repeat it.
+   - CI's run of beb3e08 is green and recorded in section 6; do not ask for it again. Whether CI's
+     Chrome has an H.264 encoder is still unknown; nothing waits on it. The rest of the plan is
+     reviewed; do not repeat it.
    - Once the memory question is settled, R (the Reviewer), H1 and H2 (my two hand checks: give me
      the steps and wait for my words), and P (the Planner closes the documents).
    - An uncommitted, half-done session is completed by a finisher, not started again.
