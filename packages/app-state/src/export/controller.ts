@@ -552,9 +552,18 @@ export function createExportControllerWith<P>(
     run.decided = true;
     run.ending = ending;
     stopWatch(run);
-    run.assetCheck?.cancel();
+    // CM11: a job that throws when cancelled does not stop the clean-up.
+    try {
+      run.assetCheck?.cancel();
+    } catch (error) {
+      raise(error);
+    }
     run.assetCheck = undefined;
-    run.preparation?.cancel();
+    try {
+      run.preparation?.cancel();
+    } catch (error) {
+      raise(error);
+    }
     run.soundThrottle?.stop();
     run.worker?.throttle.stop();
     proceedCleanup(run);
@@ -587,7 +596,11 @@ export function createExportControllerWith<P>(
     if (run.aborting || run.closing) return;
     run.writer = undefined;
     releaseLock(run);
-    run.preparation?.close();
+    try {
+      run.preparation?.close();
+    } catch (error) {
+      raise(error);
+    }
     finishRun(run);
   }
 
@@ -823,7 +836,6 @@ export function createExportControllerWith<P>(
       return;
     }
     if (result.ok) {
-      askLock(run);
       startPreparing(run);
       return;
     }
@@ -923,6 +935,7 @@ export function createExportControllerWith<P>(
       awake: run.lock === 'granted',
     };
     scheduleRound();
+    if (run.lock === 'none') askLock(run);
     run.soundThrottle = createProgressThrottle<SoundProgress>(timers, (progress) => {
       input(() => {
         showSounds(run, progress);
@@ -983,6 +996,7 @@ export function createExportControllerWith<P>(
     const frames = createFrameProgress(timers, frameCount);
     state = { status: 'encoding', run: run.info, ...frames.read(), awake: run.lock === 'granted' };
     scheduleRound();
+    if (run.lock === 'none') askLock(run);
     armWatch(run, false);
     const throttle = createProgressThrottle<undefined>(timers, () => {
       input(() => {
@@ -1324,8 +1338,12 @@ export function createExportControllerWith<P>(
       post(run, side, { type: 'written', id, ok: true });
       return;
     }
-    // EF5: the worker is told, and the file is aborted by the clean-up.
-    post(run, side, { type: 'written', id, ok: false });
+    // EF5: the worker is told first; a worker that cannot be told does not change the ending (EN1).
+    try {
+      side.worker.postMessage({ type: 'written', id, ok: false });
+    } catch {
+      // The clean-up stops the worker, or ends it when it cannot be reached.
+    }
     decide(run, fileFailure('A block could not be written', result.failure));
   }
 
@@ -1484,15 +1502,39 @@ export function createExportControllerWith<P>(
       queuedCancel = waiting;
       input(() => {
         queuedCancel = undefined;
-        void cancelNow().then(waiting.resolve);
+        const run = active;
+        if (run === undefined) {
+          waiting.resolve({ status: 'not-running' });
+        } else if (run.cancelAnswer === undefined) {
+          // CM8: a later cancel gets this same promise.
+          run.cancelAnswer = waiting;
+          void cancelRun(run);
+        } else {
+          void cancelRun(run).then(waiting.resolve);
+        }
       });
     }
     return queuedCancel.promise;
   }
 
+  // NM1: a command called directly is an input too: what its ports answer meanwhile waits in the queue.
+  function direct<T>(act: () => T): T {
+    const outer = running;
+    running = true;
+    try {
+      return act();
+    } finally {
+      running = outer;
+      if (!outer) drain();
+    }
+  }
+
   function cancelNow(): Promise<ExportCancelAnswer> {
-    if (active === undefined) return Promise.resolve({ status: 'not-running' });
-    return cancelRun(active);
+    return direct(() => {
+      if (active === undefined)
+        return Promise.resolve<ExportCancelAnswer>({ status: 'not-running' });
+      return cancelRun(active);
+    });
   }
 
   function dispose(): Promise<void> {
@@ -1506,7 +1548,7 @@ export function createExportControllerWith<P>(
       scheduleRound();
     };
     if (running) input(act);
-    else act();
+    else direct(act);
     return answer.promise;
   }
 

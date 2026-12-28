@@ -6467,3 +6467,153 @@ describe('XG1: no global of the page is read', () => {
     expect(reads).toEqual([]);
   });
 });
+
+// ---- Remediation 2: a command called directly, the order of the ending, a port that throws ----
+
+describe('NM1, EN3, NM12: a command called directly is an input', () => {
+  it('cancel: a worker that answers `stop` inside postMessage leaves no timer', async () => {
+    const world = createWorld();
+    const { run, worker } = await toEncoding(world);
+    worker.stopMode = 'silent';
+    world.hooks.onPost = (type) => {
+      if (type === 'stop') worker.emit({ type: 'stopped' });
+    };
+    void world.controller.cancel();
+    expect((await run).status).toBe('cancelled');
+    expect(world.timers.pending()).toBe(0);
+  });
+
+  it('dispose: a worker that answers `stop` inside postMessage leaves no timer', async () => {
+    const world = createWorld();
+    const { run, worker } = await toEncoding(world);
+    worker.stopMode = 'silent';
+    world.hooks.onPost = (type) => {
+      if (type === 'stop') worker.emit({ type: 'stopped' });
+    };
+    await world.controller.dispose();
+    expect((await run).status).toBe('cancelled');
+    expect(world.timers.pending()).toBe(0);
+  });
+});
+
+describe('NM2, KH1: the lock is asked after the file is open and the state has moved on', () => {
+  it.each([
+    ['without sound', PHOTOS, 'encoding'],
+    ['with sound', WITH_SOUND, 'preparing'],
+  ] as const)('%s: acquire sees %s', async (_name, project, expected) => {
+    const world = createWorld({ project });
+    let seen = '';
+    const push = world.log.push.bind(world.log);
+    world.log.push = (...entries: string[]) => {
+      if (entries[0] === 'keepAwake.acquire') seen = world.controller.getState().status;
+      return push(...entries);
+    };
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    expect(seen).toBe(expected);
+    await cancelAndSettle(world, run);
+  });
+});
+
+describe('CM8, NM5: a cancel from inside a port', () => {
+  it('is the same promise as a later cancel', async () => {
+    const world = createWorld();
+    let inner: Promise<unknown> | undefined;
+    world.hooks.onSinkOpen = () => {
+      inner = world.controller.cancel();
+    };
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const later = world.controller.cancel();
+    expect(later).toBe(inner);
+    world.openFile();
+    await flush();
+    await run;
+  });
+
+  it('settles after `start` and before `dispose`', async () => {
+    const world = createWorld();
+    const order: string[] = [];
+    world.hooks.onSinkOpen = () => {
+      void world.controller.cancel().then(() => order.push('cancel'));
+      void world.controller.dispose().then(() => order.push('dispose'));
+    };
+    void world.controller.start(SETTINGS).then(() => order.push('start'));
+    await flush();
+    world.openFile();
+    await flush();
+    expect(order).toEqual(['start', 'cancel', 'dispose']);
+  });
+});
+
+describe('EF5, EN1, EN2: a full disk when the worker cannot be told', () => {
+  it('stays no-space, and the worker was told before `stop`', async () => {
+    const world = createWorld();
+    const { run, writer, worker } = await toEncoding(world);
+    writer.writeMode = { code: 'no-space', message: 'full' };
+    world.switches.postThrows = true;
+    worker.emit({ type: 'block', id: 1, position: 0, bytes: new ArrayBuffer(4) });
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'no-space' } });
+    const posts = world.log.filter((entry) => entry.startsWith('worker.post'));
+    expect(posts.slice(-2)).toEqual(['worker.post written', 'worker.post stop']);
+    expect(world.diagnostics.filter((entry) => entry.key === 'export:failed')).toHaveLength(1);
+  });
+
+  it('after a write that was held, the first ending stays no-space', async () => {
+    const world = createWorld();
+    const { run, writer, worker } = await toEncoding(world);
+    writer.writeMode = 'held';
+    worker.emit({ type: 'block', id: 1, position: 0, bytes: new ArrayBuffer(4) });
+    await flush();
+    world.switches.postThrows = true;
+    writer.writeAnswers[0]?.resolve({ ok: false, failure: { code: 'no-space', message: 'full' } });
+    expect(await run).toMatchObject({ status: 'failed', failure: { code: 'no-space' } });
+  });
+});
+
+describe('CM11: a job whose cancel throws does not leave the run cancelling', () => {
+  it('the sound preparation', async () => {
+    const world = createWorld({ project: WITH_SOUND });
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    world.openFile();
+    await flush();
+    const push = world.log.push.bind(world.log);
+    world.log.push = (...entries: string[]) => {
+      if (entries[0]?.startsWith('prepare cancelled') === true) throw new Error('cancel broke');
+      return push(...entries);
+    };
+    let threw = false;
+    try {
+      void world.controller.cancel();
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(false);
+    expect((await run).status).toBe('cancelled');
+    expect(world.controller.getState().status).toBe('cancelled');
+  });
+
+  it('the asset check', async () => {
+    const world = createWorld({ probing: true });
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    expect(world.probes.length).toBeGreaterThan(0);
+    const push = world.log.push.bind(world.log);
+    world.log.push = (...entries: string[]) => {
+      if (entries[0]?.startsWith('probe cancelled') === true) throw new Error('cancel broke');
+      return push(...entries);
+    };
+    let threw = false;
+    try {
+      void world.controller.cancel();
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(false);
+    expect((await run).status).toBe('cancelled');
+    expect(world.controller.getState().status).toBe('cancelled');
+  });
+});

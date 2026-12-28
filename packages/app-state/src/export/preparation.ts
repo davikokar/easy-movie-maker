@@ -370,8 +370,11 @@ export function startSoundPreparation(options: SoundPreparationOptions): SoundPr
 
   function cancel(): void {
     finish({ status: 'cancelled' });
-    job?.cancel();
-    opening?.abort();
+    try {
+      job?.cancel();
+    } finally {
+      opening?.abort();
+    }
   }
 
   void run();
@@ -381,8 +384,11 @@ export function startSoundPreparation(options: SoundPreparationOptions): SoundPr
     outcome,
     cancel,
     close() {
-      cancel();
-      for (const sound of opened.splice(0)) release(sound);
+      try {
+        cancel();
+      } finally {
+        for (const sound of opened.splice(0)) release(sound);
+      }
     },
   };
 }
