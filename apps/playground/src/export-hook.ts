@@ -139,7 +139,8 @@ export interface ExportHook {
   arm(name: ExportProjectName, options?: ExportArm): Promise<ExportArmed>;
   /** Disposes the controller and lets go of every hold. */
   close(): Promise<void>;
-  /** `close()` of the armed `PlaygroundExport` with the real parts: export controller, playback controller, session.
+  /** `close()` of the armed `PlaygroundExport` with the real parts: export controller, then the playback controllers (the
+   *  playback hook's and the page's), then the session (XG6).
    *  Afterwards only `state`, `start`, `outcome`, `files`, `removeFiles`, `close`, and the logs are of use. */
   endPage(): Promise<void>;
 
@@ -820,7 +821,10 @@ export function installExportHook(audio: PlaybackAudioParts): void {
       assetPlatform: ASSET_PLATFORM,
       parts: wrapParts(options.timeScale ?? 1),
       pausePlayback: page.pause,
-      closePlayback: () => startBrowserPlayback(audio).then((playback) => playback.close()),
+      closePlayback: async () => {
+        await hookedController()?.dispose();
+        await (await startBrowserPlayback(audio)).close();
+      },
     });
     unsubscribers.push(
       exporter.controller.subscribe((state) => {
@@ -849,9 +853,7 @@ export function installExportHook(audio: PlaybackAudioParts): void {
 
   async function endPage(): Promise<void> {
     letGo();
-    const current = need();
-    await hookedController()?.dispose();
-    await current.exporter.close();
+    await need().exporter.close();
   }
 
   const need = (): Armed => {

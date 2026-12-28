@@ -86,6 +86,8 @@ const FIXTURES = ['photo-orientation-1', 'photo-no-exif', 'video-h264-aac', 'aud
 const SECOND = 1_000_000;
 const AAC_FRAME_US = Math.ceil((1024 / 48_000) * SECOND);
 const TEST_MS = 120_000;
+// T134: the pictures done before the second photo is first asked for.
+const SECOND_PHOTO_PICTURE = 8;
 // T123: flat places away from edges: three inside the quadrants and one in the top band of the ring, whose colour
 // differs between the photo (cyan) and the video (it follows the frame), so the check can fail.
 const PLACES = [
@@ -109,6 +111,24 @@ async function hook<Result>(page: Page, method: string, ...args: unknown[]): Pro
         .moviemakerPlayground?.export;
       const fn = owner?.[name];
       if (typeof fn !== 'function') throw new Error(`the export hook has no ${name}`);
+      return await (fn as (...values: unknown[]) => unknown).apply(owner, params);
+    },
+    [method, args] as const,
+  ) as Promise<Result>;
+}
+
+async function playbackHook<Result>(
+  page: Page,
+  method: string,
+  ...args: unknown[]
+): Promise<Result> {
+  return page.evaluate(
+    async ([name, params]) => {
+      const owner = (
+        globalThis as { moviemakerPlayground?: { playback?: Record<string, unknown> } }
+      ).moviemakerPlayground?.playback;
+      const fn = owner?.[name];
+      if (typeof fn !== 'function') throw new Error(`the playback hook has no ${name}`);
       return await (fn as (...values: unknown[]) => unknown).apply(owner, params);
     },
     [method, args] as const,
@@ -658,18 +678,12 @@ test.describe('export in Chrome: cancels', () => {
     test.setTimeout(TEST_MS);
     await needEncoders(group.page, 'P');
     await hook(group.page, 'arm', 'silent', { locations: group.locations });
-    // The worker asks once for each photo: the second request is the second photo's, wanted from picture 8 on.
+    // The worker asks once for each photo: the second request is the second photo's, made for picture 8 (the crossfade
+    // starts at 0.25 s, 30 fps). With eight pictures done, picture 8 is rendering and the worker is stuck on that
+    // request, however slow the encoder is.
     await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
     await hook(group.page, 'start', 'small');
-    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
-    // Once the count stops, the worker is stuck on that request.
-    let done = -1;
-    for (let tries = 0; tries < 40; tries += 1) {
-      await group.page.waitForTimeout(500);
-      const now = (await hook<ExportState>(group.page, 'state')).frames?.done ?? 0;
-      if (now > 0 && now === done) break;
-      done = now;
-    }
+    await hook(group.page, 'reached', { status: 'encoding', frames: SECOND_PHOTO_PICTURE });
     expect((await hook<ExportState>(group.page, 'state')).status).toBe('encoding');
     const began = Date.now();
     expect(await hook<CancelAnswer>(group.page, 'cancel')).toMatchObject({ status: 'cancelled' });
@@ -794,6 +808,35 @@ test.describe('export in Chrome: the page ends', () => {
       reason: 'disposed',
     });
     await expectNoFile(group.page);
+  });
+});
+
+test.describe('export in Chrome: the page ends, in order', () => {
+  const group = useExportPage();
+
+  test('T138b: the export is ended before the playback controller', async () => {
+    test.setTimeout(TEST_MS);
+    await needEncoders(group.page, 'P');
+    await playbackHook(group.page, 'arm', 'silent', { audio: false });
+    await hook(group.page, 'arm', 'silent', { locations: group.locations });
+    await hook(group.page, 'useFaultyWorker', { frame: { request: 2, how: 'hang' } });
+    await hook(group.page, 'start', 'small');
+    await hook(group.page, 'reached', { status: 'encoding', frames: 1 });
+    // Ending a scrub is the one change disposing a paused playback controller makes that its state log shows.
+    expect(await playbackHook<{ ok: boolean }>(group.page, 'beginScrub')).toMatchObject({
+      ok: true,
+    });
+    await hook(group.page, 'endPage');
+    const log = await playbackHook<{ scrubbing: boolean; at: number }[]>(group.page, 'stateLog');
+    const scrubEnded = log.find(
+      (change, index) => index > 0 && log[index - 1]!.scrubbing && !change.scrubbing,
+    );
+    const states = await hook<{ state: ExportState; at: number }[]>(group.page, 'stateLog');
+    const cancelled = states.find((entry) => entry.state.status === 'cancelled');
+    expect(scrubEnded, 'the playback controller was disposed').toBeDefined();
+    expect(cancelled, 'the export was cancelled').toBeDefined();
+    expect(cancelled!.at).toBeLessThan(scrubEnded!.at);
+    expect(await hook<Outcome>(group.page, 'outcome')).toEqual({ status: 'cancelled' });
   });
 });
 
