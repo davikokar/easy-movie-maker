@@ -948,6 +948,38 @@ describe('CM3: an accepted start', () => {
     expect(world.resolveCalls).toHaveLength(compiled + 1);
     world.expectNothingLeft();
   });
+
+  it('does not compile again after the asset check, up to encoding', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    const compiled = world.resolveCalls.length;
+    await flush();
+    world.openFile();
+    await flush();
+    expect(world.controller.getState().status).toBe('encoding');
+    expect(world.resolveCalls).toHaveLength(compiled + 1);
+    await world.controller.cancel();
+    await run;
+  });
+
+  it('does not compile again after an edit made while checking', async () => {
+    const world = createWorld();
+    const run = world.controller.start(SETTINGS);
+    const compiled = world.resolveCalls.length;
+    await flush();
+    world.store.execute('trim-clip', (project): CommandResult => ({
+      ok: true,
+      project: { ...project, name: 'Edited' },
+      notices: [],
+      created: [],
+    }));
+    world.openFile();
+    await flush();
+    expect(world.controller.getState().status).toBe('encoding');
+    expect(world.resolveCalls).toHaveLength(compiled + 1);
+    await world.controller.cancel();
+    await run;
+  });
 });
 
 describe('CM4: a compile that throws', () => {
@@ -3042,6 +3074,23 @@ describe('EF7, EF9, WD5: a way out while close is unanswered', () => {
   });
 });
 
+describe('WP5, EF7: a worker that has finished is no longer heard', () => {
+  it.each(['failed', 'error'] as const)(
+    'a %s after finished, while close is open, changes nothing',
+    async (kind) => {
+      const world = createWorld();
+      const { run, writer, worker } = await toClosing(world);
+      if (kind === 'error') worker.emitError();
+      else worker.emit({ type: 'failed', failure: { code: 'render-failed', message: 'late' } });
+      await flush();
+      expect(writer.abortCalls).toEqual([]);
+      expect(world.controller.getState().status).toBe('finishing');
+      writer.closeAnswer.resolve({ ok: true, value: FILE });
+      expect(await run).toEqual({ status: 'done', file: FILE });
+    },
+  );
+});
+
 describe('EF7, EF9: close and abort both silent for 10 s', () => {
   const ways: ReadonlyArray<
     readonly [string, (world: World) => void, ExportOutcome['status'], string[]]
@@ -3333,6 +3382,24 @@ describe('WD2, WD3: signs of life and a stall', () => {
     writer.closeAnswer.resolve({ ok: false, failure: { code: 'io-error', message: 'no' } });
     expect(await run).toMatchObject({ status: 'failed', failure: { code: 'stalled' } });
     world.expectNothingLeft();
+  });
+
+  it('a block alone, its write still open, starts the 60 s again', async () => {
+    const world = createWorld();
+    const { run, writer, worker } = await toEncoding(world);
+    writer.writeMode = 'held';
+    world.timers.advance(30_000);
+    world.timers.advance(29_000);
+    worker.emit({ type: 'block', id: 1, position: 0, bytes: new ArrayBuffer(4) });
+    await flush();
+    expect(writer.writeAnswers).toHaveLength(1);
+    world.timers.advance(30_000);
+    world.timers.advance(29_999);
+    await flush();
+    expect(world.log).not.toContain('worker.post stop');
+    expect(world.controller.getState().status).toBe('encoding');
+    await world.controller.cancel();
+    await run;
   });
 
   it('ends a silent worker as stalled, the message telling the state, the last sign, and the count', async () => {
@@ -6523,6 +6590,39 @@ describe('CM8, NM5: a cancel from inside a port', () => {
     let inner: Promise<unknown> | undefined;
     world.hooks.onSinkOpen = () => {
       inner = world.controller.cancel();
+    };
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const later = world.controller.cancel();
+    expect(later).toBe(inner);
+    world.openFile();
+    await flush();
+    await run;
+  });
+
+  it('is the same promise as a later cancel when a dispose in the queue answered first', async () => {
+    const world = createWorld();
+    let inner: Promise<unknown> | undefined;
+    world.hooks.onSinkOpen = () => {
+      void world.controller.dispose();
+      inner = world.controller.cancel();
+    };
+    const run = world.controller.start(SETTINGS);
+    await flush();
+    const later = world.controller.cancel();
+    expect(later).toBe(inner);
+    world.openFile();
+    await flush();
+    expect(await later).toEqual({ status: 'cancelled' });
+    await run;
+  });
+
+  it('is the same promise as a later cancel when the cancel was queued first', async () => {
+    const world = createWorld();
+    let inner: Promise<unknown> | undefined;
+    world.hooks.onSinkOpen = () => {
+      inner = world.controller.cancel();
+      void world.controller.dispose();
     };
     const run = world.controller.start(SETTINGS);
     await flush();

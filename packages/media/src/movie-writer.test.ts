@@ -956,6 +956,43 @@ describe('movie writer: cancel', () => {
 
     await expect(writer.cancel()).resolves.toBeUndefined();
   });
+
+  it('answers an add that never settles as cancelled in the same task, though the library never cancels', async () => {
+    const { writer, lib, sink, nextFrame } = setup();
+    await writer.addFrame(asFrame(nextFrame()));
+    lib.beforeFrame = () => new Promise(() => undefined);
+    lib.beforeCancel = () => new Promise(() => undefined);
+    const call = track(writer.addFrame(asFrame(nextFrame())));
+    await tick();
+    const writes = sink.calls.length;
+
+    void writer.cancel();
+    await microtasks();
+
+    expect(call.settled).toBe(true);
+    expect(failureOf(call.value).code).toBe('cancelled');
+    lib.writeLate(chunk(500, 4));
+    await tick();
+    expect(sink.calls.length).toBe(writes);
+  });
+
+  it('answers a finish whose finalize never settles as cancelled in the same task, though the library never cancels', async () => {
+    const { writer, lib, sink, nextFrame } = setup();
+    await writer.addFrame(asFrame(nextFrame()));
+    lib.beforeFinalize = () => new Promise(() => undefined);
+    lib.beforeCancel = () => new Promise(() => undefined);
+    const call = track(writer.finish());
+    await tick();
+    const writes = sink.calls.length;
+
+    void writer.cancel();
+    await microtasks();
+
+    expect(call.settled).toBe(true);
+    expect(failureOf(call.value).code).toBe('cancelled');
+    await tick();
+    expect(sink.calls.length).toBe(writes);
+  });
 });
 
 describe('movie writer: settings', () => {

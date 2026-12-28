@@ -648,9 +648,13 @@ describe('encodeMovie, a sound that is missing (EL5)', () => {
 
     const result = await run(h, startMessage({ seconds: 25, fingerprints: ['fp-1'] })).result;
 
-    expect(result).toMatchObject({
+    expect(result).toEqual({
       status: 'failed',
-      failure: { code: 'sound-missing', fingerprints: ['fp-1'] },
+      failure: {
+        code: 'sound-missing',
+        message:
+          'the mix lacked 12 source frames of sound (accepted sounds with issues: fp-1 (io-error))',
+      },
     });
     expect(h.audio).toEqual([]);
     expect(ofType(h.messages, 'gap')).toEqual([]);

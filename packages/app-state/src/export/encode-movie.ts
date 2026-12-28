@@ -159,14 +159,21 @@ export async function encodeMovie(
   function soundEnding(range: SoundRange): EncodeResult | undefined {
     const unaccepted = range.issues.some((issue) => !acceptedSounds.has(issue.fingerprint));
     if (!unaccepted && range.missing === 0) return undefined;
+    if (!unaccepted) {
+      // Only accepted sounds have issues: they are not why the export fails.
+      const accepted = range.issues.map((issue) => `${issue.fingerprint} (${issue.code})`);
+      return failed({
+        code: 'sound-missing',
+        message:
+          `the mix lacked ${range.missing} source frames of sound` +
+          (accepted.length > 0 ? ` (accepted sounds with issues: ${accepted.join(', ')})` : ''),
+      });
+    }
     const fingerprints = [...new Set(range.issues.map((issue) => issue.fingerprint))];
     const what = range.issues.map((issue) => `${issue.fingerprint} (${issue.code})`).join(', ');
     return failed({
       code: 'sound-missing',
-      message:
-        range.issues.length > 0
-          ? `the mix lacked sound that was not accepted: ${what}`
-          : `the mix lacked ${range.missing} source frames of sound`,
+      message: `the mix lacked sound that was not accepted: ${what}`,
       fingerprints,
     });
   }

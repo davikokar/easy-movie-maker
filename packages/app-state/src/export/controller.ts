@@ -577,7 +577,11 @@ export function createExportControllerWith<P>(
   }
 
   function cancelRun(run: ActiveRun): Promise<ExportCancelAnswer> {
-    run.cancelAnswer ??= deferred();
+    if (run.cancelAnswer === undefined) {
+      // CM8: a cancel that waits in the queue gets the promise it was already given.
+      run.cancelAnswer = queuedCancel ?? deferred();
+      queuedCancel = undefined;
+    }
     if (!run.decided) {
       state = { status: 'cancelling', run: run.info };
       scheduleRound();
@@ -1498,9 +1502,13 @@ export function createExportControllerWith<P>(
   function cancel(): Promise<ExportCancelAnswer> {
     if (!running) return cancelNow();
     if (queuedCancel === undefined) {
+      const answered = active?.cancelAnswer;
+      if (answered !== undefined) return answered.promise;
       const waiting = deferred<ExportCancelAnswer>();
       queuedCancel = waiting;
       input(() => {
+        // A run took this promise as its own while the cancel waited.
+        if (queuedCancel !== waiting) return;
         queuedCancel = undefined;
         const run = active;
         if (run === undefined) {
