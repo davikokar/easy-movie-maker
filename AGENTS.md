@@ -63,20 +63,20 @@ Every maintained document, who owns it, and how it is kept true. The
 | [Glossary](docs/moviemaker-glossary.md) | Planner | routed | A domain term is introduced, renamed, or redefined |
 | [Architecture](docs/moviemaker-architecture.md) | Planner | routed | A trigger in [architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) *Triggers* fires |
 | [ADRs](docs/adrs/) and [index](docs/adrs/README.md) | Planner | append-only | A significant decision is adopted, disabled, or superseded |
-| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/`, except those marked `Archived` beneath their title | Planner | routed | A stage or gate changes status, or a plan decision is taken |
+| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/`, except those marked `Archived` beneath their title | Planner; Recorder for session results in the current phase document | routed | A stage or gate changes status, or a plan decision is taken |
 | [Wireframes](docs/mockups/) | Designer | in-change | A UI structure or interaction is decided or changed |
 | [UI vocabulary](.github/instructions/ui-vocabulary.instructions.md) | Designer | in-change | A named view, panel, sheet, dialog, or control is added; renames are the Designer's alone |
 | [Architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) | Planner | routed | The documentation process itself changes |
-| [Test instructions](.github/instructions/tests.instructions.md) | Planner | routed | A test convention is established or changed |
+| [Test instructions](.github/instructions/tests.instructions.md) and the `tests-*.instructions.md` files its table lists | Planner | routed | A test convention is established or changed |
 | [Agents](.github/agents/) | **User** (Planner drafts) | user-approved | An agent's role or the workflow changes; project facts inside them drift |
 | [Documentation audit](.github/prompts/docs-audit.prompt.md) | Planner | routed | The audit's checks no longer match the documents |
 
 ### Reading long documents
 
-The architecture, the test instructions, the roadmap, and the phase documents are too long to read
-whole; one phase document can exceed a model's context. Search for headings (`^#{1,4} `) or for the
-term you need, then read that range. Read a document whole only when the task is about all of it. A
-brief names the sections its agent needs.
+The architecture, the roadmap, and the phase documents are too long to read whole; one phase document
+can exceed a model's context. Search for headings (`^#{1,4} `) or for the term you need, then read that
+range. Read a document whole only when the task is about all of it. A brief names the sections its
+agent needs. The test instructions are split by area: open only the files your tests need.
 
 ### Precedence
 
@@ -209,7 +209,7 @@ Run each command from the repository root, after `pnpm install`.
    every spec runs isolated, and `mix-preview.spec.ts` and `preview-clock.spec.ts` strip the
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
    `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
-   are heard only by hand, on the dev server (test instructions, *Media tests*).
+   are heard only by hand, on the dev server (test instructions, *Playback tests in Chrome*).
    354 tests listed at `59e2fb2`, the last gate of record (2026-12-25): 90 `chromium`, 22
    `platform`, 242 `media` (`playwright test --list` gives the count per spec). 2 are skipped on every ordinary run: the phone cases of
    `media.spec.ts` and
@@ -291,7 +291,7 @@ agents' *Who runs the gate* sections.
   Playwright's 30 s page-load timeout. A headed run names the three projects, as `test:golden`
   does. Google Chrome launched under load sometimes aborts its first navigation
   (`net::ERR_ABORTED`, whatever the URL); since `7f5c3c8` the specs open pages through a helper
-  that retries it (test instructions, *Layout and commands*). If runs still fail under load, report
+  that retries it (test instructions, *Browser specs*). If runs still fail under load, report
   the run; do not loosen an assertion or change the worker count (Phase 3 G65, Q3.32). `pnpm fixtures:media` regenerates the committed fixture media in Google Chrome, through
   `apps/playground/playwright.fixtures.config.ts` alone; it needs Chrome's H.264 and AAC encoders,
   so it runs on Windows or macOS, never in CI, and a bare `playwright test` never runs it (test

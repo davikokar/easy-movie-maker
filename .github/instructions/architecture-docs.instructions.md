@@ -213,6 +213,23 @@ In the **same change** as the work it describes, whenever a stage changes status
 criterion is met or broken, a decision is taken or reversed, an open question is answered or found,
 or the shape of the work changes.
 
+## Where status lives
+
+Each fact has one home. Other places link to it and do not repeat it.
+
+| Fact | Home |
+|---|---|
+| A phase's status | the roadmap's progress table: the status word, its date, and a link |
+| A stage's status | the phase document's progress table: the status word, its date, and a link to its *Plan* or *Result* |
+| A session's result and commits | the session table of the stage's *Plan*, or its *Result* once written |
+| A question's answer | its row in *Open questions* |
+| A change of stage status | one line in the stage log |
+| What is going on now, and what is next | *Handoff*: one state, one next step, one starting prompt, replaced each time |
+
+The status line beneath a phase document's title is one sentence that points to the progress table and
+*Handoff*. The roadmap changes only when a phase starts, finishes, pauses, or reaches a milestone.
+Routine recording is done by the **Recorder** agent; the Planner writes plans and closes stages.
+
 ## How to write it
 
 - Record **why**, not just what. A decision without its reasoning gets reversed by the next person

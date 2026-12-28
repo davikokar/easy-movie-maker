@@ -71,8 +71,8 @@ flowchart LR
 | 1 | [Core model and edit plan](phase-1-core-model.md) | Complete (2026-11-30) | Walking skeleton |
 | 2 | [Engine](phase-2-engine.md) | Complete (2026-12-03) | Walking skeleton |
 | 3 | [Media and platform](phase-3-media-and-platform.md) | Complete (2026-12-09); archived 2026-12-09 | Walking skeleton |
-| 4 | [Audio](phase-4-audio.md) | **Complete (2026-12-18)**; archived 2026-12-18, when the user placed the five hand checks proposed at stage 4.4's step P (*History:* started 2026-12-09; stage 4.1 Complete 2026-12-09: every commit pushed, CI's run of `da78591` green, as the user reports; stage 4.2 Complete 2026-12-10: sessions C1 to C6 (`861ba66` to `371ade5`) pushed with the documents as `69b7b07`, CI's run of that head green, as the user reports, its gaps' placements confirmed; stage 4.3 Complete 2026-12-16: its fifteen commits (`642c4aa` to `322b47a`) pushed with the documents as `779f143`, CI's run of that head green, as the user reports, closing its G1; session U (the user listened by hand) and step P done; its G3 (Chrome's context clock jumping at a context's start) placed in stage 4.4's plan; stage 4.4 In progress 2026-12-16: its plan accepted, Q4.25 to Q4.34 answered as recommended, sessions C1 (`1ea3be9`, the clock probe) and C2 (`5605254`, the anchors) committed locally, not pushed; U1 by the user and P1 done 2026-12-17 (no MS3 stop; `contextTime` includes the output latency, so Q4.28 (a) stands; a clean tone heard); D1, D2, and G1 to G9's placements confirmed by the user 2026-12-17; C3 (`cf4a836`, the clock) committed locally 2026-12-17, not pushed; C4 (`96082f0`, *Play in sync*: the sync driver and hook) committed locally 2026-12-17, not pushed; their record `cc219ff`; D3, G10, G11, D4, and G12 to G15 confirmed by the user 2026-12-17, and option (A) chosen for C5's seek case (CK4, FB1, and CT6 amended; one assertion weakened to a window bounded by the lead); C5 part A (`220e0ec`, the clock specs) committed locally 2026-12-17, not pushed, D5 (the resume hold weakened the same way) and G16 (the host's 1 s resume wait) for the user; C5 part B's first gate over `220e0ec` stopped 2026-12-17 on a driver ordering failure, the driver fixed in `ae37a46` (local, not pushed; D6, for the user to accept); the gate of record over `ae37a46` passed 2026-12-17 (9 274 unit tests; 287 passed and 2 skipped in three headless runs and one headed), review R done in a fresh clone of it, and R's remediation `561aafa` (tests and spec comments only) committed locally, not pushed; **stage 4.4 Implemented, not Complete 2026-12-18**: U2 by the user (flash and beep seen and heard together; the camera measurement waived by the user) and step P done, every exit criterion holding on disk at `bbf8665`, D5, D6, G16, S5, and S6 answered as proposed; **stage 4.4 Complete 2026-12-18**, and Phase 4 with it, on the user's report of every commit pushed and CI's run of the pushed head `5abf084` green, no run id given) | Walking skeleton |
-| 5 | [Playback and export](phase-5-playback-and-export.md) | In progress (stage 5.1 Complete 2026-12-22, on the user's report that CI's run of the pushed head `6f2873a` was green; stage 5.2 (playback controller) Complete 2026-12-24, on the user's report that the hand checks H2 and H3 passed and CI was green; stage 5.3 (export controller) In progress, its plan accepted 2026-12-24 and its sessions C1 to C24 done 2026-12-25, pushed by 2026-12-28, the gate passed at `59e2fb2`; Phase 5 Q5.129 and Q5.130 answered 2026-12-25; session C25, the memory run, failed 2026-12-25; stopped for the user's answer to Phase 5 Q5.131) | Walking skeleton |
+| 4 | [Audio](phase-4-audio.md) | Complete (2026-12-18); archived 2026-12-18 | Walking skeleton |
+| 5 | [Playback and export](phase-5-playback-and-export.md) | In progress since 2026-12-19 | Walking skeleton |
 | 6 | [Desktop shell](phase-6-desktop-shell.md) | Not started | Walking skeleton |
 | 7 | [Platform prototypes](phase-7-platform-prototypes.md) | In progress | Android decision gate (passed 2026-11-26) |
 | 8 | [Feature widening](phase-8-feature-widening.md) | Not started | Desktop feature set |
@@ -258,54 +258,9 @@ blocking open question.
 
 ## 9. Handoff
 
-- **Do next (2026-12-25):** Phases 0 to 4 are Complete, and Phase 5 (playback and export) has
-  its stages 5.1 (2026-12-22) and 5.2 (2026-12-24) Complete. **Stage 5.3 (the export
-  controller) is In progress:** the user accepted its plan on 2026-12-24 (Phase 5 Q5.76 to
-  Q5.128 answered as recommended), it was reviewed and repaired, and its sessions C1 to C24, the gate included, were done
-  by 2026-12-25 (pushed by 2026-12-28, CI not yet reported). Session C25, the memory run, failed that day (203.1 MB of growth, limit 100).
-  **Next:** the user's answer to Phase 5 Q5.131, how to go on; the stage is stopped until then.
-  [Phase 5](phase-5-playback-and-export.md) §7 is the live handoff and holds the one starting
-  prompt for the Orchestrator. Nothing of Phase 4 awaits the user. Phase 7 continues
-  alongside: its handoff lists the remaining items (the 7.5 offset on Android, 7.10, 7.2 and
-  7.4 on other phones, 7.1 on macOS and Linux; 7.9 and 7.11 with their Phase 8 tracks).
-  *(The* Do next *bullets of Phase 4, 2026-12-09 to 2026-12-18, were removed at its
-  closing; §8 keeps each step. The bullets after* Read first *are as they stood on
-  2026-12-09.)*
-- **Read first:** this roadmap, then [Phase 5](phase-5-playback-and-export.md) (§7 first)
-  and [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md),
-  [Phase 2](phase-2-engine.md), [Phase 3](phase-3-media-and-platform.md), and
-  [Phase 4](phase-4-audio.md) are archived; [Phase 1](phase-1-core-model.md) is complete, not
-  archived. The Phase 1 to 4 handoffs list what later phases rely on; Phase 5 §7 gathers what
-  Phase 5 needs.
-- **Do next (2026-12-09):** Phase 3 is Complete and archived (2026-12-09). Phase 4 (audio) may
-  start: its stage 4.1 needs a file-level plan, which waits for the user's answers to the
-  questions in the Phase 4 handoff, and the user's report of CI's run of `6f88f6e` (Phase 4 stage
-  4.1's criteria) before that plan is accepted. Phase 5 needs Phases 2 to 4. Phase 7 is under
-  way: stage 7.1 passes on Windows, the Android gate has passed, and the open items are listed in
-  the Phase 7 handoff. *(Until 2026-12-09 the two bullets of this handoff read as follows.)*
-- **Read first (until 2026-12-09):** this roadmap, then [Phase 3](phase-3-media-and-platform.md) and
-  [Phase 7](phase-7-platform-prototypes.md). [Phase 0](phase-0-workspace-scaffold.md) and
-  [Phase 2](phase-2-engine.md) are archived; [Phase 1](phase-1-core-model.md) is complete. The
-  Phase 1 and Phase 2 handoffs list what later phases rely on.
-- **Do next (until 2026-12-09):** Phase 3 (media and platform) is in progress: stage 3.1 is Complete (2026-12-06),
-  and stage 3.2 (probe and fingerprint) is Complete (2026-12-07), the user's check on a real
-  phone video having passed; Phase 3 Q3.19 is answered. Stage 3.3 (the frame source and the
-  decoder pool) is Complete (2026-12-08; `e5b542c` to `349ec81`), Phase 3 Q3.25 (the frame
-  cache's byte budget a soft cap) and Q3.26 (the photo cap a known limit, Phase 8 Q8.4) answered;
-  the optional phone run blocks nothing. CI ran green on the commits pushed up to `5f07b41`
-  (2026-12-08; Phase 3 G23 and Phase 2 G31 closed). Stage 3.4 (the capability profile) is
-  Complete (2026-12-08; `aaa696f` to `f6a130d`, test-only follow-up `4d0c77d`), its gaps G37 to
-  G44, G46, and G47 recorded with placements proposed for the user (G45 and G48 closed). Stage 3.5 (the
-  scheduler, caches, and thumbnails) is Implemented (2026-12-08; `61276d9` to `7f5c3c8`),
-  awaiting Phase 3 Q3.30 (ratify the flat cache names) and Q3.31 (ratify the additions beyond its
-  plan's public shape); with both answered the Planner marks it, and Phase 3, Complete with no
-  further code (Phase 3 handoff, *What remains for Phase 3 Complete*).
-  Stage 3.3 implements
-  the frame source contract of architecture §8.2, including the size limit and that photos arrive
-  upright. Phase 4 (audio) follows Phase 3's stages 3.2 and 3.5, so it starts once stage 3.5 is
-  Complete, with Phase 4 Q4.1 and Q4.3 answered first; Phase 5 needs Phases 2 to 4 and
-  relies on `renderFrame`, `startEngineWorker`, the catalog entry point, and the golden-frame
-  harness (Phase 2 handoff, *What Phase 2 gives Phases 3 to 5*). Phase 2 is Complete
-  (2026-12-03) and its document archived; no question of it is open. Phases 0 and 1 are
-  Complete and schema version 1 is frozen (2026-11-27). Phase 7 is under way: stage 7.1 passes on
-  Windows, the Android gate has passed, and the open items are listed in the Phase 7 handoff.
+- **Read first:** the handoff of the phase in progress. It holds the live state, the next step, and the
+  starting prompt; this roadmap does not repeat them.
+- **In progress:** [Phase 5](phase-5-playback-and-export.md) §7 and, alongside it,
+  [Phase 7](phase-7-platform-prototypes.md) §7.
+- **Closed phases:** the handoffs of Phases 1 to 4 list what later phases rely on. Phases 0, 2, 3, and 4
+  are archived; Phase 1 is complete, not archived.

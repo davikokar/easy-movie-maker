@@ -38,8 +38,8 @@ When the task touches them:
   decisions that are **open**: do not decide them in code; report them.
 - `docs/moviemaker-glossary.md` — search it for the terms you use in types, functions, and tests.
 - `.github/instructions/ui-vocabulary.instructions.md` — for any UI work.
-- `.github/instructions/tests.instructions.md` — *Unit test style* and the section for the kind of
-  test you write.
+- `.github/instructions/tests.instructions.md` — *Unit test style*, and the file its table lists for
+  the kind of test you write.
 
 ## External documentation
 

@@ -2,7 +2,7 @@
 name: Orchestrator
 description: Coordinates Planner, Coder, Designer, Scout, and Reviewer work, including Architecture Decision Record (ADR) review and maintenance for changes with lasting architectural impact.
 tools: ['read/readFile', 'agent', 'vscode/memory']
-agents: [Planner, Coder, Designer, Scout, Reviewer]
+agents: [Planner, Coder, Designer, Scout, Reviewer, Recorder]
 model: Claude Sonnet 5.6
 ---
 
@@ -44,6 +44,8 @@ These are the only agents you can call. Each has a specific role:
   term is used, whether two documents agree. Read-only, cheap, and safe to run several at once;
   gives no opinions
 - **Reviewer** — Reviews completed work against repo standards and against the brief; never edits
+- **Recorder** — Writes finished session results, answered questions, and gate results into the
+  current phase document. Cheap; plans nothing and closes nothing
 
 ### Facts and judgement are different jobs
 
@@ -124,6 +126,16 @@ Output your execution plan like this:
 ```
 
 ### Step 3: Execute Each Phase
+
+**Keep every run small.** Long runs have often been cut off and ended with no report, and each one
+then costs a Scout check and a second run.
+
+- One run has one outcome: one session of a plan, one part of a document, or one group of findings.
+  Split anything larger before you delegate it.
+- Say in the brief that the budget is limited, that a finished part is saved early (and committed, when
+  the accepted plan or the user allows commits), and that the run ends with its report.
+- For work that may not fit in one run, ask for short progress notes in a file you name.
+
 For each phase:
 1. **Identify parallel tasks** — Tasks with no dependencies on each other
 2. **Spawn multiple subagents simultaneously** — Call agents in parallel when possible
@@ -158,6 +170,10 @@ what actually landed. Coder and Designer report drift rather than fix it, becaus
 to one owner working over the integrated change.
 
 Skip this step when nothing triggered, and say so in your report rather than leaving it silent.
+
+**Routine recording goes to Recorder, not Planner:** a finished session, an answered question, or a
+gate result, written into the current phase document. Record at the points the plan names, not after
+every run. Closing a stage, changing a plan, and every other document stay with Planner.
 
 ### Step 6: Review
 After verification passes, delegate to **Reviewer** with the list of changed files and the
@@ -222,8 +238,8 @@ ones.
 - An implementation agent that reports a document is now stale has done the right thing. Route the
   edit to its owner per the documentation map; do not ask the reporter to fix it.
 - Where the work has a design document under `docs/design/`, it is Planner-owned and carries the
-  handoff block the next session starts from. Route its update to the Planner in Step 5 whenever a
-  phase finished a step or learned something that changes the next one.
+  handoff block the next session starts from. When a phase finished a step, route the result to
+  Recorder; when it learned something that changes the next step, route that to the Planner.
 - A change to the **functional specification** is drafted by the Planner and approved by the user.
   Never schedule implementation of behaviour the user has not approved.
 
@@ -254,7 +270,8 @@ sequential. Package paths follow architecture §4.
 
 - `docs/moviemaker-glossary.md`, `docs/moviemaker-functional-specification.md`,
   `docs/moviemaker-architecture.md` — any change to a term, behaviour, or structure
-- `AGENTS.md`, `docs/design/roadmap.md`, and the current phase document — every stage status change
+- the current phase document — every session result and stage status change; `AGENTS.md` and
+  `docs/design/roadmap.md` — a phase status change
 - `docs/adrs/README.md` — every ADR change
 - `packages/core/src/` model types, schema, and migration chain — any project model change
 - the preset catalog in `packages/engine/` (metadata entry point `src/catalog/`) — any preset

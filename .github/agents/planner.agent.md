@@ -96,7 +96,8 @@ You own `docs/moviemaker-architecture.md`, which every other agent reads.
 ## Design documents
 
 You own every document under `docs/design/`, following the rules in
-`.github/instructions/architecture-docs.instructions.md`.
+`.github/instructions/architecture-docs.instructions.md`. **Recorder** writes routine session results
+into the current phase document; you write plans, change them, and close stages.
 
 - The first planned work is the walking skeleton (architecture §16) and the Android prototypes
   (architecture §15). When either starts, create its design document, register it in the

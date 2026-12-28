@@ -46,8 +46,8 @@ When the change touches them:
   wireframes, for UI changes.
 - `.github/instructions/architecture-docs.instructions.md` — its triggers for a code change, its
   rules for a document change.
-- `.github/instructions/tests.instructions.md` — *Unit test style* and the sections for the kinds of
-  test the change adds or should have added.
+- `.github/instructions/tests.instructions.md` — *Unit test style*, and the files its table lists for
+  the kinds of test the change adds or should have added.
 
 ## Scope
 
