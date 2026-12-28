@@ -45,14 +45,32 @@ do {
   }
 } while ($grew)
 $sum = [int64]0
-foreach ($x in $all) { if ($ids.ContainsKey([int]$x.ProcessId)) { $sum += [int64]$x.PrivatePageCount } }
+$rows = @()
+foreach ($x in $all) {
+  if ($ids.ContainsKey([int]$x.ProcessId)) {
+    $sum += [int64]$x.PrivatePageCount
+    $kind = 'other'
+    if ($x.CommandLine -match '--type=([a-z-]+)') { $kind = $Matches[1] }
+    elseif ($x.CommandLine -and $x.CommandLine.Contains($p)) { $kind = 'browser' }
+    if ($x.CommandLine -match '--utility-sub-type=([A-Za-z0-9_.]+)') { $kind += ':' + $Matches[1] }
+    $rows += ('{0} {1} {2}' -f $x.ProcessId, $x.PrivatePageCount, $kind)
+  }
+}
 Write-Output ('{0} {1} {2}' -f $roots, $ids.Count, $sum)
+foreach ($row in $rows) { Write-Output $row }
 `;
+
+interface ProcessReading {
+  pid: number;
+  bytes: number;
+  kind: string;
+}
 
 interface Reading {
   roots: number;
   processes: number;
   bytes: number;
+  perProcess: ProcessReading[];
 }
 
 interface Sample {
@@ -61,6 +79,7 @@ interface Sample {
   frames: number;
   bytes: number;
   processes: number;
+  perProcess: ProcessReading[];
 }
 
 interface State {
@@ -89,11 +108,16 @@ function readProcesses(profile: string): Promise<Reading> {
       { env: { ...process.env, MOVIEMAKER_PROFILE: profile }, timeout: 30_000 },
       (error, stdout) => {
         if (error) return fail(error);
-        const [roots, processes, bytes] = stdout.trim().split(/\s+/).map(Number);
+        const [head, ...rows] = stdout.trim().split(/\r?\n/);
+        const [roots, processes, bytes] = (head ?? '').trim().split(/\s+/).map(Number);
         if (roots === undefined || processes === undefined || bytes === undefined) {
           return fail(new Error(`unreadable process list: '${stdout}'`));
         }
-        done({ roots, processes, bytes });
+        const perProcess = rows.map((row) => {
+          const [pid, size, kind] = row.trim().split(/\s+/);
+          return { pid: Number(pid), bytes: Number(size), kind: kind ?? 'other' };
+        });
+        done({ roots, processes, bytes, perProcess });
       },
     );
   });
@@ -172,10 +196,51 @@ const swing = (values: number[]): number =>
 const megabytes = (bytes: number): string => (bytes / MB).toFixed(1);
 const minutesOf = (ms: number): string => (ms / MINUTE_MS).toFixed(2);
 
+// Means of each minute of encoding: the sum, each kind of process, and each process (by number, which a restart changes).
+function minuteTable(samples: Sample[]): string[] {
+  const encoding = samples.filter((s) => s.status === 'encoding');
+  const begin = encoding[0]?.at;
+  if (begin === undefined) return ['No sample was encoding.'];
+  const minuteOf = (s: Sample): number => Math.floor((s.at - begin) / MINUTE_MS);
+  const count = minuteOf(encoding[encoding.length - 1]!) + 1;
+  const perMinute: Sample[][] = Array.from({ length: count }, () => []);
+  for (const s of encoding) perMinute[minuteOf(s)]!.push(s);
+  const full = MINUTE_MS / SAMPLE_MS;
+  const heads = perMinute.map((group, m) =>
+    group.length < full ? `${m + 1} (partial, ${group.length} samples)` : String(m + 1),
+  );
+  const kinds = [...new Set(encoding.flatMap((s) => s.perProcess.map((p) => p.kind)))].sort();
+  const pids = new Map<number, string>();
+  for (const s of encoding) for (const p of s.perProcess) pids.set(p.pid, p.kind);
+  const ordered = [...pids].sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]);
+  const row = (label: string, cell: (group: Sample[]) => number): string =>
+    `| ${label} | ${perMinute.map((group) => (Number.isNaN(cell(group)) ? '-' : megabytes(cell(group)))).join(' | ')} |`;
+  const total = (s: Sample, keep: (p: ProcessReading) => boolean): number =>
+    s.perProcess.filter(keep).reduce((sum, p) => sum + p.bytes, 0);
+  return [
+    `| Minute of encoding | ${heads.join(' | ')} |`,
+    `|---|${heads.map(() => '---').join('|')}|`,
+    row('Sum of the processes', (group) => mean(group.map((s) => total(s, () => true)))),
+    row('Sum of the old reading', (group) => mean(group.map((s) => s.bytes))),
+    ...kinds.map((kind) =>
+      row(`Kind ${kind}, sum`, (group) => mean(group.map((s) => total(s, (p) => p.kind === kind)))),
+    ),
+    ...ordered.map(([pid, kind]) =>
+      row(`${pid} ${kind}`, (group) =>
+        mean(group.flatMap((s) => s.perProcess.filter((p) => p.pid === pid).map((p) => p.bytes))),
+      ),
+    ),
+  ];
+}
+
 function table(minutes: number, samples: Sample[], lines: string[]): string {
   const rows = samples.map(
     (s) =>
       `| ${((s.at - (samples[0]?.at ?? 0)) / 1000).toFixed(0)} | ${s.status} | ${s.frames} | ${s.processes} | ${megabytes(s.bytes)} |`,
+  );
+  const readings = samples.map(
+    (s) =>
+      `| ${((s.at - (samples[0]?.at ?? 0)) / 1000).toFixed(0)} | ${s.perProcess.map((p) => `${p.pid} ${p.kind} ${megabytes(p.bytes)}`).join('; ')} |`,
   );
   return [
     '# Export memory run (T151)',
@@ -186,6 +251,16 @@ function table(minutes: number, samples: Sample[], lines: string[]): string {
     '| s | status | frames | processes | private MB |',
     '|---|---|---|---|---|',
     ...rows,
+    '',
+    '## Mean of each minute of encoding, MB',
+    '',
+    ...minuteTable(samples),
+    '',
+    '## Private memory of each process at every reading (number, kind, MB)',
+    '',
+    '| s | processes |',
+    '|---|---|',
+    ...readings,
     '',
   ].join('\n');
 }
@@ -210,6 +285,7 @@ test('T151: memory stays flat while a long movie is exported', async ({
   try {
     chrome = startChrome(profile);
     browser = await connectToChrome(playwright.chromium, profile);
+    lines.push(`Chrome: ${browser.version()}`);
     const context = browser.contexts()[0];
     if (context === undefined) throw new Error('Chrome has no default browser context');
     page = await context.newPage();
@@ -243,6 +319,7 @@ test('T151: memory stays flat while a long movie is exported', async ({
 
     await hook(page, 'start', '1080p');
     let ended = false;
+    let lastWrite = Date.now();
     const waiting = hook<Outcome>(page, 'outcome').finally(() => {
       ended = true;
     });
@@ -256,13 +333,24 @@ test('T151: memory stays flat while a long movie is exported', async ({
         frames: state.frames?.done ?? 0,
         bytes: reading.bytes,
         processes: reading.processes,
+        perProcess: reading.perProcess,
       });
+      if (Date.now() - lastWrite >= MINUTE_MS) {
+        writeFileSync(TABLE_FILE, table(minutes, samples, [...lines, 'run in progress']));
+        lastWrite = Date.now();
+      }
       await Promise.race([
         waiting,
         new Promise((tick) => setTimeout(tick, Math.max(0, SAMPLE_MS - (Date.now() - started)))),
       ]);
     }
     const outcome = await waiting;
+    const unequal = samples.filter(
+      (s) => s.perProcess.reduce((sum, p) => sum + p.bytes, 0) !== s.bytes,
+    ).length;
+    lines.push(
+      `readings where the per-process sum differs from the old sum: ${unequal} of ${samples.length}`,
+    );
 
     const encoding = samples.filter((s) => s.status === 'encoding');
     const begin = encoding[0]?.at ?? 0;
