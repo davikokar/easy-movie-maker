@@ -24,42 +24,8 @@ and Designer report drift rather than editing them.
 
 When any two disagree, the **ADR wins**. The architecture is a map; a design document is a plan.
 
-> **The architecture currently describes the intended system.** Only the workspace scaffold; the
-> timing functions, model types, project file functions, commands, history, and edit plan compiler
-> in `core`; and `engine`'s worker start-up, message protocol, frame source interface, render
-> backend with its fragment programs, target pool, program cache, preset catalog entry point with
-> the crossfade and Zoom In — Center, and `renderFrame`, which so far draws one photo or video
-> layer through the orientation, Pan & Zoom, and fit steps over the project background and, in a
-> transition segment, draws the outgoing and incoming layers each at its own timing and crossfades
-> them (the first clip from the background); the playground's golden-frame harness;
-> `platform`'s six adapter interfaces, its test-only fakes and contract suites, and its browser
-> implementation; and `media`'s probe (`probeAsset`, through Mediabunny for containers and an
-> in-house JPEG and PNG header reader for photos) and `fp1` fingerprint, with its committed
-> fixture media and the playground's media check, and `media`'s frame source
-> (`createMediaFrameSource`: photo decoding and video decoding through a pool of decoders, each
-> with its frame cache), which the playground's engine worker uses to draw and play a plan of the
-> fixture media, and the capability profile (`media`'s `probeMediaCapabilities` and
-> `checkVideoDecode`, `browserSupport` in `@moviemaker/platform/browser`, composed by the
-> playground), and `media`'s job scheduler, thumbnail cache, and probe and thumbnail jobs, run
-> by the playground's job worker (`startMediaJobWorker`, `createMediaJobClient`), with the
-> browser writers' staged-file locks and `sweepStagedFiles` (run at start-up by the session the
-> app starts, as the playground's does), and
-> `media`'s prepared-audio job (the third built-in job kind: decoding through Mediabunny, the
-> in-house resampler, the `pcm1` format, and the prepared-audio cache beside the thumbnail cache
-> in the `cache` store) and its reader `createPreparedAudioSource`, which implements the reader
-> interface `audio` declares (`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), and
-> `audio`'s shared mixer (`createAudioMixer`, synchronous, over a `MixSource`) and mix feed
-> (`createMixFeed`, over a `PreparedAudioSource`), and `audio`'s preview host (the mix ring,
-> the processor `defineMixProcessor`, the feeder `startMixFeeder`, and the host
-> `createMixPreviewHost` with `chooseMixTransport`), run by the playground's worklet module and
-> feeding worker, the playground cross-origin isolated by its COOP and COEP headers, and
-> `audio`'s preview clock (`createPreviewClock`, `mixFrameAt`) with the processor's clock
-> anchors and the host's `anchors()`, and
-> `app-state`'s store, document controller, autosave and recovery copy, and session
-> (`startAppSession`), through which the playground starts, and its playback controller
-> (`createPlaybackController`), which owns the preview host and the preview clock, draws at that
-> clock, and is driven by the playground's *Play movie* button, exist as
-> code (AGENTS.md *Current phase*).
+> **The architecture describes the intended system.** AGENTS.md *Current phase* lists what is not
+> built yet; check the code before stating that something exists.
 > Implementation status lives in design documents, never in the architecture: do not add
 > "implemented" or "not yet built" markers to it.
 

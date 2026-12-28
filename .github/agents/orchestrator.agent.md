@@ -16,14 +16,21 @@ This is **MovieMaker**, an offline photo-and-video montage editor for desktop an
 TypeScript engine — project model, edit plan compiler, WebGL2 renderer, audio mixer, media layer —
 is shared by a desktop React + Electron app and a separate mobile React + Capacitor app.
 
-`AGENTS.md` *Current phase* says how much of the system exists as code. Read `AGENTS.md` before planning any delegation —
-in particular *Current phase*, the documentation map, the definition of done for the current
-phase, and *What to ask before doing* (dependencies, open behaviour decisions, schema changes,
-adapter interfaces, preset families, new architectural patterns). If the Planner's plan contains
-one of those and the user has not approved it, stop and ask the user before executing.
+Work from `AGENTS.md` before planning any delegation — in particular *Current phase*, the
+documentation map, the definition of done, and *What to ask before doing* (dependencies, open
+behaviour decisions, schema changes, adapter interfaces, preset families, new architectural
+patterns). It is normally in your context already; open it only if it is not. If the Planner's plan
+contains one of those and the user has not approved it, stop and ask the user before executing.
+
+The live state of the work is the *Handoff* section of the current phase document. You cannot
+search, so ask **Scout** for the line range of the section you need and read only that.
 
 Subagents start with no memory of earlier phases and cannot talk to each other. Everything a
 later phase needs must be in the brief you write for it.
+
+**Every brief names the sections to read**, by file and heading, with line ranges when you have
+them: the step in the design document, the architecture sections, the ADRs. Never tell an agent to
+read a whole design document or the whole architecture.
 
 ## Agents
 

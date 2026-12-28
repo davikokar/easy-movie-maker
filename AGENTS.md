@@ -21,365 +21,27 @@ Capacitor). It is a personal learning project that may become open source.
 
 ## Current phase
 
-**Phases 0 to 4 complete; Phase 4 (audio) archived (2026-12-18).** Phase 4: `media`'s
-prepared-audio job and reader, and `audio`'s shared mixer and mix feed, preview host, and
-preview clock, in `packages/media` and `packages/audio`, with the playground's worklet module,
-feeding worker, *Play audio*, and *Play in sync* (replaced by Phase 5 stage 5.2's playback
-controller); closed on 2026-12-18 on the user's report of
-CI's green run of the pushed head `5abf084` (no run id), and archived the same day when the
-user placed the five hand checks of stage 4.4's step P (Phases 5, 6, and 9). Phase 3 (media
-and platform) complete (2026-12-09, archived): `platform`'s six
-adapter interfaces, its browser implementation, and its test fakes and contract suites, and
-`media`'s probe and `fp1` fingerprint, frame source and decoder pool, capability checks, and
-job scheduler with the thumbnail cache. Phase 2 (engine) complete (2026-12-03, archived): the engine
-worker, the frame source interface, the WebGL2 renderer with the preset catalog, Pan & Zoom, and
-transition compositing are in `packages/engine`, and the golden-frame harness, calibrated on an
-Intel and an NVIDIA GPU to 2 per channel and 0.05 %, is in `apps/playground`. Phase 1 complete
-(2026-11-30): timing, the project model and schema, project files, commands, history, and the
-edit plan compiler are in `packages/core`; schema version 1 was approved and frozen by the user
-on 2026-11-27 (Phase 1 Q1.9). Phase 5 stages 5.1 and 5.2 (the playback controller) are Complete
-(2026-12-22, 2026-12-24). **Stage 5.3 (the export controller) is In progress: its sessions C1 to
-C24 are done and the gate passed (2026-12-25, local, not pushed); C25, the memory run, failed the
-same day, and the stage is stopped until the user answers Phase 5 Q5.131** (the live handoff and the
-Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md)
-§7); the remaining Phase 7 items continue alongside.
+> Phase status only, at most 25 lines. Stage progress, commits, test counts, and answered questions
+> go in the phase document, never here: every agent carries this file in its context.
+
+**Phase 5 (playback and export) is in progress.** Its live state, what blocks it, and the
+Orchestrator's starting prompt are in [Phase 5](docs/design/phase-5-playback-and-export.md) §7.
+Phases 0 to 4 are complete. Phase 7 is in progress alongside; its Android decision gate passed, and
+[its handoff](docs/design/phase-7-platform-prototypes.md) lists the remaining items.
 
 The implementation plan is in the [roadmap](docs/design/roadmap.md), with one design document per
 phase under `docs/design/`. The work is the **walking skeleton** (roadmap Phases 0–6, architecture
 §16) and, alongside it, the **platform prototypes** that led to the Android decision gate (roadmap
 Phase 7, architecture §15).
 
-- **Phase 0** (workspace scaffold) is complete (2026-11-27): the pnpm workspace, the packages from
-  architecture §4 and `apps/playground` with placeholder entry points, the enforced dependency
-  rules, and the gate commands below. The user settled the dependency rules and approved
-  `@types/node` and `@eslint/js` on 2026-11-26 (Phase 0 Q0.7 to Q0.13). The Reviewer ran
-  `pnpm install` and every gate command, all passing, in a real clone of commit `29483d4`. On
-  2026-11-27 the user resolved Phase 0 Q0.14 and Q0.16 and approved the agent-file correction in
-  its Appendix A, which is applied. Q0.15's test landed in `tools/lint/` (`04c92c8`) the same
-  day, and the Phase 0 document is archived.
-- **Phase 1** (core model and edit plan) ran from 2026-11-27 to 2026-11-30 and is complete. Stage 1.1 is Complete
-  (2026-11-27): the timing functions of architecture §5.1 and §7 are in
-  `packages/core/src/timing/` and exported from `@moviemaker/core`. The user answered Q1.1 to Q1.6
-  on 2026-11-27 as recommended: Zod is approved, schema version 1 holds the full model, and the CI
-  workflow was added as a separate change (`86af847`). Stage 1.2's version policy
-  is [ADR-0010](docs/adrs/0010-project-file-versioning-and-validation.md) (Q1.7, Q1.8): one
-  integer `schemaVersion`, strict validation of editable files, newer files read-only and never
-  written back. Its code is in `packages/core/src/model/` and `packages/core/src/project-file/`
-  (`3f8ee52`, `682dc6b`), reviewed by attack, with its documents. The user approved the freeze
-  review as written on 2026-11-27 (Phase 1 Q1.9): **schema version 1 and its fixtures are frozen
-  as of 2026-11-27**, preset IDs are capped at 64 characters (`25ed1b5`), and a read-only project
-  can be played and exported but not edited or saved (specification §1, Phase 6 Q6.6). Stage 1.2
-  is Complete (2026-11-27): a Reviewer's independent check in a fresh clone of `2bdfa42` passed
-  (install and all six gate commands, attacks, mutations), which also closed stage 1.1's caveat.
-  An older app cannot open a file that uses a value a later version relaxed (Phase 1 U1, accepted
-  by the user on 2026-11-28). On 2026-11-28 the user answered Phase 1 Q1.10, recorded in
-  [ADR-0011](docs/adrs/0011-earlier-caption-or-narration-clip-gives-way.md) (the earlier caption
-  or narration clip gives way), Q1.11 (transitions also shortened after adding, removing, or
-  reordering clips), and Phase 6 Q6.7 (a new photo clip 5 s, a new transition 1 s). Stage 1.3 is
-  Complete (2026-11-29): the eleven commands and the history with gestures are in
-  `packages/core/src/commands/` and `packages/core/src/history/` (`4d38892`, review fixes
-  `00b0ae3`), checked by the Reviewer in a fresh clone of `4d38892` and on disk by the Planner.
-  Stage 1.4 is Complete (2026-11-30): the edit plan compiler (`createCompiler`, the plan types,
-  `gainAt`) is in `packages/core/src/edit-plan/` (`3299cd7`, review fixes `394ae03`), checked by
-  the Reviewer in a fresh clone of `3299cd7` with an independent oracle and mutations, and on
-  disk by the Planner. On 2026-11-30 the user answered Phase 1 Q1.12 to Q1.15 as recommended:
-  equal-power transition crossfade and linear fades (also Phase 4 Q4.4), provisional audio fade
-  lengths Fast 0.5 s, Medium 1 s, Slow 2 s, embedded audio at any speed in the plan, and a
-  fade-out past the end of the movie left where the clip ends. Phase 1 U3 and U4 wait for
-  Phase 6, so the Phase 1 document is not archived yet.
-- **Phase 2** (engine) ran from 2026-12-01 to 2026-12-03 and is complete: the user answered Q2.1 to Q2.5 and Q2.8 as
-  recommended (React in the playground with four MIT packages; the skeleton's two presets; the
-  golden-frame metric and references). Stage 2.1 (engine worker and render target) is Complete
-  (2026-12-01): the worker, its message protocol, the WebGL2 backend, the target pool, and
-  `renderFrame` drawing the project background are in `packages/engine/src/`, and the React
-  playground renders through the worker. Its exit criteria were checked on disk by the Planner and
-  its gate re-run by the Reviewer in a scratch export of the uncommitted tree. On 2026-12-01 the
-  user answered Q2.11 (the second calibration GPU, named in stage 2.5) and Q2.12 (stage 2.1's gaps:
-  G1 to G3 in stage 2.2, G4 in 2.5, G5 a known limit). The same day the user answered Q2.13 to
-  Q2.15 as recommended: decoding applies a photo's EXIF orientation and a `Rotation` turns
-  clockwise; `fit`'s bars are the project background colour (specification §1); stage 2.2 checks
-  against computed pixels and 2.5 adds reference PNGs. Stage 2.2 (sources, orientation, and fit)
-  is Complete (2026-12-01): the engine's frame source interface, the orientation and fit passes
-  with pass-throughs for the later pipeline steps, the texture clamp, and capture are in
-  `packages/engine/src/` (`81f250e`, review fix `5e50212`), and the playground draws its fixture pictures in code and
-  checks them in `tests/golden/sources.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
-  `81f250e` and the Planner checked the exit criteria on disk. The user answered Q2.16 on
-  2026-12-01 as recommended (G6 and G9 in stage 2.3, G7 and G12 in 2.5, G10 in Phase 6 stage 6.1
-  and Phase 9 stage 9.4, G8 and G11 known limits). The user answered Q2.17 to Q2.19 on
-  2026-12-02 as recommended: the catalog entry point exports metadata, `isKnownPreset`, and
-  `resolvePanZoom`, with programs on the renderer side; the crossfade is a linear sRGB mix and
-  Zoom In — Center a linear 1.25× zoom about the centre; Pan & Zoom is drawn in the fit step's
-  one draw (architecture §4, §8.3, §8.4). Stage 2.3 (preset catalog and generic passes) is
-  Complete (2026-12-02): the catalog entry point `@moviemaker/engine/catalog`, the crossfade and
-  Zoom In — Center programs, the shader pass and program cache, Pan & Zoom in the fit draw, the
-  first clip's crossfade, and the `preset-unavailable` and `preset-program-failed` diagnostics
-  are in `packages/engine/src/` (`e9b70f6` to `53d6095`, review fixes `6c3ce69`), checked in
-  `tests/golden/presets.spec.ts`. The Reviewer re-ran the gate in a fresh clone of `53d6095` and
-  the Planner checked the exit criteria on disk. On 2026-12-02 the user answered Q2.20 (the catalog
-  entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types) and Q2.21 (G13
-  and G14 in stage 2.4, G15 a known limit, G16 in stage 2.5) as recommended. Stage 2.4
-  (transition compositing) is Complete (2026-12-02): a transition between two clips draws the
-  outgoing and incoming layers, each at its own timing, into targets of their own and crossfades
-  them; the catalog entry point re-exports `core`'s `PresetSlot`, `Rect`, and `MediaFit` as types;
-  and a loss during a compile or a render is answered as a loss (`36f6bbb` to `11de81e`), checked
-  in `tests/golden/transitions.spec.ts`. The Reviewer re-ran the gate in a fresh clone of
-  `11de81e` and the Planner checked the exit criteria on disk. `cb23cc1` changed the engine's
-  `source/`, which the plan kept unchanged; the user ratified it on 2026-12-02 (Phase 2 Q2.22) and
-  accepted Q2.23 and Q2.24 as recommended: a video layer that starts after `t` will draw its first
-  frame, and stage 2.4's other gaps go into stage 2.5 or are known limits. Stage 2.5 (golden-frame
-  harness) is In progress since 2026-12-02 with its file-level plan; its first sub-step is
-  committed (`93e9233`). On 2026-12-02 the user answered Q2.25 to Q2.27 as recommended: the
-  harness compares captured frames with its own per-channel comparator and an in-house PNG codec,
-  and the playground's golden-frame tests are to be allowed `node:fs`, `node:path`, and
-  `node:zlib` (no new dependency); the 76 reference PNGs are committed in plain Git, at most
-  100 KB each and 3 MB in all, marked binary, without Git LFS; the user runs the second-GPU check
-  as soon as the gate's commit exists, or else stage 2.5 closes with its numbers marked
-  provisional and Phase 9 stage 9.5 recalibrates them. Stage 2.5's code landed on 2026-12-02
-  (`93e9233` to `79f0c37`, and `a5e2ca2`, which keeps the `oversize` fixture's strip the same on
-  every GPU): video layers limited to `[in, out)`, the golden-frame harness with its own comparator
-  and PNG codec, `pnpm test:golden:update`, and 76 committed references. The Coder's gate and the
-  Reviewer's in a fresh clone of `a5e2ca2` passed (4 759 tests; 82 browser tests, headless and
-  headed on the Intel GPU, where no pixel differed from the references by more than 2); the
-  review's remediation `3a2d909` brings the browser tests to 90. Known gaps
-  G23 to G31 and Q2.28 to Q2.30 are recorded in its *Result*. On 2026-12-03 the user ran the
-  second-GPU check (Q2.29) on an NVIDIA GeForce RTX 2060: 90 passed, and no pixel of the 76 cases
-  differed from the references by more than 2, as on the Intel GPU. The plan's rule (CAL2) then
-  gives the final tolerance, 2 per channel and 0.05 %; sub-step C7 set it in `golden.ts`
-  (`f652672`), and the Reviewer's gate in a fresh clone of `54c8312` passed (4 759 tests; 90
-  browser tests headless). Stage 2.5 and Phase 2 are Complete (2026-12-03); the Phase 2 handoff
-  lists what Phases 3 to 5 rely on. On 2026-12-03 the user answered Q2.28 and Q2.30 as
-  recommended: the golden-frame tests' lint group is `apps/playground/tests/golden/**` alone
-  (`51c32a0`), and each remaining gap is recorded in the stage that closes it (Phase 2 handoff,
-  *Carried*). The Phase 2 document is archived (2026-12-03).
-- **Phase 3** (media and platform) ran from 2026-12-03 to 2026-12-09 and is complete; its
-  document is archived (2026-12-09). The user answered Q3.3, Q3.4,
-  and Q3.7 to Q3.9 as recommended that day: in-house fixture media in plain Git (at most 1 MB each
-  and 5 MB in all), an in-house JPEG and PNG header reader for photos, Google Chrome through
-  Playwright's `chrome` channel for the media specs only (installed locally and in CI), and a
-  mirrored video imported without its flip. Stage 3.1 (adapter interfaces and browser
-  implementation) is in progress since 2026-12-03: the user approved, as recommended, the six
-  adapter interface signatures in its plan as written (Q3.2; frozen for the stage, so a later
-  change to them is a new question), a test-only `@moviemaker/platform/testing` entry point
-  (Q3.10), and a second Playwright project `platform` in `apps/playground/tests/platform/`, run
-  by `pnpm test:golden` (Q3.11). Stage 3.1's code landed on 2026-12-03 (`34a16b3` to
-  `268fd1a`): the six interfaces in `platform`'s root, the fakes and contract suites in
-  `@moviemaker/platform/testing`, the browser implementation over OPFS and HTTP range requests,
-  and the playground's platform check in the Playwright project `platform`. The Coder's gate and
-  the Reviewer's in a fresh clone of `268fd1a` passed (5 988 tests; 107 browser tests). The
-  review's remediation landed in two rounds on 2026-12-04 (`ac23b5e`, `5073a1d`): the Coder's
-  gate and the Reviewer's in a fresh clone of `5073a1d` passed (6 027 tests; 108 browser tests,
-  90 golden-frame and 18 platform). On 2026-12-06 the user answered Q3.12 to Q3.15 as
-  recommended: the contract suites run against the real implementation in Chromium and the Node
-  tests of the browser code cover the same rules by hand (Q3.12); `PlatformUsageErrorCode` is
-  approved (Q3.13); the known gaps G1 to G12 close where its *Result* proposes (Q3.14); and an
-  `abort` may lose to a `close` that has already begun replacing the name, the wording amended
-  (Q3.15; the `writer.ts` comment in `7560be6`). **Stage 3.1 is Complete (2026-12-06).** Stage
-  3.2 (probe and fingerprint) is in progress since 2026-12-06 with its file-level plan (sessions
-  C1 to C6); C1 is committed (`7caea6e`) and C2 is under way. On 2026-12-06 the user answered
-  Q3.16 to Q3.18 as recommended: Mediabunny's two type-only dependencies, `@types/dom-webcodecs`
-  and `@types/dom-mediacapture-transform`, may be installed with it (the install stops if either
-  is not MIT or has an install script); the playground may declare `mediabunny`, and
-  `apps/playground/tests/media/` gets a lint group allowing `@playwright/test`, `node:fs`, and
-  `node:path`, with no new entry point; and a Playwright project `media` on Google Chrome is part
-  of stage 3.2 and runs with `pnpm test:golden`, so every machine that runs the gate needs
-  Chrome. Stage 3.2's code landed on 2026-12-07 (`7caea6e` to `031f658`, review remediation
-  `6b6e628`): `media`'s `probeAsset` (Mediabunny 1.66.5 for containers, an in-house JPEG and PNG
-  header reader for photos) and the `fp1` fingerprint, fifteen fixture media made in house and
-  committed as modules (sixteen since Phase 4 stage 4.3's C7, seventeen since Phase 5 stage
-  5.2's `video-h264-aac-660hz`), and the Playwright project `media` on Google Chrome. Phase 2 G8 is
-  confirmed in Chrome: Mediabunny's rotation is clockwise, as `core`'s. The Coder's gate at
-  `6b6e628` and the Reviewer's fresh-clone re-checks of `031f658` and `6b6e628` passed (7 115
-  unit tests; 132 browser tests, 1 skipped: the phone case). On 2026-12-07 the user ran the
-  phone check U on a portrait H.264 video from a Samsung Galaxy S21 FE 5G (Android 16) in Chrome
-  158: it passed (rotation 90 probed; Chrome's frame matched the clockwise turn, difference 0),
-  confirming G8 on a real recording. **Stage 3.2 is Complete (2026-12-07).** Its known gaps G13
-  to G23 were placed by the user on 2026-12-07 (Q3.19), each in the stage that closes it. Stage
-  3.3 (the frame source and the decoder pool) is in progress since 2026-12-07 with its plan;
-  the user answered Q3.20 to Q3.22 on 2026-12-07 as recommended: a photo may be read whole for
-  decoding, up to 64 MiB and 100 million pixels (architecture §9 amended); Play steps 33 333 µs
-  per frame with no clock and no dropping; the decoder and cache numbers are fixed from a headed
-  benchmark on Windows once the Planner has recorded it. *(2026-12-07: C1 to C8 committed,
-  `e5b542c` to `a18140b`: the Mediabunny seam with G13's read cap, the frame selection, cache,
-  and decoder pool, photo decoding, `createMediaFrameSource` in `media`'s root, the Chrome decode
-  and playback specs, and the playground's Play button; the benchmark runs in its own
-  configuration, `pnpm benchmark:media`, not in the gate. Its table is recorded in the Phase 3
-document (BM4); C8's gate is pending. 2026-12-08: Q3.23 and Q3.24 answered as recommended: 2
-decoders, window (2, 2), and 64 MiB are final for Windows on Intel, and C9, under way, clamps
-the window to 5 cached frames per decoder; the NVIDIA and phone-video runs go to Phase 9 stage
-9.5; C8's changes for the benchmark's configuration ratified.) 2026-12-08, later: C9 committed
-(`add73e0`, `374e6d8`: the window clamp, at most 5 cached frames per decoder); the Reviewer's
-fresh clone of `374e6d8` found 4K playback re-seeking every second frame under the 64 MiB
-budget, fixed in `349ec81` (the budget a soft cap with a floor of three frames a slot); the
-Coder's gate at `349ec81` (7 409 unit tests; 173 browser tests, 2 skipped) and the Reviewer's
-fresh clone of it passed. Stage 3.3 was Implemented, awaiting Q3.25 (the soft cap) and a
-headed run at `349ec81` or later; known gaps G27 to G36 and Q3.26 recorded.)* *(2026-12-08,
-later: Q3.25 and Q3.26 answered as recommended, the soft cap kept and device memory measured in
-Phase 9 stage 9.5, the photo cap a known limit carried as Phase 8 Q8.4; a headed run at
-`349ec81` passed, 171 passed and 2 skipped. **Stage 3.3 is Complete (2026-12-08).** Stages 3.4
-and 3.5 are next.)* *(2026-12-08, later: the user confirmed G27 to G36's placements; 20 commits
-pushed, `d433620..5f07b41`, and every CI run green, closing G23 and Phase 2 G31. Stages 3.4 and
-3.5 planned: 3.4 waits for Q3.27 (where the capability profile's parts and composite live) and
-Q3.29 (its Complete); 3.5 is In progress, its platform half (G4, G1 with a Web Lock per staged
-file, G11) free and its media half (scheduler, cache, probe and thumbnail jobs, G15) waiting
-for Q3.28.)* *(2026-12-08, later: Q3.27 to Q3.29 answered as recommended: each package gathers
-its own part of the capability profile and the playground composes them, with no shared type
-below the app and no ADR; stage 3.5's media half approved as planned (architecture §12); the
-decoder count goes to the frame source and the engine keeps its own texture limit. Stage 3.4 is
-In progress, its C1 under way; stage 3.5's C4 to C8 are unblocked.)* *(2026-12-08, later:
-stage 3.4's code landed, `aaa696f` (`media`'s `probeMediaCapabilities`, 14 WebCodecs checks,
-`checkVideoDecode`), `b27cdb5` (`browserSupport` in `@moviemaker/platform/browser`), `7329c0e`
-(the playground composes the profile, logs it once, passes its decoder count to the frame
-source, and reports a refused video codec before decoding), `12f5ea9` (only definitive answers
-cached), and `f6a130d` (`capabilities.spec.ts`, 18 tests); the gate and the Reviewer's fresh
-clone passed (7 482 unit tests; 191 browser tests, 2 skipped). **Stage 3.4 is Complete
-(2026-12-08).** Known gaps G37 to G48 recorded; no question open.)* *(2026-12-08, later: the
-Coder's test-only follow-up `4d0c77d` pins `browserSupport`'s method checks and tests, through
-`openMediaSource`, that the probe's decoder count reaches the frame source (G45 and G48
-closed); `pnpm test` 7 544 tests in 90 files, the browser tests unchanged at 191.)*
-*(2026-12-08, later: stage 3.5's code landed, `61276d9` to `d5b0aa1` (C1 to C8: the platform
-test helpers exported once; a Web Lock per browser writer's staged file and
-`sweepStagedFiles`; their checks in Chromium across two tabs and a worker; `media`'s job
-scheduler, thumbnail cache, probe and thumbnail jobs, and job worker protocol; the playground's
-job worker and `jobs.spec.ts`, 50 tests), with the review's remediation `1ed72ff` to `7f5c3c8`
-(the cache's JPEG check, the client settling on worker death, a live-job limit, one outcome per
-id, and a retried first navigation after Chrome launched under load aborted it). The Coder's
-gate at `7f5c3c8` (98 files, 7 896 unit tests; 245 browser tests, 2 skipped; five headless runs
-and one headed) and the Reviewer's fresh clone of it passed. **Stage 3.5 is Implemented,
-awaiting Q3.30 and Q3.31**, both recommended ratify; Q3.32 recommended not now.)*
-  *(2026-12-09: the user answered Q3.30 to Q3.32 as recommended and confirmed the placements of
-  G37 to G44, G46, G47, and G49 to G66. Every exit criterion re-checked on disk at `6f88f6e`.
-  **Stage 3.5 and Phase 3 are Complete (2026-12-09)**, and the Phase 3 document is archived; the
-  26 commits `6ca3ea5` to `6f88f6e` were pushed the same day, and CI's run of `6f88f6e` (G47,
-  G66) failed on Linux Chrome's software decode, fixed in `86c8980`; Phase 4 bullet.)*
-- **Phase 4** (audio) ran from 2026-12-09 to 2026-12-18 and is complete; its document was
-  archived on 2026-12-18, when the user placed the five hand checks of stage 4.4's step P as
-  proposed (Phase 5 stage 5.2, Phase 6 stage 6.4, Phase 9 stage 9.5). Every question (Q4.1 to
-  Q4.34) is resolved, none with an ADR; each stage closed on the user's report of CI's green
-  run of its pushed head (`da78591`, `69b7b07`, `779f143`, `5abf084`; no run ids). Stage 4.1
-  (audio preparation, Complete 2026-12-09): `media`'s `prepared-audio` job (an in-house
-  windowed-sinc resampler to 48 kHz stereo; `pcm1` files under `pcm1-` in
-  `AppPaths.store('cache')`) and its reader. Stage 4.2 (the shared mixer, Complete 2026-12-10):
-  `audio`'s `createAudioMixer` and `createMixFeed`. Stage 4.3 (the preview host, Complete
-  2026-12-16): the mix ring, processor, feeder, and `createMixPreviewHost`; the playground
-  cross-origin isolated; the 20 s tone fixture. Stage 4.4 (the preview clock, Complete
-  2026-12-18): `createPreviewClock` and `mixFrameAt` over the processor's `'start'` and
-  `'jump'` anchors, and the playground's *Play in sync*; the sync pattern's offset recorded
-  with the user's waiver of the camera measurement (flash and beep perceived together), and two
-  hold assertions weakened to a window bounded by the lead, at the user's word. The Phase 4
-  document's §2, §6, and each stage's *Result* keep every step; its §7 lists what Phases 5 to 9
-  rely on and what is carried, and Phase 5 §7 gathers what Phase 5 needs.
-- **Phase 5** (playback and export) is in progress since 2026-12-19. Stage 5.1 (store and
-  document lifecycle) is Complete (2026-12-22), on the user's report that CI's run of the
-  pushed head `6f2873a` was green; the same day the user approved its specification §1 text
-  (autosave, recovery, unsaved changes) as written and kept its *K* item 17 and R's two small
-  items as known limits. Stage 5.2 (playback controller) is **Complete (2026-12-24)**: the
-  user reported the hand checks H2 and H3 passed and CI green (no run id; `origin/main`
-  `8d4f76a`, documents only after `816f684`). Its code (`47893da` to `816f684`): the playback controller
-  (`createPlaybackController`) in `app-state`'s `playback/` folder, behind ports from the app
-  (the engine port, the audio ports, the scheduler), and the playground's controller wiring
-  and test hook (`moviemakerPlayground.playback`) with a *Play movie* button; the old *Play in
-  sync* driver and `sync-check.ts` are removed. The gate of record is C14's re-run 3 at
-  `816f684` (*Definition of done* steps 3 and 4). The review closed with notes: the user
-  accepted, as known limits, the listener contract of Q5.75 (a) (a listener of the controller
-  or of the session store defers any controller command it calls from a notification;
-  revisited in Phase 6 stage 6.3) and the load flakes of Q5.70 (a) and Q5.74 (a) (step 4).
-  Stage 5.3 (export controller) is **In progress**: the user accepted its plan on 2026-12-24 and
-  answered Q5.76 to Q5.128 as recommended; the plan was reviewed and repaired the same day. The
-  user answered Q5.129 on 2026-12-25, (a): the consent to export with problems covers all that the
-  second check finds, the plan unchanged. Sessions C1 to C24 are done, local, not pushed (`7e01d51`
-  to `59e2fb2`; the commits are in Phase 5 stage 5.3, *F*): the export controller is complete, the
-  playground exports with it, and the gate passed at `59e2fb2` after one remediation
-  (*Definition of done* steps 3 and 4). The user answered Q5.130 on 2026-12-25, (a):
-  the memory run keeps its pass rule and its 100 MB, and the noise stop applies to the means of the
-  minutes, not to single values. **Session C25, the memory run, failed on 2026-12-25:** 203.1 MB of
-  growth, limit 100, cause unknown, so the exit criterion on memory is not met. The stage is
-  stopped: Q5.131 (how to go on; the next free number is Q5.132) is open, and the review, the hand
-  checks, and the closing are not started. Stage 5.4 follows.
-- **Phase 7** is in progress; the Android decision gate passed on 2026-11-26. Its handoff lists
-  the remaining items.
-
 Start or resume work by naming a stage of a phase document; its *Handoff* section says what to
 read first and do next. When a phase starts or finishes, the Planner updates this section.
 
-The architecture still describes the **intended** system. Only the workspace, the package layout,
-the dependency rules (architecture §2, §4), and `core`'s timing functions, model types, project
-file functions, commands, history, and edit plan compiler (§5.1 to §5.3, the command and history
-bullets of §6, §6.1, §7, and the gain envelopes that §10.1 assigns to the compiler), and `engine`'s
-worker start-up, message protocol, frame source interface, render backend with its fragment
-programs, target pool, program cache, preset catalog entry point (`@moviemaker/engine/catalog`,
-with the crossfade and Zoom In — Center and their renderer-side programs), and `renderFrame`,
-which so far draws one photo or video layer through the orientation, Pan & Zoom, and fit steps
-over the project background and, in a transition segment, draws the outgoing and incoming layers
-each at its own timing and crossfades them (the first clip from the background), the other
-pipeline steps passing the picture on unchanged (§8.1 to §8.4), the playground's golden-frame
-harness (§14.2), and `platform`'s six adapter interfaces with their result model, its test-only
-fakes and contract suites (`@moviemaker/platform/testing`), and its browser implementation
-(`@moviemaker/platform/browser`, over OPFS and same-origin HTTP range requests), which the
-playground creates at startup (§4, §13.1), and `media`'s probe (`probeAsset`, through Mediabunny
-for containers and an in-house JPEG and PNG header reader for photos) and `fp1` fingerprint, with
-its committed fixture media and the playground's media check (§9's *Probe* and *Fingerprint*
-rows, §14.2), and `media`'s frame source (`createMediaFrameSource`: photo decoding within its
-caps, and video decoding through a pool of two decoders, each with a frame cache clamped to 5
-frames and a soft byte budget), which the playground's engine worker uses to draw and play a
-plan of the fixture media, opening it through `openDisposableMediaSource` (§9's *Video decode* and *Image decode* rows, §14.2), and the
-capability profile: `media`'s capability checks (`probeMediaCapabilities` and
-`checkVideoDecode`), `browserSupport` in `@moviemaker/platform/browser`, and the playground's
-composition of them with the engine's `ready` limits and device facts (§9's *Capabilities*
-row), and `media`'s job scheduler, thumbnail cache (in `AppPaths.store('cache')`), and probe
-and thumbnail jobs, run by the playground's job worker through `startMediaJobWorker` and
-`createMediaJobClient` (§12, §9's *Thumbnails* row; on `dispose` the job worker disposes both
-caches), and the browser writers' staged-file
-locks with `sweepStagedFiles` in `@moviemaker/platform/browser` (§13.1; a writer whose lock
-request fails refuses with `io-error`; the playground's session runs the sweep
-at start-up), and `media`'s prepared-audio job (the third built-in job
-kind, `prepared-audio`: decoding through Mediabunny's `AudioSampleSink`, the in-house
-windowed-sinc resampler to 48 kHz stereo, the `pcm1` format) with its prepared-audio cache
-(`pcm1-` files in `AppPaths.store('cache')`, partitioned from the thumbnail cache's `thumb1-`
-files, a provisional 2 GiB budget, and a Web Lock per file being read) and its reader
-`createPreparedAudioSource`, which implements the reader interface in `audio`'s root
-(`PreparedAudioSource`, `MIX_SAMPLE_RATE`, `MIX_CHANNELS`), checked against it by types in
-`app-state` (§4, §10.2, §12), and `audio`'s shared mixer (`createAudioMixer`: synchronous,
-over a `MixSource`, clipping the bus, allocating nothing per call once running) and mix feed
-(`createMixFeed`, over `PreparedAudioSource`), exported from its root and tested in Node, and
-`audio`'s preview host: the internal mix ring over a
-`SharedArrayBuffer` or a `MessagePort`, the processor (`defineMixProcessor`), the feeder
-(`startMixFeeder`), and the host (`createMixPreviewHost`, `chooseMixTransport`, with the
-processor's `'start'` and `'jump'` clock anchors through `anchors()`), run by the
-playground's worklet module (`mix.worklet.ts`) and feeding worker (`mix-feed.worker.ts`), the
-playground being cross-origin isolated by its COOP and COEP headers, with the 20 s tone
-fixture `audio-aac-stereo-20s` (§4, §10.4), and `audio`'s preview clock (`createPreviewClock`,
-`mixFrameAt`; tested in Node; §10.3), and
-`app-state`'s store, document controller, autosave, and recovery copy (whose record is
-removed before a copy for another file is written, so a copy is never linked to a file it was
-not made from), internal, and its
-session's start-up and close (`startAppSession`, exported from its root with *B3*'s types;
-the sweep the app passes run first, then the job worker, the capability slice, the recovery
-check last; its media jobs over the app's job worker, restarted at most 3 times and sent
-`dispose` at `close`, and its feed path, which turns feed issues into diagnostics and
-prepared-audio jobs and reopens registered targets; §6, §12, §14.1), which the playground
-declares, creating its session at start-up (`app-session.ts`), its asset locations under the
-running system's `AssetPlatform` key (`RUNNING_ASSET_PLATFORM`) and the mix preview's host,
-when armed through the test hook, a reopen target of the session, and `app-state`'s playback
-controller (`createPlaybackController`, exported from its root with its state, commands, and
-port types; internal to its `playback/` folder, the render driver, with one render in flight
-and the pending request replaced, the plan feed, and the audio preview, through which the
-controller owns the preview host's and the preview clock's lifecycle and draws at the clock;
-tested in Node; §6, §8.2, §10.3, §10.4, §14.1), which the playground creates once its session
-has started (`startBrowserPlayback` in `app-session.ts`, `playback-controller.ts`), attaches
-to its engine view, drives with its *Play movie* button, and exposes to the Chrome specs
-through its test hook (`playback-hook.ts`, `moviemakerPlayground.playback`, with the sync
-pattern's flash log in `sync-play.ts`), and the export's first pieces (architecture §11):
-`engine`'s `createFrameRenderer` (one `VideoFrame` per time asked, through the same
-`renderFrame`), `media`'s `createMovieWriter` (H.264 and AAC into MP4 through Mediabunny, as
-positioned blocks of bytes), and `app-state`'s export controller (`createExportController`) and
-export worker (`startExportWorker`), exported from its root with `EXPORT_SETTINGS_1080P` and their
-types, over the settings, progress, preparation, worker messages, and encode loop internal to its
-`export/` folder, tested in Node, with which the playground exports a movie (`startBrowserExport`
-in `app-session.ts`, `export-controller.ts`, its worker `export.worker.ts`, the buttons *Export
-movie*, *Cancel export*, and *Save exported file*, and the test hook `export-hook.ts` with
-`export-faults.worker.ts`), exist as code.
-Do not read the rest
-as a description of code that exists.
+The architecture describes the **intended** system. Not built yet: the desktop and mobile apps (only
+`apps/playground` exists), `ui-kit` and `fonts` (placeholders), every `platform` implementation except
+the browser one, and the stabilization, visual effects, clip fade, and caption steps of `renderFrame`.
+This list is not exhaustive: a package's entry points (`src/index.ts` and the others in its `exports`)
+show what it provides, so check them before stating that something exists.
 
 ## Documentation map
 
@@ -408,6 +70,13 @@ Every maintained document, who owns it, and how it is kept true. The
 | [Test instructions](.github/instructions/tests.instructions.md) | Planner | routed | A test convention is established or changed |
 | [Agents](.github/agents/) | **User** (Planner drafts) | user-approved | An agent's role or the workflow changes; project facts inside them drift |
 | [Documentation audit](.github/prompts/docs-audit.prompt.md) | Planner | routed | The audit's checks no longer match the documents |
+
+### Reading long documents
+
+The architecture, the test instructions, the roadmap, and the phase documents are too long to read
+whole; one phase document can exceed a model's context. Search for headings (`^#{1,4} `) or for the
+term you need, then read that range. Read a document whole only when the task is about all of it. A
+brief names the sections its agent needs.
 
 ### Precedence
 
@@ -515,10 +184,7 @@ Run each command from the repository root, after `pnpm install`.
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
    `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 885 tests in
-   140 files at Phase 5 stage 5.3's `59e2fb2` (C24's second run, the gate of record,
-   2026-12-25); earlier: 10 111 in 130 at stage 5.2's `816f684`, 9 783 in 124 at stage 5.1's
-   `d1bc95e`, 9 278 in 115 at Phase 4 stage
-   4.4's `561aafa`. Under the full suite's load a few cases that are fast alone can
+   140 files at `59e2fb2`, the last gate of record (2026-12-25). Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
@@ -544,17 +210,8 @@ Run each command from the repository root, after `pnpm install`.
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
    `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
    are heard only by hand, on the dev server (test instructions, *Media tests*).
-   354 tests listed at Phase 5 stage 5.3's `59e2fb2` (C24's second run, the gate of
-   record, 2026-12-25; `playwright test --list`): 90 + 22 + 242, the 90 being 3 + 19 + 45 +
-   6 + 10 + 7 for `engine-worker.spec.ts`, `golden.spec.ts`, `golden-harness.spec.ts`,
-   `presets.spec.ts`, `sources.spec.ts`, and `transitions.spec.ts`, and the 242 being
-   26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 + 41 for `media.spec.ts`, `decode.spec.ts`,
-   `playback.spec.ts`, `capabilities.spec.ts`, `jobs.spec.ts`, `prepared-audio.spec.ts`,
-   `mix-preview.spec.ts`, `preview-clock.spec.ts`, `playback-controller.spec.ts`, and
-   `export.spec.ts`; headless 350 passed, with T91's flake (below) and its cascade failing and
-   passing on the re-run, and headed 352 passed (earlier: 313 at stage 5.2's `816f684`, 292 at
-   stage 5.1's `875c5c0`, 289 at
-   Phase 4 stage 4.4's `561aafa`). 2 are skipped on every ordinary run: the phone cases of
+   354 tests listed at `59e2fb2`, the last gate of record (2026-12-25): 90 `chromium`, 22
+   `platform`, 242 `media` (`playwright test --list` gives the count per spec). 2 are skipped on every ordinary run: the phone cases of
    `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). Known load flakes, accepted with their assertions unchanged:

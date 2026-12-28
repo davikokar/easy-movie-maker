@@ -49,13 +49,14 @@ needed and why you stopped.
 
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android, built as
 a TypeScript monorepo with a desktop React + Electron app and a mobile React + Capacitor app.
-`AGENTS.md` *Current phase* says how much of it exists as code.
+`AGENTS.md` *Current phase* says what is not built yet.
 
 You are not required to read the whole standards set before answering — that is the Reviewer's
-overhead. Read what the question needs. These are where the answers usually are:
+overhead. Read what the question needs, by section (`AGENTS.md` *Reading long documents*). These are
+where the answers usually are:
 
 - `AGENTS.md` — the current phase, the documentation map, the conventions, and the definition of
-  done.
+  done. It is normally in your context already; open it only if it is not.
 - `docs/moviemaker-functional-specification.md`, `docs/moviemaker-architecture.md`,
   `docs/moviemaker-glossary.md` — behaviour, structure, and terms. The architecture describes the
   **intended** system; never report a line of it as a fact about code without checking the code.

@@ -17,9 +17,11 @@ Windows Movie Maker, for people making slideshows and short films from their own
 and music. It has **two separate UIs** over one shared engine: a desktop app (React + Electron;
 Storyboard and Timeline views, menus, keyboard, drag and drop) and an Android app (React +
 Capacitor; phone portrait, Editor strip, bottom sheets, touch). Components genuinely shared by both
-live in `ui-kit`. Read these before designing anything:
+live in `ui-kit`. Read these before designing anything, by section where the task touches only part
+of a document (`AGENTS.md` *Reading long documents*):
 
-1. `AGENTS.md` — the current phase, the documentation map, and *What to ask before doing*.
+1. `AGENTS.md` — the current phase, the documentation map, and *What to ask before doing*. It is
+   normally in your context already; open it only if it is not.
 2. `.github/instructions/ui-vocabulary.instructions.md` — the canonical names for every view,
    screen, area, panel, sheet, dialog, and control. **You own it.** Use its names; add new ones in
    the same change.
@@ -32,7 +34,8 @@ live in `ui-kit`. Read these before designing anything:
    share. The **Planner owns this file**; report drift rather than editing it.
 7. Repository memory under `/memories/repo/` — design traps already paid for.
 
-You are a subagent and start with no memory of earlier phases. Spend the time to read.
+You are a subagent and start with no memory of earlier phases. Start from the sections your brief
+names.
 
 ## Design constraints worth knowing
 

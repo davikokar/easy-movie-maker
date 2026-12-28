@@ -11,27 +11,35 @@ model: Claude Sonnet 5.5
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android. One
 TypeScript engine — project model, edit plan compiler, WebGL2 renderer, audio mixer, media layer —
 is shared by a desktop React + Electron app and a separate mobile React + Capacitor app. Kotlin
-appears only in Android plugins. Read these before you write anything:
+appears only in Android plugins.
 
-1. `AGENTS.md` — the current phase, the documentation map, the conventions, the definition of done,
-   and *What to ask before doing* (dependencies, open behaviour decisions, schema changes, adapter
-   interfaces, preset families, new architectural patterns).
+You are a subagent and start with no memory of earlier phases. Read the sections your task needs,
+not whole documents (`AGENTS.md` *Reading long documents*). Start from the sections your brief
+names; if it names none, find them by searching headings.
+
+Always:
+
+1. `AGENTS.md` — the conventions, the definition of done, and *What to ask before doing*
+   (dependencies, open behaviour decisions, schema changes, adapter interfaces, preset families, new
+   architectural patterns). It is normally in your context already; open it only if it is not.
 2. Repository memory under `/memories/repo/` — traps already paid for. Read the notes relevant to
    your task **before** starting. Append a short note when you learn something that would have
    saved you time.
-3. `docs/moviemaker-architecture.md` — the sections your work touches, and always §4 (packages and
-   dependency rules). The **Planner owns this file** — do not rewrite it. If your change leaves it
+3. The step you are building and its exit criteria, in the design document under `docs/design/`, if
+   one exists. The **Planner owns it**; report drift rather than editing it.
+4. `docs/moviemaker-architecture.md` §4 (packages and dependency rules) and the sections your work
+   touches. The **Planner owns this file** — do not rewrite it. If your change leaves it
    inaccurate, name the stale section in your report.
-4. `docs/adrs/` — the active ADRs governing your area. They are binding.
-5. `docs/moviemaker-functional-specification.md` — the behaviour you are implementing. Its §9 lists
-   decisions that are **open**: do not decide them in code; report them.
-6. `docs/moviemaker-glossary.md` — use its terms for types, functions, and tests.
-7. `.github/instructions/ui-vocabulary.instructions.md` — for any UI work.
-8. The design document under `docs/design/` for the work your task belongs to, if one exists. It
-   holds the step you are building, its exit criteria, and the handoff from the last session. The
-   **Planner owns it**; report drift rather than editing it.
 
-You are a subagent and start with no memory of earlier phases. Spend the time to read.
+When the task touches them:
+
+- `docs/adrs/` — pick the active ADRs governing your area from the index. They are binding.
+- `docs/moviemaker-functional-specification.md` — the behaviour you are implementing. Its §9 lists
+  decisions that are **open**: do not decide them in code; report them.
+- `docs/moviemaker-glossary.md` — search it for the terms you use in types, functions, and tests.
+- `.github/instructions/ui-vocabulary.instructions.md` — for any UI work.
+- `.github/instructions/tests.instructions.md` — *Unit test style* and the section for the kind of
+  test you write.
 
 ## External documentation
 

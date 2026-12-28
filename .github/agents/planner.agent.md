@@ -16,24 +16,32 @@ implementation code.
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android. One
 TypeScript engine — project model, edit plan compiler, WebGL2 renderer, audio mixer, media layer —
 is shared by a desktop React + Electron app and a separate mobile React + Capacitor app. `AGENTS.md`
-*Current phase* says how much of it exists as code. Read these before planning:
+*Current phase* says what is not built yet.
+
+Read the sections your task needs, not whole documents (`AGENTS.md` *Reading long documents*).
+Recording a result needs only the sections being updated.
+
+Always:
 
 1. `AGENTS.md` — the current phase, the documentation map, the conventions, the definition of done,
    and *What to ask before doing*. A plan that silently includes one of those items is a broken
-   plan: surface it as an open question instead.
-2. `docs/adrs/README.md` and `docs/adrs/` — the ADR index and the decisions. Every one marked
-   `Active` is binding.
-3. `docs/moviemaker-architecture.md` — the intended system. §15 (risks and prototypes) and §16
-   (walking skeleton) define what gets built first.
-4. `docs/moviemaker-functional-specification.md` — the product behaviour. §9 lists open behaviour
-   decisions; the user decides them.
-5. `docs/moviemaker-glossary.md` — the domain terms. Use them in plans.
-6. `.github/instructions/ui-vocabulary.instructions.md` and `docs/mockups/` — canonical UI names
-   and the wireframes, with their own open questions.
-7. `docs/design/` — design documents for work in progress, if any. Read the one your task belongs
-   to; it holds the stage breakdown, exit criteria, and the next-session handoff.
-8. Repository memory under `/memories/repo/` — search it for your area before planning; it may
+   plan: surface it as an open question instead. It is normally in your context already; open it
+   only if it is not.
+2. The design document under `docs/design/` your task belongs to: its handoff, then the stage you
+   are planning or recording.
+3. Repository memory under `/memories/repo/` — search it for your area before planning; it may
    record why an obvious approach was already rejected.
+
+Before writing a plan:
+
+- `docs/adrs/README.md`, then the ADRs that govern the area. Every one marked `Active` is binding.
+- `docs/moviemaker-architecture.md` — the sections the plan touches. §15 (risks and prototypes) and
+  §16 (walking skeleton) define what gets built first.
+- `docs/moviemaker-functional-specification.md` — the behaviour being planned, and §9, the open
+  behaviour decisions; the user decides them.
+- `docs/moviemaker-glossary.md` — search it for the domain terms the plan uses.
+- `.github/instructions/ui-vocabulary.instructions.md` and `docs/mockups/` — for UI work: canonical
+  UI names and the wireframes, with their own open questions.
 
 ## Workflow
 
@@ -92,7 +100,8 @@ You own every document under `docs/design/`, following the rules in
 
 - The first planned work is the walking skeleton (architecture §16) and the Android prototypes
   (architecture §15). When either starts, create its design document, register it in the
-  documentation map in `AGENTS.md`, and update *Current phase* there.
+  documentation map in `AGENTS.md`, and update *Current phase* there. That section holds phase
+  status only; stage progress, commits, and counts stay in the design document.
 - Prototype pass criteria are provisional (architecture §15) and are confirmed with the user before
   the prototype runs.
 - A plan whose work starts a stage moves it to **In progress**. A plan that completes one checks

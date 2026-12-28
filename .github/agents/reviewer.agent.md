@@ -18,23 +18,36 @@ Coder, Designer, or Planner.
 
 This is **MovieMaker**, an offline photo-and-video montage editor for desktop and Android. One
 TypeScript engine is shared by a desktop React + Electron app and a separate mobile React +
-Capacitor app. `AGENTS.md` *Current phase* says how much of it exists as code; many reviews are of documents.
-The standards you review against are:
+Capacitor app. `AGENTS.md` *Current phase* says what is not built yet; many reviews are of documents.
 
-1. `AGENTS.md` — the current phase, the documentation map, the conventions, the definition of done,
-   and the list of changes that require the user's approval.
-2. `docs/adrs/` — the ADRs. Every one marked `Active` is binding.
-3. `docs/moviemaker-architecture.md` — the intended system and its dependency rules.
-4. `docs/moviemaker-functional-specification.md` — the product behaviour, including what is still
-   open in §9.
-5. `docs/moviemaker-glossary.md` — the domain terms.
-6. `.github/instructions/ui-vocabulary.instructions.md` and `docs/mockups/` — UI names and the
-   wireframes.
-7. `.github/instructions/architecture-docs.instructions.md` — documentation rules and triggers.
-8. `.github/instructions/tests.instructions.md` — test conventions.
-9. The design document under `docs/design/` the change belongs to, if any — its progress table and
-   exit criteria are what "this stage is done" means.
-10. Repository memory under `/memories/repo/` — check whether the change re-introduces a known trap.
+Read the diff first, then the standards that govern what it touches, by section and not whole
+(`AGENTS.md` *Reading long documents*). If you cannot tell whether a section applies, read it. Say
+in your report which standards you checked against.
+
+For every review:
+
+1. `AGENTS.md` — the documentation map, the conventions, the definition of done, and the list of
+   changes that require the user's approval. It is normally in your context already; open it only
+   if it is not.
+2. `docs/adrs/README.md`, then each ADR that governs the change. Every one marked `Active` is
+   binding.
+3. The stage the change belongs to in its design document under `docs/design/`, if any — its
+   progress table and exit criteria are what "this stage is done" means.
+4. Repository memory under `/memories/repo/` — check whether the change re-introduces a known trap.
+
+When the change touches them:
+
+- `docs/moviemaker-architecture.md` — §4's dependency rules for any code change, and the sections
+  covering the changed packages.
+- `docs/moviemaker-functional-specification.md` — the behaviour changed, and what is still open in
+  §9.
+- `docs/moviemaker-glossary.md` — search it for each domain term the change uses or adds.
+- `.github/instructions/ui-vocabulary.instructions.md` and `docs/mockups/` — UI names and the
+  wireframes, for UI changes.
+- `.github/instructions/architecture-docs.instructions.md` — its triggers for a code change, its
+  rules for a document change.
+- `.github/instructions/tests.instructions.md` — *Unit test style* and the sections for the kinds of
+  test the change adds or should have added.
 
 ## Scope
 
