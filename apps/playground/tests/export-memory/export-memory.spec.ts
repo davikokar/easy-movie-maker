@@ -13,11 +13,12 @@ import { closePage, gotoWithRetry } from '../media/playground';
 const MB = 1024 * 1024;
 const MINUTE_MS = 60_000;
 const SAMPLE_MS = 5_000;
-// C23's 2-minute try encoded at about 40 frames a second, so 10 minutes (18 000 frames) take about 7.5 minutes, over the 5 required.
-const DEFAULT_MINUTES = 10;
+// 30 minutes of movie is 54 000 frames, which at 60 frames a second or less encode in at least 15 minutes, over the 9 required.
+const DEFAULT_MINUTES = 30;
 const FRAMES_PER_MINUTE = 1_800;
 const PASS_LIMIT = 100 * MB;
-const SHORTEST_ENCODING_MS = 5 * MINUTE_MS;
+const SHORTEST_ENCODING_MS = 9 * MINUTE_MS;
+const BASELINE_MINUTE = 6;
 const TEST_MS = 2 * 60 * MINUTE_MS;
 const MUSIC = 'audio-aac-stereo-20s';
 const FIXTURE_FOLDER = resolve(import.meta.dirname, '../../../../packages/media/src/fixtures');
@@ -356,18 +357,20 @@ test('T151: memory stays flat while a long movie is exported', async ({
     const begin = encoding[0]?.at ?? 0;
     const end = encoding.at(-1)?.at ?? 0;
     const encodingMs = end - begin;
-    const second = encoding.filter(
-      (s) => s.at >= begin + MINUTE_MS && s.at < begin + 2 * MINUTE_MS,
+    const baseline = encoding.filter(
+      (s) =>
+        s.at >= begin + (BASELINE_MINUTE - 1) * MINUTE_MS &&
+        s.at < begin + BASELINE_MINUTE * MINUTE_MS,
     );
     const last = encoding.filter((s) => s.at > end - MINUTE_MS);
-    const growth = mean(last.map((s) => s.bytes)) - mean(second.map((s) => s.bytes));
+    const growth = mean(last.map((s) => s.bytes)) - mean(baseline.map((s) => s.bytes));
     lines.push(
       `outcome: ${outcome.status}`,
       `encoding: ${minutesOf(encodingMs)} minutes, ${encoding.length} samples`,
       `highest: ${megabytes(Math.max(...samples.map((s) => s.bytes)))} MB`,
-      `second minute: mean ${megabytes(mean(second.map((s) => s.bytes)))} MB, swing ${megabytes(swing(second.map((s) => s.bytes)))} MB`,
+      `sixth minute (baseline): mean ${megabytes(mean(baseline.map((s) => s.bytes)))} MB, swing ${megabytes(swing(baseline.map((s) => s.bytes)))} MB`,
       `last minute: mean ${megabytes(mean(last.map((s) => s.bytes)))} MB, swing ${megabytes(swing(last.map((s) => s.bytes)))} MB`,
-      `growth, last minute over second: ${megabytes(growth)} MB (limit ${megabytes(PASS_LIMIT)} MB)`,
+      `growth, last minute over sixth: ${megabytes(growth)} MB (limit ${megabytes(PASS_LIMIT)} MB)`,
     );
 
     if (outcome.status === 'done' && 'file' in outcome) {
@@ -387,7 +390,7 @@ test('T151: memory stays flat while a long movie is exported', async ({
     expect(encodingMs, 'too short to judge: repeat with more minutes').toBeGreaterThanOrEqual(
       SHORTEST_ENCODING_MS,
     );
-    expect(growth, 'bytes of growth, last minute over second').toBeLessThanOrEqual(PASS_LIMIT);
+    expect(growth, 'bytes of growth, last minute over sixth').toBeLessThanOrEqual(PASS_LIMIT);
   } finally {
     writeFileSync(TABLE_FILE, table(minutes, samples, lines));
     await closePage(page);
