@@ -20,7 +20,7 @@ export preset list (Phase 8).
 |---|---|---|
 | 5.1 | Store and document lifecycle | **Complete (2026-12-22)**; *5.1*, *Result* |
 | 5.2 | Playback controller | **Complete (2026-12-24)**; *5.2*, *Result* |
-| 5.3 | Export controller | **In progress** since 2026-12-24, stopped for Q5.131; *5.3*, *Plan*, sessions in *F* |
+| 5.3 | Export controller | **In progress** since 2026-12-24; *5.3*, *Plan*, sessions in *F* |
 | 5.4 | Export presets and smoke tests | Not started |
 
 ## 3. Stages
@@ -6628,7 +6628,7 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
 - **Depends on:** 5.1, Phase 2 stage 2.4, Phase 4 stage 4.2, Phase 7 stage 7.1.
 - **Exit criteria:**
   - Memory stays flat during a long export (measured on a project of several minutes).
-    - ***Not met (2026-12-25):*** *session C25's run grew by 203.1 MB, over the limit of 100 MB (*F*, C25; Q5.131, open).*
+    - ***Not met (2026-12-25):*** *session C25's run grew by 203.1 MB, over the limit of 100 MB (*F*, C25; Q5.131, answered 2026-12-28, (a): diagnose first).*
   - Cancel at any point leaves no output file.
   - The export uses the same `renderFrame` and mixer as preview; no export-only render path exists.
   - *Added 2026-12-06 ([Phase 3](phase-3-media-and-platform.md) stage 3.1 G2 and G12, Q3.14):*
@@ -6652,14 +6652,14 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
 #### Plan (2026-12-24; accepted 2026-12-24)
 
 **Status (2026-12-24): the plan is accepted by the user** ("I accept your suggestions", then "accept the plan, go").
-**Stage 5.3 is In progress: sessions C1 to C24 are done and the gate passed at `59e2fb2` (2026-12-25; pushed by 2026-12-28); C25, the memory run, failed the same day, and the stage is stopped until the user answers Q5.131.**
+**Stage 5.3 is In progress: sessions C1 to C24 are done and the gate passed at `59e2fb2` (2026-12-25; pushed by 2026-12-28); C25, the memory run, failed the same day; the user answered Q5.131 on 2026-12-28, (a): the failure is diagnosed first.**
 
 - **Questions:** Q5.76 to Q5.128 (§5) are answered as recommended, (a) each. Q5.124 is thereby moot: C1 runs after the
   acceptance, like every other session. **Q5.129,** which the plan's review added (what a consent to problems covers), is
   answered as recommended too, (a), on 2026-12-25: all that the second check finds. The plan stays as it is. **Q5.130,**
   from session C23 (the noise of the memory run), is answered as recommended, (a), on 2026-12-25: the pass rule and the
   100 MB stay, and the noise stop applies to the means of the minutes, not to single values. **Q5.131,** from session
-  C25's failed run, is **open**.
+  C25's failed run, is answered as recommended, (a), on 2026-12-28: diagnose first, the pass rule and the 100 MB unchanged.
 - **Interface:** part *B* is accepted as written, with its one change to stage 5.1's *B1* (`DiagnosticKind` gains
   `'export'`, Q5.89 (a)).
 - **Configuration:** the five edits that Q5.117 (a) and Q5.122 (a) list (*E*) are approved, for C23 and nothing else.
@@ -6676,7 +6676,7 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
   root since C15. Since C16 the playground exports a movie; its 41 cases in Chrome are in `export.spec.ts`, and the memory
   run is `pnpm measure:export`. *F* has each session's result, *D13* the first speeds, K47 what C1 to C8 corrected
   in this plan, K48 where C9 to C15 depart from it, and K49 where C16 to C24 do.
-- **Next:** the user's answer to Q5.131 (§5), what to do about C25's failed run. R, H1, H2, and P are not started.
+- **Next:** the diagnosis of C25's failed run (Q5.131 (a), §5), not started. R, H1, H2, and P are not started.
 
 The parts stand as they were written, under the recommended answers, which are now the answers. What they say of other
 answers is kept as the record of the choice.
@@ -9593,7 +9593,7 @@ in a package, stops the session (stage 5.2's C13 met the first).
 - **C25 The memory run.** The same commit, after the gate. `pnpm measure:export`, once, as a background script; nothing else
   runs. *Test:* T151. The table is copied out before anything else starts (LR11). No commit. *Stops if* it fails or the
   noise is above 100 MB, in the means of the minutes, not in single values *(2026-12-25, Q5.130 (a))*.
-  - ***Failed (2026-12-25), and its stop condition fired: Q5.131, open.*** Run once, headed Google Chrome, 10 minutes of
+  - ***Failed (2026-12-25), and its stop condition fired: Q5.131, answered 2026-12-28, (a).*** Run once, headed Google Chrome, 10 minutes of
     movie, the code of `59e2fb2`; exit 1. The export itself ended well (`done`). The table of single values is
     `C:/tmp/c53-c25/export-memory.md`; Chrome's version was not recorded.
 
@@ -9746,7 +9746,7 @@ before C2.
 | Q5.128 | The size of the photos in an export | C8 | middle | P2 |
 | Q5.129 | What a consent to problems covers | C9 | middle | C10, C21 |
 | Q5.130 | What the memory run does about noise *(answered 2026-12-25, (a))* | C25 | late | R4 |
-| Q5.131 | What to do about the memory run's failure *(open)* | R | late | H1, H2, P |
+| Q5.131 | What to do about the memory run's failure *(answered 2026-12-28, (a))* | R | late | H1, H2, P |
 
 *By session.* The middle column is what must be answered before the session starts, beyond what earlier sessions
 needed; the last column names earlier answers it also builds on.
@@ -9778,7 +9778,7 @@ needed; the last column names earlier answers it also builds on.
 | C23 memory test built | Q5.117, Q5.122 | — |
 | C24 | none new | all |
 | C25 | Q5.130 *(answered 2026-12-25, (a))* | all |
-| R | Q5.131 *(open)* | all |
+| R | Q5.131 *(answered 2026-12-28, (a))* | all |
 | H1, H2 | none new | Q5.107, Q5.121 |
 | P | Q5.92 (P2) | Q5.87, Q5.101 (P4); Q5.126, Q5.128 (P2) |
 
@@ -10362,7 +10362,7 @@ code. Until then the architecture keeps its present words, and these differences
   roadmap and `AGENTS.md` (*Current phase*), and §6 had no line about it. **Accepted and done 2026-12-24:** the status line,
   §2, §6, §7 with a new starting prompt (its copy is `C:/tmp/phase5-start-prompt.md`), the roadmap, and `AGENTS.md` now say
   that the plan is accepted. No question was open then. *(The review then added Q5.129, and C23 added
-  Q5.130, both answered 2026-12-25, (a); C25 added Q5.131, open; the next free number is Q5.132.)*
+  Q5.130, both answered 2026-12-25, (a); C25 added Q5.131, answered 2026-12-28, (a); the next free number is Q5.132.)*
 
 **What the plan's review changed (2026-12-24).**
 
@@ -10595,7 +10595,7 @@ strong; K41 has its real words.
 | Q5.128 | At what size does an export decode photos? Architecture §9 says reduced to "the largest size needed (export resolution × maximum Pan & Zoom factor)"; the code never does that, in the preview either. (a) full size, as the preview; §9 is corrected; (b) reduced, in the export only; (c) reduced to one and the same limit in preview and export. *(2026-12-24, from the Plan's *K*, K28.)* | **Resolved 2026-12-24, answered as recommended:** (a), which the plan assumes. | 5.3: C8; *I* (I28, KL13); architecture §9 in P2 |
 | Q5.129 | What does the user's consent to problems (Q5.95 (a)) cover? The second `start` checks again and, after an edit, may find a problem that was not in the list the user saw. (a) all that this check finds; each is reported afterwards; (b) only the problems of the list, which the app hands back; a new one is asked about again; (c) as (b), but the controller remembers its last list, so the interface does not change. *(2026-12-24, from the plan's review, A8.)* | **Resolved 2026-12-25, answered as recommended:** (a), which the plan assumes. | 5.3: **C9**, and so all after it, not C1 to C8; *B5* under (b); *C* (CH7), *D* (T85), *H* (EC3), *I* (I11) |
 | Q5.130 | What does the memory run (T151) do about noise? In C23's 2-minute try single values swung by 421.9 MB within a minute, over the 100 MB at which Q5.117 (a) stops and asks. (a) keep the pass rule, the means of two minutes at most 100 MB apart, and apply the noise stop to those means; (b) a steadier number, such as the lowest value of each minute or longer windows, with the same limit; (c) a higher limit. *(2026-12-25, from session C23.)* | **Resolved 2026-12-25, answered as recommended:** (a). The pass rule and the 100 MB are unchanged. | 5.3: C25 and R4's memory run only; *D9* and the memory spec under (b) or (c) |
-| Q5.131 | What is done about the memory run's failure? In C25 the mean of the last minute was 203.1 MB above that of the second, limit 100; the cause is unknown. (a) diagnose first: memory per process and a longer run, the pass rule unchanged; (b) change the pass rule or the limit; (c) accept the growth as a known limit. *(2026-12-25, from session C25.)* | **Open.** Recommended: (a) | 5.3: R, H1, H2, P, and the exit criterion on memory; *D9* and the memory spec under (a) or (b); *I* under (c) |
+| Q5.131 | What is done about the memory run's failure? In C25 the mean of the last minute was 203.1 MB above that of the second, limit 100; the cause is unknown. (a) diagnose first: memory per process and a longer run, the pass rule unchanged; (b) change the pass rule or the limit; (c) accept the growth as a known limit. *(2026-12-25, from session C25.)* | **Resolved 2026-12-28, answered as recommended:** (a). The pass rule and the 100 MB are unchanged. | 5.3: R, H1, H2, P, and the exit criterion on memory; *D9* and the memory spec under (a) or (b); *I* under (c) |
 
 ### Options
 
@@ -10661,6 +10661,7 @@ next free number is Q5.131.)*
 *(2026-12-25, last: the user answered Q5.130 as recommended, (a) ("5.130 a, commit the docs"). No question is open; the
 next free number is Q5.131.)*
 *(2026-12-25, after session C25: Q5.131 added from its failed memory run, **open**. The next free number is Q5.132.)*
+*(2026-12-28: the user answered Q5.131 as recommended, (a). No question is open; the next free number is Q5.132.)*
 
 **Q5.1 (Zustand and Immer).** *Answered 2026-12-19: (c), a hand-written store, no Immer.*
 Verified (2026-12-18, `npm view`, recorded by the Planner):
@@ -12643,7 +12644,8 @@ unseen. Nothing measured so far asks for it.
 10-minute run can show. It costs one run and gives the table that (b) or (c) would need. Concerns C25 and R4's memory run
 only; since the answer nothing is blocked.
 
-**Q5.131 (the memory run failed).** *Open, 2026-12-25.* The figures are in §3, *F*, C25. The means rise by about 185 MB from
+**Q5.131 (the memory run failed).** *Answered 2026-12-28: (a), diagnose first, the pass rule and the 100 MB unchanged.*
+*(2026-12-25, from session C25.)* The figures are in §3, *F*, C25. The means rise by about 185 MB from
 minute 2 to minute 6 and are then about flat through minute 8; the partial last minute is higher again. One run cannot tell
 a slow leak from a plateau not yet reached, and it does not show which process grows.
 **(a)** Diagnose first, the pass rule and the 100 MB unchanged: record the memory of each process, and export a longer movie
@@ -12739,6 +12741,7 @@ hour-long export could use far more memory.
 | 2026-12-25 | **The user answered Q5.130 as recommended, (a)** ("5.130 a, commit the docs"): the memory run keeps its pass rule, the mean of the last minute of encoding at most 100 MB above the mean of the second, and the noise stop applies to those means, not to the single values, which swung by 421.9 MB in C23's try. No code, threshold, or criterion changes; the memory spec reports the swing of single values and does not fail on it. Marked in the *Plan*'s status, *D9*, *F* (C23, C25, and its tables), K45, K49, and §5; the status line, §2, §7 with its starting prompt, `C:/tmp/phase5-start-prompt.md`, `AGENTS.md`, and the roadmap updated. No question is open; the next free number is Q5.131. Next: the documents' local commit, then session C25. |
 | 2026-12-25 | Stage 5.3's **session C25, the memory run, failed**: `pnpm measure:export` once, headed Google Chrome, 10 minutes of movie, the code of `59e2fb2`, exit 1. The mean of the last minute of encoding was 203.1 MB above that of the second (1 591.2 to 1 794.3 MB), limit 100; the export itself ended `done`, with one file of 436.2 MB. The cause is unknown: a slow leak or a plateau not yet reached. **The exit criterion "Memory stays flat" is not met.** No code, rule, or limit changed. Q5.131 added, open; the next free number is Q5.132. **The stage is stopped** until the user answers it; R, H1, H2, and P are not started. |
 | 2026-12-28 | Stage 5.3's commits found **pushed**: `origin/main` = `beb3e08`, 30 commits after `fbb4f7a`, C25's record included. CI's run of it is not reported yet. `C:/tmp`, with the notes, logs, and prompt copy that earlier entries name, no longer exists on this machine. §7 updated. Q5.131 is still open. |
+| 2026-12-28 | **The user answered Q5.131 as recommended, (a)** ("record my answer to Q5.131: option a"): C25's failed memory run is diagnosed first, with the memory of each process and a longer movie; the pass rule and the 100 MB are unchanged. No question is open; the next free number is Q5.132. Next: the diagnosis. |
 
 ## 7. Handoff
 
@@ -12763,9 +12766,10 @@ is in §6 and in each stage's *Result*.)*
   them: the buttons *Export movie*, *Cancel export*, and *Save exported file*, its worker `export.worker.ts`, and the test hook
   `export-hook.ts` with `export-faults.worker.ts`. `export.spec.ts` has 41 cases in Google Chrome. The memory run is
   `pnpm measure:export`, outside the gate. **Its run of record, C25, failed on 2026-12-25:** 203.1 MB of growth, limit 100; the
-  cause is unknown (*F*, C25). The criterion "Memory stays flat" is not met, and the stage is stopped.
+  cause is unknown (*F*, C25). The criterion "Memory stays flat" is not met; the failure is diagnosed before anything else (Q5.131 (a)).
   The plan is under *5.3* in §3, parts *A* to *K*; its sessions, with the results so far, are in *F*, C1 to C25, then R, H1, H2, and P.
-  **Q5.76 to Q5.130 are answered as recommended (§5); Q5.131, what to do about the failed run, is open.** Q5.130 (a), 2026-12-25: single values of the
+  **Q5.76 to Q5.131 are answered as recommended (§5).** Q5.131 (a), 2026-12-28: diagnose the failed run first, the pass rule
+  unchanged; **the diagnosis is not started.** Q5.130 (a), 2026-12-25: single values of the
   memory run swung by 421.9 MB within a minute in C23's try; the pass rule and its 100 MB stay, and the noise stop applies to
   the means of the minutes, not to single values. **R, H1, H2, and P are not started.** The next free number is Q5.132.
   *K*, K46, lists the plan review's findings and where each was repaired; the notes and logs in `C:/tmp` that this document
@@ -12837,7 +12841,7 @@ is in §6 and in each stage's *Result*.)*
     autosave refused (Phase 6 Q6.6; stage 5.1's criterion). New photo clip 5 s, new
     transition 1 s (Phase 6 Q6.7, `core` constants). Schema version 1 is frozen; a new key
     (such as a browser asset location) is version 2 with a migration (ADR-0010).
-  - Questions Q5.1 to Q5.130 are all answered (§5); Q5.131 is open. **The next free number is Q5.132.**
+  - Questions Q5.1 to Q5.131 are all answered (§5). **The next free number is Q5.132.**
 - **What stage 5.3 needs from stages 5.1 and 5.2** (read in the code at `816f684`, before the plan was written; what is
   called a gap or a question here is settled by the plan's *B* and §5; read the code
   again, not only this):
@@ -12967,17 +12971,19 @@ is in §6 and in each stage's *Result*.)*
   gate was C24's and passed at `59e2fb2`; it runs again, whole and once, only after a remediation. Outside the gate there is
   `pnpm measure:export`, the memory run of C25. Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next:** (1) **the user answers Q5.131**: how to go on after C25's failed memory run. The Orchestrator recommends (a),
-  diagnose first; it is not accepted yet, so nothing of it is started; (2) the user reports CI's
-  run of `beb3e08`, which also shows whether its Chrome has an H.264 encoder (D8); (3) what the answer asks for, then R, H1 and H2, and P, in *F*'s order. Nothing is
+- **Do next:** (1) **the diagnosis of C25's failed memory run** (Q5.131 (a)): the Planner adds it to *F* as a session of its
+  own, then it runs: the memory of each process, and a longer movie to see whether the growth stops. The memory spec only
+  reports more; its pass rule and the 100 MB stay. The user decides what follows from the result; (2) the user reports CI's
+  run of `beb3e08`, which also shows whether its Chrome has an H.264 encoder (D8); (3) once the memory question is settled, R,
+  H1 and H2, and P, in *F*'s order. Nothing is
   pushed without the user's instruction.
-  **The plan is written, accepted, reviewed, and repaired: do not write or review it again.**
+  **The plan is written, accepted, reviewed, and repaired: apart from that session, do not write or review it again.**
   Phase 6 stage 6.1 waits until stage 5.3 is Complete (*K*, K34).
   Nothing of stage 5.2 is outstanding beside it: its Phase 6 (stages 6.1, 6.3, 6.4) and Phase 9
   (stages 9.4, 9.5) entries were added on 2026-12-24. Phase 7 continues alongside, as its
   handoff says.
 - **Starting prompt** for the Orchestrator in a new chat, to resume stage 5.3 wherever it stands (*the only one;
-  rewritten 2026-12-24 when the plan was accepted, updated when it was repaired, after C8, and on 2026-12-25 with the answer to Q5.129, after C15, after C24, with the answer to Q5.130, and after C25, and on 2026-12-28 for the push*):
+  rewritten 2026-12-24 when the plan was accepted, updated when it was repaired, after C8, and on 2026-12-25 with the answer to Q5.129, after C15, after C24, with the answer to Q5.130, and after C25, and on 2026-12-28 for the push and with the answer to Q5.131*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -13006,25 +13012,27 @@ the documents are the record.
    C25, the memory run, FAILED on 2026-12-25: over 10 minutes of movie the mean of the last
    minute of encoding was 203.1 MB above that of the second, limit 100. The minute means rise
    to minute 6, then are about flat through minute 8. The cause is unknown: a slow leak or a
-   plateau not yet reached. The exit criterion "Memory stays flat" is not met. The stage is
-   stopped; R, H1, H2, and P are not started.
-   Q5.76 to Q5.130 are answered. Q5.131 is OPEN: (a) diagnose first (memory per process, a
-   longer run), the pass rule unchanged; (b) change the pass rule or the limit; (c) accept it
-   as a known limit. Recommended: (a), which I have not accepted yet. The next free number is
-   Q5.132.
+   plateau not yet reached. The exit criterion "Memory stays flat" is not met.
+   R, H1, H2, and P are not started.
+   Q5.76 to Q5.131 are answered. Q5.131, on 2026-12-28: (a), diagnose the failed run first
+   (memory per process, a longer movie), the pass rule and the 100 MB unchanged. The diagnosis
+   is not started. The next free number is Q5.132.
    Work may have gone on since. Assume nothing: have the Scout check git log (commits named
    "Phase 5 stage 5.3 Cn: ..."), git status, origin/main, and section 6's last lines, and tell me
    what you find. The older notes in C:/tmp that the documents name no longer exist.
 
 3. First task: go on at the first step that is not finished, in this order:
-   - Ask me for my answer to Q5.131, unless section 5 already records it. Start no diagnosis, no
-     change to the memory run, and no review before it.
+   - The diagnosis of C25's failed memory run (Q5.131 (a)). The Planner first adds it to part F as
+     a session of its own: which files, how long a movie, and what is recorded for each process.
+     The memory spec only reports more; no pass rule or limit changes. Show me that session before
+     it runs. Then the Coder runs it, the Recorder records its results in the phase 5 document (not
+     in AGENTS.md or the roadmap), and you ask me what follows: a fix, or (b) or (c) of Q5.131 with
+     evidence.
    - Ask me for the result of CI's run of beb3e08, unless section 6 already records it: it also
-     shows whether CI's Chrome has an H.264 encoder. The plan's review is done; do not repeat it.
-   - What my answer asks for; the Recorder records its results in the phase 5 document, in a run
-     of its own (done for C1 to C25), and not in AGENTS.md or the roadmap.
-   - Then R (the Reviewer), H1 and H2 (my two hand checks: give me the steps and wait for my
-     words), and P (the Planner closes the documents).
+     shows whether CI's Chrome has an H.264 encoder. The rest of the plan is reviewed; do not
+     repeat it.
+   - Once the memory question is settled, R (the Reviewer), H1 and H2 (my two hand checks: give me
+     the steps and wait for my words), and P (the Planner closes the documents).
    - An uncommitted, half-done session is completed by a finisher, not started again.
    - Ask me about a push again after P. The stage is Complete only when I report CI green on the
      pushed head.
