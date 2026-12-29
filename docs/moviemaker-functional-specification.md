@@ -29,6 +29,16 @@ This document describes the intended product capabilities for desktop and Androi
   then starts again from the beginning. Playback pauses when MovieMaker is hidden (a hidden
   tab or window, or the app sent to the background) and does not resume by itself.
 - **Export Movie** produces a playable video file from the current edit and output settings.
+- **Movie size.** An exported movie keeps the project's proportions. The size named in the
+  output settings, such as 1080p (1920 × 1080), is a limit, turned upright for a project
+  taller than it is wide. The movie gets the largest size of the project's proportions that
+  fits inside it, and no bars are added to fill the rest. At 1080p, a Widescreen (16:9)
+  project gives 1920 × 1080, a Standard (4:3) project 1440 × 1080, and a custom 9:16 project
+  1080 × 1920. Width and height are always even numbers, so a side can differ from the exact
+  proportions by up to one pixel.
+- **Movie file name.** Export Movie suggests the project file's name without its extension,
+  or "Movie" for a project never saved. An earlier export is never replaced unless the user
+  confirms it in the system's save dialog.
 - **Aspect Ratio** sets the proportions of the output canvas. The choices are Widescreen (16:9), Standard (4:3), and Custom.
 - **Default Media Fit** sets how photos and videos whose proportions differ from the output canvas are placed, unless a clip has its own Media Fit (§3). **Fit** shows the whole picture with bars in the project background color and is the initial default. **Crop to Fill** fills the canvas and crops the parts of the picture that fall outside it.
 - **Fit to Music** adjusts the photo clips so that the visual sequence starts with the first song and ends with the last song to finish.

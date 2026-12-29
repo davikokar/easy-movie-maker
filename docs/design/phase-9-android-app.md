@@ -216,7 +216,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   Complete, *J*:)* **on the devices and on a desktop computer** (NS24), each result naming its
   run: an export of about an hour and one above 4 GiB, with very large photos, its memory measured
   on the graphics card too (KL13; stage 5.3's rule can miss a leak of up to about 8 MB a minute,
-  J12, and its last reading can fall after memory is freed, J11, Q5.134 open); five video decoders
+  J12, and its last reading can fall after memory is freed, J11, a known limit, Q5.134 (a)); five video decoders
   at once with the preview, on a computer other than the development machine (KL15); a sound that
   needs more than the 10 minutes of preparation, and opening it afterwards, which has no limit
   (KL12); the 60 s watchdog on slow machines and after a sleep (KL7), with the bitrate and key
