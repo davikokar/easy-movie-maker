@@ -625,11 +625,30 @@ describe('encodeMovie, a sound that is missing (EL5)', () => {
       status: 'failed',
       failure: {
         code: 'sound-missing',
-        message: expect.any(String) as string,
+        message:
+          'the mix lacked sound that was not accepted: fp-2 (not-prepared); accepted sounds with issues: fp-1 (io-error)',
         fingerprints: ['fp-1', 'fp-2'],
       },
     });
     expect(h.audio).toEqual([{ start: 0, frames: STEP }]);
+  });
+
+  it('says which sound was accepted and how many frames were lacking, when both kinds have issues', async () => {
+    const h = harness();
+    h.behaviour.mix = (call) =>
+      call === 1 ? { issues: [lostSound, otherSound], missing: 12 } : {};
+
+    const result = await run(h, startMessage({ seconds: 25, fingerprints: ['fp-1'] })).result;
+
+    expect(result).toEqual({
+      status: 'failed',
+      failure: {
+        code: 'sound-missing',
+        message:
+          'the mix lacked sound that was not accepted: fp-2 (not-prepared); 12 source frames of sound were missing; accepted sounds with issues: fp-1 (io-error)',
+        fingerprints: ['fp-1', 'fp-2'],
+      },
+    });
   });
 
   it('fails as sound-missing when the mix lacks source frames, though nothing was reported', async () => {

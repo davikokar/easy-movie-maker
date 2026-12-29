@@ -170,12 +170,17 @@ export async function encodeMovie(
       });
     }
     const fingerprints = [...new Set(range.issues.map((issue) => issue.fingerprint))];
-    const what = range.issues.map((issue) => `${issue.fingerprint} (${issue.code})`).join(', ');
-    return failed({
-      code: 'sound-missing',
-      message: `the mix lacked sound that was not accepted: ${what}`,
-      fingerprints,
-    });
+    const describe = (issue: MixFeedIssue): string => `${issue.fingerprint} (${issue.code})`;
+    const notAccepted = range.issues.filter((issue) => !acceptedSounds.has(issue.fingerprint));
+    const accepted = range.issues.filter((issue) => acceptedSounds.has(issue.fingerprint));
+    const parts = [
+      `the mix lacked sound that was not accepted: ${notAccepted.map(describe).join(', ')}`,
+    ];
+    if (range.missing > 0) parts.push(`${range.missing} source frames of sound were missing`);
+    if (accepted.length > 0) {
+      parts.push(`accepted sounds with issues: ${accepted.map(describe).join(', ')}`);
+    }
+    return failed({ code: 'sound-missing', message: parts.join('; '), fingerprints });
   }
 
   // EL6: an accepted picture becomes a gap; anything else ends the export.

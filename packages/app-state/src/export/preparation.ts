@@ -157,7 +157,16 @@ export function startAssetCheck(options: AssetCheckOptions): AssetCheck {
       if (ended) return;
       ended = true;
       settle({ status: 'cancelled' });
-      for (const job of open) job.cancel();
+      // A cancel that throws does not spare the others; the first error is raised after all are asked.
+      const errors: unknown[] = [];
+      for (const job of open) {
+        try {
+          job.cancel();
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+      if (errors.length > 0) throw errors[0];
     },
   };
 }

@@ -230,6 +230,7 @@ function createWorld(
   options: {
     readonly known?: Readonly<Record<string, string>>;
     readonly probeThrows?: boolean;
+    readonly probeCancelThrowsAt?: number;
     readonly prepareThrows?: boolean;
     readonly behaviour?: (fingerprint: Fingerprint) => OpenBehaviour;
     readonly closeThrows?: boolean;
@@ -258,11 +259,12 @@ function createWorld(
         cancelled: false,
         settle: answer.resolve,
       };
-      probes.push(entry);
+      const index = probes.push(entry) - 1;
       return {
         outcome: answer.promise,
         cancel() {
           entry.cancelled = true;
+          if (options.probeCancelThrowsAt === index) throw new Error('probe cancel broke');
         },
       };
     },
@@ -520,6 +522,21 @@ describe('startAssetCheck, cancelling (CH4, NM3)', () => {
     expect(world.probes.every((entry) => entry.cancelled)).toBe(true);
     for (const entry of world.probes) entry.settle(probed(fp('z')));
     await flush();
+    expect(await check.outcome).toEqual({ status: 'cancelled' });
+  });
+
+  it('cancels every open probe, and raises the error, when the first one cancel throws (EN3, CM9)', async () => {
+    const world = createWorld({ probeCancelThrowsAt: 0 });
+    const project = projectOf(
+      [PHOTO_A, PHOTO_B, VIDEO_V],
+      [photoClip('c1', PHOTO_A), photoClip('c2', PHOTO_B), videoClip('c3', VIDEO_V)],
+    );
+    const check = checkOf(world, project);
+    expect(world.probes).toHaveLength(3);
+    expect(() => {
+      check.cancel();
+    }).toThrow('probe cancel broke');
+    expect(world.probes.map((entry) => entry.cancelled)).toEqual([true, true, true]);
     expect(await check.outcome).toEqual({ status: 'cancelled' });
   });
 
