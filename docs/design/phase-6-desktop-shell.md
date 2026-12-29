@@ -62,8 +62,8 @@ not in the skeleton.
     window (I31, harmless in Chrome), and what the user sees when the engine cannot start
     (`webgl2-unavailable`), since playback then plays the sound with no picture and does not
     pause (I18).
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*):* the one window also answers its KL1: two exports at once, where the later
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*):* the one window also answers its KL1: two exports at once, where the later
     file replaces an earlier one of the same name.
 
 ### 6.2 Desktop adapters
@@ -93,8 +93,8 @@ not in the skeleton.
     worker has no preload bridge, so this stage gives the workers' `MediaAccess` (`fetch` of
     `media://`) and `AppPaths` (a `MessagePort` to the UI thread or the main process) a route of
     their own.
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*):* the `KeepAwake` lock is checked as really granted in Electron during an export
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*):* the `KeepAwake` lock is checked as really granted in Electron during an export
     (Q5.114), and an export runs on in a hidden and in a minimised window (KL6). An open save
     dialog holds up the export controller's `cancel()` and `dispose()` until the user answers it
     (KL11): this stage says whether it can be closed. The `ExportSink` handles characters Windows
@@ -156,8 +156,8 @@ not in the skeleton.
     user.
   - *Noted 2026-12-24 (Phase 5 stage 5.2 I32):* preview holds no `KeepAwake`, so the screen may
     sleep during a long one; holding it is done only if the user wants it (Q5.28 (b)).
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*), how the app uses the export controller:* one per session, disposed before the
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*), how the app uses the export controller:* one per session, disposed before the
     playback controller and the session (XG6). Its listeners may call commands, unlike
     playback's. The app pauses playback when an export starts (Q5.104 (a)). Closing the window
     during an export asks first (KL8), then ends the three parts in XG6's order and waits for
@@ -217,8 +217,8 @@ not in the skeleton.
     is hidden and does not resume by itself, so the minimised-window check above expects a pause,
     and sound and picture together at the next play. The hidden pause was checked by hand in
     Chrome on Windows only.
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*):* exports with sound are tested on the Windows development machine only, since
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*):* exports with sound are tested on the Windows development machine only, since
     CI has no AAC encoder (KL18); this stage's plan says where the smoke tests with sound run.
     Stage 5.3 compared an exported file's colours loosely, within 16 (EC7), so "matches the
     preview in content" gets a measure of its own here.
@@ -276,14 +276,17 @@ not in the skeleton.
 | 2026-12-24 | Phase 5 stage 5.2 Complete; what it moved or left here is added: stage 6.1 (one window, background throttling, `webgl2-unavailable`), stage 6.3 (the listener contract's revisit, Q5.75 (a); one controller, the canvas after Close, what the user sees of refusals and diagnostics), and stage 6.4 (the play gesture, Q5.32 (a), and the sync pattern in Electron; a minimised window now expected to pause, Q5.42 (a)). |
 | 2026-12-24 | Stage 6.3 gains an exit criterion from Phase 5 stage 5.1's *K* item 17, a known limit accepted by the user on 2026-12-22: a newer-schema recovery copy restored read-only and then replaced with no prompt is revisited with the **Restore dialog**. |
 | 2026-12-29 | Phase 5 stage 5.3 (built, not yet Complete): what it leaves here is added to stage 6.1 (one window, KL1), 6.2 (the granted lock, hidden windows, the save dialog, file names, the disk), 6.3 (how the app uses the export controller, what the user sees, NS6 and NS7, and its review's J2 and J13), and 6.4 (exports with sound, a measure for colours). |
+| 2026-12-29 | Phase 5 stage 5.3 Complete: stage 6.1 no longer waits for it (§7). |
 
 ## 7. Handoff
 
 - **Read first:** architecture §13.1–§13.2, §14, ADR-0001, the UI vocabulary, the desktop
   wireframes.
-- **Do next:** after Phase 5, answer Q6.1–Q6.4 and start stage 6.1 (Q6.5 is decided during 6.1;
-  Q6.6 and Q6.7 are resolved). The Designer decides how the read-only Notice fits the UI
+- **Do next:** stage 6.1 may start: Phase 5 stage 5.3, which it waited for, is Complete
+  (2026-12-29). First the user answers Q6.2 (Electron) and accepts a plan of 6.1; Q6.3 is answered
+  before 6.2, Q6.1 and Q6.4 before 6.3 (Q6.5 is decided during 6.1; Q6.6 and Q6.7 are resolved).
+  Beside Phase 5 stage 5.4, changes to the root `package.json`, `eslint.config.js`, and
+  `tools/lint/` are made one stage at a time. The Designer decides how the read-only Notice fits the UI
   vocabulary's **Notice**, which today describes a transient message with Undo, before 6.3. Phase
   1 U3 and U4 (notes under §5) are settled before the UI shows load errors. Phase 1 U1 was
-  accepted on 2026-11-28, so the lenient read stays as it is. Stage 6.1 waits until
-  Phase 5 stage 5.3 is Complete (the roadmap, 2026-12-24).
+  accepted on 2026-11-28, so the lenient read stays as it is.

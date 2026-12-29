@@ -70,8 +70,8 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Depends on:** 9.2.
 - **Exit criteria:** every Android permission is approved (AGENTS.md); a 10-minute export completes
   with flat memory on the mid-range device.
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*):* the `KeepAwake` lock is checked as really granted on a device during an
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*):* the `KeepAwake` lock is checked as really granted on a device during an
     export (Q5.114). The export's page writes one block of about 1 MiB at a time and waits for
     the answer; this stage's plan sets that beside the channel's own acknowledgement window.
 
@@ -92,8 +92,8 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
     in its UI can call `play()` while the app is hidden (I4), and what the user sees of a refused
     `play()`, a silent run, the `playback` and `engine` diagnostics, and the plan's own
     diagnostics (Q5.45 (a)).
-  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-    Complete, *J*):* the export entries of [Phase 6](phase-6-desktop-shell.md) stage 6.3 hold for
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3,
+    *J*):* the export entries of [Phase 6](phase-6-desktop-shell.md) stage 6.3 hold for
     the phone's screens too: one export controller per session and its order of disposal,
     playback paused at the start, and what the user sees of problems, failures, diagnostics, and
     a cancel that came too late.
@@ -212,8 +212,8 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   leaves the run on the `'system'` clock (I26, I28). A `KeepAwake` hold during preview (I32,
   Q5.28 (b)) and media keys or lock-screen controls (stage 5.2 *J*) are added here only if the
   user wants them.
-  *(Added 2026-12-29, [Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
-  Complete, *J*:)* **on the devices and on a desktop computer** (NS24), each result naming its
+  *(Added 2026-12-29, [Phase 5](phase-5-playback-and-export.md) stage 5.3,
+  *J*:)* **on the devices and on a desktop computer** (NS24), each result naming its
   run: an export of about an hour and one above 4 GiB, with very large photos, its memory measured
   on the graphics card too (KL13; stage 5.3's rule can miss a leak of up to about 8 MB a minute,
   J12, and its last reading can fall after memory is freed, J11, a known limit, Q5.134 (a)); five video decoders

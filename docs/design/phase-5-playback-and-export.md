@@ -20,8 +20,8 @@ export preset list (Phase 8).
 |---|---|---|
 | 5.1 | Store and document lifecycle | **Complete (2026-12-22)**; *5.1*, *Result* |
 | 5.2 | Playback controller | **Complete (2026-12-24)**; *5.2*, *Result* |
-| 5.3 | Export controller | **In progress**: built, gate passed at `6d46bfa`, hand checks passed, every question answered (2026-12-29); **not Complete**: only the approved push and the user's report of CI green on the pushed head are open; *5.3*, *Result* |
-| 5.4 | Export presets and smoke tests | Not started |
+| 5.3 | Export controller | **Complete (2026-12-29)**; *5.3*, *Result* |
+| 5.4 | Export presets and smoke tests | Not started; no plan yet |
 
 ## 3. Stages
 
@@ -6660,7 +6660,7 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
 #### Plan (2026-12-24; accepted 2026-12-24)
 
 **Status (2026-12-24): the plan is accepted by the user** ("I accept your suggestions", then "accept the plan, go").
-**Stage 5.3 is In progress: sessions C1 to C24 are done and the gate passed at `59e2fb2` (2026-12-25; pushed by 2026-12-28); C25, the memory run, failed the same day; the user answered Q5.131 on 2026-12-28, (a): the failure is diagnosed first; and after the diagnosis, C26, (b): a new pass rule, session C27, which ran the same day and passed, so the memory criterion is met under the new rule.**
+**Stage 5.3 is Complete (2026-12-29; *Result*). Its course: sessions C1 to C24 are done and the gate passed at `59e2fb2` (2026-12-25; pushed by 2026-12-28); C25, the memory run, failed the same day; the user answered Q5.131 on 2026-12-28, (a): the failure is diagnosed first; and after the diagnosis, C26, (b): a new pass rule, session C27, which ran the same day and passed, so the memory criterion is met under the new rule.**
 
 - **Questions:** Q5.76 to Q5.128 (§5) are answered as recommended, (a) each. Q5.124 is thereby moot: C1 runs after the
   acceptance, like every other session. **Q5.129,** which the plan's review added (what a consent to problems covers), is
@@ -6687,13 +6687,13 @@ hidden behaviour that H2 left unrecorded). Nothing of P is left.
   root since C15. Since C16 the playground exports a movie; its 41 cases in Chrome are in `export.spec.ts`, and the memory
   run is `pnpm measure:export`. *F* has each session's result, *D13* the first speeds, K47 what C1 to C8 corrected
   in this plan, K48 where C9 to C15 depart from it, and K49 where C16 to C24 do.
-- **Next:** **the push, approved by the user on 2026-12-29, then the user's report of CI green on the pushed head; H1, H2, and P1 to P4 are done, and no question is open.** The third remediation round (the user, 2026-12-29,
+- **Next:** **nothing: the stage is Complete. `c68083f` is pushed and the user reported its CI green (2026-12-29).** The third remediation round (the user, 2026-12-29,
   Q5.132 (a)) is done: `6d46bfa` mends R5's two hard findings (`preparation.ts`: every probe is cancelled although one throws;
   `encode-movie.ts`: the mixed sound-missing message says which sounds were accepted); its review found no hard violation and
   three judgement calls; **the gate on `6d46bfa`, whole and once, passed and is the gate of record, and the 30-minute memory
   run on it passed (growth +63.8 MB, limit 100) and is the run of record** (all in *F*, "R's result"). R ran on `c277d02` and
   found six hard defects (H1 to H6) and fourteen judgement calls (J1 to J14); both remediation rounds and the third are used
-  (C24's `59e2fb2`, R's `4859a57`, `c7faa5f`, and `d91da0e`, then `6d46bfa`, local, not pushed). The `.crswap` file left after
+  (C24's `59e2fb2`, R's `4859a57`, `c7faa5f`, and `d91da0e`, then `6d46bfa`). The `.crswap` file left after
   all of Chrome ends stays a known limit, no code change (the user, 2026-12-29, Q5.133 (a); KL8).
   *(Later on 2026-12-29: H1 and H2 are recorded and P1 to P4 are done, see the *Result*.)*
   *(Also 2026-12-29: a fresh clone of `129563f`, code `6d46bfa`, passed under the known-flake rule, and the T107 mutation in `decide()` survives, not proven equivalent; see the *Result*, "The fresh clone and T107".)*
@@ -10780,14 +10780,14 @@ background (architecture §13.3) while the browser goes on (Q5.107): two platfor
 player repeats stage 5.4's criterion and does not replace it. The note that `AGENTS.md` calls both encoders missing was too
 strong; K41 has its real words.
 
-#### Result (2026-12-29; built and checked, not Complete)
+#### Result (2026-12-29; Complete)
 
 *(Written by P, step P1: documents only, no build. Each session's own record stays in *F*, and the departures in *K* K47 to
-K49; this part sums them up and replaces none of them. **The stage is Complete only when the user reports CI green on the
-pushed head.**)*
+K49; this part sums them up and replaces none of them. **Closed on 2026-12-29, when the user reported CI green on the pushed
+head `c68083f`.**)*
 
-**Commits.** C2 `7e01d51` to C24's remediation 1 `59e2fb2` are in *F*'s table and pushed (`origin/main` `beb3e08`). Local
-since then, for the code: C26 `a8db8a5`, C27 `c277d02`, remediation 2 `4859a57`, `c7faa5f`, `d91da0e`, and remediation 3
+**Commits.** C2 `7e01d51` to C24's remediation 1 `59e2fb2` are in *F*'s table, pushed with `beb3e08`. Pushed
+with `c68083f`, for the code: C26 `a8db8a5`, C27 `c277d02`, remediation 2 `4859a57`, `c7faa5f`, `d91da0e`, and remediation 3
 `6d46bfa`. C1 and C4 made no commit.
 
 **What was built.**
@@ -10873,7 +10873,7 @@ again). First the stage's own.
 | EC12 the gate, and R's clone headless | **met under the known-flake rule** | R's clone of `c277d02` had one failure, T134, mended in `d91da0e`. The fresh clone of `129563f` (code `6d46bfa`, 2026-12-29) passed every static step and `pnpm test` (10 906 in 140); headless 351 passed, 2 failed, 2 skipped: T91's edit window (`playback-controller.spec.ts`:614, a known load flake) and its cascade (:1065); that file alone in the clone 19 passed |
 | EC13 the review finished | **met (2026-12-29)** | All hard findings are mended with tests, in three rounds, one more than EC13 says, by the user's decision (Q5.132 (a)). The user accepted the judgement calls below as known limits: "I accept the known limits" |
 | EC14 H1 and H2 | **met (2026-12-29)** | Both pass, in the user's words, with Chrome's version (*F*); played in VLC |
-| EC15 documents, push, CI | **not met yet: CI only** | P1 to P3 are written; P4's two texts are approved and in specification §1; the push is approved (2026-12-29). Open: the user's report of CI green on the pushed head, with the skips EC15 names |
+| EC15 documents, push, CI | **met (2026-12-29), on the user's report** | P1 to P3 are written; P4's two texts are approved and in specification §1; `origin/main` is `c68083f`, which differs from `6d46bfa` in documents only; the user: "c68083f is green". The log was not read, so the counts and the skips EC15 names are not confirmed |
 
 **The review.** R ran on `c277d02`: six hard findings, H1 to H6 (not the hand checks), and J1 to J14. Remediation 2 mended H1 to
 H6, J1, and J4 to J9; R5 found two hard findings in it, mended by remediation 3 (`6d46bfa`), whose review found none.
@@ -13300,80 +13300,33 @@ stage's completion, not P2 to P4. The user's answer: "Q5.134: a".
 | 2026-12-29 | **A fresh clone of `129563f` (code `6d46bfa`), a T107 mutation, and the memory run's numbers re-worked, recorded** (the Recorder, from `C:/tmp/r53-R6.md`, not permanent; the clone's own commands, no code changed, no commit). **The clone:** `pnpm install`, `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint`, `pnpm format:check` exit 0; `pnpm test` 10 906 in 140 files; `pnpm test:golden` headless 351 passed, 2 failed, 2 skipped: `playback-controller.spec.ts`:614 (T91's edit window, a known load flake) and its cascade :1065; that file alone in the clone 19 passed. EC12's fresh-clone criterion is met under the known-flake rule. **The T107 mutation** in `decide()` ("the last decision wins") **survives** `controller.test.ts` (456 passed); it looks equivalent, since the callers check `run.decided` first, but not every caller was traced; acceptance is the user's. **The memory run of record, re-read from its single values:** +63.8 MB as the spec computes it (confirmed); without the last reading +100.2 MB in the same window, +100.0 (99.97) with the 60 s window moved back; last three readings 1 724.5, 1 713.5, 1 291.0 MB; "about +100.3" corrected to +100.2; without the last reading R4's run −7.5 / −12.0 and C27's −46.8 / −40.7. Recorded: stage 5.3's *Result* (the memory paragraph, a new paragraph *The fresh clone and T107*, EC1's and EC12's rows), §5's Q5.134 row and paragraph, this row, §7. Stage 5.3 is not Complete; Q5.134 stays open. |
 | 2026-12-29 | **P2, P3, and P4 done** (the Planner, documents only, no build). P2: architecture and glossary (`518255a`). P3: test instructions and `AGENTS.md` (`3658c06`), then the roadmap and *J*'s entries in the Phase 6, 8, and 9 documents, with the review's J2 and J13 placed in Phase 6 stage 6.3 and J11 and J12 noted in Phase 9 stage 9.5 (the Planner's placements, for the user to confirm). P4: the two specification drafts (Q5.87, Q5.101) handed to the user, not edited in. Stage 5.3 is not Complete: open are the drafts, Q5.134, EC1, EC13, D10's unanswered questions, the push, and CI. |
 | 2026-12-29 | **The user's final answers on stage 5.3 recorded, and the approved text added to specification §1** (the Planner, documents only, no build). **Q5.134 (a):** "Memory stays flat" is met by the rule as written; that the run of record passes only because of its last reading is a known limit (J11). **The review's leftovers** (J2, J3, J10 to J14, the judgement calls of R5 and of `6d46bfa`'s review, and the surviving mutations T107, N2a, and T135) are accepted as known limits: EC13 and EC1 met. **H1 and H2 pass** (*F*, the user's words; VLC; the laptop stayed awake): EC14 met. **Specification §1** gains *Movie size* (Q5.87) and *Movie file name* (Q5.101), as approved. **The push is approved.** Open for the Designer: note 7 of the dialogs wireframe. **Stage 5.3 is not Complete:** EC15 waits for the push and the user's report of CI green on the pushed head. No question is open; the next free number is Q5.135. |
+| 2026-12-29 | **Stage 5.3 Complete** (the Planner, documents only, no build). The user: "c68083f is green", CI on the pushed head; the log was not read (no GitHub CLI here), so no counts or skips are known. EC15, the last open criterion, is met. Checked: `origin/main` = HEAD = `c68083f`, a clean tree, and only documents changed since `6d46bfa`, the gate of record. §7 rewritten for what comes next: stage 5.4 has no plan yet; Phase 6 stage 6.1 no longer waits for this stage (*K*, K34). |
 
 ## 7. Handoff
 
-*(The live handoff, rewritten 2026-12-24 when stage 5.2 closed and updated the same day when stage
-5.3's plan was accepted, again when it had been reviewed and repaired, and again after sessions C1 to C8, and on
-2026-12-25 when Q5.129 was answered, after sessions C9 to C15, after the gate, C24, and after the failed memory run, C25, and on 2026-12-28 for the push, after the diagnosis, C26, with the second answer to Q5.131, and after C27, and on 2026-12-29 with the answers to Q5.132 and Q5.133 and after the third remediation, and with the user's final answers the same day, so that a new chat with no memory can start from it. It holds one State, one Do next, and one starting prompt; the history
-is in §6 and in each stage's *Result*.)*
+*(The live handoff, rewritten 2026-12-29 when stage 5.3 closed, so that a new chat with no memory can start from it. It
+holds one State, one Do next, and one starting prompt; the history is in §6 and in each stage's *Result*.)*
 
-- **State (2026-12-29).** Phases 0 to 4 Complete. **Stage 5.1 Complete** (2026-12-22) and
-  **stage 5.2 Complete** (2026-12-24): the store, the document lifecycle, the session, and the
-  playback controller are in `packages/app-state`, and the playground runs on them. The gate of
-  record is stage 5.3's, on `6d46bfa` (2026-12-29, after the third remediation), whole and once: typecheck, `tsc -b --force`, lint,
-  and `format:check` exit 0; unit 10 906 tests in 140 files; browser 355 listed; headless 353 passed, 2 skipped, no
-  flake; headed 353 passed, 2 skipped, the wake lock granted. (The earlier gates: `d91da0e`, unit 10 904, 355 listed (90 + 22 + 243), headless
-  and headed 353 passed, 2 skipped; and C24's second run at `59e2fb2`: unit 10 885, 354
-  listed, headless 350 passed with T91's known flake and its cascade, headed 352 passed.) **Stage 5.3 (export controller) is In progress: its plan is accepted, reviewed, and repaired (`322da1a`),
-  and its sessions C1 to C24 are done (2026-12-25), and C26 and C27 ran on 2026-12-28.** C1 and C4 made no commit; the others are in *F*'s table, `7e01d51` (C2) to
-  `f925ce5` (C15), then C16 `283df01`, C17 `228e047`, C18 `68c1eb6` with the fix `7901e18` in `media`, C19 `7e19b30`, C20
-  `32e03a8`, C21 `ec6a224`, C22 `159c9cb`, C23 `c0bce81`, and C24's remediation 1 `59e2fb2`, one of at most two rounds. All
-  are pushed (`origin/main` is `beb3e08`), except C26's `a8db8a5`, C27's `c277d02`, R's remediation 2 (`4859a57`, `c7faa5f`, `d91da0e`), the documents' `d9db0b2`, and the third remediation `6d46bfa`, local, with the document commits among them. What exists: `createFrameRenderer` in `engine`'s root, `createMovieWriter` in `media`'s root,
+- **State (2026-12-29).** Phases 0 to 4 Complete. **Stages 5.1 (2026-12-22), 5.2 (2026-12-24), and 5.3 (2026-12-29)
+  Complete. Stage 5.4 is not started and has no plan:** §3 gives its outcome, exit criteria, and notes only. The store, the
+  document lifecycle, the session, the playback controller, and the export controller are in `packages/app-state`, and the
+  playground runs on them. The gate of record is on `6d46bfa` (2026-12-29), whole and once: typecheck, `tsc -b --force`, lint,
+  and `format:check` exit 0; unit 10 906 tests in 140 files; browser 355 listed (90 + 22 + 243); headless 353 passed, 2
+  skipped, no flake; headed 353 passed, 2 skipped, the wake lock granted. Only documents changed since. `c68083f` is pushed and
+  its CI is green (the user's report; the log not read); the commit that closes stage 5.3 comes after it, local. What exists
+  for export: `createFrameRenderer` in `engine`'s root, `createMovieWriter` in `media`'s root,
   and in `app-state`'s root the export controller (`createExportController`), `startExportWorker`, and
   `EXPORT_SETTINGS_1080P`, with their types; the code is in `packages/app-state/src/export/`. The playground exports with
   them: the buttons *Export movie*, *Cancel export*, and *Save exported file*, its worker `export.worker.ts`, and the test hook
   `export-hook.ts` with `export-faults.worker.ts`. `export.spec.ts` has 41 cases in Google Chrome. The memory run is
-  `pnpm measure:export`, outside the gate. **Its first run of record, C25, failed on 2026-12-25:** 203.1 MB of growth, limit 100; the
-  cause is unknown (*F*, C25). **Session C26 (2026-12-28, Q5.131 (a))** ran two 30-minute
-  movies: growth 59.9 and 129.8 MB, no leak, the plateau rule met in one run and missed in the other, so the cause is still
-  unknown (*F*, C26). **The user then decided (b)
-  (2026-12-28):** the last minute is compared with the sixth instead of the second, limit 100 MB, over 30 minutes of movie (*D9*),
-  a rule chosen after the data (§5). **Session C27 (*F*, `c277d02`, local) put it into the spec and made one confirming run on
-  2026-12-28, which passed (the run of record until 2026-12-29):** Google Chrome 159.0.8154.113, 30 minutes of movie, `done`, 54 000 packets,
-  one file of 1 309.1 MB, the last minute 1 592.0 MB against 1 646.9 MB for the sixth, growth −54.8 MB (limit 100); the old rule
-  would have given +1.5 MB. **The criterion "Memory stays flat" is met under the rule changed on 2026-12-28; the run of record is now
-  the one on `6d46bfa` (2026-12-29):** Google Chrome 159.0.8154.113, 30 minutes of movie, `done`, 54 000 packets, one file of
-  1 309.6 MB, the last minute 1 691.6 MB against 1 627.8 MB for the sixth, growth +63.8 MB (limit 100), exit 0 (*F*, "R's result").
-  The plan is under *5.3* in §3, parts *A* to *K*; its sessions, with the results so far, are in *F*, C1 to C27, then R, H1, H2, and P.
-  **Q5.76 to Q5.134 are answered (§5),** as recommended but for the second answer to Q5.131. Q5.131 (a), 2026-12-28: diagnose the failed run first, the pass rule
-  unchanged; **the diagnosis, session C26 (*F*), ran on 2026-12-28 and its sorting table says "still unknown".** Q5.130 (a), 2026-12-25: single values of the
-  memory run swung by 421.9 MB within a minute in C23's try; the pass rule and its 100 MB stay, and the noise stop applies to
-  the means of the minutes, not to single values. **Session R (2026-12-28, the Reviewer, a fresh clone of `c277d02`) ran, and
-  the work stopped for your decision, taken on 2026-12-29 (below).** R found six hard defects (H1 to H6) and fourteen judgement calls (J1 to J14); the
-  second and last remediation round (`4859a57`, `c7faa5f`, `d91da0e`, local, not pushed) mended them but J2, J3, and J10 to
-  J14; **R5, the review of that remediation, found two hard violations that remain** (the asset check's `cancel` in
-  `preparation.ts` stops at the first throwing probe; a fill with accepted and unaccepted sounds in `encode-movie.ts` still says
-  both were not accepted), and judgement calls; all with their numbers are in *F*, "R's result". **Your decisions of 2026-12-29
-  ("let's continue with the recommendations"):** Q5.132 (a), a **third remediation round for those two findings only**; it ran
-  the same day: **`6d46bfa`** mends both (every probe is cancelled although one throws; the mixed sound-missing message says which
-  sounds were accepted), its review found no hard violation and three judgement calls, the gate on it, whole and once, passed, and
-  the memory run on it passed (all in *F*, "R's result"). Q5.133 (a), the
-  `.crswap` file that stays after a crash of Chrome's browser process (up to nearly a whole movie; 29 MB seen) is a **known
-  limit** (KL8), no code change, Q5.13 unchanged.
-  **H1 and H2 are done and recorded in your words, and P1 is done (2026-12-29):** the *Result* has every exit criterion with its
-  evidence. **P2 (`518255a`), P3, and P4 are done. Your final answers (2026-12-29):** Q5.134 (a), "Memory stays flat" is met by the
-  rule as written, and that the run passes only because of its last reading is a known limit; the review's leftovers and the
-  surviving mutations are accepted as known limits (EC13, EC1); H1 and H2 pass (EC14); P4's two texts (Q5.87, Q5.101) are
-  approved and in specification §1; **the push is approved. Still open: the push itself and your report of CI green on the
-  pushed head (EC15). Until then stage 5.3 is not Complete.**
-  **A fresh clone of `129563f` (code `6d46bfa`) ran on 2026-12-29:** every static step and `pnpm test` (10 906 in 140) passed;
-  `pnpm test:golden` headless 351 passed, 2 failed (T91's edit window, `playback-controller.spec.ts`:614, and its cascade :1065),
-  2 skipped; that file alone 19 passed: EC12's fresh-clone criterion is met under the known-flake rule. **The T107 mutation in
-  `decide()` survives** `controller.test.ts` (456 passed); it looks equivalent but is not proven, and you accepted it as a known limit
-  (EC1). The memory run of record without its last reading is +100.2 MB (*Result*, "The memory runs").
-  The next free number is Q5.135.
-  *K*, K46, lists the plan review's findings and where each was repaired; the notes and logs in `C:/tmp` that this document
-  names no longer exist on this machine. Phase 7 stage 7.1 passed on Windows (2026-11-26), as
-  stage 5.3 needs. On 2026-12-29, before the approved push, `origin/main` was `beb3e08`, C25's record included, and 17 local commits were ahead of it: twelve to `6d46bfa` (`50e432b`, `dda43c2`, `2f4678c`, `12215bb`, `a8db8a5`, `54bdc63`, `c277d02`, `4859a57`, `c7faa5f`, `d91da0e`, `d9db0b2`, `6d46bfa`), then P's documents (`129563f`, `518255a`, `3658c06`, `fdb2e50`, and the commit of the final answers); **CI's run of `beb3e08` is green**
-  (the user's report; no counts or skip reasons, the log not read, the GitHub CLI not being installed here), and **whether CI's
-  Chrome has an H.264 encoder is still not known** (export cases skip when the encoder check says no). CI is one `ubuntu-latest`
+  `pnpm measure:export`, outside the gate; its run of record is on `6d46bfa`. Stage 5.3's known limits, and what the user
+  accepted, are in its *Result*. **No question is open; the next free number is Q5.135.** **Whether CI's Chrome has an H.264
+  encoder is not known** (export cases skip when the encoder check says no). CI is one `ubuntu-latest`
   job running `pnpm test` and `pnpm test:golden`. Check
   `git --no-pager log --oneline -5`, `git --no-pager status --short`, and `origin/main` first.
-- **Read first** (for stage 5.3's sessions): [AGENTS.md](../../AGENTS.md); this section; stage
-  5.3's text in §3 and its *Plan*: the status, *A*, and *F*, then for each session its row in *F* and the
-  parts of *B*, *C*, and *D* that row names. For background: architecture §11,
-  §8.2, §10, §12, and §13.1;
+- **Read first** (for stage 5.4's plan): [AGENTS.md](../../AGENTS.md); this section; stage 5.4's text in §3; stage 5.3's
+  *Result*, and in its *Plan* the list *Left to stage 5.4* after EC15, KL7 and KL14 (*I*), NS1 to NS3, and K39 (*K*). For
+  background: architecture §11, §12, and §14.2;
   [ADR-0002](../adrs/0002-edit-plan-shared-by-preview-and-export.md) and
   [ADR-0008](../adrs/0008-shared-audio-mixer-with-prepared-pcm.md); stage 5.2's *Result*.
 - **What Phases 1 to 4 give this phase** (public names as exported at `5abf084`; each package
@@ -13435,9 +13388,8 @@ is in §6 and in each stage's *Result*.)*
     transition 1 s (Phase 6 Q6.7, `core` constants). Schema version 1 is frozen; a new key
     (such as a browser asset location) is version 2 with a migration (ADR-0010).
   - Questions Q5.1 to Q5.134 are all answered (§5). The next free number is Q5.135.
-- **What stage 5.3 needs from stages 5.1 and 5.2** (read in the code at `816f684`, before the plan was written; what is
-  called a gap or a question here is settled by the plan's *B* and §5; read the code
-  again, not only this):
+- **What stage 5.3 needed from stages 5.1 and 5.2** (a record, read in the code at `816f684` before stage 5.3 was built; its
+  gaps are closed and its questions answered, see stage 5.3's *Result*; read the code, not only this):
   - **The session and the store** (`startAppSession`, stage 5.1): `session.store` (`getState`,
     `subscribe`, `reportDiagnostic`); `selectRevision`, which answers the transient revision
     during a gesture; `OpenDocument.opened`, a number that changes with each New, Open, or
@@ -13540,7 +13492,7 @@ is in §6 and in each stage's *Result*.)*
     **before** any state-machine code: three review rounds found one layer of it each
     (Q5.72, Q5.73, Q5.75).
   - Keep R's fault-injection and mutation step.
-- **Lessons of the stage 5.3 run so far (2026-12-25):**
+- **Lessons of the stage 5.3 run (2026-12-24 to 2026-12-29):**
   - A run is cut off after about 10 minutes, and then ends without a report. Briefs that gave a limited budget and asked for
     a finished part to be committed early got their reports (C12 to C15).
   - The first real export in Chrome (C18) failed on what no Node test could see: the fakes did not detach a transferred buffer.
@@ -13562,31 +13514,19 @@ is in §6 and in each stage's *Result*.)*
   --project platform --project media`). The counts to compare with are the State's, at
   `6d46bfa`; 2 phone cases are skipped on every ordinary run. Known load flakes, re-run (the
   file alone) with both runs reported and nothing loosened: Phase 3 G65 (Chrome's aborted first
-  navigation), `preview-clock.spec.ts` :673 (Q5.74 (a)), T91's edit window (*K* K50). **In stage 5.3** the
-  gate was C24's and passed at `59e2fb2`, again, whole, at `d91da0e` after R's remediation 2, and again, whole, at `6d46bfa` after the third remediation (the gate of record); it runs again, whole and once, only after a remediation. Outside the gate there is
-  `pnpm measure:export`, the memory run of C25, C27, and `6d46bfa` (the run of record). Export
+  navigation), `preview-clock.spec.ts` :673 (Q5.74 (a)), T91's edit window (*K* K50). Outside the gate there is
+  `pnpm measure:export`, the memory run. Export
   smoke tests have no command yet; stage 5.4 adds it.
-- **Do next:** **push `main`, if `origin/main` is still behind: the user approved this push on 2026-12-29. Then ask the user for
-  CI's result on the pushed head. When the user reports it green, the Planner closes the stage: EC15, §2, the *Result*, §6, §7,
-  and the roadmap; only then is stage 5.3 Complete. A red run stops for the user.** Nothing else of the stage is open. Beside it,
-  for the Designer: note 7 of the dialogs wireframe (*Result*). The third remediation round (Q5.132 (a))
-  is done and nothing of it is left to do: `6d46bfa` mends R5's two hard findings; its review found no hard violation and three
-  judgement calls (only the first of several thrown cancel errors is raised; a local `parts` shadows an outer name in
-  `encode-movie.ts`; the two failure branches of `soundEnding` repeat text); the gate on it, whole and once, passed and is the gate
-  of record; the 30-minute memory run on it passed and is the run of record (*F*, "R's result"). Both remediation rounds and the
-  third are used: a further problem stops the work for the user. J2, J3, J10 to J14, the judgement calls of R5 and of `6d46bfa`'s
-  review, and what is left of R3's survivors (T107, T73, and T135) stay as the *Result* lists them, accepted by the user
-  as known limits (2026-12-29). The fresh clone of `129563f` is done and EC12's
-  fresh-clone criterion is met under the known-flake rule. The `.crswap` file is
-  not touched. CI's run of `beb3e08` is green (reported); whether its Chrome has an H.264 encoder (D8) is
-  still unknown, and nothing waits on it. The documents' record up to the decisions of 2026-12-29 is in `d9db0b2`; the rest is in P's commits. The approval covers this push only; any later one needs the user's instruction.
-  **The plan is written, accepted, reviewed, and repaired: do not write or review it again.**
-  Phase 6 stage 6.1 waits until stage 5.3 is Complete (*K*, K34).
-  Nothing of stage 5.2 is outstanding beside it: its Phase 6 (stages 6.1, 6.3, 6.4) and Phase 9
-  (stages 9.4, 9.5) entries were added on 2026-12-24. Phase 7 continues alongside, as its
-  handoff says.
-- **Starting prompt** for the Orchestrator in a new chat, to resume stage 5.3 wherever it stands (*the only one;
-  rewritten 2026-12-24 when the plan was accepted, updated when it was repaired, after C8, and on 2026-12-25 with the answer to Q5.129, after C15, after C24, with the answer to Q5.130, and after C25, and on 2026-12-28 for the push and with the answer to Q5.131, after C26, and with the second answer to Q5.131, and after C27, and on 2026-12-29 after the third remediation and with the user's final answers*):
+- **Do next:** **the Planner writes stage 5.4's file-level plan, and the user answers its questions (from Q5.135) and accepts
+  it before any code.** The plan settles at least: the preset list and its values; whether a preset that cannot be used is
+  hidden or shown with the reason (K39); the smoke test's command and where it can run with an encoder; how sound against
+  picture is measured within one frame; and the numbers of NS3. When stage 5.4 is Complete, Phase 5 is.
+  Beside it, Phase 6 stage 6.1 may start (*K*, K34): its own handoff says what it needs first
+  ([Phase 6](phase-6-desktop-shell.md) §7). Both stages may change `eslint.config.js`, `tools/lint/`, and the root
+  `package.json`: one stage at a time there. For the Designer, not blocking: note 7 of the dialogs wireframe (stage 5.3's
+  *Result*). Phase 7 continues alongside, as its handoff says.
+- **Starting prompt** for the Orchestrator in a new chat, to start stage 5.4 (*the only one; rewritten 2026-12-29 when stage
+  5.3 closed*):
 
 ```text
 You are the Orchestrator for MovieMaker. Repository C:\git\easy-movie-maker (Git Bash:
@@ -13596,105 +13536,27 @@ the documents are the record.
 1. Read, in this order:
    - AGENTS.md, only if it is not in your context already.
    - docs/design/phase-5-playback-and-export.md: section 7 (the live handoff: State, the traps,
-     the lessons, the gate, Do next); then in section 3, stage 5.3's text and its Plan: the
-     status, part A, and part F (the sessions and the rules for every session). Read the other
-     parts only as a session's row names them. It is a very long file: find headings with a
-     search and read ranges.
+     the lessons, the gate, Do next); then in section 3, stage 5.4's text and stage 5.3's
+     Result. It is a very long file: find headings with a search and read ranges.
 
-2. State (2026-12-29). Phases 0 to 4 are Complete. In Phase 5, stages 5.1 and 5.2 are Complete.
-   Stage 5.3 (export controller) is In progress: I accepted its plan on 2026-12-24, part B's
-   interface and the five configuration edits of Q5.117 (a) and Q5.122 (a) included, and
-   answered Q5.76 to Q5.128 as recommended. The plan was then reviewed and repaired the same
-   day (part K, K46; commit 322da1a). Sessions C1 to C24 are done and pushed (origin/main beb3e08). Their
-   commits, 7e01d51 (C2) to 59e2fb2 (C24's remediation 1), are in the table of part F with each
-   session's result; the first speeds are in D13, and where the sessions depart from the plan in
-   K47 to K49. The export controller is complete, and the playground exports with it.
-   The gate (C24) passed on 59e2fb2, after one remediation: pnpm test 10 885 tests in 140 files;
-   354 browser tests listed; headless 350 passed and 2 skipped, with T91's known flake and its
-   cascade passing when run again alone; headed 352 passed and 2 skipped.
-   C25, the memory run, FAILED on 2026-12-25: over 10 minutes of movie the mean of the last
-   minute of encoding was 203.1 MB above that of the second, limit 100. The minute means rise
-   to minute 6, then are about flat through minute 8. The cause is unknown: a slow leak or a
-   plateau not yet reached. (The criterion was not met then; C27's run, below, met it under the new rule.)
-   Session R ran on 2026-12-28 (the Reviewer, a fresh clone of c277d02) and the work stopped for my
-   decision, which I gave on 2026-12-29 (below). R found six hard defects (H1 to H6; not my hand checks H1 and H2) and fourteen
-   judgement calls (J1 to J14). The second remediation round (4859a57, c7faa5f, d91da0e,
-   local, not pushed) mended them but J2, J3, and J10 to J14; the gate on d91da0e passed, whole.
-   R5, the review of that remediation, found TWO HARD VIOLATIONS: preparation.ts about line 160 (the
-   asset check's cancel stops at the first throwing probe) and encode-movie.ts about lines 171 to
-   178 (a fill with accepted and unaccepted sounds still says both were not accepted), plus judgement
-   calls; the numbers and the list are in part F, "R's result". My decisions of 2026-12-29 ("let's
-   continue with the recommendations"): Q5.132 (a), a THIRD remediation round for R5's two hard
-   findings only; and Q5.133 (a), the .crswap file that a crash of Chrome's browser process leaves in
-   the app's storage (up to nearly a movie) is a known limit (KL8), no code change, Q5.13 unchanged.
-   The third round RAN on 2026-12-29 (local, not pushed): d9db0b2 is the documents; 6d46bfa
-   "remediation 3" cancels every probe although one throws and makes the mixed sound-missing message
-   say which sounds were accepted; both new tests were seen failing first; pnpm test 10 906 in 140
-   files before the commit. The review of 6d46bfa found no hard violation and three judgement calls
-   (only the first of several thrown cancel errors is raised; a local `parts` shadows an outer name
-   in encode-movie.ts; the two failure branches of soundEnding repeat text). The gate, whole, at
-   6d46bfa PASSED and is the gate of record: typecheck, tsc -b --force, lint, and format:check exit 0;
-   pnpm test 10 906 in 140 files; 355 listed; headless 353 passed, 2 skipped; headed 353 passed, 2
-   skipped, wake lock granted; no flake. The memory run at 6d46bfa PASSED and is now the run of
-   record: Google Chrome 159.0.8154.113, exit 0, 30 minutes of movie, done, encoding 22.12 minutes,
-   highest 1 862.0 MB, the mean of minute 6 1 627.8 MB, the mean of the last minute 1 691.6 MB,
-   growth +63.8 MB (limit 100), file 1 309.6 MB, 54 000 packets, one finished file. "Memory stays
-   flat" stays met under the rule of Q5.131 (b). Both remediation rounds and the third are used.
-   My hand checks H1 and H2 are recorded in my words (part F), and P1 is done: the stage's Result
-   has every exit criterion with its evidence. P1 found that the memory run of record passes only
-   through its last reading (+63.8 MB with it, +100.2 without, limit 100): Q5.134, which I answered
-   (a): met by the rule as written, and that is a known limit.
-   A fresh clone of 129563f (code 6d46bfa) passed every static step and pnpm test (10 906 in 140);
-   test:golden headless 351 passed, 2 failed (T91's edit window and its cascade), 2 skipped, and
-   that file alone 19 passed: EC12's fresh-clone criterion is met under the known-flake rule. The
-   T107 mutation in decide() survives controller.test.ts (456 passed); it looks equivalent, not proven.
-   P2 to P4 are done. My final answers of 2026-12-29: Q5.134 (a); the review's leftovers and the
-   surviving mutations are accepted as known limits (EC13, EC1); H1 and H2 pass (EC14); P4's two
-   texts (Q5.87, Q5.101) are approved and in specification section 1; the push is approved.
-   THE STAGE IS NOT COMPLETE: open are the push, if it has not been made, and my report of CI
-   green on the pushed head (EC15).
-   Q5.76 to Q5.134 are answered. Q5.131, on 2026-12-28: (a), diagnose the failed run first
-   (memory per process, a longer movie), the pass rule and the 100 MB unchanged. The diagnosis
-   is session C26 of part F: it ran on 2026-12-28 (commit a8db8a5, local, not pushed). Two 30-minute
-   runs grew by 59.9 and 129.8 MB (limit 100); no leak; the plateau rule met in run 1 and missed in
-   run 2 by 0.45 MB; so "still unknown", and the criterion was still not met. C25 stayed the run of
-   record until C27's run. I then decided (b), the same day: the last minute of encoding is compared
-   with minute 6 instead of minute 2, the limit stays 100 MB, and the movie has 30 minutes (D9). The
-   rule was chosen after the data, and section 5 says what that costs. Session C27 of part F put it
-   into the spec (commit c277d02, local, not pushed) and made one confirming run on 2026-12-28, which
-   PASSED (it was the run of record until 2026-12-29): Google Chrome 159.0.8154.113, 30 minutes of movie, done, 54 000
-   packets, one file; the mean of the last minute 1 592.0 MB against 1 646.9 MB for minute 6, growth
-   -54.8 MB (limit 100); the old rule would have given +1.5 MB. The exit criterion "Memory stays
-   flat" is met under the rule changed on 2026-12-28, accepted by me (Q5.134 (a)).
-   The next free number is Q5.135.
-   CI's run of the pushed beb3e08 is green (my report; no counts, the log not read); whether CI's
-   Chrome has an H.264 encoder is still not known.
-   Work may have gone on since. Assume nothing: have the Scout check git log (commits named
-   "Phase 5 stage 5.3 Cn: ..."), git status, origin/main, and section 6's last lines, and tell me
-   what you find. The older notes in C:/tmp that the documents name no longer exist.
+2. State (2026-12-29). Phases 0 to 4 are Complete. In Phase 5, stages 5.1, 5.2, and 5.3 are
+   Complete; CI is green on c68083f (my report). Stage 5.4 (export presets and smoke tests) is
+   not started and has no plan. No question is open; the next free number is Q5.135.
+   The gate of record is on 6d46bfa: its counts are in section 7.
+   Work may have gone on since. Assume nothing: have the Scout check git log, git status,
+   origin/main, and section 6's last lines, and tell me what you find.
 
-3. First task: have the Scout compare origin/main with HEAD. If the push has not been made, the
-   Coder makes it: I approved it on 2026-12-29, for the commits up to the one named "Phase 5
-   stage 5.3 P4: final answers, specification text"; ask me about any later one. Then ask me for
-   CI's result on the pushed head. If I report it green, the Planner closes stage 5.3 (EC15,
-   sections 2, 6, and 7, the Result, the roadmap). If it is red, stop and ask me. Also:
-   - For the Designer, not blocking: note 7 of the dialogs wireframe (docs/mockups/) says that
-     diagnostics never block preview or export; a missing file now asks first, and an unexpected
-     gap fails the export.
-   - CI's run of beb3e08 is green and recorded in section 6; do not ask for it again. Whether CI's
-     Chrome has an H.264 encoder is still unknown; nothing waits on it. The rest of the plan is
-     reviewed; do not repeat it.
-   - An uncommitted, half-done session is completed by a finisher, not started again.
-   - The stage is Complete only when I report CI green on the pushed head.
-   - Phase 6 stage 6.1 waits until this stage is Complete.
+3. First task: the Planner writes stage 5.4's file-level plan, in small parts, each saved early.
+   Then give me its questions, each with a recommendation. No code before I have answered them
+   and accepted the plan. Phase 6 stage 6.1 may also start; ask me before running it beside 5.4.
 
 4. Standing rules for the whole run:
    - Never push without my explicit instruction; each push is then the Coder's explicit step.
    - Commit only when I say so or the accepted plan does: one local commit per session.
    - Stop and ask me on: any interface change beyond the accepted plan; any edit to
      eslint.config.js, tools/, a package.json, a tsconfig, pnpm-lock.yaml, a Playwright
-     configuration, CI, or a vite.config.ts that the accepted plan does not approve (the five it
-     approved are made, in C23); any loosened assertion or changed threshold or tolerance; a red CI run.
+     configuration, CI, or a vite.config.ts that the accepted plan does not approve; any loosened
+     assertion or changed threshold or tolerance; a red CI run.
    - A failure under load is re-run, the file alone, and both runs are reported. Known load
      flakes: Chrome's aborted first navigation (Phase 3 G65), preview-clock.spec.ts :673 (the
      clock rate) with its cascade, and the edit window of playback-controller.spec.ts's T91.
@@ -13709,9 +13571,8 @@ the documents are the record.
    - Long gates run as background scripts that write to C:/tmp (create it if it is missing) with
      a .done marker; wait sleep 45 at most between reads.
    - Report a gate only with the commands that ran and what they printed.
-   - At most two remediation rounds on one change; then ask me. Both are used (59e2fb2; 4859a57, c7faa5f, d91da0e);
-     I allowed a third, for R5's two findings only (Q5.132), and it is done (6d46bfa); for any further problem, ask me.
+   - At most two remediation rounds on one change; then ask me.
 
 5. Phase 7 continues alongside, as its own handoff says (docs/design/phase-7-platform-prototypes.md).
-   Nothing in it blocks stage 5.3, which needs stage 7.1 passed on Windows, as it has.
+   Nothing in it blocks stage 5.4.
 ```
