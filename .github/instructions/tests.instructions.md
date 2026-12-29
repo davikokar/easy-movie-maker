@@ -22,10 +22,10 @@ section in this table.
 | [tests-engine.instructions.md](tests-engine.instructions.md) | *Engine tests* | `engine` in Node, the playground's fixtures |
 | [tests-golden.instructions.md](tests-golden.instructions.md) | *Browser checks*, *Golden frames* | `apps/playground/tests/golden/` |
 | [tests-platform.instructions.md](tests-platform.instructions.md) | *Platform tests* | `platform` and the playground's platform check |
-| [tests-media.instructions.md](tests-media.instructions.md) | *Media tests* | `media` and its Chrome specs |
+| [tests-media.instructions.md](tests-media.instructions.md) | *Media tests*, *Export tests in Chrome* | `media` and its Chrome specs, the export and its memory run in Chrome |
 | [tests-playback.instructions.md](tests-playback.instructions.md) | *Playback tests in Chrome* (part of *Media tests* until 2026-12-28) | the preview host, preview clock, and playback controller in Chrome |
 | [tests-audio.instructions.md](tests-audio.instructions.md) | *Audio tests* | `audio` |
-| [tests-app-state.instructions.md](tests-app-state.instructions.md) | *app-state tests*, *app-state playback tests* | `app-state` in Node |
+| [tests-app-state.instructions.md](tests-app-state.instructions.md) | *app-state tests*, *app-state playback tests*, *app-state export tests* | `app-state` in Node |
 | [tests-browser.instructions.md](tests-browser.instructions.md) | *Browser specs* (part of *Layout and commands* until 2026-12-28) | every Playwright spec |
 | [tests-lint-rules.instructions.md](tests-lint-rules.instructions.md) | *Registering a package or app, and lint-rule tests* (part of *Layout and commands* until 2026-12-28) | `tools/lint/`, a new package or app |
 
@@ -54,12 +54,13 @@ of it.
   `vitest` in unit tests, and one group per spec folder `tests/<key>/` (the `specs` table in
   `eslint.config.js`): `@playwright/test`, `node:fs`, `node:path`, and `node:zlib` in its
   golden-frame tests, every file under `tests/golden/` (Phase 2 Q2.25 and Q2.28), and
-  `@playwright/test` alone under `tests/platform/` (Phase 3 Q3.11), and `@playwright/test`,
-  `node:fs`, and `node:path` under `tests/media/` (Phase 3 Q3.17); `react`,
+  `@playwright/test` alone under `tests/platform/` (Phase 3 Q3.11), `@playwright/test`,
+  `node:fs`, and `node:path` under `tests/media/` (Phase 3 Q3.17), and those three with
+  `node:child_process` under `tests/export-memory/` (Phase 5 stage 5.3); `react`,
   `react-dom/client`, and `mediabunny` are allowed in its source, so its unit tests and specs
   cannot import them.
   Any other file of the playground, a spec outside those folders included, counts as source to
-  the allowlist, and Playwright runs only those three folders (one project each), so a browser spec
+  the allowlist, and Playwright runs only those four folders (*Browser specs*), so a browser spec
   elsewhere needs a project and a file group of its own, added by the change that brings it. A
   spec may not import the playground's `src/` by a relative path; lint cannot stop it (an app's
   path limit is its root; Phase 3 stage 3.1 G8), so review does. Any
@@ -73,8 +74,9 @@ of it.
 - **Commands** run from the repository root: `pnpm test` runs every Vitest project,
   `pnpm test:golden` runs the three Playwright projects (AGENTS.md *Definition of done*),
   `pnpm test:golden:update` writes missing reference images (*Golden frames*),
-  `pnpm fixtures:media` regenerates the fixture media, and `pnpm benchmark:media` runs the decode
-  benchmark (*Media tests*); neither of the last two is part of the gate.
+  `pnpm fixtures:media` regenerates the fixture media, `pnpm benchmark:media` runs the decode
+  benchmark (*Media tests*), and `pnpm measure:export` runs the export's memory run (*Export tests in
+  Chrome*); none of the last three is part of the gate.
 
 ## Unit test style
 
@@ -108,10 +110,10 @@ the behaviour.
 
 | Level | Proves | Tool |
 |---|---|---|
-| Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes; `app-state`'s store, document controller, autosave, recovery copy, and session | Vitest |
+| Unit | Commands, Fit to Music, timing, soft anchors, edit plan compiler, migrations, envelopes; `app-state`'s store, document controller, autosave, recovery copy, session, playback controller, and export controller | Vitest |
 | Golden frame | `renderFrame` output for every preset and pipeline step, within a tolerance | Playwright in the playground |
 | Platform | Every adapter implementation and fake obeys its interface's contract suite | Vitest (fakes, Node tests); Playwright in the playground (browser implementation) |
-| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker; the preview host and the preview clock on both transports | Vitest; Playwright in the playground on Google Chrome |
+| Media | Probe and fingerprint results on the fixture media, in Node and in a browser page and worker; how the browser draws a rotated video; the frame source's decoding and the playground playing a plan of the fixture media; the capability profile; the jobs, the caches, and prepared audio through the playground's job worker; the preview host and the preview clock on both transports; the export controller's files, cancels, and failures | Vitest; Playwright in the playground on Google Chrome |
 | Audio | Mixer output at sample level: envelopes, speed mapping, levels and clipping, non-finite samples, independence from chunking, and the mix feed over a fake reader (ducking once decided); the mix ring, processor, feeder, and host over fakes; the preview clock over a fake context and host; the resampler, channel conversion, and `pcm1` format in `media` against computed signals | Vitest |
 | Export smoke | Exported files have the right duration, frame count, and A/V sync | Playwright, Electron |
 | Device | Behaviour on real Android devices and WebView versions | Manual and scripted |

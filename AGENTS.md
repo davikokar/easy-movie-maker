@@ -183,8 +183,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 885 tests in
-   140 files at `59e2fb2`, the last gate of record (2026-12-25). Under the full suite's load a few cases that are fast alone can
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 906 tests in
+   140 files at `6d46bfa`, the last gate of record (2026-12-29). Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
@@ -210,8 +210,8 @@ Run each command from the repository root, after `pnpm install`.
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
    `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
    are heard only by hand, on the dev server (test instructions, *Playback tests in Chrome*).
-   354 tests listed at `59e2fb2`, the last gate of record (2026-12-25): 90 `chromium`, 22
-   `platform`, 242 `media` (`playwright test --list` gives the count per spec). 2 are skipped on every ordinary run: the phone cases of
+   355 tests listed at `6d46bfa`, the last gate of record (2026-12-29): 90 `chromium`, 22
+   `platform`, 243 `media`; 353 passed, headless and headed. 2 are skipped on every ordinary run: the phone cases of
    `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). Known load flakes, accepted with their assertions unchanged:
@@ -301,10 +301,10 @@ agents' *Who runs the gate* sections.
   writes `apps/playground/test-results/decode-benchmark.md` and `.json`; it is not part of the
   gate (Phase 3 stage 3.3, BM). `pnpm measure:export` exports a long 1080p movie in headed Google
   Chrome and reads the memory of all its processes, through
-  `apps/playground/playwright.export-memory.config.ts` alone; Windows only, 10 minutes of movie
-  unless `MOVIEMAKER_EXPORT_MINUTES` says otherwise, and not part of the gate. It writes
-  `apps/playground/test-results/export-memory.md`, which the next Playwright run deletes (Phase 5
-  stage 5.3, *D9*; Q5.130 (a)). Reference images come only from headless
+  `apps/playground/playwright.export-memory.config.ts` alone; Windows only, 30 minutes of movie
+  unless `MOVIEMAKER_EXPORT_MINUTES` says otherwise, and not part of the gate. It passes when the last
+  minute's mean is at most 100 MB above the sixth minute's (Phase 5 Q5.131 (b)). It writes
+  `apps/playground/test-results/export-memory.md`, which the next Playwright run deletes. Reference images come only from headless
   SwiftShader, made on Windows; CI's Linux SwiftShader has compared them on every run since the
   push of 2026-12-07, all green (Phase 2 G31, closed 2026-12-08 on the user's report), and a
   failure there stops for the user rather than widening the tolerance.

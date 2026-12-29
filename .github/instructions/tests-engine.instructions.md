@@ -29,6 +29,10 @@ like every Vitest project; what needs a browser is the browser specs'.
   before either resolves. Two frames are compared by their calls with every target, texture, and
   program numbered by its order of first use (`normalised`), and the frame's own reads are pinned
   by identity (`toBe` on the pass's `u_from` and `u_to`).
+- **The export's frame renderer** (`render/frame-renderer.test.ts`, Phase 5 stage 5.3) runs over the
+  same kind of fake GPU. Its tests check that each `VideoFrame` is made in the task that drew it, that
+  problems are listed once per plan, that a throw becomes a `failed` answer, and that a frame it cannot
+  hand over is closed once.
 - **The worker runs through a fake port**: `runEngineWorker(port, options, createBackend)` with a
   port that collects what the worker posts and delivers what the test sends. Replies are summarised
   as strings, such as `frame-ready:1` or `invalid-message:<type>`, and compared as an ordered

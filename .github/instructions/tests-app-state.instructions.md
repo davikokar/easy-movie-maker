@@ -1,5 +1,5 @@
 ---
-description: "Testing conventions for the app-state package: store, document, session, and playback controller in Node."
+description: "Testing conventions for the app-state package: store, document, session, playback controller, and export controller in Node."
 applyTo: "packages/app-state/**/*.test.ts, apps/playground/src/app-session.test.ts, apps/playground/src/playback-*.test.ts, apps/playground/src/export-*.test.ts, apps/playground/src/sync-play.test.ts"
 ---
 
@@ -89,3 +89,29 @@ Node with Vitest, in `pnpm test`, and follow *app-state tests*; architecture §8
   - **Hand mutations.** Each rule of the plan is broken by hand in the source, once, and a test
     must fail; the review lists the mutations and any that survived, which are fixed by a new
     test, not by loosening one.
+
+## app-state export tests
+
+Established by the tests of `packages/app-state/src/export/` (Phase 5 stage 5.3). They run in Node
+with Vitest, in `pnpm test`, and follow *app-state tests* and the attack checks of *app-state playback
+tests*. The export in Chrome is `export.spec.ts` (*Export tests in Chrome*).
+
+- **The files.** `export-settings.test.ts` (size, frame and sample counts), `progress.test.ts` (the
+  count, the throttle, the time left), `preparation.test.ts` (the asset check and the sounds),
+  `encode-movie.test.ts` (the encode loop, with `audio`'s real feed and mixer where a case needs
+  them), `export-worker.test.ts` (the worker's side of the protocol), and `controller.test.ts` (the
+  controller whole). In the playground, `src/export-controller.test.ts` checks the wiring and the
+  order in which the page's parts end, and `src/export-projects.test.ts` the hook's projects.
+- **The seams are not in the root.** Tests use `createExportControllerWith` (`./controller`) and
+  `startExportWorkerWith` (`./export-worker`). Fakes are local to each file: the file writer, the
+  worker, the jobs, the encoders, and the timers, each answered by the test.
+- **Every ending leaves nothing.** A case that ends a run checks its outcome and then
+  `expectNothingLeft()` (`controller.test.ts`): each worker ended once, each probe answered or
+  cancelled, each file closed or aborted, no sound or lock let go twice, and no timer pending.
+- **Ports are attacked from inside.** A port may throw, reject, never answer, or call `cancel` or
+  `dispose` before it returns, and a listener may call any command. Each has a case.
+- **The random walk** (T81) is 40 seeds of 300 inputs, with the invariants checked after each input. It
+  also asserts that it reached every status, failure code, and refusal it lists, so a new one is added
+  to those lists.
+- **Both sides joined.** `controller.test.ts` also runs the real worker side against the real
+  controller over fake ports, so a change to the protocol is checked from both ends.

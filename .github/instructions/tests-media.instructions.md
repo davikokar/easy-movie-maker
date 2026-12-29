@@ -1,6 +1,6 @@
 ---
-description: "Testing conventions for the media package and its Chrome specs: fixture media, probe, decoding, capabilities, jobs, and prepared audio."
-applyTo: "packages/media/**/*.test.ts, packages/media/src/fixtures/**, apps/playground/src/media-*.test.ts, apps/playground/src/media-fixtures/**, apps/playground/src/frame-*.test.ts, apps/playground/src/capability-profile.test.ts, apps/playground/src/decode-benchmark-stats.test.ts, apps/playground/tests/media/media.spec.ts, apps/playground/tests/media/decode.spec.ts, apps/playground/tests/media/decode-benchmark.spec.ts, apps/playground/tests/media/playback.spec.ts, apps/playground/tests/media/capabilities.spec.ts, apps/playground/tests/media/jobs.spec.ts, apps/playground/tests/media/prepared-audio.spec.ts, apps/playground/tests/media/generate.spec.ts, apps/playground/tests/media/export.spec.ts"
+description: "Testing conventions for the media package and its Chrome specs: fixture media, probe, decoding, capabilities, jobs, prepared audio, the movie writer, and the export with its memory run."
+applyTo: "packages/media/**/*.test.ts, packages/media/src/fixtures/**, apps/playground/src/media-*.test.ts, apps/playground/src/media-fixtures/**, apps/playground/src/frame-*.test.ts, apps/playground/src/capability-profile.test.ts, apps/playground/src/decode-benchmark-stats.test.ts, apps/playground/tests/media/media.spec.ts, apps/playground/tests/media/decode.spec.ts, apps/playground/tests/media/decode-benchmark.spec.ts, apps/playground/tests/media/playback.spec.ts, apps/playground/tests/media/capabilities.spec.ts, apps/playground/tests/media/jobs.spec.ts, apps/playground/tests/media/prepared-audio.spec.ts, apps/playground/tests/media/generate.spec.ts, apps/playground/tests/media/export.spec.ts, apps/playground/tests/export-memory/**"
 ---
 
 # Test conventions: media
@@ -80,14 +80,10 @@ capability profile, and §14.2 the level.
   line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 53 (*The job
   tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), `mix-preview.spec.ts`
   11 (*The preview host's tests*), `preview-clock.spec.ts` 17 (*The preview clock's tests*),
-  and `playback-controller.spec.ts` 19 (*The playback controller's tests*). So the `media`
-  project has 201 tests, 26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19, and `pnpm test:golden`
-  313, 90 + 22 + 201, as `playwright test --list` counts them at Phase 5 stage 5.2's
-  `816f684` (180 and 292 at stage 5.1's `a649f56`; 177 and 289 at Phase 4 stage
-  4.4, `220e0ec` to `561aafa`; 160 from stage 4.3's `322b47a`, 149 from stage 4.1's `e4694ca`,
-  133 from Phase 3 stage 3.5's `7f5c3c8`, 83 from stage 3.4's `f6a130d`, 65 from stage 3.3's
-  `349ec81`); 2 are skipped (`pnpm test:golden` 272 at
-  `322b47a`, 261 at `e4694ca`, 245 at `7f5c3c8`). The sixteenth fixture, `audio-aac-stereo-20s`
+  `playback-controller.spec.ts` 19 (*The playback controller's tests*), and `export.spec.ts` 42
+  (*Export tests in Chrome*). So the `media` project has 243 tests,
+  26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 + 42, and `pnpm test:golden` 355, 90 + 22 + 243, as
+  `playwright test --list` counts them at Phase 5 stage 5.3's `6d46bfa`; 2 are skipped. The sixteenth fixture, `audio-aac-stereo-20s`
   (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`, and so did the
   seventeenth, `video-h264-aac-660hz` (Phase 5 stage 5.2, Q5.57 (a)).
 - **The seventeenth fixture's role.** `video-h264-aac-660hz` draws the same picture as
@@ -197,6 +193,11 @@ capability profile, and §14.2 the level.
   test that every group ran with no page error or warning. The tones' level is asserted within
   0.0005 and their frequency within 1 Hz, bounds measured on Windows, and a failure beyond them is
   reported, not widened. A reader in a worker is tested only in Node (stage 4.1 D7).
+- **The movie writer's Node tests** (Phase 5 stage 5.3). `movie-writer.test.ts` runs
+  `createMovieWriterWith` over a local fake library and a fake sink whose promises the test holds,
+  so order, backpressure, the first failure, and a late answer after a stop are driven one step at a
+  time. Real files are `export.spec.ts`'s: the first real export showed a defect the fake library had
+  not (Phase 5 stage 5.3, `7901e18`), so a change to the writer runs both.
 - **A type-level mutation needs `tsc -b --force`.** After a mutation that only types can catch,
   such as one in `prepared-audio-compat.test.ts`, a plain `tsc -b` (and so `pnpm typecheck`) can
   report the project up to date from its build info and pass; run `pnpm exec tsc -b --force` to
@@ -219,3 +220,40 @@ capability profile, and §14.2 the level.
   `pnpm test:golden` runs the `media` project with the other two, on Google Chrome, so every
   machine that runs the gate needs Chrome (AGENTS.md *Definition of done*, step 4). A headed run
   names the three projects and uses `--workers=2` (*Browser specs*).
+
+## Export tests in Chrome
+
+Established by `apps/playground/tests/media/export.spec.ts` and
+`apps/playground/tests/export-memory/export-memory.spec.ts` (Phase 5 stage 5.3). The export's Node
+tests are *app-state export tests*. They are not the export smoke tests of architecture §14.2, which
+Phase 5 stage 5.4 adds.
+
+- **The hook** is `moviemakerPlayground.export` (`src/export-hook.ts`). A case arms a project of
+  `src/export-projects.ts` (`full`, `silent`, `tall`, `long`, and the faulty ones), starts the real
+  export controller, and awaits its outcome. Its logs (states, file calls, sound locks, jobs, the
+  worker's start and end) say what happened and when.
+- **Hold, do not wait.** A case about a moment holds a call (`holdOpen`, `holdJob`, `holdWrite`,
+  `holdClose`, `holdAbort`), awaits `held()` or `reached()`, acts, and calls `letGo()`. It never
+  guesses the moment by a time.
+- **Faults.** The hook makes a file call, a job, or the worker fail. Faults inside the worker come
+  from `src/export-faults.worker.ts`, a second worker file that reads them from its `name`, so the
+  export's protocol has no test message.
+- **The finished file is read back** (`read`, `src/media-fixtures/read-movie.ts`): packets, times,
+  codecs, size, sound level, and colours. Colours are compared with the preview's within 16 per
+  channel, never with references.
+- **One page per `describe`** (`useExportPage`). After each case the page must have logged no
+  warning or error except those the group allows, and the case's files are removed.
+- **A missing encoder skips on Linux only** (Q5.119 (a)). A case that encodes calls
+  `needEncoders(page, mark)` first, with `'S'` when it needs H.264 and AAC and `'P'` when it needs
+  only H.264. On Windows and macOS a missing encoder fails. An `unknown` answer is asked again, up to
+  three times in all.
+- **The wake lock** (T150) is granted only in a headed run; the case annotates which mode it saw.
+- **The memory run** (T151) runs only through `pnpm measure:export`: headed Google Chrome, one
+  worker, Windows only, because PowerShell reads the private memory of all Chrome's processes every
+  5 s. It exports 30 minutes of movie, or `MOVIEMAKER_EXPORT_MINUTES`. It passes when the mean of the
+  last minute of encoding is at most 100 MB above the sixth minute's (Q5.131 (b)) and encoding took
+  at least 9 minutes. A shorter movie is a try, not a result. The spec starts Chrome itself and
+  connects to it, since a managed Chrome can show its profile picker to Playwright, and ends only
+  that process tree. It writes `test-results/export-memory.md`; copy it before the next Playwright
+  run, which deletes it. Repeat it when the encode loop, the movie writer, the frame renderer, or the
+  page's writing changes.
