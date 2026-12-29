@@ -63,7 +63,7 @@ Every maintained document, who owns it, and how it is kept true. The
 | [Glossary](docs/moviemaker-glossary.md) | Planner | routed | A domain term is introduced, renamed, or redefined |
 | [Architecture](docs/moviemaker-architecture.md) | Planner | routed | A trigger in [architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) *Triggers* fires |
 | [ADRs](docs/adrs/) and [index](docs/adrs/README.md) | Planner | append-only | A significant decision is adopted, disabled, or superseded |
-| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/`, except those marked `Archived` beneath their title | Planner; Recorder for session results in the current phase document | routed | A stage or gate changes status, or a plan decision is taken |
+| [Roadmap](docs/design/roadmap.md) and phase documents in `docs/design/`, except those marked `Archived` or `Closed record` beneath their title | Planner; Recorder for session results in the current phase document | routed | A stage or gate changes status, or a plan decision is taken |
 | [Wireframes](docs/mockups/) | Designer | in-change | A UI structure or interaction is decided or changed |
 | [UI vocabulary](.github/instructions/ui-vocabulary.instructions.md) | Designer | in-change | A named view, panel, sheet, dialog, or control is added; renames are the Designer's alone |
 | [Architecture-docs instructions](.github/instructions/architecture-docs.instructions.md) | Planner | routed | The documentation process itself changes |

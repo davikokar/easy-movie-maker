@@ -187,6 +187,47 @@ status per phase, and each phase document carries one status per stage. When a d
 added, list it in the roadmap and keep the documentation map in [AGENTS.md](../../AGENTS.md)
 pointing at the roadmap.
 
+## Files of a phase
+
+From Phase 5 stage 5.4 on, a phase is split so that an agent opens only what it needs:
+
+| File | Holds |
+|---|---|
+| `phase-N-<work>.md` | goal, progress table, text of stages not yet closed, decisions, open questions, recent stage log, *Handoff* |
+| `phase-N-stage-N.M.K-plan.md` | the plan of one sub-stage, with its session table; written when that sub-stage is next |
+| `phase-N-stage-N.M.md` | the stage's outcome, exit criteria, list of sub-stages with their status, and *Result*; written when the stage is planned |
+| `phase-N-stage-N.M-questions.md` | the stage's answered questions, moved out of the phase document as each sub-stage closes |
+| `phase-N-log.md` | older stage log entries, moved out when a stage closes |
+
+The phase document keeps its section numbers and a short entry with links for each planned or closed
+stage, so "Phase 5 stage 5.2" and "Phase 5 Q5.31" are still found from it. A closed plan says
+`Closed record` beneath its title and is not maintained. Phases 0 to 4 stay as single files, and Phase 5
+stages 5.1 to 5.3 keep one plan file each and share `phase-5-questions.md`.
+
+### Sub-stages
+
+A stage is divided into sub-stages, numbered `6.1.1`, `6.1.2`, before any of it is planned in detail.
+
+- A sub-stage delivers one result that can be checked by itself, has its own exit criteria, and takes
+  at most about five sessions. A stage that small has one sub-stage.
+- The list of sub-stages comes first: one line each, with what it delivers and what it depends on. The
+  user accepts the list before the first plan is written.
+- Only the next sub-stage is planned in detail, from what the last one actually built.
+- A stage is Complete when all its sub-stages are and its own exit criteria hold.
+
+### Size limit
+
+No file of a phase is larger than **40 KB** (`wc -c`), closed records of Phases 0 to 5 aside.
+
+- A plan that would pass the limit means the sub-stage is too large: divide the sub-stage. Do not
+  spread one plan over several files.
+- A phase document near the limit moves closed text, answered questions, and old log entries out. A
+  questions or log file near it continues in a second file, `-2`.
+- A plan says what to build and how it is checked. It does not repeat the architecture, an ADR, code
+  that exists, or another plan; it links to them. Review findings change the plan's text and are not
+  added as a history beside it.
+- Whoever edits a file checks its size afterwards and reports a file over the limit.
+
 ## Owner
 
 The **Planner**, as with ADRs and the architecture.
@@ -221,8 +262,9 @@ Each fact has one home. Other places link to it and do not repeat it.
 |---|---|
 | A phase's status | the roadmap's progress table: the status word, its date, and a link |
 | A stage's status | the phase document's progress table: the status word, its date, and a link to its *Plan* or *Result* |
-| A session's result and commits | the session table of the stage's *Plan*, or its *Result* once written |
-| A question's answer | its row in *Open questions* |
+| A sub-stage's status | the list of sub-stages in `phase-N-stage-N.M.md` |
+| A session's result and commits | the session table of the sub-stage's plan, or the stage's *Result* once written |
+| A question's answer | its row in *Open questions*, or in the stage's questions file once moved there |
 | A change of stage status | one line in the stage log |
 | What is going on now, and what is next | *Handoff*: one state, one next step, one starting prompt, replaced each time |
 

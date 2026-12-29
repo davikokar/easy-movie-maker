@@ -84,6 +84,8 @@ Does the work conform to this repo's documented standards?
 - Duplicated facts: does the change restate something owned elsewhere — versions, counts, the
   tech stack — instead of linking to it?
 - Ownership: did an agent edit a document it does not own, per the documentation map?
+- Size: is a design document file the change touched over the 40 KB limit, or a new stage planned without
+  sub-stages (architecture-docs instructions, *Sub-stages*, *Size limit*)?
 - ADRs: correct format, numbering, status, and index entry; history preserved when superseding.
 - Triggers: if the change hit a trigger in the architecture-docs instructions, was the architecture
   updated to match?

@@ -32,6 +32,11 @@ later phase needs must be in the brief you write for it.
 them: the step in the design document, the architecture sections, the ADRs. Never tell an agent to
 read a whole design document or the whole architecture.
 
+**Work goes one sub-stage at a time** (`.github/instructions/architecture-docs.instructions.md`,
+*Sub-stages* and *Size limit*). For a new stage, first get the list of sub-stages from the Planner and
+the user's acceptance of it, then the plan of the next sub-stage only. Send back a plan file over 40 KB
+to be divided before anyone builds from it.
+
 ## Agents
 
 These are the only agents you can call. Each has a specific role:

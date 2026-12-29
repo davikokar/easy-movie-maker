@@ -282,8 +282,12 @@ not in the skeleton.
 
 - **Read first:** architecture §13.1–§13.2, §14, ADR-0001, the UI vocabulary, the desktop
   wireframes.
+- **How this phase is planned:** each stage is divided into sub-stages (6.1.1, 6.1.2, and so on), each with a small
+  plan file of its own, at most 40 KB, and only the next one is planned in detail
+  ([rules](../../.github/instructions/architecture-docs.instructions.md), *Sub-stages* and *Size limit*). This
+  document holds no plan.
 - **Do next:** stage 6.1 may start: Phase 5 stage 5.3, which it waited for, is Complete
-  (2026-12-29). First the user answers Q6.2 (Electron) and accepts a plan of 6.1; Q6.3 is answered
+  (2026-12-29). First the user answers Q6.2 (Electron) and accepts 6.1's list of sub-stages and the plan of 6.1.1; Q6.3 is answered
   before 6.2, Q6.1 and Q6.4 before 6.3 (Q6.5 is decided during 6.1; Q6.6 and Q6.7 are resolved).
   Beside Phase 5 stage 5.4, changes to the root `package.json`, `eslint.config.js`, and
   `tools/lint/` are made one stage at a time. The Designer decides how the read-only Notice fits the UI
