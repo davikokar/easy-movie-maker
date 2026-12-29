@@ -71,7 +71,9 @@ prototype 7.10.
 
 Specification §6. The effect stack (add, reorder, remove), every effect preset, and the four clip
 fade presets.
-**Exit:** golden frames for each effect and for a stack of two in both orders.
+**Exit:** golden frames for each effect and for a stack of two in both orders. *(Added 2026-12-29,
+[Phase 5](phase-5-playback-and-export.md) stage 5.3 KL17:)* effects and clip fades are also checked
+in an exported file; until this track they are missing from it without a message (Q5.123 (a)).
 
 ### 8.6 Pan & Zoom families
 
@@ -89,21 +91,25 @@ text layout and rasterization, text clips, captions on the single caption track 
 ([ADR-0004](../adrs/0004-soft-anchors-for-captions-and-narration.md)), on-canvas caption editing,
 and text entry and exit presets.
 **Exit:** every soft-anchor rule is pinned by a unit test (test instructions); text golden frames
-match across desktop OSs within tolerance.
+match across desktop OSs within tolerance. *(Added 2026-12-29, Phase 5 stage 5.3 KL17:)* text and
+captions are also checked in an exported file, which lacks them until this track.
 
 ### 8.8 Video clip editing
 
 Specification §7. Speed, pitch mode (`shift` by resampling, `preserve` with Signalsmith Stretch),
 embedded audio on and off, volume, and audio fade-in and fade-out.
 **Exit:** audio tests for speed mapping and both pitch modes; preview never time-stretches in real
-time.
+time. *(Added 2026-12-29, Phase 5 stage 5.3 KL17:)* the sound of a clip at a changed speed is also
+checked in an exported file, which lacks it until this track.
 
 ### 8.9 Music, narration, and ducking
 
 Specification §8. Several music tracks, the narration track with soft anchors, track volumes,
 ducking, and waveforms.
 **Exit:** narration re-anchoring, shortening, and removal rules are pinned by unit tests; ducking is
-checked at sample level.
+checked at sample level. *(Added 2026-12-29, Phase 5 stage 5.3 KL17 and NS15:)* a project can store
+ducking, but the compiler does not pass it on, so this track adds it to the edit plan first; it is
+also checked in an exported file.
 
 ### 8.10 Fit to Music
 
@@ -115,7 +121,10 @@ reason, one undo step, and the **Fit to Music failure dialog**.
 
 Architecture §6.1. Relink by fingerprint with the **Relink dialog**, missing media handling,
 `.mmpack` package and unpack, and the recovery flow on every save path.
-**Exit:** a packaged project opens on another desktop OS and renders the same golden frames.
+**Exit:** a packaged project opens on another desktop OS and renders the same golden frames. *(Added
+2026-12-29, Phase 5 stage 5.3:)* the export's check finds a file deleted or damaged after the session
+probed it (KL4), and of two copies of one file, the one the project names is used (KL5), or each stays
+a known limit by the user's choice.
 
 ### 8.12 Desktop codecs and proxies
 
@@ -123,7 +132,10 @@ Architecture §9, §11; [ADR-0009](../adrs/0009-desktop-ffmpeg-sidecar.md). The 
 (LGPL, separate process, spawned without a shell), intermediates, encoder fallback, HEIC through
 libheif in a worker, proxies, the WebM fallback, and the full export preset list.
 **Exit:** HEVC footage previews and exports on Windows without the HEVC extension and on Linux; the
-sidecar receives only allowlisted paths (tests).
+sidecar receives only allowlisted paths (tests). *(Added 2026-12-29, Phase 5 stage 5.3:)* a picture
+the browser cannot decode no longer fails the export (KL3; Q8.4 for photos above the cap). The
+intermediates, the encoder fallback (AAC on Linux), and WebM replace today's refusal as `unsupported`
+(NS11), and the full preset list includes 4K and 60 fps (NS4).
 
 ### 8.13 Capture
 
@@ -136,7 +148,11 @@ imported media.
 
 Architecture §12.1. The analysis job (OpenCV.js in a worker), the transform track in the edit plan,
 and the stabilization pass.
-**Exit:** golden frames of a stabilized fixture; the analysis is cached and cancellable.
+**Exit:** golden frames of a stabilized fixture; the analysis is cached and cancellable. *(Added
+2026-12-29, Phase 5 stage 5.3 KL17, NS15, and NS16:)* a project can store stabilization, but the
+compiler does not pass it on, so this track adds it to the edit plan first; its analysis job joins
+the work done before encoding, in `app-state`'s `preparation.ts`; and it is also checked in an
+exported file.
 
 ### 8.15 Desktop UI completeness
 
@@ -177,6 +193,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | 2026-12-02 | Stage 8.6 gains an exit criterion from Phase 2 Q2.21 (G15): a `fill` golden frame for the first Pan & Zoom preset whose framing is not centred. |
 | 2026-12-08 | Q8.4 added from Phase 3 Q3.26: the 100-megapixel photo cap is a known limit, its fate the user's to decide. |
 | 2026-12-09 | Q8.5 added from Phase 4 Q4.6: the audio preparation job and the resampler are in `media`, so where time-stretch runs is open for track 8.8. |
+| 2026-12-29 | Phase 5 stage 5.3 (built, not yet Complete): what it leaves here is added to stages 8.5, 8.7, 8.8, 8.9, and 8.14 (each feature also checked in an exported file; ducking and stabilization not yet in the edit plan), 8.11 (KL4, KL5), and 8.12 (KL3, NS4, NS11). |
 
 ## 7. Handoff
 

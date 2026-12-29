@@ -70,6 +70,10 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 - **Depends on:** 9.2.
 - **Exit criteria:** every Android permission is approved (AGENTS.md); a 10-minute export completes
   with flat memory on the mid-range device.
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
+    Complete, *J*):* the `KeepAwake` lock is checked as really granted on a device during an
+    export (Q5.114). The export's page writes one block of about 1 MiB at a time and waits for
+    the answer; this stage's plan sets that beside the channel's own acknowledgement window.
 
 ### 9.4 Mobile UI
 
@@ -88,6 +92,11 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
     in its UI can call `play()` while the app is hidden (I4), and what the user sees of a refused
     `play()`, a silent run, the `playback` and `engine` diagnostics, and the plan's own
     diagnostics (Q5.45 (a)).
+  - *Added 2026-12-29 ([Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
+    Complete, *J*):* the export entries of [Phase 6](phase-6-desktop-shell.md) stage 6.3 hold for
+    the phone's screens too: one export controller per session and its order of disposal,
+    playback paused at the start, and what the user sees of problems, failures, diagnostics, and
+    a cancel that came too late.
 
 ### 9.5 Lifecycle and device testing
 
@@ -203,6 +212,18 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
   leaves the run on the `'system'` clock (I26, I28). A `KeepAwake` hold during preview (I32,
   Q5.28 (b)) and media keys or lock-screen controls (stage 5.2 *J*) are added here only if the
   user wants them.
+  *(Added 2026-12-29, [Phase 5](phase-5-playback-and-export.md) stage 5.3, built, not yet
+  Complete, *J*:)* **on the devices and on a desktop computer** (NS24), each result naming its
+  run: an export of about an hour and one above 4 GiB, with very large photos, its memory measured
+  on the graphics card too (KL13; stage 5.3's rule can miss a leak of up to about 8 MB a minute,
+  J12, and its last reading can fall after memory is freed, J11, Q5.134 open); five video decoders
+  at once with the preview, on a computer other than the development machine (KL15); a sound that
+  needs more than the 10 minutes of preparation, and opening it afterwards, which has no limit
+  (KL12); the 60 s watchdog on slow machines and after a sleep (KL7), with the bitrate and key
+  frames on phones (NS3); and a lost graphics context, an encoder that broke, or a sound encoder
+  taken back, each of which ends the export today (KL2), where waiting for the context and going
+  on (Q5.99 (b)) is decided. **On the devices:** the lock lost or refused while the app is hidden
+  (KL6). A different number is a new question for the user.
 
 ## 4. Decisions already taken
 
@@ -242,6 +263,7 @@ around a Kotlin engine (architecture §13.3) through a new ADR.
 | 2026-12-18 | Phase 4 stage 4.4 Implemented: stage 9.5 gains the preview clock's device runs (the sync pattern's offset by camera, the user's waiver covering only the Windows development machine; the WebView's latency inside `contextTime`; the click to the clock running, Phase 4 G12; an output device change). Wired and Bluetooth headphones and the port transport heard by hand are proposed here for the user, not decided. |
 | 2026-12-18 | Phase 4's placements decided by the user, as proposed: wired and Bluetooth headphones checked and the port transport heard by hand in stage 9.5 (its note reworded from "proposed" to decided); the user's camera waiver covers the Windows development machine (Chrome and Electron) only, so the devices are still measured by camera. |
 | 2026-12-24 | Phase 5 stage 5.2 Complete; what it moved or left here is added: stage 9.4 (one controller, `play()` while hidden, what the user sees of refusals and diagnostics) and stage 9.5 (the play gesture in the WebView, Q5.32 (a); the app in the background, Q5.42 (a); a context suspended during a run, Q5.62 (b); the first 0.5 s of a context; a fall to the `'system'` clock). |
+| 2026-12-29 | Phase 5 stage 5.3 (built, not yet Complete): what it leaves here is added to stage 9.3 (the granted lock, one block at a time), 9.4 (as stage 6.3, for the phone), and 9.5 (KL2, KL6, KL7, KL12, KL13, KL15, and NS3; the long exports on the devices **and on a desktop computer**, NS24). |
 
 ## 7. Handoff
 
