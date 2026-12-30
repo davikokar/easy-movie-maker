@@ -4,14 +4,16 @@ import * as root from './index';
 import {
   createExportController,
   DIAGNOSTIC_LIMIT,
+  EXPORT_PRESETS,
   EXPORT_SETTINGS_1080P,
+  exportPresetChoices,
   NOTICE_LIMIT,
   PACKAGE_NAME,
   startExportWorker,
 } from './index';
 import type { PreviewClockReading } from '@moviemaker/audio';
 import type { AssetPlatform, Fingerprint, ReadOnlyReason } from '@moviemaker/core';
-import type { JobKind, JobPort } from '@moviemaker/media';
+import type { JobKind, JobPort, MediaCapabilities } from '@moviemaker/media';
 import type { PlatformResult, ProjectEntry } from '@moviemaker/platform';
 
 import type {
@@ -36,6 +38,10 @@ import type {
   ExportFailure,
   ExportFailureCode,
   ExportOutcome,
+  ExportPreset,
+  ExportPresetAvailability,
+  ExportPresetChoice,
+  ExportPresetMedia,
   ExportProblem,
   ExportRefusal,
   ExportRun,
@@ -80,9 +86,10 @@ describe('app-state entry point', () => {
     expect(name).toBe('@moviemaker/app-state');
   });
 
-  it('exports exactly the values of the store interface, the session factory, the playback and export controllers with their constants, the export worker, and the package name', () => {
+  it('exports exactly the values of the store interface, the session factory, the playback and export controllers with their constants, the export worker, the export presets, and the package name', () => {
     expect(Object.keys(root).sort()).toEqual([
       'DIAGNOSTIC_LIMIT',
+      'EXPORT_PRESETS',
       'EXPORT_SETTINGS_1080P',
       'NOTICE_LIMIT',
       'PACKAGE_NAME',
@@ -92,6 +99,7 @@ describe('app-state entry point', () => {
       'PLAYBACK_MAX_PLAY_RETRIES',
       'createExportController',
       'createPlaybackController',
+      'exportPresetChoices',
       'selectCanRedo',
       'selectCanUndo',
       'selectGestureActive',
@@ -166,7 +174,16 @@ describe('app-state entry point', () => {
     expectTypeOf<AppSessionOptions<number>['capabilities']>().toEqualTypeOf<Promise<number>>();
     expectTypeOf<AppSessionOptions<number>['timers']>().toEqualTypeOf<SessionTimers | undefined>();
     expectTypeOf<keyof AppSession<number>>().toEqualTypeOf<
-      'store' | 'documents' | 'media' | 'reportFeedIssues' | 'addReopenTarget' | 'close'
+      | 'store'
+      | 'documents'
+      | 'media'
+      | 'reportFeedIssues'
+      | 'addReopenTarget'
+      | 'updateCapabilities'
+      | 'close'
+    >();
+    expectTypeOf<AppSession<number>['updateCapabilities']>().toEqualTypeOf<
+      (profile: number) => void
     >();
     expectTypeOf<AppSession<number>['store']>().toEqualTypeOf<AppStateStore<number>>();
     expectTypeOf<AppSession<number>['documents']>().toEqualTypeOf<DocumentController>();
@@ -331,6 +348,24 @@ describe('app-state entry point', () => {
     ]) {
       expect(name in root).toBe(false);
     }
+  });
+
+  it('exports the export presets, the one function that answers for them, and four types (Q5.141)', () => {
+    expect(EXPORT_PRESETS.map(({ id }) => id)).toEqual(['mp4-h264-1080p30']);
+    expect(exportPresetChoices(EXPORT_PRESETS, undefined)).toEqual([
+      { preset: EXPORT_PRESETS[0], availability: { status: 'unknown' } },
+    ]);
+    expectTypeOf<keyof ExportPreset>().toEqualTypeOf<'id' | 'name' | 'settings'>();
+    expectTypeOf<ExportPreset['settings']>().toEqualTypeOf<ExportSettings>();
+    expectTypeOf<ExportPresetAvailability>().toEqualTypeOf<
+      | { readonly status: 'available' }
+      | { readonly status: 'unknown' }
+      | { readonly status: 'unavailable'; readonly track: 'video' | 'audio' }
+    >();
+    expectTypeOf<keyof ExportPresetChoice>().toEqualTypeOf<'preset' | 'availability'>();
+    expectTypeOf<ExportPresetMedia>().toEqualTypeOf<
+      Pick<MediaCapabilities, 'webCodecs' | 'checks'>
+    >();
   });
 
   it('exports no autosave, recovery copy, or timer value: they stay inside the package until the session', () => {

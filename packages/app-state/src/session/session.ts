@@ -47,6 +47,8 @@ export interface AppSession<P> {
   reportFeedIssues(issues: readonly MixFeedIssue[]): void;
   /** Each target's `reopen` is called once an asset's prepared-audio job is done; answers the removal. */
   addReopenTarget(target: Pick<MixFeed, 'reopen'>): () => void;
+  /** Replaces the store's profile with a refreshed one; does nothing after `close`. A start-up profile that arrives later does not overwrite it. */
+  updateCapabilities(profile: P): void;
   /** Stops autosave, settles the recovery writer, disposes the job worker; idempotent. */
   close(): Promise<void>;
 }
@@ -161,12 +163,13 @@ export async function startAppSession<P>(options: AppSessionOptions<P>): Promise
   const timers = options.timers ?? DEFAULT_TIMERS;
   const store = createAppStateStore<P>();
   let closed = false;
+  let updated = false;
 
   // Not awaited and attached first: the slice is set whenever the profile resolves, and a
   // rejection is handled however long the sweep takes.
   void options.capabilities.then(
     (profile) => {
-      if (!closed) store.setCapabilities(profile);
+      if (!closed && !updated) store.setCapabilities(profile);
     },
     (error: unknown) => {
       if (closed) return;
@@ -237,6 +240,11 @@ export async function startAppSession<P>(options: AppSessionOptions<P>): Promise
       feed.report(issues);
     },
     addReopenTarget: (target) => feed.addReopenTarget(target),
+    updateCapabilities(profile) {
+      if (closed) return;
+      updated = true;
+      store.setCapabilities(profile);
+    },
     close() {
       closing ??= shutDown();
       return closing;

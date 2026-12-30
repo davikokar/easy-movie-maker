@@ -85,5 +85,12 @@ export type {
 export type { ExportWorker } from './export/export-protocol';
 export { EXPORT_SETTINGS_1080P } from './export/export-settings';
 export type { ExportSettings } from './export/export-settings';
+export { EXPORT_PRESETS, exportPresetChoices } from './export/export-presets';
+export type {
+  ExportPreset,
+  ExportPresetAvailability,
+  ExportPresetChoice,
+  ExportPresetMedia,
+} from './export/export-presets';
 export { startExportWorker } from './export/export-worker';
 export type { ExportWorkerOptions, ExportWorkerPort } from './export/export-worker';

@@ -605,6 +605,89 @@ describe('the capability slice (SU3)', () => {
   });
 });
 
+describe('updateCapabilities (RA4, Q5.142)', () => {
+  it('replaces the profile in one store change, with no other state changed in that change', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await settle();
+    const first = session.store.getState().capabilities;
+    const changes: [Profile | undefined, Profile | undefined, boolean][] = [];
+    session.store.subscribe((state, previous) => {
+      changes.push([
+        state.capabilities,
+        previous.capabilities,
+        state.document === previous.document &&
+          state.diagnostics === previous.diagnostics &&
+          state.notices === previous.notices,
+      ]);
+    });
+
+    const refreshed = { tag: 'refreshed' };
+    session.updateCapabilities(refreshed);
+
+    expect(first).toEqual({ tag: 'profile' });
+    expect(changes).toEqual([[refreshed, first, true]]);
+    expect(session.store.getState().capabilities).toBe(refreshed);
+  });
+
+  it('sets a profile when none has arrived yet', async () => {
+    const world = createWorld();
+    const { session } = await start(world, {
+      capabilities: new Promise<Profile>(() => undefined),
+    });
+    expect(session.store.getState().capabilities).toBeUndefined();
+
+    const refreshed = { tag: 'refreshed' };
+    session.updateCapabilities(refreshed);
+
+    expect(session.store.getState().capabilities).toBe(refreshed);
+  });
+
+  it('is not overwritten by a start-up profile that arrives after it', async () => {
+    const world = createWorld();
+    const profile = deferred<Profile>();
+    const { session } = await start(world, { capabilities: profile.promise });
+    const refreshed = { tag: 'refreshed' };
+
+    session.updateCapabilities(refreshed);
+    profile.resolve({ tag: 'late start-up' });
+    await settle();
+
+    expect(session.store.getState().capabilities).toBe(refreshed);
+  });
+
+  it('keeps applying later updates after a start-up profile was passed over', async () => {
+    const world = createWorld();
+    const profile = deferred<Profile>();
+    const { session } = await start(world, { capabilities: profile.promise });
+    session.updateCapabilities({ tag: 'first' });
+    profile.resolve({ tag: 'late start-up' });
+    await settle();
+
+    const second = { tag: 'second' };
+    session.updateCapabilities(second);
+
+    expect(session.store.getState().capabilities).toBe(second);
+  });
+
+  it('does nothing after close', async () => {
+    const world = createWorld();
+    const { session } = await start(world);
+    await settle();
+    const before = session.store.getState();
+    let changes = 0;
+    session.store.subscribe(() => {
+      changes += 1;
+    });
+
+    await session.close();
+    session.updateCapabilities({ tag: 'after close' });
+
+    expect(changes).toBe(0);
+    expect(session.store.getState()).toBe(before);
+  });
+});
+
 describe('close (SU5, DC11)', () => {
   it('is idempotent: a second call answers the first and changes nothing', async () => {
     const world = createWorld();
