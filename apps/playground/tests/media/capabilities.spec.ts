@@ -403,20 +403,16 @@ test('environment: Google Chrome, and what the profile says of it', async ({
   expect(Object.keys(profile)).toEqual(['renderer', 'media', 'platform', 'device']);
 });
 
-// The two answers of the export preset (Q5.142): the page asks again for either while it is unknown.
-const PRESET_ENCODER_CHECKS = ['encode-h264-1080p', 'encode-aac'];
+// Q5.143: the page asks again for any check that is unknown, so any of them may later turn real.
+const checkAnswers = (profile: Profile): Support[] =>
+  profile.media.checks.map((entry) => entry.support);
 
-const presetAnswers = (profile: Profile): Support[] =>
-  PRESET_ENCODER_CHECKS.map(
-    (id) => profile.media.checks.find((entry) => entry.check.id === id)?.support ?? 'unknown',
-  );
-
-// The profile without the two answers, to compare what a refresh must not touch.
-const withoutPresetAnswers = (profile: Profile): unknown => ({
+// The profile without the check answers, to compare what a refresh must not touch.
+const withoutCheckAnswers = (profile: Profile): unknown => ({
   ...profile,
   media: {
     ...profile.media,
-    checks: profile.media.checks.filter((entry) => !PRESET_ENCODER_CHECKS.includes(entry.check.id)),
+    checks: profile.media.checks.map((entry) => entry.check),
   },
 });
 
@@ -441,14 +437,15 @@ test('the profile appears once with every part, is logged once, and never change
       };
     });
     const firstProfile = JSON.parse(first) as Profile;
-    if (presetAnswers(firstProfile).every((answer) => answer !== 'unknown')) {
+    if (checkAnswers(firstProfile).every((answer) => answer !== 'unknown')) {
       expect(after).toEqual({ same: true, json: first });
     } else {
-      // Q5.142: only those two answers, and only from unknown to a real answer, may have changed.
+      // Q5.143: only unknown answers, and only to a real answer or unknown again, may have changed.
       const now = JSON.parse(after.json) as Profile;
-      expect(withoutPresetAnswers(now)).toEqual(withoutPresetAnswers(firstProfile));
-      presetAnswers(firstProfile).forEach((was, index) => {
-        if (was !== 'unknown') expect(presetAnswers(now)[index]).toBe(was);
+      expect(withoutCheckAnswers(now)).toEqual(withoutCheckAnswers(firstProfile));
+      const nowAnswers = checkAnswers(now);
+      checkAnswers(firstProfile).forEach((was, index) => {
+        if (was !== 'unknown') expect(nowAnswers[index]).toBe(was);
       });
     }
     expect(fresh.logged).toHaveLength(1);
