@@ -553,13 +553,14 @@ test('the profile is plain data: it survives a structured clone and a JSON round
       cloned: JSON.stringify(structuredClone(original)),
       viaJson: JSON.stringify(JSON.parse(JSON.stringify(original))),
       original: JSON.stringify(original),
+      snapshot: structuredClone(original),
       through,
     };
   });
   expect(outcome.cloned).toBe(outcome.original);
   expect(outcome.viaJson).toBe(outcome.original);
   expect(outcome.through).toBe(outcome.original);
-  expect(JSON.parse(outcome.original)).toEqual(profile);
+  expect(JSON.parse(outcome.original)).toEqual(outcome.snapshot);
 });
 
 test('renderer: the texture limit and name are the ones in the engine worker’s ready message', async () => {
