@@ -1553,6 +1553,9 @@ test.describe('export presets in Chrome', () => {
       support: 'unknown',
       deliveries: 1,
     });
+    await needEncoders(page, 'P', '1080p');
+    // The preset is asked for again only when it can be chosen, which needs the AAC encoder too.
+    await needEncoders(page, 'S', '1080p');
 
     await expect
       .poll(async () => (await readTraffic(page)).answers.length, { timeout: 30_000 })
