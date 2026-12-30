@@ -437,7 +437,12 @@ test('the profile appears once with every part, is logged once, and never change
       };
     });
     const firstProfile = JSON.parse(first) as Profile;
-    if (checkAnswers(firstProfile).every((answer) => answer !== 'unknown')) {
+    const presetAnswers = ['encode-h264-1080p', 'encode-aac'].map((id) => {
+      const entry = firstProfile.media.checks.find((candidate) => candidate.check.id === id);
+      expect(entry, id).toBeDefined();
+      return entry?.support;
+    });
+    if (presetAnswers.every((answer) => answer !== 'unknown')) {
       expect(after).toEqual({ same: true, json: first });
     } else {
       // Q5.143: only unknown answers, and only to a real answer or unknown again, may have changed.
