@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { EXPORT_SETTINGS_1080P } from '@moviemaker/app-state';
+import { EXPORT_PRESETS, exportPresetChoices } from '@moviemaker/app-state';
 import type { ExportOutcome, ExportState, PlaybackState } from '@moviemaker/app-state';
 import type { WorkerMessage } from '@moviemaker/engine';
 
@@ -16,6 +16,11 @@ import { installClockProbeHook } from './clock-probe';
 import { EngineView } from './engine-view';
 import type { PlaygroundExport } from './export-controller';
 import { installExportHook } from './export-hook';
+import {
+  createExportPresetRefresh,
+  describePresetChoice,
+  selectedPresetId,
+} from './export-presets';
 import { DEFAULT_FIXTURE, FIXTURE_NAMES, compileFixture, fixtureFromSearch } from './fixtures';
 import type { FixtureName } from './fixtures';
 import { MEDIA_PLAN_NAME } from './media-plan';
@@ -108,6 +113,7 @@ export function App() {
   const [exporter, setExporter] = useState<PlaygroundExport | undefined>(undefined);
   const [exportState, setExportState] = useState<ExportState>({ status: 'idle' });
   const [exportAnswer, setExportAnswer] = useState<ExportOutcome | undefined>(undefined);
+  const [chosenPreset, setChosenPreset] = useState<string | undefined>(undefined);
   // The hook's `arm` replaces the controller; the page follows the one it made.
   const hooked = useSyncExternalStore(subscribeHookedController, hookedController);
   const controller = hooked ?? playback?.controller;
@@ -116,6 +122,25 @@ export function App() {
   const shown = useRef(controller);
   shown.current = controller;
   const exportBusy = !['idle', 'done', 'cancelled', 'failed'].includes(exportState.status);
+  const presetChoices = useMemo(
+    () => exportPresetChoices(EXPORT_PRESETS, profile?.media),
+    [profile],
+  );
+  const selectedChoice = presetChoices.find(
+    ({ preset }) => preset.id === selectedPresetId(presetChoices, chosenPreset),
+  );
+  const presetRefresh = useMemo(
+    () =>
+      session === undefined
+        ? undefined
+        : createExportPresetRefresh({
+            profile: () => session.store.getState().capabilities,
+            update: (refreshed) => session.updateCapabilities(refreshed),
+            ask: () => askMediaCapabilities(),
+            warn: (error) => console.warn('export presets', error),
+          }),
+    [session],
+  );
   const mediaPlan = useMediaPlan();
   const mediaDiagnostics = useMediaPlanDiagnostics();
 
@@ -153,6 +178,16 @@ export function App() {
     read();
     return session.store.subscribe(read);
   }, [session]);
+
+  // The first selection is made once the profile is in; a later answer never changes it.
+  useEffect(() => {
+    if (profile === undefined) return;
+    setChosenPreset((chosen) => chosen ?? selectedPresetId(presetChoices, undefined));
+  }, [profile, presetChoices]);
+
+  useEffect(() => {
+    if (profile !== undefined) void presetRefresh?.run();
+  }, [profile, presetRefresh]);
 
   useEffect(() => {
     let live = true;
@@ -347,12 +382,36 @@ export function App() {
         >
           {movieBusy ? 'Pause movie' : 'Play movie'}
         </button>{' '}
+        <label>
+          Export preset{' '}
+          <select
+            value={selectedChoice?.preset.id ?? ''}
+            onChange={(event) => setChosenPreset(event.target.value)}
+          >
+            {presetChoices.map((choice) => (
+              <option
+                key={choice.preset.id}
+                value={choice.preset.id}
+                disabled={choice.availability.status === 'unavailable'}
+              >
+                {describePresetChoice(choice)}
+              </option>
+            ))}
+          </select>
+        </label>{' '}
         <button
           type="button"
-          disabled={exporter === undefined || !documentOpen || exportBusy}
+          disabled={
+            exporter === undefined ||
+            !documentOpen ||
+            exportBusy ||
+            selectedChoice === undefined ||
+            selectedChoice.availability.status === 'unavailable'
+          }
           onClick={() => {
+            if (selectedChoice === undefined) return;
             setExportAnswer(undefined);
-            void exporter?.start(EXPORT_SETTINGS_1080P).then(setExportAnswer);
+            void exporter?.start(selectedChoice.preset.settings).then(setExportAnswer);
           }}
         >
           Export movie

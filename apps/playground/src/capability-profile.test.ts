@@ -9,6 +9,7 @@ import {
   composeCapabilityProfile,
   createCapabilityProfileSource,
   readDevice,
+  refreshCapabilityProfile,
   refusedVideoDiagnostics,
   rendererFromMessage,
   summarizeCapabilityProfile,
@@ -186,6 +187,98 @@ describe('createCapabilityProfileSource', () => {
     expect(profile.renderer.maxTextureSize).toBe(4096);
     expect(profile.media.maxDecoders).toBe(2);
     expect(logged).toHaveLength(1);
+  });
+});
+
+describe('refreshCapabilityProfile (RA4, RA5)', () => {
+  const checkOf = (id: string) => ({ id, kind: 'video-decode' as const, codec: id });
+  const mediaWith = (
+    answers: Record<string, CodecSupport>,
+    maxDecoders = 2,
+  ): MediaCapabilities => ({
+    webCodecs: { videoDecoder: true, videoEncoder: true, audioDecoder: true, audioEncoder: true },
+    checks: Object.entries(answers).map(([id, support]) => ({ check: checkOf(id), support })),
+    maxDecoders,
+  });
+  const profileOf = (answers: Record<string, CodecSupport>): CapabilityProfile => ({
+    renderer: { webgl2: true, maxTextureSize: 4096, renderer: 'r' },
+    media: mediaWith(answers),
+    platform,
+    device: { hardwareConcurrency: 1, deviceMemoryGiB: null, crossOriginIsolated: false },
+  });
+  const supportOf = (profile: CapabilityProfile | undefined): Record<string, CodecSupport> =>
+    Object.fromEntries(
+      profile?.media.checks.map(({ check, support }) => [check.id, support]) ?? [],
+    );
+
+  it('turns an unknown answer into the real one and keeps every other part', () => {
+    const old = profileOf({ a: 'unknown', b: 'supported' });
+
+    const refreshed = refreshCapabilityProfile(
+      old,
+      mediaWith({ a: 'unsupported', b: 'supported' }),
+    );
+
+    expect(supportOf(refreshed)).toEqual({ a: 'unsupported', b: 'supported' });
+    expect(refreshed?.renderer).toEqual(old.renderer);
+    expect(refreshed?.platform).toEqual(old.platform);
+    expect(refreshed?.device).toEqual(old.device);
+    expect(refreshed?.media.webCodecs).toEqual(old.media.webCodecs);
+    expect(refreshed?.media.checks.map(({ check }) => check)).toEqual(
+      old.media.checks.map(({ check }) => check),
+    );
+  });
+
+  it('never replaces a real answer by unknown, and takes a new real answer', () => {
+    const old = profileOf({ a: 'supported', b: 'unsupported', c: 'unknown' });
+
+    const refreshed = refreshCapabilityProfile(
+      old,
+      mediaWith({ a: 'unknown', b: 'supported', c: 'unknown' }),
+    );
+
+    expect(supportOf(refreshed)).toEqual({ a: 'supported', b: 'supported', c: 'unknown' });
+  });
+
+  it('keeps the old media parts that the fresh capabilities also carry', () => {
+    const old = profileOf({ a: 'unknown' });
+
+    const refreshed = refreshCapabilityProfile(old, mediaWith({ a: 'supported' }, 8));
+
+    expect(refreshed?.media.maxDecoders).toBe(2);
+  });
+
+  it('does not change the old profile', () => {
+    const old = profileOf({ a: 'unknown', b: 'supported' });
+    const before = structuredClone(old);
+
+    refreshCapabilityProfile(old, mediaWith({ a: 'supported', b: 'unsupported' }));
+
+    expect(old).toEqual(before);
+  });
+
+  it.each([
+    ['the same answers', { a: 'supported', b: 'unknown' }],
+    ['only unknown answers', { a: 'unknown', b: 'unknown' }],
+    ['checks the profile does not hold', { z: 'supported' }],
+    ['no checks', {}],
+  ] as const)('answers undefined, so nothing is written, for %s', (_label, fresh) => {
+    const old = profileOf({ a: 'supported', b: 'unknown' });
+
+    expect(refreshCapabilityProfile(old, mediaWith({ ...fresh }))).toBeUndefined();
+  });
+
+  it('logs nothing', () => {
+    const logged: unknown[] = [];
+    const originals = { info: console.info, log: console.log, warn: console.warn };
+    console.info = console.log = console.warn = (...args: unknown[]) => void logged.push(args);
+    try {
+      refreshCapabilityProfile(profileOf({ a: 'unknown' }), mediaWith({ a: 'supported' }));
+    } finally {
+      Object.assign(console, originals);
+    }
+
+    expect(logged).toEqual([]);
   });
 });
 

@@ -63,6 +63,25 @@ export function composeCapabilityProfile(parts: CapabilityProfile): CapabilityPr
   });
 }
 
+/**
+ * The profile with the fresh answers, check by check, matched by ID; an `unknown` never replaces a real answer,
+ * and every other part is kept. `undefined` when no answer changed, so the caller has nothing to write.
+ */
+export function refreshCapabilityProfile(
+  profile: CapabilityProfile,
+  fresh: MediaCapabilities,
+): CapabilityProfile | undefined {
+  const answers = new Map(fresh.checks.map(({ check, support }) => [check.id, support]));
+  let changed = false;
+  const checks = profile.media.checks.map((entry) => {
+    const support = answers.get(entry.check.id);
+    if (support === undefined || support === 'unknown' || support === entry.support) return entry;
+    changed = true;
+    return { check: entry.check, support };
+  });
+  return changed ? { ...profile, media: { ...profile.media, checks } } : undefined;
+}
+
 export function summarizeCapabilityProfile(profile: CapabilityProfile): string {
   const { renderer, media, platform } = profile;
   const missing = platform.missing.length === 0 ? 'none' : platform.missing.join(', ');

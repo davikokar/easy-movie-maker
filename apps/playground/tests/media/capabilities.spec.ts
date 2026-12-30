@@ -403,6 +403,23 @@ test('environment: Google Chrome, and what the profile says of it', async ({
   expect(Object.keys(profile)).toEqual(['renderer', 'media', 'platform', 'device']);
 });
 
+// The two answers of the export preset (Q5.142): the page asks again for either while it is unknown.
+const PRESET_ENCODER_CHECKS = ['encode-h264-1080p', 'encode-aac'];
+
+const presetAnswers = (profile: Profile): Support[] =>
+  PRESET_ENCODER_CHECKS.map(
+    (id) => profile.media.checks.find((entry) => entry.check.id === id)?.support ?? 'unknown',
+  );
+
+// The profile without the two answers, to compare what a refresh must not touch.
+const withoutPresetAnswers = (profile: Profile): unknown => ({
+  ...profile,
+  media: {
+    ...profile.media,
+    checks: profile.media.checks.filter((entry) => !PRESET_ENCODER_CHECKS.includes(entry.check.id)),
+  },
+});
+
 test('the profile appears once with every part, is logged once, and never changes', async ({
   browser,
 }) => {
@@ -423,7 +440,17 @@ test('the profile appears once with every part, is logged once, and never change
         json: JSON.stringify(now),
       };
     });
-    expect(after).toEqual({ same: true, json: first });
+    const firstProfile = JSON.parse(first) as Profile;
+    if (presetAnswers(firstProfile).every((answer) => answer !== 'unknown')) {
+      expect(after).toEqual({ same: true, json: first });
+    } else {
+      // Q5.142: only those two answers, and only from unknown to a real answer, may have changed.
+      const now = JSON.parse(after.json) as Profile;
+      expect(withoutPresetAnswers(now)).toEqual(withoutPresetAnswers(firstProfile));
+      presetAnswers(firstProfile).forEach((was, index) => {
+        if (was !== 'unknown') expect(presetAnswers(now)[index]).toBe(was);
+      });
+    }
     expect(fresh.logged).toHaveLength(1);
     expect(fresh.logged[0]?.type()).toBe('info');
     expect(Object.keys(JSON.parse(first) as object)).toEqual([

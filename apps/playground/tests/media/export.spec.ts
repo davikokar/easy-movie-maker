@@ -1339,3 +1339,255 @@ test.describe('export in Chrome: the screen wake lock', () => {
     await expectNoFile(group.page);
   });
 });
+
+interface PresetMedia {
+  webCodecs: { videoEncoder: boolean; audioEncoder: boolean };
+  checks: { check: { id: string }; support: Support }[];
+}
+
+interface AnswerChange {
+  checkId: string;
+  support: Support;
+  /** How many answers from the engine worker are changed, counting from the first one the page receives. */
+  deliveries: number;
+}
+
+interface CapabilityTraffic {
+  /** The questions the page has asked the engine worker. */
+  asks: number;
+  /** The answer to the changed check in each message received, as the worker sent it. */
+  answers: Support[];
+}
+
+const PRESET_NAME = '1080p · 30 fps · MP4';
+const PRESET_VIDEO_CHECK = 'encode-h264-1080p';
+const PRESET_AUDIO_CHECK = 'encode-aac';
+const EVERY_DELIVERY = 1000;
+
+// Runs in the page before its scripts: counts the questions on the media channel and changes the answers that arrive.
+// An init script does not run in a worker, so the worker's own answers stay real.
+function changeCapabilityAnswers(change: AnswerChange): void {
+  const CHANNEL = 'moviemaker-media-source';
+  const traffic: CapabilityTraffic = { asks: 0, answers: [] };
+  (globalThis as unknown as { __capabilityTraffic: CapabilityTraffic }).__capabilityTraffic =
+    traffic;
+  const Native = globalThis.BroadcastChannel;
+  globalThis.BroadcastChannel = class extends Native {
+    override postMessage(message: unknown): void {
+      if (this.name === CHANNEL && message === 'capabilities') traffic.asks += 1;
+      super.postMessage(message);
+    }
+
+    override addEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ): void {
+      if (type !== 'message' || this.name !== CHANNEL) {
+        super.addEventListener(type, listener, options);
+        return;
+      }
+      super.addEventListener(
+        type,
+        (event) => {
+          const data = (event as MessageEvent<unknown>).data as {
+            capabilities?: { checks: { check: { id: string }; support: Support }[] };
+          } | null;
+          let given: unknown = event;
+          if (data?.capabilities !== undefined) {
+            const index = traffic.answers.length;
+            const copy = structuredClone(data);
+            const entry = copy.capabilities?.checks.find(
+              ({ check }) => check.id === change.checkId,
+            );
+            traffic.answers.push(entry?.support ?? 'unknown');
+            if (entry !== undefined && index < change.deliveries) entry.support = change.support;
+            given = { data: copy };
+          }
+          if (typeof listener === 'function') listener.call(this, given as Event);
+          else listener.handleEvent(given as Event);
+        },
+        options,
+      );
+    }
+  };
+}
+
+const readPresetMedia = (page: Page): Promise<PresetMedia | undefined> =>
+  page.evaluate(
+    () =>
+      (
+        globalThis as unknown as {
+          moviemakerPlayground?: {
+            appSession?: { capabilities(): { media: PresetMedia } | undefined };
+          };
+        }
+      ).moviemakerPlayground?.appSession?.capabilities()?.media,
+  );
+
+const readTraffic = (page: Page): Promise<CapabilityTraffic> =>
+  page.evaluate(
+    () => (globalThis as unknown as { __capabilityTraffic: CapabilityTraffic }).__capabilityTraffic,
+  );
+
+const supportOfCheck = (media: PresetMedia | undefined, id: string): Support =>
+  media?.checks.find((entry) => entry.check.id === id)?.support ?? 'unknown';
+
+// Restated from the plan (AV2, AV3): a missing class is a no, and the video answer is named first.
+function presetFrom(media: PresetMedia): { text: string; disabled: boolean } {
+  const video = media.webCodecs.videoEncoder
+    ? supportOfCheck(media, PRESET_VIDEO_CHECK)
+    : 'unsupported';
+  const audio = media.webCodecs.audioEncoder
+    ? supportOfCheck(media, PRESET_AUDIO_CHECK)
+    : 'unsupported';
+  if (video === 'unsupported') {
+    return { text: `${PRESET_NAME} (no H.264 encoder in this browser)`, disabled: true };
+  }
+  if (audio === 'unsupported') {
+    return { text: `${PRESET_NAME} (no AAC encoder in this browser)`, disabled: true };
+  }
+  return { text: PRESET_NAME, disabled: false };
+}
+
+async function presetOption(page: Page): Promise<{ text: string | null; disabled: boolean }> {
+  const options = page.getByLabel('Export preset').locator('option');
+  expect(await options.count(), 'the page lists one preset').toBe(1);
+  return {
+    text: await options.first().textContent(),
+    disabled: await options.first().isDisabled(),
+  };
+}
+
+test.describe('export presets in Chrome', () => {
+  let opened: ExportPage | undefined;
+
+  // A fresh page per case: the answers a case changes must not reach the next.
+  async function openPresetPage(browser: Browser, change?: AnswerChange): Promise<Page> {
+    opened = await openExportPage(
+      browser,
+      [],
+      undefined,
+      change === undefined
+        ? undefined
+        : async (page) => {
+            await page.addInitScript(changeCapabilityAnswers, change);
+          },
+    );
+    await opened.page.waitForFunction(
+      () =>
+        (
+          globalThis as unknown as {
+            moviemakerPlayground?: { appSession?: { capabilities(): unknown } };
+          }
+        ).moviemakerPlayground?.appSession?.capabilities() !== undefined,
+    );
+    return opened.page;
+  }
+
+  test.afterEach(async () => {
+    const group = opened;
+    opened = undefined;
+    if (group === undefined) return;
+    try {
+      expect(group.problems, 'what went wrong on the page').toEqual([]);
+    } finally {
+      await hook(group.page, 'close').catch(() => undefined);
+      await hook(group.page, 'removeFiles').catch(() => undefined);
+      await closePage(group.page);
+    }
+  });
+
+  test('T-B1: the page lists the preset by name, in the state and with the reason the profile gives', async ({
+    browser,
+  }) => {
+    test.setTimeout(TEST_MS);
+    const page = await openPresetPage(browser);
+
+    await expect
+      .poll(
+        async () => {
+          const media = await readPresetMedia(page);
+          if (media === undefined) return 'no profile';
+          const want = presetFrom(media);
+          const got = await presetOption(page);
+          return got.text === want.text && got.disabled === want.disabled
+            ? ''
+            : `page ${JSON.stringify(got)}, profile says ${JSON.stringify(want)}`;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe('');
+    expect((await presetOption(page)).text).toContain(PRESET_NAME);
+  });
+
+  test('T-B2: with no AAC encoder the option is disabled and says AAC, and Export movie is disabled', async ({
+    browser,
+  }) => {
+    test.setTimeout(TEST_MS);
+    const page = await openPresetPage(browser, {
+      checkId: PRESET_AUDIO_CHECK,
+      support: 'unsupported',
+      deliveries: EVERY_DELIVERY,
+    });
+    await hook(page, 'arm', 'silent', { locations: opened!.locations });
+
+    await expect(
+      page.getByRole('button', { name: 'Play movie' }),
+      'a document is open',
+    ).toBeEnabled();
+    expect(supportOfCheck(await readPresetMedia(page), PRESET_AUDIO_CHECK)).toBe('unsupported');
+    const option = await presetOption(page);
+    expect(option.disabled).toBe(true);
+    expect(option.text).toContain('AAC');
+    await expect(page.getByRole('button', { name: 'Export movie' })).toBeDisabled();
+    expect((await readTraffic(page)).asks, 'a preset that cannot be made asks for nothing').toBe(1);
+  });
+
+  test('T-B3: a video answer unknown at first is asked for once more, and the store then holds the real one', async ({
+    browser,
+  }) => {
+    test.setTimeout(TEST_MS);
+    const page = await openPresetPage(browser, {
+      checkId: PRESET_VIDEO_CHECK,
+      support: 'unknown',
+      deliveries: 1,
+    });
+
+    await expect
+      .poll(async () => (await readTraffic(page)).answers.length, { timeout: 30_000 })
+      .toBeGreaterThanOrEqual(2);
+    const { answers } = await readTraffic(page);
+    // A check of the worker that timed out twice is no "no" either: nothing to compare then.
+    test.skip(answers[1] === 'unknown', 'the worker answered unknown the second time as well');
+    await expect
+      .poll(async () => supportOfCheck(await readPresetMedia(page), PRESET_VIDEO_CHECK), {
+        timeout: 30_000,
+      })
+      .toBe(answers[1]);
+
+    expect((await readTraffic(page)).asks, 'the first question and one more').toBe(2);
+  });
+
+  test('T-B5: the button exports with the selected preset: a 1920 by 1080 H.264 file', async ({
+    browser,
+  }) => {
+    test.setTimeout(TEST_MS);
+    const page = await openPresetPage(browser);
+    await needEncoders(page, 'P', '1080p');
+    // The preset also needs the AAC encoder to be choosable.
+    await needEncoders(page, 'S', '1080p');
+    await hook(page, 'arm', 'silent', { locations: opened!.locations });
+
+    const button = page.getByRole('button', { name: 'Export movie' });
+    await expect(button).toBeEnabled();
+    await button.click();
+
+    await expect(page.getByText(/Export: done, /)).toBeVisible({ timeout: 90_000 });
+    const files = await hook<Files>(page, 'files');
+    expect(files.finished).toHaveLength(1);
+    const report = await hook<Report>(page, 'read', `opfs:exports/${files.finished[0]!.name}`);
+    expect([report.video?.width, report.video?.height]).toEqual([1920, 1080]);
+    expect(report.video?.codec).toMatch(/^avc1\./);
+  });
+});
