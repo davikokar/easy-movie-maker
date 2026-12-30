@@ -51,7 +51,7 @@ function audioCheckMatches(check: CodecCheck, settings: ExportSettings): boolean
   );
 }
 
-// A missing WebCodecs class is a no, although `media` lists the check as `unknown` (AV2).
+// A missing WebCodecs class is a no, although `media` lists the check as `unknown`.
 function answerOf(
   classPresent: boolean,
   checks: ExportPresetMedia['checks'],
