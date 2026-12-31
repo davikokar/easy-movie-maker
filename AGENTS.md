@@ -183,8 +183,8 @@ Run each command from the repository root, after `pnpm install`.
    package's `exports`, the package and app folders, the `entryIsolation` rows, the test-only entry
    points (`packageTestEntryPoints`), or the declared
    dependencies disagree with the tables in `eslint.config.js`, or if any tsconfig sets `paths` or
-   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 906 tests in
-   140 files at `6d46bfa`, the last gate of record (2026-12-29). Under the full suite's load a few cases that are fast alone can
+   `baseUrl`). Audio-level tests run here too (test instructions, *Audio tests*). 10 984 tests in
+   142 files at `168b1a3`, the last gate of record (2026-12-30). Under the full suite's load a few cases that are fast alone can
    exceed Vitest's 5 s default (Phase 4 stage 4.2 G8; four of them have had an explicit 60 s
    timeout since `d0afabc`): re-run, and report both runs; never loosen an assertion.
 4. **When the renderer, a preset, the mixer, export, a browser implementation in `platform`, or
@@ -210,8 +210,9 @@ Run each command from the repository root, after `pnpm install`.
    two headers with `page.route` for their `MessagePort` cases. Playwright launches Chrome with
    `--mute-audio`, so no run is audible: the preview host and the playback controller's sound
    are heard only by hand, on the dev server (test instructions, *Playback tests in Chrome*).
-   355 tests listed at `6d46bfa`, the last gate of record (2026-12-29): 90 `chromium`, 22
-   `platform`, 243 `media`; 353 passed, headless and headed. 2 are skipped on every ordinary run: the phone cases of
+   359 tests listed at `168b1a3`, the last gate of record (2026-12-30): 90 `chromium`, 22
+   `platform`, 247 `media`; 357 passed, headed in one run and headless with `preview-clock.spec.ts`
+   re-run alone (the known flake below). 2 are skipped on every ordinary run: the phone cases of
    `media.spec.ts` and
    `decode.spec.ts`, which run only when `MOVIEMAKER_PHONE_VIDEO` names a local video (test
    instructions, *Media tests*). Known load flakes, accepted with their assertions unchanged:

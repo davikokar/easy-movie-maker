@@ -1,7 +1,9 @@
 # Phase 5 sub-stage 5.4.1 — Export presets: plan
 
+**Closed record (2026-12-30).** 5.4.1 is Complete; what was built and how it was checked is in §9.
+
 **Accepted by the user (2026-12-30), with Q5.135 to Q5.142 answered as recommended, (a) each**
-([answers](phase-5-stage-5.4-questions.md)). The status of each step is in §4. The stage and its list of sub-stages are in [stage 5.4](phase-5-stage-5.4.md), its outcome and exit criteria in
+([answers](phase-5-stage-5.4-questions.md)). Amended the same day by the user's answer to Q5.143, which changes T-B4, and by the user's authorization Q5.144, which allows T-B6; both change EC5's exception, and no rule of §3 changes. The status of each step is in §4. The stage and its list of sub-stages are in [stage 5.4](phase-5-stage-5.4.md), its outcome and exit criteria in
 [Phase 5](phase-5-playback-and-export.md) §3, *5.4*. The code was read at `64db7f3`; its last gate of record is `6d46bfa`.
 
 ## 1. Outcome
@@ -20,7 +22,7 @@ and the reason is available" and the one about `unknown` answers (Phase 3 G43). 
 
 ## 2. Questions for the user
 
-**All answered (a), as recommended, on 2026-12-30.** The options below are kept for their reasoning.
+**Q5.135 to Q5.143 were all answered (a), as recommended, on 2026-12-30;** Q5.144 records a direct authorization. The options below are kept for their reasoning.
 
 Already decided and not asked again: the skeleton has one preset, 1080p at 30 fps, MP4, H.264, AAC (Q5.2); its encoder settings
 (Q5.86 (a), provisional); `start` takes plain settings, not a preset (Q5.85 (a)); the profile in the store is refreshed by a
@@ -36,6 +38,8 @@ later re-probe (Q5.14, G40 (a)).
 | **Q5.140** | Can a preset be chosen while its answer is still `unknown`? | (a) yes; the check at the start of the export decides | AV4, PG3 |
 | **Q5.141** | What does `app-state` export for this? | (a) the data and one pure function; the reason is a code | PR1, AV1 to AV6 |
 | **Q5.142** | How does the refreshed profile reach the store, and may one existing browser test change for it? | (a) a new session method; yes, as described | RA4, RA5, T-B4 |
+| **Q5.143** | RA4 merges every answer that was `unknown`, but T-B4 lets only the preset's two answers change. Which one gives way? | (a) T-B4; RA4 stays | T-B4 |
+| **Q5.144** | May the JSON round-trip case of `capabilities.spec.ts` compare with a snapshot from the same live read? | None was made: the user authorized it directly | T-B6 |
 
 ### Options
 
@@ -141,7 +145,21 @@ If it is called before the start-up profile has arrived, that later arrival does
 against Q5.14, two versions of the truth, and each app repeats it.
 **(c)** The session's `capabilities` option takes a function that can be called again. Cost: changes an accepted option and every
 caller, and the session decides when to ask, which only the UI knows.
-**Recommended: (a).** The test is not loosened for a healthy start; it follows a behaviour already decided.
+**Recommended: (a).** The test is not loosened for a healthy start; it follows a behaviour already decided. *(Q5.143 widens "those
+two answers" to every answer that was `unknown`.)*
+
+**Q5.143 (which answers may change in that test).** The worker asks again for everything still `unknown` (RA2), and the merge
+takes every real answer that comes back (RA4). So when a preset's answer was `unknown` at start-up, a decoder's or VP9's may become
+real in the same refresh, and T-B4, as Q5.142 (a) words it, would fail on correct behaviour.
+**(a)** RA4 stays. When either of the preset's encoder answers is `unknown` in the first profile, T-B4 lets any answer go from
+`unknown` to a real one; an answer already known stays as it was. When both are known, the comparison stays exact, as in Q5.142 (a).
+**(b)** The merge takes only the preset's two answers. Cost: real answers are thrown away, and the store keeps an `unknown` that
+the worker has already settled.
+**Recommended: (a).** When to ask (RA1) does not change.
+
+**Q5.144 (the JSON round-trip case).** That case compared the live profile with the one the spec file read before its first case, so
+a refresh in between (RA4) could fail it although the round trip is right. The user authorized comparing with a snapshot taken from
+the same live read. Commit `7909520` does this; the authorization came before it and is recorded here afterwards.
 
 ## 3. Rules
 
@@ -202,11 +220,11 @@ One session after another, each with one commit. No step runs in parallel: they 
 | Step | Owner | Outcome | Files | Depends on | Status |
 |---|---|---|---|---|---|
 | **P0** | Planner | Your answers and the acceptance recorded; `phase-5-stage-5.4-questions.md` made; 5.4.1 In progress | this file, `docs/design/phase-5-stage-5.4.md`, `docs/design/phase-5-stage-5.4-questions.md` (new), `docs/design/phase-5-playback-and-export.md` | the user | **Done (2026-12-30)** |
-| **C1** | Coder | Presets, filter, and session method in `app-state`, with Node tests | **new** `packages/app-state/src/export/export-presets.ts`, `export-presets.test.ts`; **changed** `packages/app-state/src/index.ts`, `index.test.ts`, `src/session/session.ts`, `src/session/session.test.ts` | P0 | Not started |
-| **C2** | Coder | The playground asks again, shows the presets, and exports with the chosen one, with Node and Chrome tests | **new** `apps/playground/src/export-presets.ts`, `export-presets.test.ts`; **changed** `apps/playground/src/app.tsx`, `capability-profile.ts`, `capability-profile.test.ts`, `apps/playground/tests/media/export.spec.ts`, `apps/playground/tests/media/capabilities.spec.ts` | C1 | Not started |
-| **R** | Reviewer, then Coder for its findings | A review with the mutations of §5; one remediation if there are hard findings | the files of C1 and C2 only | C2 | Not started |
-| **V** | Coder | The gate, whole and once, on the final commit | none | R | Not started |
-| **P** | Planner | The result and the documents of §7 | §7's | V | Not started |
+| **C1** | Coder | Presets, filter, and session method in `app-state`, with Node tests | **new** `packages/app-state/src/export/export-presets.ts`, `export-presets.test.ts`; **changed** `packages/app-state/src/index.ts`, `index.test.ts`, `src/session/session.ts`, `src/session/session.test.ts` | P0 | **Done (2026-12-30)**, `63917b9` |
+| **C2** | Coder | The playground asks again, shows the presets, and exports with the chosen one, with Node and Chrome tests | **new** `apps/playground/src/export-presets.ts`, `export-presets.test.ts`; **changed** `apps/playground/src/app.tsx`, `capability-profile.ts`, `capability-profile.test.ts`, `apps/playground/tests/media/export.spec.ts`, `apps/playground/tests/media/capabilities.spec.ts` | C1 | **Done (2026-12-30)**, `5a94182`, `9096384` |
+| **R** | Reviewer, then Coder for its findings | A review with the mutations of §5; one remediation if there are hard findings | the files of C1 and C2 only | C2 | **Done (2026-12-30)**, no hard violation; test changes `7909520`, `b8bf159`, `fee881b`, `168b1a3` (§9) |
+| **V** | Coder | The gate, whole and once, on the final commit | none | R | **Done (2026-12-30)**, on `168b1a3` (§9) |
+| **P** | Planner | The result and the documents of §7 | §7's | V | **Done (2026-12-30)** |
 
 **Where the code goes in C2.** The merge (RA4) is a function in `capability-profile.ts`. The decision to ask, the 15 s failure,
 and the call of `updateCapabilities` are in the new `export-presets.ts`, which imports neither React nor a `?worker` file, so
@@ -258,7 +276,13 @@ answers on their way in. An init script does not run in a worker, so the encoder
   disabled with a document open.
 - **T-B3** The video encoder's answer changed to `unknown` the first time and passed on the second: exactly one more question, the
   store's profile then holds the real answer, and no console warning.
-- **T-B4** `capabilities.spec.ts`: the "never changes" case as Q5.142 (a) describes, and nothing else in that file.
+- **T-B4** `capabilities.spec.ts`: the "never changes" case. The branch depends only on the first profile's answers for the preset's
+  two encoders, the checks `encode-h264-1080p` and `encode-aac`:
+  - **Both known:** the comparison stays exact, the same object and the same JSON, even if another check is `unknown` (Q5.142, RA1).
+  - **Either `unknown`:** any check that was `unknown` in the first profile, not only those two, may become real or stay `unknown`.
+    Every answer already known, and everything in the profile that is not a check's answer, is unchanged (Q5.143).
+- **T-B6** `capabilities.spec.ts`: the JSON round-trip case compares with a snapshot from the same live read; its other assertions
+  are unchanged (Q5.144). Nothing else in that file changes but T-B4 and T-B6.
 - **T-B5** The button exports: a one-second silent project opened with the hook's `arm`, *Export movie* clicked, the page says
   done, and the file read back is 1920 × 1080 H.264. It calls `needEncoders` with `'P'` and `'1080p'` first and removes its file. It
   also needs the preset to be choosable, so on Linux it skips without an AAC encoder too.
@@ -276,7 +300,7 @@ two may be visible only by reading, since there is one preset; R says so if that
 - **EC3** An `unknown` answer a preset needs is asked for again, once, and only what is unknown (T-A6, T-A9, T-B3).
 - **EC4** A preset still `unknown` can be chosen, and the controller's own check is unchanged (T-A4, T-A5; no change to
   `controller.ts` in the diff).
-- **EC5** Every rule of §3 has a test or is named as checked by reading. No existing assertion is loosened, except as Q5.142 allows.
+- **EC5** Every rule of §3 has a test or is named as checked by reading. No existing assertion is loosened, except as Q5.142, Q5.143, and Q5.144 allow.
 - **EC6** Only the files of §4 changed.
 - **EC7** R has no open hard finding, and the gate has passed.
 - **EC8** The documents of §7 are updated. A push happens only when you ask for it; CI is then reported by you.
@@ -333,3 +357,58 @@ The specification needs no change. The wireframes and the UI vocabulary need non
 - `tsc -b` can say "up to date" after a change of types only: use `--force`. New files can get CRLF: run `pnpm format`.
 - The known load flakes in `AGENTS.md` are re-run, the file alone, and both runs reported.
 - Phase 6 stage 6.1 may run beside this and changes root files; this sub-stage changes none.
+
+## 9. Result (2026-12-30; Complete)
+
+*(Written in step P: documents only, no build. The gate's numbers were read from its logs in `C:/tmp`, which are not permanent.)*
+
+**What was built,** as §3 says. `app-state`: `src/export/export-presets.ts` (`EXPORT_PRESETS`, `exportPresetChoices`, four types) and
+`AppSession.updateCapabilities`. The playground: the merge `refreshCapabilityProfile` in `capability-profile.ts`; the question asked
+again, the selection, and the wording in `export-presets.ts`; the select *Export preset* in `app.tsx`. No package but `app-state`
+changed, nor did the export controller or its worker.
+
+**Changes after C2,** all in the two spec files: `7909520` (T-B6), `fee881b` and `168b1a3` (T-B4), and `b8bf159`: T-B3 skips on
+Linux when the preset's H.264 or AAC encoder is missing, under Q5.119, because a preset that cannot be made is not asked about again.
+
+**The gate of record, on `168b1a3`.** `pnpm typecheck`, `pnpm exec tsc -b --force`, `pnpm lint`, and `pnpm format:check` passed.
+`pnpm test`: 10 984 tests in 142 files. Browser: 359 listed (90 `chromium`, 22 `platform`, 247 `media`).
+
+- *Headless,* `pnpm test:golden`: 355 passed, 2 failed, 2 skipped (the phone cases). The failures were `preview-clock.spec.ts`:673,
+  the known load flake, and its cascade :1171. That file alone: 17 of 17 passed. So 357 passed, over the two runs.
+- *Headed:* 357 passed, 2 skipped, no failure; the wake lock was granted and T150 passed.
+
+**Earlier failures,** none on the final commit:
+
+| Run | Failed | The file alone | What followed |
+|---|---|---|---|
+| Headless, on `9096384` | `capabilities.spec.ts`:542, the JSON round-trip case | 18 of 18 passed | Q5.144, `7909520` |
+| Headless, on `7909520` | `playback-controller.spec.ts`:561 (*Play*, shared transport) and its cascade :1065 | 19 of 19 passed | Nothing changed; it did not come back in the later runs. It is **not** on the list of known load flakes. Only the re-run's log was found, so the failure is as reported |
+
+**Exit criteria.**
+
+| | Met? | By |
+|---|---|---|
+| EC1 to EC4 | Yes | The tests each names, in the gate of record; `controller.ts` is not in the diff |
+| EC5 | Yes | The tests of §5, and the rules checked by reading, named below. Existing assertions changed in two files: `capabilities.spec.ts` (T-B4, T-B6) and `app-state`'s `index.test.ts`, whose exact list of root values and exact keys of `AppSession` grew as §4 expects and are still exact |
+| EC6 | Yes | `git diff --stat f7c788e 168b1a3`: the 13 files of C1 and C2 |
+| EC7 | Yes | The review as reported: no hard violation. The gate, above |
+| EC8 | Yes | The documents of §7. **Not pushed, so CI has not run on this code** |
+
+**Checked by reading (EC5),** in the code at `168b1a3`. No test shows these; the other rules have the tests of §5. The documentation review
+named PG3 and PG5; the other three were found when this record was corrected.
+
+- **PG3, `unknown`:** `app.tsx` disables *Export movie* for a preset that is `unavailable`, not for one that is `unknown`. No test
+  looks at the button while the answer is `unknown`.
+- **PG3, the settings:** the button passes `selectedChoice.preset.settings`. With one preset, whose settings are the constant
+  itself, T-B5 would also pass if the button passed the constant.
+- **PG4, on the page:** the refresh is given only the profile, its update, the question, and the warning, so it cannot reach an
+  export. The button and the option's text follow the current choice. T-A11 shows only that the selection stays, and T-B2 only a
+  preset that is `unavailable` from the start.
+- **PG5:** `export-hook.ts` is not in the diff `f7c788e..168b1a3`, and it uses its own settings or its caller's, never
+  `EXPORT_PRESETS`.
+- **RA2 and RA3, in part:** `engine.worker.ts` calls `probeMediaCapabilities()` without options, and the page calls
+  `askMediaCapabilities()` with its default of 15 s. T-B3 counts the question on the channel; T-A9 uses a question that is refused,
+  not one that times out.
+
+**Not known.** Whether T-B3 and T-B5 run or skip on CI (KP3). Which of §5's mutations were caught only by reading: the review's
+list did not reach this step.

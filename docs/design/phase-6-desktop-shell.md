@@ -177,6 +177,11 @@ not in the skeleton.
     holds the place to save, whether the **Export progress dialog** shows a small picture of the
     current frame (it needs a new worker message), and whether the finished file or its folder
     can be opened.
+  - *Added 2026-12-30 ([Phase 5](phase-5-stage-5.4.1-plan.md) stage 5.4.1), the presets in the **Export dialog**:* it
+    lists every preset with `app-state`'s `exportPresetChoices`, disables an `unavailable` one, and words the
+    reason from `track`. Each time it opens, and only if a preset needs an `unknown` answer, the app asks once more and
+    hands the merged profile to `updateCapabilities` (Q5.139 (a)). Once the FFmpeg sidecar exists (ADR-0009, stage 8.12), a
+    preset the browser cannot encode may still be exported, so the filter must then know of it.
 
 ### 6.4 Export smoke tests and skeleton acceptance
 
@@ -277,6 +282,7 @@ not in the skeleton.
 | 2026-12-24 | Stage 6.3 gains an exit criterion from Phase 5 stage 5.1's *K* item 17, a known limit accepted by the user on 2026-12-22: a newer-schema recovery copy restored read-only and then replaced with no prompt is revisited with the **Restore dialog**. |
 | 2026-12-29 | Phase 5 stage 5.3 (built, not yet Complete): what it leaves here is added to stage 6.1 (one window, KL1), 6.2 (the granted lock, hidden windows, the save dialog, file names, the disk), 6.3 (how the app uses the export controller, what the user sees, NS6 and NS7, and its review's J2 and J13), and 6.4 (exports with sound, a measure for colours). |
 | 2026-12-29 | Phase 5 stage 5.3 Complete: stage 6.1 no longer waits for it (§7). |
+| 2026-12-30 | Phase 5 stage 5.4.1 Complete: stage 6.3 gains how the **Export dialog** uses the export presets. |
 
 ## 7. Handoff
 

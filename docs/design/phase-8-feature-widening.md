@@ -135,7 +135,10 @@ libheif in a worker, proxies, the WebM fallback, and the full export preset list
 sidecar receives only allowlisted paths (tests). *(Added 2026-12-29, Phase 5 stage 5.3:)* a picture
 the browser cannot decode no longer fails the export (KL3; Q8.4 for photos above the cap). The
 intermediates, the encoder fallback (AAC on Linux), and WebM replace today's refusal as `unsupported`
-(NS11), and the full preset list includes 4K and 60 fps (NS4).
+(NS11), and the full preset list includes 4K and 60 fps (NS4). *(Added 2026-12-30,
+[Phase 5](phase-5-stage-5.4.1-plan.md) stage 5.4.1:)* the presets are `app-state`'s `EXPORT_PRESETS`, and
+`exportPresetChoices` looks only at the encoders' answers. A 4K preset also needs the renderer's texture limit, and
+the sidecar's encoders must count as well; each new preset needs its own checks in `media`'s `CAPABILITY_CHECKS`.
 
 ### 8.13 Capture
 
@@ -194,6 +197,7 @@ and drop, the **Status bar**, the **Diagnostics panel**, and job badges.
 | 2026-12-08 | Q8.4 added from Phase 3 Q3.26: the 100-megapixel photo cap is a known limit, its fate the user's to decide. |
 | 2026-12-09 | Q8.5 added from Phase 4 Q4.6: the audio preparation job and the resampler are in `media`, so where time-stretch runs is open for track 8.8. |
 | 2026-12-29 | Phase 5 stage 5.3 (built, not yet Complete): what it leaves here is added to stages 8.5, 8.7, 8.8, 8.9, and 8.14 (each feature also checked in an exported file; ducking and stabilization not yet in the edit plan), 8.11 (KL4, KL5), and 8.12 (KL3, NS4, NS11). |
+| 2026-12-30 | Phase 5 stage 5.4.1 Complete: stage 8.12 gains what the export preset filter does not look at. |
 
 ## 7. Handoff
 

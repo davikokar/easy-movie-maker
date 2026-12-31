@@ -80,10 +80,10 @@ capability profile, and §14.2 the level.
   line. `capabilities.spec.ts` has 18 (*The capability tests*), `jobs.spec.ts` 53 (*The job
   tests*), `prepared-audio.spec.ts` 16 (*The prepared-audio tests*), `mix-preview.spec.ts`
   11 (*The preview host's tests*), `preview-clock.spec.ts` 17 (*The preview clock's tests*),
-  `playback-controller.spec.ts` 19 (*The playback controller's tests*), and `export.spec.ts` 42
-  (*Export tests in Chrome*). So the `media` project has 243 tests,
-  26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 + 42, and `pnpm test:golden` 355, 90 + 22 + 243, as
-  `playwright test --list` counts them at Phase 5 stage 5.3's `6d46bfa`; 2 are skipped. The sixteenth fixture, `audio-aac-stereo-20s`
+  `playback-controller.spec.ts` 19 (*The playback controller's tests*), and `export.spec.ts` 46
+  (*Export tests in Chrome*). So the `media` project has 247 tests,
+  26 + 34 + 7 + 18 + 53 + 16 + 11 + 17 + 19 + 46, and `pnpm test:golden` 359, 90 + 22 + 247, as
+  counted in the gate's run at Phase 5 stage 5.4.1's `168b1a3`; 2 are skipped. The sixteenth fixture, `audio-aac-stereo-20s`
   (stage 4.3), added one test to `media.spec.ts` and one to `jobs.spec.ts`, and so did the
   seventeenth, `video-h264-aac-660hz` (Phase 5 stage 5.2, Q5.57 (a)).
 - **The seventeenth fixture's role.** `video-h264-aac-660hz` draws the same picture as
@@ -129,8 +129,8 @@ capability profile, and §14.2 the level.
   `probeMediaCapabilities` and `checkVideoDecode` over fake WebCodecs classes passed as `codecs`
   (missing classes, throws, answers that never come, with Vitest's fake timers), including what
   is kept in memory: only definitive answers, so an `unknown` is asked again. In the playground,
-  `src/capability-profile.test.ts` covers composing, summarizing, publishing, and the refused-codec
-  diagnostics, and `src/media-source-open.test.ts` proves that the probe's `maxDecoders` reaches
+  `src/capability-profile.test.ts` covers composing, refreshing, summarizing, publishing, and the
+  refused-codec diagnostics, and `src/media-source-open.test.ts` proves that the probe's `maxDecoders` reaches
   `createMediaFrameSource` (`openMediaSource`, `4d0c77d`). In Chrome, `capabilities.spec.ts`
   reads the profile the page publishes and the hooks `probeCapabilities`,
   `probeEngineWorkerCapabilities`, and `checkVideoDecode` of `moviemakerPlayground.media`: each
@@ -140,7 +140,11 @@ capability profile, and §14.2 the level.
   vacuously, reported once before decoding with every reader closed. Codec answers that differ
   by machine (an absurd codec or size, AAC encoding on Linux) are asserted only as "not
   `supported`" or as present, and an `unknown` from a timeout is tolerated (Phase 3 G43, G44,
-  G47).
+  G47). The page asks again when an answer an export preset needs is `unknown`, so the profile can change
+  after it first appears (Phase 5 Q5.142 to Q5.144): a case compares it with a snapshot of the same live
+  read, not with one taken earlier. The "never changes" case compares exactly when both the preset's
+  encoder answers (`encode-h264-1080p`, `encode-aac`) are known in the first profile; otherwise it accepts
+  a change of answers that were `unknown`, and of nothing else.
 - **The job tests** (Phase 3 stage 3.5). In Node, under `packages/media/src/jobs/`:
   `scheduler.test.ts` drives the scheduler with fake timers (the `timers` option): JS1 to JS7 as
   cases, and eight seeded walks of 2 000 jobs (concurrency 1 to 5, timeouts, dispose) checking
@@ -226,7 +230,7 @@ capability profile, and §14.2 the level.
 Established by `apps/playground/tests/media/export.spec.ts` and
 `apps/playground/tests/export-memory/export-memory.spec.ts` (Phase 5 stage 5.3). The export's Node
 tests are *app-state export tests*. They are not the export smoke tests of architecture §14.2, which
-Phase 5 stage 5.4 adds.
+Phase 5 stage 5.4.2 adds.
 
 - **The hook** is `moviemakerPlayground.export` (`src/export-hook.ts`). A case arms a project of
   `src/export-projects.ts` (`full`, `silent`, `tall`, `long`, and the faulty ones), starts the real
@@ -247,7 +251,16 @@ Phase 5 stage 5.4 adds.
   `needEncoders(page, mark)` first, with `'S'` when it needs H.264 and AAC and `'P'` when it needs
   only H.264. On Windows and macOS a missing encoder fails. An `unknown` answer is asked again, up to
   three times in all.
-- **The wake lock** (T150) is granted only in a headed run; the case annotates which mode it saw.
+- **The export presets** (T-B1 to T-B3 and T-B5, Phase 5 stage 5.4.1) use the page's own select and button,
+  not the hook's `start`, on a fresh page per case, because a changed answer must not reach the next case.
+  An init script (`changeCapabilityAnswers`) wraps the page's `BroadcastChannel`: it counts the questions to
+  the engine worker and changes the answer to one check on its way in. An init script does not run in a
+  worker, so the worker's own answers stay real, and these cases do not show a browser that really
+  refuses; `export-presets.test.ts` does, with fake encoder classes. A case waits for the answer it needs,
+  never for a time. T-B1 compares the page with the profile in the store and runs everywhere; T-B3 and T-B5
+  need the preset to be choosable, so they call `needEncoders` for H.264 and for AAC at `'1080p'`.
+- **The wake lock** (T150) must be granted in a headed run. A headless Google Chrome may grant or refuse it
+  (it granted it in the runs of 2026-12-30); the case annotates which mode it saw.
 - **The memory run** (T151) runs only through `pnpm measure:export`: headed Google Chrome, one
   worker, Windows only, because PowerShell reads the private memory of all Chrome's processes every
   5 s. It exports 30 minutes of movie, or `MOVIEMAKER_EXPORT_MINUTES`. It passes when the mean of the

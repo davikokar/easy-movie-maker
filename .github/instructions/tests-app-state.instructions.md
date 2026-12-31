@@ -99,9 +99,15 @@ tests*. The export in Chrome is `export.spec.ts` (*Export tests in Chrome*).
 - **The files.** `export-settings.test.ts` (size, frame and sample counts), `progress.test.ts` (the
   count, the throttle, the time left), `preparation.test.ts` (the asset check and the sounds),
   `encode-movie.test.ts` (the encode loop, with `audio`'s real feed and mixer where a case needs
-  them), `export-worker.test.ts` (the worker's side of the protocol), and `controller.test.ts` (the
-  controller whole). In the playground, `src/export-controller.test.ts` checks the wiring and the
-  order in which the page's parts end, and `src/export-projects.test.ts` the hook's projects.
+  them), `export-worker.test.ts` (the worker's side of the protocol), `controller.test.ts` (the
+  controller whole), and `export-presets.test.ts` (the list and which presets the device can make). In
+  the playground, `src/export-controller.test.ts` checks the wiring and the order in which the page's
+  parts end, `src/export-projects.test.ts` the hook's projects, and `src/export-presets.test.ts` the
+  question asked again, the selection, and the wording of a missing encoder.
+- **Presets are checked against `media`'s own list** (Phase 5 stage 5.4.1). Each preset must have exactly
+  one matching video and one matching sound check in `CAPABILITY_CHECKS`, so a changed bitrate or codec
+  changes both or fails. A case that needs several presets makes them up; the list is not extended for a
+  test.
 - **The seams are not in the root.** Tests use `createExportControllerWith` (`./controller`) and
   `startExportWorkerWith` (`./export-worker`). Fakes are local to each file: the file writer, the
   worker, the jobs, the encoders, and the timers, each answered by the test.
